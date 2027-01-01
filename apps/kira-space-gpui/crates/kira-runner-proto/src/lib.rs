@@ -23,3 +23,7 @@ pub use handshake::{
 pub use message::Message;
 pub use relay::relay;
 pub use service::Service;
+
+/// The background work of a session or of a process. The caller spawns it and keeps track of it:
+/// nothing moves until it runs, and dropping it ends what it drives.
+pub type Driver = std::pin::Pin<Box<dyn Future<Output = ()> + Send>>;

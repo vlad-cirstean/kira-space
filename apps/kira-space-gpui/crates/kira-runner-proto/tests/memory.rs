@@ -46,7 +46,8 @@ mod cases {
             .expect("spawn muxpeer");
         let (conn, _) = listener.accept().await.expect("accept");
         std::fs::remove_file(&path).ok();
-        let session = Session::client(conn, Config::default());
+        let (session, driver) = Session::client(conn, Config::default());
+        tokio::spawn(driver);
         let mut control = session.open().expect("open");
 
         let before = LIVE.load(Ordering::Relaxed);

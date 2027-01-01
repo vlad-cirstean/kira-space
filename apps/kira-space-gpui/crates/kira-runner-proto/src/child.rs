@@ -14,10 +14,11 @@ use kira_process::{Env, Exit, Group, Kill, Options, Sink, Stdin, run};
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::net::unix::pipe;
 use tokio::sync::oneshot;
-use tokio::task::JoinHandle;
 use tokio::task::coop::has_budget_remaining;
 use tokio::time::sleep;
 use tokio_util::sync::CancellationToken;
+
+use crate::Driver;
 
 /// What still reads after the grace: at least what a pipe holds, so a finished child's tail is
 /// whole, and an end to a grandchild that writes on.
@@ -37,6 +38,9 @@ pub(crate) struct Spec {
     pub(crate) stderr: Option<Stderr>,
 }
 
+/// How the process ended, sent by its driver.
+pub(crate) type Exited = oneshot::Receiver<io::Result<Exit>>;
+
 /// Our ends of the child's pipes.
 pub(crate) struct Pipes {
     stdin: Option<pipe::Sender>,
@@ -47,22 +51,24 @@ pub(crate) struct Pipes {
     tail: Option<usize>,
 }
 
-/// Starts the process and returns once it runs; a start failure is the error. The task ends with
-/// the process, and `cancel` stops it the way `spec.kill` says.
+/// Starts the process and returns once it runs; a start failure is the error. The driver
+/// supervises it until it ends, `cancel` stops it the way `spec.kill` says, and dropping the
+/// driver kills its group.
 pub(crate) async fn start(
     cancel: CancellationToken,
     spec: Spec,
-) -> io::Result<(Pipes, JoinHandle<io::Result<Exit>>)> {
+) -> io::Result<(Pipes, Exited, Driver)> {
     let (child_in, ours_in) = io::pipe()?;
     let (ours_out, child_out) = io::pipe()?;
     let stdin = pipe::Sender::from_owned_fd(OwnedFd::from(ours_in))?;
     let stdout = pipe::Receiver::from_owned_fd(OwnedFd::from(ours_out))?;
     let ended = CancellationToken::new();
-    let (started, running) = oneshot::channel();
+    let (started, mut running) = oneshot::channel();
+    let (report, mut exited) = oneshot::channel();
     let on_end = ended.clone().drop_guard();
     let grace = spec.grace;
 
-    let task = tokio::spawn(async move {
+    let mut driver: Driver = Box::pin(async move {
         let _on_end = on_end;
         let mut keep = spec.stderr;
         let stderr = match &mut keep {
@@ -85,15 +91,25 @@ pub(crate) async fn start(
                 Box::new(())
             })),
         };
-        run(&cancel, &spec.argv, options).await
+        // Nobody may be waiting for the exit.
+        report.send(run(&cancel, &spec.argv, options).await).ok();
     });
 
-    if running.await.is_err() {
-        return Err(match task.await {
-            Ok(Err(error)) => error,
-            Ok(Ok(_)) => io::Error::other("the process ended without a start"),
-            Err(error) => io::Error::other(error),
-        });
+    // The first poll starts the process.
+    let finished = tokio::select! {
+        biased;
+        () = &mut driver => true,
+        Ok(()) = &mut running => false,
+    };
+    if finished {
+        if running.try_recv().is_err() {
+            return Err(match exited.try_recv() {
+                Ok(Err(error)) => error,
+                _ => io::Error::other("the process ended without a start"),
+            });
+        }
+        // Done already; a completed future is not polled again.
+        driver = Box::pin(std::future::ready(()));
     }
     let stale = Box::pin(async move {
         ended.cancelled_owned().await;
@@ -105,7 +121,7 @@ pub(crate) async fn start(
         stale,
         tail: None,
     };
-    Ok((pipes, task))
+    Ok((pipes, exited, driver))
 }
 
 impl Pipes {

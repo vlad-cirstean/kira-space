@@ -454,10 +454,29 @@ mod cases {
 
     #[tokio::test]
     async fn a_panic_in_a_session_task_closes_the_session() {
-        let side = Session::client(Panics, Config::default());
+        let side = driven(Session::client(Panics, Config::default()));
         let waiting = timeout(Duration::from_secs(5), side.accept());
         assert!(waiting.await.expect("accept hung").is_err());
         assert!(side.is_closed());
+    }
+
+    #[tokio::test]
+    async fn a_dropped_driver_closes_the_session() {
+        let (ours, _theirs) = UnixStream::pair().expect("pair");
+        let (session, driver) = Session::client(ours, Config::default());
+        drop(driver);
+        assert!(session.is_closed());
+        assert!(session.open().is_err());
+    }
+
+    #[tokio::test]
+    async fn a_dropped_session_ends_its_driver() {
+        let (ours, _theirs) = UnixStream::pair().expect("pair");
+        let (session, driver) = Session::client(ours, Config::default());
+        let running = tokio::spawn(driver);
+        drop(session);
+        let ended = timeout(Duration::from_secs(5), running).await;
+        ended.expect("driver hung").expect("driver");
     }
 
     async fn the_mux_follows_the_handshake(client: bool) {

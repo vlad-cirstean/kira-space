@@ -9,13 +9,33 @@ mod cases {
     use std::time::{Duration, Instant};
 
     use kira_process::{Env, own_env};
-    use kira_runner_proto::transport::{ProcessLink, STDERR_CAP, Transport};
+    use kira_runner_proto::transport::{Link, ProcessLink, STDERR_CAP, Transport};
     use kira_runner_proto::{Service, relay};
     use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    use tokio::task::JoinHandle;
     use tokio::time::timeout;
     use tokio_util::sync::CancellationToken;
 
     const LIMIT: Duration = Duration::from_secs(30);
+
+    async fn dial(link: &ProcessLink) -> (Link, JoinHandle<()>) {
+        let dialed = link.dial(&CancellationToken::new()).await.unwrap();
+        (dialed.link, tokio::spawn(dialed.driver))
+    }
+
+    async fn service(
+        cancel: &CancellationToken,
+        argv: &[&str],
+        env: Env,
+        dir: &Path,
+        grace: Duration,
+    ) -> Service {
+        let (service, driver) = Service::start(cancel, words(argv), env, dir, None, grace)
+            .await
+            .unwrap();
+        tokio::spawn(driver);
+        service
+    }
 
     fn words(words: &[&str]) -> Vec<OsString> {
         words.iter().map(OsString::from).collect()
@@ -32,7 +52,7 @@ mod cases {
             stderr: Some(Arc::new(move |bytes| *count.lock().unwrap() += bytes.len())),
         };
         assert_eq!(link.name(), "docker:h1");
-        let mut open = link.dial(&CancellationToken::new()).await.unwrap();
+        let (mut open, _driver) = dial(&link).await;
         open.write_all(b"ping").await.unwrap();
         let mut echoed = [0; 4];
         timeout(LIMIT, open.read_exact(&mut echoed))
@@ -42,6 +62,15 @@ mod cases {
         assert_eq!(&echoed, b"ping");
         timeout(LIMIT, open.close()).await.unwrap();
         assert_eq!(*kept.lock().unwrap(), STDERR_CAP);
+
+        // Dropping a link ends its driver, which kills a process that would go on.
+        let busy = ProcessLink {
+            argv: words(&["sleep", "60"]),
+            ..ProcessLink::default()
+        };
+        let (open, driver) = dial(&busy).await;
+        drop(open);
+        timeout(LIMIT, driver).await.unwrap().unwrap();
 
         let missing = ProcessLink {
             argv: words(&["/no/such/kira-runner"]),
@@ -68,12 +97,9 @@ mod cases {
     }
 
     async fn git(dir: &Path, args: &[&str]) -> String {
-        let mut argv = words(&["git"]);
-        argv.extend(words(args));
+        let argv = [&["git"], args].concat();
         let cancel = CancellationToken::new();
-        let mut service = Service::start(&cancel, argv, git_env(), dir, None, LIMIT)
-            .await
-            .unwrap();
+        let mut service = service(&cancel, &argv, git_env(), dir, LIMIT).await;
         let mut out = String::new();
         timeout(LIMIT, service.read_to_string(&mut out))
             .await
@@ -95,10 +121,8 @@ mod cases {
         let head = git(repo.path(), &["rev-parse", "HEAD"]).await;
 
         let cancel = CancellationToken::new();
-        let argv = words(&["git", "upload-pack", "."]);
-        let mut service = Service::start(&cancel, argv, git_env(), repo.path(), None, LIMIT)
-            .await
-            .unwrap();
+        let argv = ["git", "upload-pack", "."];
+        let mut service = service(&cancel, &argv, git_env(), repo.path(), LIMIT).await;
         let (mut client, mut near) = tokio::io::duplex(1 << 10);
         let relayed = async { relay(&mut near, &mut service, LIMIT, &cancel).await };
         let fetch = async {
@@ -121,11 +145,9 @@ mod cases {
     #[tokio::test]
     async fn cancel_ends_a_child_that_ignores_sigterm() {
         let cancel = CancellationToken::new();
-        let argv = words(&["sh", "-c", "trap '' TERM; echo ready; sleep 60"]);
+        let argv = ["sh", "-c", "trap '' TERM; echo ready; sleep 60"];
         let grace = Duration::from_millis(200);
-        let mut service = Service::start(&cancel, argv, own_env(), Path::new("."), None, grace)
-            .await
-            .unwrap();
+        let mut service = service(&cancel, &argv, own_env(), Path::new("."), grace).await;
         let mut ready = [0; 6];
         timeout(LIMIT, service.read_exact(&mut ready))
             .await
@@ -140,13 +162,11 @@ mod cases {
 
     #[tokio::test]
     async fn a_grandchild_holding_stdout_delays_the_end_by_the_grace_only() {
-        let argv = words(&["sh", "-c", "sleep 8 & echo hi"]);
+        let argv = ["sh", "-c", "sleep 8 & echo hi"];
         let grace = Duration::from_millis(500);
         let cancel = CancellationToken::new();
         let start = Instant::now();
-        let mut service = Service::start(&cancel, argv, own_env(), Path::new("."), None, grace)
-            .await
-            .unwrap();
+        let mut service = service(&cancel, &argv, own_env(), Path::new("."), grace).await;
         let mut out = Vec::new();
         timeout(LIMIT, service.read_to_end(&mut out))
             .await

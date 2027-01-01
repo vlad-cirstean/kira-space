@@ -1,4 +1,4 @@
-//! The session and its three tasks: receive, send and keepalive.
+//! The session and its driver, which receives, sends and keeps alive.
 
 use std::collections::hash_map::Entry;
 use std::io;
@@ -13,6 +13,7 @@ use tokio::time::{MissedTickBehavior, interval};
 use super::frame::{self, Command, HEADER, Header, UPD_LEN};
 use super::state::{ACCEPT_BACKLOG, Shared, Slot};
 use super::stream::Stream;
+use crate::Driver;
 
 /// Bytes of data frames gathered into one transport write.
 const BATCH: usize = 64 << 10;
@@ -39,37 +40,45 @@ impl Default for Config {
     }
 }
 
-/// A multiplexed link. Dropping it ends the session and its streams.
+/// A multiplexed link. Its [`Driver`] moves the bytes. Dropping the session ends its streams and
+/// the driver; dropping the driver ends the session.
 pub struct Session {
     shared: Arc<Shared>,
 }
 
 impl Session {
-    /// The client's first stream id is 3, the server's is 2. Needs a tokio runtime.
-    pub fn client<T>(link: T, config: Config) -> Session
+    /// The client's first stream id is 3, the server's is 2.
+    pub fn client<T>(link: T, config: Config) -> (Session, Driver)
     where
         T: AsyncRead + AsyncWrite + Send + 'static,
     {
         Session::start(link, config, 1)
     }
 
-    pub fn server<T>(link: T, config: Config) -> Session
+    pub fn server<T>(link: T, config: Config) -> (Session, Driver)
     where
         T: AsyncRead + AsyncWrite + Send + 'static,
     {
         Session::start(link, config, 0)
     }
 
-    fn start<T>(link: T, config: Config, first_id: u32) -> Session
+    fn start<T>(link: T, config: Config, first_id: u32) -> (Session, Driver)
     where
         T: AsyncRead + AsyncWrite + Send + 'static,
     {
         let shared = Arc::new(Shared::new(config, first_id));
         let (read, write) = tokio::io::split(link);
-        tokio::spawn(until_closed(shared.clone(), receive(shared.clone(), read)));
-        tokio::spawn(until_closed(shared.clone(), send(shared.clone(), write)));
-        tokio::spawn(until_closed(shared.clone(), keepalive(shared.clone())));
-        Session { shared }
+        let receiving = until_closed(shared.clone(), receive(shared.clone(), read));
+        let sending = until_closed(shared.clone(), send(shared.clone(), write));
+        let pinging = until_closed(shared.clone(), keepalive(shared.clone()));
+        // A panic unwinds past `until_closed`, and a caller may drop the driver: without this
+        // every stream would then wait forever.
+        let guard = CloseOnDrop(shared.clone());
+        let driver = Box::pin(async move {
+            let _guard = guard;
+            tokio::join!(receiving, sending, pinging);
+        });
+        (Session { shared }, driver)
     }
 
     pub fn open(&self) -> io::Result<Stream> {
@@ -134,13 +143,12 @@ impl Drop for Session {
     }
 }
 
-/// Runs a task until it ends or the session does, so a blocked transport call cannot outlive it.
-async fn until_closed(shared: Arc<Shared>, task: impl Future<Output = io::Result<()>>) {
-    // A panic unwinds past the match below; without this every stream would wait forever.
-    let _guard = CloseOnDrop(shared.clone());
+/// Runs one part of the driver until it ends or the session does, so a blocked transport call
+/// cannot outlive it.
+async fn until_closed(shared: Arc<Shared>, part: impl Future<Output = io::Result<()>>) {
     let mut closed = shared.closed.subscribe();
     tokio::select! {
-        result = task => match result {
+        result = part => match result {
             Ok(()) => shared.fail(io::ErrorKind::BrokenPipe, "session closed"),
             Err(e) if e.kind() == io::ErrorKind::InvalidData => {
                 shared.fail(io::ErrorKind::InvalidData, "invalid protocol");
@@ -155,8 +163,9 @@ struct CloseOnDrop(Arc<Shared>);
 
 impl Drop for CloseOnDrop {
     fn drop(&mut self) {
-        // The first reason wins, so a task that ended normally keeps its own.
-        self.0.fail(io::ErrorKind::BrokenPipe, "session task ended");
+        // The first reason wins, so a part that ended normally keeps its own.
+        self.0
+            .fail(io::ErrorKind::BrokenPipe, "session driver ended");
     }
 }
 

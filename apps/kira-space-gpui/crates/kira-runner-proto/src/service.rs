@@ -6,11 +6,11 @@ use std::io;
 use std::path::Path;
 use std::time::Duration;
 
-use kira_process::{Env, Exit, Group, Kill};
-use tokio::task::JoinHandle;
+use kira_process::{Env, Group, Kill};
 use tokio_util::sync::CancellationToken;
 
-use crate::child::{self, Pipes, Spec, Stderr, byte_stream};
+use crate::Driver;
+use crate::child::{self, Exited, Pipes, Spec, Stderr, byte_stream};
 use crate::transport::cancelled;
 
 /// Bounds one service process: a fetch or push of an enormous history.
@@ -18,14 +18,15 @@ const MAX_RUN: Duration = Duration::from_secs(24 * 60 * 60);
 
 pub struct Service {
     pipes: Pipes,
-    task: JoinHandle<io::Result<Exit>>,
+    exited: Exited,
 }
 
 byte_stream!(Service);
 
 impl Service {
     /// Runs `argv` in its own session with exactly `env`. `cancel` stops it with SIGTERM, then
-    /// SIGKILL after `grace`. Dropping the service ends its input and leaves it to finish.
+    /// SIGKILL after `grace`. Dropping the service ends its input and leaves it to finish. The
+    /// caller runs the returned [`Driver`]; dropping that kills the session.
     pub async fn start(
         cancel: &CancellationToken,
         argv: Vec<OsString>,
@@ -33,7 +34,7 @@ impl Service {
         dir: &Path,
         stderr: Option<Stderr>,
         grace: Duration,
-    ) -> io::Result<Self> {
+    ) -> io::Result<(Self, Driver)> {
         let spec = Spec {
             argv,
             env,
@@ -44,8 +45,8 @@ impl Service {
             kill: Kill::Term,
             stderr,
         };
-        let (pipes, task) = child::start(cancel.clone(), spec).await?;
-        Ok(Self { pipes, task })
+        let (pipes, exited, driver) = child::start(cancel.clone(), spec).await?;
+        Ok((Self { pipes, exited }, driver))
     }
 
     /// Ends stdin and drops unread output; the process ends at its end of input or on SIGPIPE.
@@ -54,9 +55,12 @@ impl Service {
         self.pipes.close_stdout();
     }
 
-    /// The process's end as a result: `Ok` on status 0.
+    /// The process's end as a result: `Ok` on status 0. The driver must be running.
     pub async fn wait(self) -> io::Result<()> {
-        let exit = self.task.await.map_err(io::Error::other)??;
+        let exit = self
+            .exited
+            .await
+            .map_err(|_| io::Error::other("the process driver was dropped"))??;
         if exit.cancelled {
             return Err(cancelled());
         }

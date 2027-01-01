@@ -34,11 +34,12 @@ mod cases {
             keep_alive_timeout: Duration::from_secs(7200),
             ..Config::default()
         };
-        let session = if client {
+        let (session, driver) = if client {
             Session::client(ours, config)
         } else {
             Session::server(ours, config)
         };
+        tokio::spawn(driver);
         let theirs = if client { 2 } else { 3 };
         let mut out = Vec::new();
         let mut five = [0u8; 5];
@@ -84,7 +85,8 @@ mod cases {
             keep_alive_interval: Duration::from_millis(20),
             ..Config::default()
         };
-        let _session = Session::client(ours, config);
+        let (_session, driver) = Session::client(ours, config);
+        tokio::spawn(driver);
         let mut out = Vec::new();
         sent(&mut peer, &mut out, HEADER).await;
         assert_eq!(out, NOP);

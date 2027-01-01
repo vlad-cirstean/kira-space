@@ -167,8 +167,10 @@ mod cases {
             client_handshake(client, hello(1, 1)),
             server_handshake(server, &info)
         );
-        let client = Session::client(client.unwrap().1, Config::default());
-        let server = Session::server(server.unwrap().1, Config::default());
+        let (client, driver) = Session::client(client.unwrap().1, Config::default());
+        tokio::spawn(driver);
+        let (server, driver) = Session::server(server.unwrap().1, Config::default());
+        tokio::spawn(driver);
 
         let mut control = open_control(&client).unwrap();
         let mut control_peer = accept_control(&server).await.unwrap();

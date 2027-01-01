@@ -8,13 +8,12 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use kira_process::{Env, Exit, Group, Kill, own_env};
-use tokio::task::JoinHandle;
+use kira_process::{Env, Group, Kill, own_env};
 use tokio::time::timeout;
 use tokio_util::sync::{CancellationToken, DropGuard};
 
-use super::{ByteStream, Closing, Dial, Link, Transport, cancelled};
-use crate::child::{self, Pipes, Spec, Stderr, byte_stream};
+use super::{ByteStream, Closing, Dial, Dialed, Transport, cancelled};
+use crate::child::{self, Exited, Pipes, Spec, Stderr, byte_stream};
 
 /// Bounds the stderr a link passes on; the rest is read and dropped.
 pub const STDERR_CAP: usize = 64 << 10;
@@ -37,7 +36,7 @@ pub struct ProcessLink {
 }
 
 impl ProcessLink {
-    async fn start(&self, cancel: &CancellationToken) -> io::Result<Link> {
+    async fn start(&self, cancel: &CancellationToken) -> io::Result<Dialed> {
         if self.argv.is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -71,12 +70,16 @@ impl ProcessLink {
             kill: Kill::Now,
             stderr,
         };
-        let (pipes, task) = child::start(kill.clone(), spec).await?;
-        Ok(Box::new(ProcessStream {
+        let (pipes, exited, driver) = child::start(kill.clone(), spec).await?;
+        let stream = ProcessStream {
             pipes,
-            task,
+            exited,
             kill: kill.drop_guard(),
-        }))
+        };
+        Ok(Dialed {
+            link: Box::new(stream),
+            driver,
+        })
     }
 }
 
@@ -98,7 +101,7 @@ impl Transport for ProcessLink {
 
 struct ProcessStream {
     pipes: Pipes,
-    task: JoinHandle<io::Result<Exit>>,
+    exited: Exited,
     /// Dropping the link kills the process group.
     kill: DropGuard,
 }
@@ -106,19 +109,20 @@ struct ProcessStream {
 byte_stream!(ProcessStream);
 
 impl ByteStream for ProcessStream {
-    /// Ends stdin so the process leaves, kills its group when it does not in time, and waits.
+    /// Ends stdin so the process leaves, kills its group when it does not in time, and waits. The
+    /// driver must be running.
     fn close(self: Box<Self>) -> Closing {
         let Self {
             mut pipes,
-            mut task,
+            mut exited,
             kill,
         } = *self;
         Box::pin(async move {
             pipes.close_stdin();
-            if timeout(CLOSE_GRACE, &mut task).await.is_err() {
+            if timeout(CLOSE_GRACE, &mut exited).await.is_err() {
                 drop(kill);
                 // Nothing to tell: the link is gone either way.
-                task.await.ok();
+                exited.await.ok();
             }
             drop(pipes);
         })

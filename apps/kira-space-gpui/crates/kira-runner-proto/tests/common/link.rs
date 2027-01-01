@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::Arc;
 
+use kira_runner_proto::Driver;
 use kira_runner_proto::mux::{Config, Session, Stream};
 use sha2::{Digest, Sha256};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -13,11 +14,17 @@ use super::peer::peer;
 
 pub(crate) fn side(conn: UnixStream, client: bool) -> Arc<Session> {
     let config = Config::default();
-    Arc::new(if client {
+    driven(if client {
         Session::client(conn, config)
     } else {
         Session::server(conn, config)
     })
+}
+
+/// Runs a session's driver as a task of the test.
+pub(crate) fn driven((session, driver): (Session, Driver)) -> Arc<Session> {
+    tokio::spawn(driver);
+    Arc::new(session)
 }
 
 fn socket_path() -> PathBuf {

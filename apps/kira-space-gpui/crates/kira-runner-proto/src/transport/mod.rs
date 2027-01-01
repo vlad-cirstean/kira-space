@@ -11,6 +11,8 @@ use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::UnixStream;
 use tokio_util::sync::CancellationToken;
 
+use crate::Driver;
+
 pub use process::{LinkStderr, ProcessLink, STDERR_CAP};
 
 /// Ends a link in order.
@@ -28,7 +30,13 @@ impl ByteStream for UnixStream {}
 
 pub type Link = Box<dyn ByteStream>;
 
-pub type Dial<'a> = Pin<Box<dyn Future<Output = io::Result<Link>> + Send + 'a>>;
+/// An open link and the work behind it, which the caller runs for as long as the link.
+pub struct Dialed {
+    pub link: Link,
+    pub driver: Driver,
+}
+
+pub type Dial<'a> = Pin<Box<dyn Future<Output = io::Result<Dialed>> + Send + 'a>>;
 
 pub trait Transport: Send + Sync {
     /// Opens a link. `cancel` ends the attempt; an open link outlives it.
@@ -49,7 +57,10 @@ impl Transport for UnixSocket {
         Box::pin(async move {
             tokio::select! {
                 () = cancel.cancelled() => Err(cancelled()),
-                stream = UnixStream::connect(&self.path) => Ok(Box::new(stream?) as Link),
+                stream = UnixStream::connect(&self.path) => Ok(Dialed {
+                    link: Box::new(stream?),
+                    driver: Box::pin(std::future::ready(())),
+                }),
             }
         })
     }
