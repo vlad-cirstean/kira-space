@@ -12,6 +12,7 @@ kira-config.workspace = true
 kira-files.workspace = true
 kira-messages.workspace = true
 kira-process.workspace = true
+kira-runner-proto.workspace = true
 kira-wire.workspace = true
 regex.workspace = true
 serde.workspace = true

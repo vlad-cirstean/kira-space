@@ -4631,6 +4631,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-local-http"
+version = "0.0.0"
+dependencies = [
+ "bytes",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "kira-process",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
 name = "kira-log"
 version = "0.0.0"
 dependencies = [
@@ -4832,6 +4846,7 @@ dependencies = [
  "jiff 1.1.1",
  "kira-base",
  "kira-files",
+ "kira-local-http",
  "kira-os",
  "kira-process",
  "kira-runner-client",
@@ -5016,6 +5031,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-svc-agenthooks"
+version = "0.0.0"
+
+[[package]]
+name = "kira-svc-agentmcp"
+version = "0.0.0"
+
+[[package]]
 name = "kira-svc-agents"
 version = "0.0.0"
 dependencies = [
@@ -5026,6 +5049,7 @@ dependencies = [
  "kira-files",
  "kira-messages",
  "kira-process",
+ "kira-runner-proto",
  "kira-wire",
  "regex",
  "serde",
@@ -5212,6 +5236,10 @@ dependencies = [
  "tokio-util",
  "tracing",
 ]
+
+[[package]]
+name = "kira-svc-sandbox"
+version = "0.0.0"
 
 [[package]]
 name = "kira-svc-secrets"

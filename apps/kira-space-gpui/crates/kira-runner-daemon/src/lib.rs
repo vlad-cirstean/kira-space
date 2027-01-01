@@ -10,7 +10,6 @@ pub mod error;
 pub mod files;
 pub mod git;
 pub mod hooks;
-mod http;
 pub mod manager;
 pub mod mcp;
 mod meta;

@@ -8,6 +8,7 @@ pub mod cut;
 pub mod error;
 pub mod headless;
 pub mod hermetic;
+pub mod hooks;
 pub mod interactive;
 pub mod lanes;
 pub mod lookup;

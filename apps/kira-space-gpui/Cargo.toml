@@ -34,6 +34,7 @@ kira-git-state = { path = "crates/kira-git-state" }
 kira-graph = { path = "crates/kira-graph" }
 kira-grid = { path = "crates/kira-grid" }
 kira-i18n = { path = "crates/kira-i18n" }
+kira-local-http = { path = "crates/kira-local-http" }
 kira-log = { path = "crates/kira-log" }
 kira-markdown = { path = "crates/kira-markdown" }
 kira-messages = { path = "crates/kira-messages" }

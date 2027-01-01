@@ -13,6 +13,7 @@ use tokio_util::sync::CancellationToken;
 use crate::error::AgentError;
 use crate::headless::{Headless, RateLimits};
 use crate::hermetic::Isolator;
+use crate::hooks::HookHost;
 use crate::interactive::Interactive;
 use crate::mcp::{McpHost, McpServer, ToolLoader};
 use crate::sandbox::Sandboxed;
@@ -44,6 +45,9 @@ pub trait Provider: Locator + Interactive + Sandboxed + McpHost {
         None
     }
     fn settings_host(&self) -> Option<&dyn SettingsHost> {
+        None
+    }
+    fn hook_host(&self) -> Option<&dyn HookHost> {
         None
     }
     /// Only a provider with a codec runs its terminals on a runner.

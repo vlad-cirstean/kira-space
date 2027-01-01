@@ -89,11 +89,12 @@
  * literal, no `DockerCredentials`, no `connect_with_` but the custom transport, and no PEM reading
  * outside `engine/tls.rs`, which reads from a path only. The docker CLI owns its credentials.
  *
- * N34 the Rust agent crates (`kira-svc-agents/src`, `kira-svc-agentcfg/src`, outside tests) read no
- * credential of an agent CLI: they name none of its credential or config files, run no command that
- * prints or manages its logins, and write no `Authorization` header but the placeholder of the
- * OpenCode install snippet. A file named `sandbox.rs` may name those files, to deny or allow them,
- * and reads nothing at all. The CLI owns its credentials.
+ * N34 the Rust agent crates (`src` of `kira-svc-agents`, `-agentcfg`, `-agenthooks`, `-agentmcp`
+ * and `-sandbox`, outside tests) read no credential of an agent CLI: they name none of its
+ * credential or config files, run no command that prints or manages its logins, and write no
+ * `Authorization` header but the placeholder of the OpenCode install snippet. `kira-svc-agentmcp`
+ * is exempt from the header rule alone: it writes Kira's own bearer. A file named `sandbox.rs` may
+ * name those files, to deny or allow them, and reads nothing at all. The CLI owns its credentials.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -1661,7 +1662,10 @@ export function dockerCredentialHits(path: string, source: string): Hit[] {
   );
 }
 
-const N34_RUST = /^apps\/kira-space-gpui\/crates\/kira-svc-(?:agents|agentcfg)\/src\//;
+const N34_RUST =
+  /^apps\/kira-space-gpui\/crates\/kira-svc-(?:agents|agentcfg|agenthooks|agentmcp|sandbox)\/src\//;
+// Writes Kira's own bearer into the MCP config it makes for an agent.
+const N34_OWN_BEARER = /\/kira-svc-agentmcp\/src\//;
 const N34_SANDBOX = /\/sandbox\.rs$/;
 const N34_SNIPPET = /\/kira-svc-agents\/src\/opencode\/install\.rs$/;
 const N34_PLACEHOLDER = /<token\b[^"]*>/;
@@ -1677,7 +1681,9 @@ export function agentCredentialHits(path: string, source: string): Hit[] {
   return code.split('\n').flatMap((line, i) => {
     if (/^\s*\/\//.test(line)) return [];
     const header =
-      line.includes('Authorization') && !(N34_SNIPPET.test(path) && N34_PLACEHOLDER.test(line));
+      line.includes('Authorization') &&
+      !N34_OWN_BEARER.test(path) &&
+      !(N34_SNIPPET.test(path) && N34_PLACEHOLDER.test(line));
     const named = sandbox ? N34_READS.test(line) : N34_FILES.test(line);
     if (!header && !named && !N34_COMMANDS.test(line)) return [];
     return [

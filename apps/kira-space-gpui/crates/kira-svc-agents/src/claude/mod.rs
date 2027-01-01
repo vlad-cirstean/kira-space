@@ -5,6 +5,7 @@ mod args;
 mod env;
 mod facts;
 mod hermetic;
+mod hooks;
 mod install;
 mod sandbox;
 mod servers;

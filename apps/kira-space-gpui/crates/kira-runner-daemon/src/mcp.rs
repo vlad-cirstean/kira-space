@@ -18,6 +18,7 @@ use hyper::header::{CONNECTION, CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue
 use hyper::{Request, Response, StatusCode, Uri};
 use hyper_util::rt::TokioIo;
 use kira_files::{Perm, Service, WriteOptions};
+use kira_local_http::serve;
 use kira_process::socket::serve_connections;
 use kira_runner_proto::message::{MCP_AGENT, MCP_DB, MCP_SCRIPT, McpDial, Message};
 use kira_runner_proto::mux::Stream;
@@ -26,7 +27,6 @@ use serde::{Deserialize, Serialize};
 use tokio_util::sync::{CancellationToken, DropGuard};
 
 use crate::desk::Desk;
-use crate::http;
 use crate::runtime::Spawner;
 
 /// Keeps the ports over a restart; unlike `state.json` it outlives the daemon, so MCP configs
@@ -143,7 +143,8 @@ impl Proxy {
                                 response.unwrap_or_else(offline)
                             }
                         };
-                        http::serve(which, stream, &stop, answer).await;
+                        let limit = serve::HEADER_LIMIT;
+                        serve::serve(which, stream, &stop, limit, answer).await;
                     }
                 })
                 .await;

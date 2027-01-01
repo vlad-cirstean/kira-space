@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 mod build;
+pub mod context;
 pub mod docs;
 pub mod error;
 pub mod model;

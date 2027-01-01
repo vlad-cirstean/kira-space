@@ -9,11 +9,12 @@ use std::time::Duration;
 
 use bytes::Bytes;
 use futures_util::FutureExt as _;
-use http_body_util::{BodyExt as _, Full, LengthLimitError, Limited};
+use http_body_util::Full;
 use hyper::body::Incoming;
-use hyper::header::{AUTHORIZATION, CONTENT_TYPE, HeaderName, HeaderValue};
-use hyper::{Method, Request, Response, StatusCode};
+use hyper::{Request, Response, StatusCode};
 use kira_base::sync::lock;
+use kira_local_http::reply::{json, status};
+use kira_local_http::{hook, serve};
 use kira_process::socket::{Tokens, serve_unix};
 use kira_runner_proto::hook_fallback::{FALLBACK_BODY, event_name, is_decision_event};
 use kira_runner_proto::payload::MAX_HOOK_BODY;
@@ -22,12 +23,9 @@ use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
-use crate::http;
 use crate::runtime::Spawner;
 use crate::sink::{HookError, HookSink, OnSeq};
 
-/// The terminal id, equal to the runner session id.
-const TERMINAL_HEADER: &str = "x-kira-terminal";
 /// Seconds a decision hook may wait for the desktop.
 const TIMEOUT_HEADER: &str = "x-kira-hook-timeout";
 const MAX_DECISION_WAIT: Duration = Duration::from_secs(60 * 60);
@@ -155,51 +153,27 @@ impl Hooks {
             let hooks = Arc::clone(&self);
             async move { hooks.answer(request).await }
         };
-        http::serve("hooks", stream, &stop, answer).await;
+        serve::serve("hooks", stream, &stop, serve::HEADER_LIMIT, answer).await;
     }
 
     async fn answer(&self, request: Request<Incoming>) -> Response<Full<Bytes>> {
-        if request.uri().path() != "/hook" {
-            return status(StatusCode::NOT_FOUND);
-        }
-        if request.method() != Method::POST {
-            return status(StatusCode::METHOD_NOT_ALLOWED);
-        }
-        let header = |name: &str| {
-            request
-                .headers()
-                .get(HeaderName::from_bytes(name.as_bytes()).ok()?)
-                .and_then(|value| value.to_str().ok())
+        // The terminal id is the runner session id.
+        let admitted = match hook::admit(&request, &self.tokens, "/hook") {
+            Ok(admitted) => admitted,
+            Err(refused) => return status(refused),
         };
-        let Some(terminal) = header(TERMINAL_HEADER).filter(|id| !id.is_empty()) else {
-            return status(StatusCode::BAD_REQUEST);
-        };
-        let terminal = terminal.to_owned();
-        let bearer = request
+        let wait = request
             .headers()
-            .get(AUTHORIZATION)
+            .get(TIMEOUT_HEADER)
             .and_then(|value| value.to_str().ok())
-            .and_then(|value| value.strip_prefix("Bearer "));
-        // Before the body is read and before the terminal is looked up.
-        if !bearer.is_some_and(|token| self.tokens.valid_for(&terminal, token)) {
-            return status(StatusCode::UNAUTHORIZED);
-        }
-        let wait = header(TIMEOUT_HEADER)
             .and_then(|value| value.parse().ok())
             .filter(|seconds| *seconds > 0)
             .map_or(self.decision_timeout, Duration::from_secs)
             .min(MAX_DECISION_WAIT);
-        let body = match Limited::new(request.into_body(), MAX_REQUEST)
-            .collect()
-            .await
-        {
-            Ok(body) => body.to_bytes().to_vec(),
-            Err(error) if error.is::<LengthLimitError>() => {
-                return status(StatusCode::PAYLOAD_TOO_LARGE);
-            }
-            Err(_) => return status(StatusCode::BAD_REQUEST),
-        };
-        self.journal(terminal, body, wait).await
+        match hook::read_body(request.into_body(), MAX_REQUEST).await {
+            Ok(body) => self.journal(admitted.terminal, body, wait).await,
+            Err(refused) => status(refused),
+        }
     }
 
     async fn journal(
@@ -259,20 +233,6 @@ impl Hooks {
         });
         appended.await.unwrap_or(Err(HookError::Journal))
     }
-}
-
-fn status(code: StatusCode) -> Response<Full<Bytes>> {
-    let mut response = Response::new(Full::default());
-    *response.status_mut() = code;
-    response
-}
-
-fn json(body: Bytes) -> Response<Full<Bytes>> {
-    let mut response = Response::new(Full::new(body));
-    response
-        .headers_mut()
-        .insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
-    response
 }
 
 fn fallback() -> Response<Full<Bytes>> {

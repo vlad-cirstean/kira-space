@@ -62,6 +62,10 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
   its package: argv, stream parsing, MCP config shape, sandbox profile needs, hooks, installer and error
   texts. `harness.ResolveCLI` (`internal/harness/locate.go`) is the shared locator both use: PATH, the
   login shell, then the provider's candidate paths; each provider adds its own names and candidates.
+- Rust: providers live in `kira-svc-agents` (hook role `hooks::HookHost`), the hook endpoint in
+  `kira-svc-agenthooks`, the run sandbox in `kira-svc-sandbox`, the agent MCP server in
+  `kira-svc-agentmcp`. The hook request checks and HTTP loop are `kira-local-http`, shared with the
+  runner daemon. No program links the three `kira-svc-` crates yet.
 - OpenCode (CLI 1.19.5, P449) implements Locator, Interactive, Sandboxed, MCPHost, Headless, HookHost,
   SessionLocator and CostCapper (no cost cap). It has no UsageReporter. Facts about the CLI live in `opencode/facts.go`, each marked verified or
   UNVERIFIED with its probe id; Known open items lists the unverified ones.

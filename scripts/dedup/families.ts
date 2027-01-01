@@ -805,7 +805,12 @@ export const FAMILIES: readonly Family[] = [
   {
     id: 'owner-sandbox',
     go: { body: /agentsandbox\.Input\{/, notIn: /(?:^|\/)internal\/agentsandbox\// },
-    lib: { go: /agentsandbox\.OwnerPolicy\(/ },
+    rs: {
+      // A launch policy put together, or a tunnel served, outside the sandbox crate.
+      body: /\bPolicyInput\s*\{|\bMethod::CONNECT\b/,
+      notIn: /(?:^|\/)crates\/kira-svc-sandbox\/src\//,
+    },
+    lib: { go: /agentsandbox\.OwnerPolicy\(/, rs: /\bowner::owner_policy\(/ },
   },
   {
     id: 'mcp-http',
@@ -813,7 +818,11 @@ export const FAMILIES: readonly Family[] = [
       body: /mcp\.NewStreamableHTTPHandler\(|auth\.RequireBearerToken\(/,
       notIn: /(?:^|\/)internal\/mcphttp\//,
     },
-    lib: { go: /mcphttp\./ },
+    rs: {
+      body: /\bStreamableHttpService::new\b/,
+      notIn: /(?:^|\/)crates\/kira-svc-agentmcp\/src\/http\.rs$/,
+    },
+    lib: { go: /mcphttp\./, rs: /\bkira_svc_agentmcp::http::/ },
   },
   {
     id: 'hook-endpoint',
@@ -822,11 +831,11 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)internal\/(?:harness\/hookhttp|runner\/daemon)\//,
     },
     rs: {
-      // Reading the terminal header: the daemon's relay is the one Rust endpoint that takes a hook.
-      body: /\.get\(\s*(?:TERMINAL_HEADER\b|"x-kira-terminal")|header\(TERMINAL_HEADER\)\.filter/,
-      notIn: /(?:^|\/)crates\/kira-runner-daemon\/src\/hooks\.rs$/,
+      // Reading the terminal header: one Rust module checks a hook request, for every endpoint.
+      body: /\.get\(\s*(?:(?:HeaderName::from_static\(\s*)?TERMINAL_HEADER\b|"x-kira-terminal")|header\(TERMINAL_HEADER\)\.filter/,
+      notIn: /(?:^|\/)crates\/kira-local-http\/src\/hook\.rs$/,
     },
-    lib: { go: /hookhttp\./, rs: /\bkira_runner_daemon::hooks::/ },
+    lib: { go: /hookhttp\./, rs: /\bkira_local_http::hook::/ },
   },
   {
     id: 'frame-prefix',

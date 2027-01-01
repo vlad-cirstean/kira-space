@@ -1,5 +1,6 @@
 //! The roles every CLI provider fills the same way. The agent holds `cli: Cli` and
-//! `installer`, and has `headless_run` and `render`.
+//! `installer`, has `headless_run` and `render`, and a module `hooks` whose `host` gives its
+//! [`HookHost`](crate::hooks::HookHost).
 
 /// `own` are the `Provider` methods that differ between agents.
 macro_rules! cli_roles {
@@ -34,6 +35,14 @@ macro_rules! cli_roles {
 
             fn settings_host(&self) -> Option<&dyn $crate::provider::SettingsHost> {
                 Some(self)
+            }
+
+            fn hook_host(&self) -> Option<&dyn $crate::hooks::HookHost> {
+                hooks::host()
+            }
+
+            fn hook_codec(&self) -> Option<&dyn $crate::provider::HookCodec> {
+                hooks::host().map(|host| host as &dyn $crate::provider::HookCodec)
             }
 
             fn reports_hooks(&self) -> bool {

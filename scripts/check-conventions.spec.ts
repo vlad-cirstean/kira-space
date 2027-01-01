@@ -865,6 +865,17 @@ describe('N34 credentials of an agent CLI', () => {
     }
   });
 
+  test('hooks, sandbox and agent server too; only the server writes its own bearer', () => {
+    const header = 'headers.insert("Authorization", token);';
+    for (const crate of ['kira-svc-agenthooks', 'kira-svc-sandbox']) {
+      expect(agentCredentialHits(`${crates}/${crate}/src/lib.rs`, header)).toHaveLength(1);
+    }
+    const server = `${crates}/kira-svc-agentmcp/src/grants.rs`;
+    expect(agentCredentialHits(server, header)).toEqual([]);
+    expect(agentCredentialHits(server, 'home.join(".claude.json")')).toHaveLength(1);
+    expect(agentCredentialHits(server, '"exec claude mcp get name"')).toHaveLength(1);
+  });
+
   test('a sandbox names the places and reads nothing', () => {
     const sandbox = `${crates}/kira-svc-agents/src/claude/sandbox.rs`;
     expect(agentCredentialHits(sandbox, 'home.join(".claude.json")')).toEqual([]);
