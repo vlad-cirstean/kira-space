@@ -186,8 +186,8 @@ func startPgInput(fx *testsupport.PgFixture) connections.Input {
 	return pgInputFor(fx.Config)
 }
 
-// pgInputFor is startPgInput for any resolved config, such as one re-pointed at a proxy. The config is the
-// core type: testsupport hands it out.
+// pgInputFor is startPgInput for any resolved config, such as one re-pointed at a proxy.
+// The config is the core type: testsupport hands it out.
 func pgInputFor(c coremodel.ResolvedConnectionConfig) connections.Input { return inputFromConfig(c) }
 
 func inputFromConfig(c coremodel.ResolvedConnectionConfig) connections.Input {
