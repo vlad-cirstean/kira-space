@@ -696,6 +696,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /kira_release::/ },
   },
   {
+    id: 'git-output',
+    // A git output format is spelled beside its parser, once.
+    rs: {
+      body: /"[^"\n]*(?:--porcelain|--format=%|for-each-ref|--name-status)/,
+      notIn: /(?:^|\/)crates\/kira-git-porcelain\//,
+    },
+    lib: { rs: /kira_git_porcelain::/ },
+  },
+  {
     id: 'pty-master',
     go: { body: /pty\.Setsize\(/, notIn: /(?:^|\/)internal\/ptyfile\// },
     lib: { go: /ptyfile\./ },

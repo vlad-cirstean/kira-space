@@ -4425,6 +4425,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-git-porcelain"
+version = "0.0.0"
+dependencies = [
+ "bstr",
+ "flatbuffers",
+ "hex",
+ "kira-base",
+ "kira-wire",
+ "regex",
+ "serde_json",
+ "tempfile",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "kira-git-state"
 version = "0.0.0"
 dependencies = [

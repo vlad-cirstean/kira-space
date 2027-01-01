@@ -47,6 +47,8 @@ the phone app (TypeScript, rows marked "(phone)").
 | Child process as a byte stream (Rust) | `apps/kira-space-gpui/crates/kira-runner-proto/src/child.rs` | - | A process read and written as one stream, on `kira_process::run`: `Service`, `transport::ProcessLink` |
 | Session journal (Rust) | `apps/kira-space-gpui/crates/kira-runner-journal` | - | A runner session's records on disk, same bytes as Go: `Session`, `Reader`; `Fs` is the fault seam |
 | Run git | `apps/kira-space/internal/gitclient` | - | Any git spawn: through `Runner` |
+| Read git output (Rust) | `apps/kira-space-gpui/crates/kira-git-porcelain` | `git-output` | Any git command whose output is parsed: its argument builder and parser together, paths as bytes (`path::wire_text`, `path::nfc`); never a format string elsewhere |
+| Commit store and page (Rust) | `apps/kira-space-gpui/crates/kira-git-porcelain/src/store` | - | A walk's commits held as columns and packed into a page: `Store`, `encode_chunk_frame`, same bytes as Go; never a second row layout |
 | Secret echo spellings | `apps/kira-space/internal/keptvars` | - | Masking a secret's echo forms: `Spellings` per value, `SortPairs` to merge replacer pairs longest first; never a local escape list or pair sort |
 | Click on a desktop note | `apps/kira-space/internal/appwire/click.go` | - | Any shell that reports a notification click: `NotificationClick(data)`, `RaiseWindow` when the note is unknown |
 | Sidecar frames and host calls | `internal/sidecar` | - | Desktop sidecar protocol: `ReadFrame`, `AppendFrame`, `hostcall.Methods` for a new shell call, `hostcall.OsEvent` (`Handlers.Os`) for an OS message to Go |

@@ -75,6 +75,17 @@ describe('Rust backend families', () => {
   });
 });
 
+test('a git output format is spelled in the porcelain crate only', () => {
+  const service = 'apps/kira-space-gpui/crates/kira-svc-git/src/lib.rs';
+  const parsers = 'apps/kira-space-gpui/crates/kira-git-porcelain/src/status.rs';
+  for (const arg of ['--porcelain=v2', '--format=%H', 'for-each-ref', '--name-status']) {
+    const src = `fn go() {\n    run(["${arg}"]);\n}`;
+    expect(found(service, src)).toEqual(['git-output:go']);
+    expect(found(parsers, src)).toEqual([]);
+  }
+  expect(found(service, 'fn go() {\n    run(["rev-parse"]);\n}')).toEqual([]);
+});
+
 describe('Rust families', () => {
   const rows: [string, string, string[]][] = [
     [

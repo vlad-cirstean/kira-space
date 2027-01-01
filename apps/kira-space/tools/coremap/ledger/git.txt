@@ -117,114 +117,114 @@ apps/kira-space/internal/gitclient/logsession.TestSession_PageBoundary_NoRecords
 apps/kira-space/internal/gitclient/logsession.TestSession_ParseErrorPermanentlyFailsSession: P1028 port
 apps/kira-space/internal/gitclient/logsession.TestSession_ReclaimAndSkipResume: P1028 port
 apps/kira-space/internal/gitclient/logsession.TestSession_StalenessGuard_RefsChangedBetweenPages: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestEmptyTreeHashArgs_MatchesRepositoryObjectFormat: P1028 port
+apps/kira-space/internal/gitclient/porcelain.TestEmptyTreeHashArgs_MatchesRepositoryObjectFormat: P1028 ported kira-git-porcelain empty_tree_hash_args_match_the_repository_object_format
 apps/kira-space/internal/gitclient/porcelain.TestFixtures_Regenerate: P1028 drop writes the golden corpus on demand and asserts nothing; the committed files move as testdata
-apps/kira-space/internal/gitclient/porcelain.TestHasDeletedPostImage: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestHeadsRefsArgs_ExcludesRemoteHeadPointer: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestIsUncommittedBlameSHA: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestLogScanArgs_DiffersFromLogSessionArgsInExactlyOneToken: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestLogScanArgs_UsesSameWalkArgsCallAsLogSessionArgs: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestLogSessionArgs_ExcludesRemoteHeadDecoration: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestLog_GeneratedTopologies: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestLog_HandAuthoredEdgeCases: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestMergeTreeArgs: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseBlameLine_Boundary: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseBlameLine_Committed: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseBlameLine_ContentLineOverOneMiB: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseBlameLine_EmptyInput: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseBlameLine_Uncommitted: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseBlameLine_UnknownAttributeIgnored: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseDecoration_UnrecognisedBareTokenIgnored: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_AddedFile: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_Binary: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_BlankContextLineSuppressed: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_DeletedFile: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_Empty: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_HunkCountsDisagree: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_LFSPointer: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_ModeOnly: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_NoNewlineAtEof: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_PureRenameIsIdentical: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_Rename: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_Text: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseInventory: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseInventory_Empty: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseInventory_WorktreePathWithNewline: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseInventory_WrongFieldCount: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseLeftRightCount: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseLeftRightCount_Garbage: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseLeftRightCount_Zero: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseMergeTreeOutput_Clean: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseMergeTreeOutput_ConflictPathWithQuoteCharacter: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseMergeTreeOutput_Conflicts: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseMergeTreeOutput_RealFailureIsAnError: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseNameStatusRecords_Mixed: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseNameStatusRecords_PathStaysDecomposed: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseNameStatusRecords_RenameWithEdit: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseNameStatusRecords_UnknownLetter: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseNumstatRecords_Counts: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseNumstatRecords_PathStaysDecomposed: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseNumstatRecords_RenameWithEdit: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseNumstatRecords_TruncatedRename: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseRefRows_EmptyInput: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseRefRows_Heads: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseRefRows_NULFramingMalformed: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseRefRows_Tags: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseRefRows_WorktreePathComposesToNFC: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseRefRows_WorktreePathWithNewline: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseScanRecord: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseShowBodyAndSignature_BodyIsAllTrailers: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseShowBodyAndSignature_EmptyBody: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseShowBodyAndSignature_Signed: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseShowBodyAndSignature_Trailer0x1f: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseShowBodyAndSignature_Trailers: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseStashList_Detached: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseStashList_MalformedHeader: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseStashList_RenamePathNeverMisdetectedAsHeader: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseStashList_StoreRestored: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseStashList_TwoEntry: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseStatus_Clean: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseStatus_Mixed: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseStatus_PathWithSpace: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseStatus_Renamed: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseStatus_RenamedMissingOriginalPathChunk: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseStatus_Unborn: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseStatus_Unmerged: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseStatus_UnrecognisedMarker: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseStatus_UntrackedPathStaysDecomposed: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseWorkingDiff_Mixed: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseWorkingDiff_UnbornHead: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseWorkingDiff_UnstagedRename: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseWorktreeList_DetachedAndBare: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseWorktreeList_Golden: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseWorktreeList_LockedAndPrunable: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseWorktreeList_NewlineInPath: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseWorktreeList_PathComposesToNFC: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseWorktreeList_TruncatedInput: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestParseWorktreeList_UnknownAttributeIgnored: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestPatchBuilders_IgnoreUserColorDiffAlways: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestRecordSplitter_DelimiterAsFirstAndLastByteOfAChunk: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestRecordSplitter_FlushSurfacesAGenuinePartialRecord: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestRecordSplitter_NoTrailingEmptyRecordAfterFinalNUL: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestRecordSplitter_RemainderCap: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestRecordSplitter_SplitAcrossThreePushes: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestRevSetArgs_AllScopeExcludesKiraNamespace: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestRevSetArgs_ExcludeStashAddsExcludeStashBeforeAll: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestRevSetArgs_HeadScopeNeverExcludes: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestRevSetArgs_IncludeStashShasAppendAfterExcludes: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestRevSetArgs_RangeNeverExcludes: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestRevSetArgs_UnsetScopeBehavesLikeAll: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestScanFormat_FieldCount: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestSplitLimitedFields_FinalFieldAbsorbsExtraDelimiters: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestSplitLimitedFields_TooFewDelimiters: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestSplitTrailerBlock_BodyIsOnlyTrailers: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestSplitTrailerBlock_FoldedContinuation: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestSplitTrailerBlock_LastParagraphColonButNotATrailer: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestSplitTrailerBlock_NoTrailers: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestSplitTrailerBlock_TrailingBlankLines: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestStashListArgs: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestStashUntrackedLsTreeArgs: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestWorkingTreeReadsIgnoreSubmodules: P1028 port
+apps/kira-space/internal/gitclient/porcelain.TestHasDeletedPostImage: P1028 ported kira-git-porcelain has_deleted_post_image_cases
+apps/kira-space/internal/gitclient/porcelain.TestHeadsRefsArgs_ExcludesRemoteHeadPointer: P1028 ported kira-git-porcelain heads_refs_args_exclude_the_remote_head_pointer
+apps/kira-space/internal/gitclient/porcelain.TestIsUncommittedBlameSHA: P1028 ported kira-git-porcelain is_uncommitted_blame_sha_cases
+apps/kira-space/internal/gitclient/porcelain.TestLogScanArgs_DiffersFromLogSessionArgsInExactlyOneToken: P1028 ported kira-git-porcelain log_scan_args_differ_from_log_session_args_in_exactly_one_token
+apps/kira-space/internal/gitclient/porcelain.TestLogScanArgs_UsesSameWalkArgsCallAsLogSessionArgs: P1028 ported kira-git-porcelain log_scan_args_use_the_same_walk_args_call_as_log_session_args
+apps/kira-space/internal/gitclient/porcelain.TestLogSessionArgs_ExcludesRemoteHeadDecoration: P1028 ported kira-git-porcelain log_session_args_exclude_the_remote_head_decoration
+apps/kira-space/internal/gitclient/porcelain.TestLog_GeneratedTopologies: P1028 ported kira-git-porcelain log_generated_topologies
+apps/kira-space/internal/gitclient/porcelain.TestLog_HandAuthoredEdgeCases: P1028 ported kira-git-porcelain log_hand_authored_edge_cases
+apps/kira-space/internal/gitclient/porcelain.TestMergeTreeArgs: P1028 ported kira-git-porcelain merge_tree_args_with_and_without_a_base
+apps/kira-space/internal/gitclient/porcelain.TestParseBlameLine_Boundary: P1028 ported kira-git-porcelain parse_blame_line_boundary
+apps/kira-space/internal/gitclient/porcelain.TestParseBlameLine_Committed: P1028 ported kira-git-porcelain parse_blame_line_committed
+apps/kira-space/internal/gitclient/porcelain.TestParseBlameLine_ContentLineOverOneMiB: P1028 ported kira-git-porcelain parse_blame_line_content_line_over_one_mib
+apps/kira-space/internal/gitclient/porcelain.TestParseBlameLine_EmptyInput: P1028 ported kira-git-porcelain parse_blame_line_empty_input
+apps/kira-space/internal/gitclient/porcelain.TestParseBlameLine_Uncommitted: P1028 ported kira-git-porcelain parse_blame_line_uncommitted
+apps/kira-space/internal/gitclient/porcelain.TestParseBlameLine_UnknownAttributeIgnored: P1028 ported kira-git-porcelain parse_blame_line_unknown_attribute_ignored
+apps/kira-space/internal/gitclient/porcelain.TestParseDecoration_UnrecognisedBareTokenIgnored: P1028 ported kira-git-porcelain parse_decoration_unrecognised_bare_token_ignored
+apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_AddedFile: P1028 ported kira-git-porcelain parse_file_diff_body_added_file
+apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_Binary: P1028 ported kira-git-porcelain parse_file_diff_body_binary
+apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_BlankContextLineSuppressed: P1028 ported kira-git-porcelain parse_file_diff_body_blank_context_line_suppressed
+apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_DeletedFile: P1028 ported kira-git-porcelain parse_file_diff_body_deleted_file
+apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_Empty: P1028 ported kira-git-porcelain parse_file_diff_body_empty
+apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_HunkCountsDisagree: P1028 ported kira-git-porcelain parse_file_diff_body_hunk_counts_disagree
+apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_LFSPointer: P1028 ported kira-git-porcelain parse_file_diff_body_lfs_pointer
+apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_ModeOnly: P1028 ported kira-git-porcelain parse_file_diff_body_mode_only
+apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_NoNewlineAtEof: P1028 ported kira-git-porcelain parse_file_diff_body_no_newline_at_eof
+apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_PureRenameIsIdentical: P1028 ported kira-git-porcelain parse_file_diff_body_pure_rename_is_identical
+apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_Rename: P1028 ported kira-git-porcelain parse_file_diff_body_rename
+apps/kira-space/internal/gitclient/porcelain.TestParseFileDiffBody_Text: P1028 ported kira-git-porcelain parse_file_diff_body_text
+apps/kira-space/internal/gitclient/porcelain.TestParseInventory: P1028 ported kira-git-porcelain parse_inventory_rows
+apps/kira-space/internal/gitclient/porcelain.TestParseInventory_Empty: P1028 ported kira-git-porcelain parse_inventory_empty
+apps/kira-space/internal/gitclient/porcelain.TestParseInventory_WorktreePathWithNewline: P1028 ported kira-git-porcelain parse_inventory_worktree_path_with_newline
+apps/kira-space/internal/gitclient/porcelain.TestParseInventory_WrongFieldCount: P1028 ported kira-git-porcelain parse_inventory_wrong_field_count
+apps/kira-space/internal/gitclient/porcelain.TestParseLeftRightCount: P1028 ported kira-git-porcelain parse_left_right_count_counts
+apps/kira-space/internal/gitclient/porcelain.TestParseLeftRightCount_Garbage: P1028 ported kira-git-porcelain parse_left_right_count_garbage
+apps/kira-space/internal/gitclient/porcelain.TestParseLeftRightCount_Zero: P1028 ported kira-git-porcelain parse_left_right_count_zero
+apps/kira-space/internal/gitclient/porcelain.TestParseMergeTreeOutput_Clean: P1028 ported kira-git-porcelain parse_merge_tree_output_clean
+apps/kira-space/internal/gitclient/porcelain.TestParseMergeTreeOutput_ConflictPathWithQuoteCharacter: P1028 ported kira-git-porcelain parse_merge_tree_output_conflict_path_with_quote_character
+apps/kira-space/internal/gitclient/porcelain.TestParseMergeTreeOutput_Conflicts: P1028 ported kira-git-porcelain parse_merge_tree_output_conflicts
+apps/kira-space/internal/gitclient/porcelain.TestParseMergeTreeOutput_RealFailureIsAnError: P1028 ported kira-git-porcelain parse_merge_tree_output_real_failure_is_an_error
+apps/kira-space/internal/gitclient/porcelain.TestParseNameStatusRecords_Mixed: P1028 ported kira-git-porcelain parse_name_status_records_mixed
+apps/kira-space/internal/gitclient/porcelain.TestParseNameStatusRecords_PathStaysDecomposed: P1028 ported kira-git-porcelain parse_name_status_records_path_stays_decomposed
+apps/kira-space/internal/gitclient/porcelain.TestParseNameStatusRecords_RenameWithEdit: P1028 ported kira-git-porcelain parse_name_status_records_rename_with_edit
+apps/kira-space/internal/gitclient/porcelain.TestParseNameStatusRecords_UnknownLetter: P1028 ported kira-git-porcelain parse_name_status_records_unknown_letter
+apps/kira-space/internal/gitclient/porcelain.TestParseNumstatRecords_Counts: P1028 ported kira-git-porcelain parse_numstat_records_counts
+apps/kira-space/internal/gitclient/porcelain.TestParseNumstatRecords_PathStaysDecomposed: P1028 ported kira-git-porcelain parse_numstat_records_path_stays_decomposed
+apps/kira-space/internal/gitclient/porcelain.TestParseNumstatRecords_RenameWithEdit: P1028 ported kira-git-porcelain parse_numstat_records_rename_with_edit
+apps/kira-space/internal/gitclient/porcelain.TestParseNumstatRecords_TruncatedRename: P1028 ported kira-git-porcelain parse_numstat_records_truncated_rename
+apps/kira-space/internal/gitclient/porcelain.TestParseRefRows_EmptyInput: P1028 ported kira-git-porcelain parse_ref_rows_empty_input
+apps/kira-space/internal/gitclient/porcelain.TestParseRefRows_Heads: P1028 ported kira-git-porcelain parse_ref_rows_heads
+apps/kira-space/internal/gitclient/porcelain.TestParseRefRows_NULFramingMalformed: P1028 ported kira-git-porcelain parse_ref_rows_nul_framing_malformed
+apps/kira-space/internal/gitclient/porcelain.TestParseRefRows_Tags: P1028 ported kira-git-porcelain parse_ref_rows_tags
+apps/kira-space/internal/gitclient/porcelain.TestParseRefRows_WorktreePathComposesToNFC: P1028 ported kira-git-porcelain parse_ref_rows_worktree_path_composes_to_nfc
+apps/kira-space/internal/gitclient/porcelain.TestParseRefRows_WorktreePathWithNewline: P1028 ported kira-git-porcelain parse_ref_rows_worktree_path_with_newline
+apps/kira-space/internal/gitclient/porcelain.TestParseScanRecord: P1028 ported kira-git-porcelain parse_scan_record_cases
+apps/kira-space/internal/gitclient/porcelain.TestParseShowBodyAndSignature_BodyIsAllTrailers: P1028 ported kira-git-porcelain parse_show_body_and_signature_body_is_all_trailers
+apps/kira-space/internal/gitclient/porcelain.TestParseShowBodyAndSignature_EmptyBody: P1028 ported kira-git-porcelain parse_show_body_and_signature_empty_body
+apps/kira-space/internal/gitclient/porcelain.TestParseShowBodyAndSignature_Signed: P1028 ported kira-git-porcelain parse_show_body_and_signature_signed
+apps/kira-space/internal/gitclient/porcelain.TestParseShowBodyAndSignature_Trailer0x1f: P1028 ported kira-git-porcelain parse_show_body_and_signature_trailer_with_0x1f
+apps/kira-space/internal/gitclient/porcelain.TestParseShowBodyAndSignature_Trailers: P1028 ported kira-git-porcelain parse_show_body_and_signature_trailers
+apps/kira-space/internal/gitclient/porcelain.TestParseStashList_Detached: P1028 ported kira-git-porcelain parse_stash_list_detached
+apps/kira-space/internal/gitclient/porcelain.TestParseStashList_MalformedHeader: P1028 ported kira-git-porcelain parse_stash_list_malformed_header
+apps/kira-space/internal/gitclient/porcelain.TestParseStashList_RenamePathNeverMisdetectedAsHeader: P1028 ported kira-git-porcelain parse_stash_list_rename_path_never_misdetected_as_header
+apps/kira-space/internal/gitclient/porcelain.TestParseStashList_StoreRestored: P1028 ported kira-git-porcelain parse_stash_list_store_restored
+apps/kira-space/internal/gitclient/porcelain.TestParseStashList_TwoEntry: P1028 ported kira-git-porcelain parse_stash_list_two_entry
+apps/kira-space/internal/gitclient/porcelain.TestParseStatus_Clean: P1028 ported kira-git-porcelain parse_status_clean
+apps/kira-space/internal/gitclient/porcelain.TestParseStatus_Mixed: P1028 ported kira-git-porcelain parse_status_mixed
+apps/kira-space/internal/gitclient/porcelain.TestParseStatus_PathWithSpace: P1028 ported kira-git-porcelain parse_status_path_with_space
+apps/kira-space/internal/gitclient/porcelain.TestParseStatus_Renamed: P1028 ported kira-git-porcelain parse_status_renamed
+apps/kira-space/internal/gitclient/porcelain.TestParseStatus_RenamedMissingOriginalPathChunk: P1028 ported kira-git-porcelain parse_status_renamed_missing_original_path_chunk
+apps/kira-space/internal/gitclient/porcelain.TestParseStatus_Unborn: P1028 ported kira-git-porcelain parse_status_unborn
+apps/kira-space/internal/gitclient/porcelain.TestParseStatus_Unmerged: P1028 ported kira-git-porcelain parse_status_unmerged
+apps/kira-space/internal/gitclient/porcelain.TestParseStatus_UnrecognisedMarker: P1028 ported kira-git-porcelain parse_status_unrecognised_marker
+apps/kira-space/internal/gitclient/porcelain.TestParseStatus_UntrackedPathStaysDecomposed: P1028 ported kira-git-porcelain parse_status_untracked_path_stays_decomposed
+apps/kira-space/internal/gitclient/porcelain.TestParseWorkingDiff_Mixed: P1028 ported kira-git-porcelain parse_working_diff_mixed
+apps/kira-space/internal/gitclient/porcelain.TestParseWorkingDiff_UnbornHead: P1028 ported kira-git-porcelain parse_working_diff_unborn_head
+apps/kira-space/internal/gitclient/porcelain.TestParseWorkingDiff_UnstagedRename: P1028 ported kira-git-porcelain parse_working_diff_unstaged_rename
+apps/kira-space/internal/gitclient/porcelain.TestParseWorktreeList_DetachedAndBare: P1028 ported kira-git-porcelain parse_worktree_list_detached_and_bare
+apps/kira-space/internal/gitclient/porcelain.TestParseWorktreeList_Golden: P1028 ported kira-git-porcelain parse_worktree_list_golden
+apps/kira-space/internal/gitclient/porcelain.TestParseWorktreeList_LockedAndPrunable: P1028 ported kira-git-porcelain parse_worktree_list_locked_and_prunable
+apps/kira-space/internal/gitclient/porcelain.TestParseWorktreeList_NewlineInPath: P1028 ported kira-git-porcelain parse_worktree_list_newline_in_path
+apps/kira-space/internal/gitclient/porcelain.TestParseWorktreeList_PathComposesToNFC: P1028 ported kira-git-porcelain parse_worktree_list_path_composes_to_nfc
+apps/kira-space/internal/gitclient/porcelain.TestParseWorktreeList_TruncatedInput: P1028 ported kira-git-porcelain parse_worktree_list_truncated_input
+apps/kira-space/internal/gitclient/porcelain.TestParseWorktreeList_UnknownAttributeIgnored: P1028 ported kira-git-porcelain parse_worktree_list_unknown_attribute_ignored
+apps/kira-space/internal/gitclient/porcelain.TestPatchBuilders_IgnoreUserColorDiffAlways: P1028 ported kira-git-porcelain patch_builders_ignore_user_color_diff_always
+apps/kira-space/internal/gitclient/porcelain.TestRecordSplitter_DelimiterAsFirstAndLastByteOfAChunk: P1028 ported kira-git-porcelain record_splitter_delimiter_as_first_and_last_byte_of_a_chunk
+apps/kira-space/internal/gitclient/porcelain.TestRecordSplitter_FlushSurfacesAGenuinePartialRecord: P1028 ported kira-git-porcelain record_splitter_flush_surfaces_a_genuine_partial_record
+apps/kira-space/internal/gitclient/porcelain.TestRecordSplitter_NoTrailingEmptyRecordAfterFinalNUL: P1028 ported kira-git-porcelain record_splitter_no_trailing_empty_record_after_final_nul
+apps/kira-space/internal/gitclient/porcelain.TestRecordSplitter_RemainderCap: P1028 ported kira-git-porcelain record_splitter_remainder_cap
+apps/kira-space/internal/gitclient/porcelain.TestRecordSplitter_SplitAcrossThreePushes: P1028 ported kira-git-porcelain record_splitter_split_across_three_pushes
+apps/kira-space/internal/gitclient/porcelain.TestRevSetArgs_AllScopeExcludesKiraNamespace: P1028 ported kira-git-porcelain rev_set_args_all_scope_excludes_kira_namespace
+apps/kira-space/internal/gitclient/porcelain.TestRevSetArgs_ExcludeStashAddsExcludeStashBeforeAll: P1028 ported kira-git-porcelain rev_set_args_exclude_stash_adds_exclude_stash_before_all
+apps/kira-space/internal/gitclient/porcelain.TestRevSetArgs_HeadScopeNeverExcludes: P1028 ported kira-git-porcelain rev_set_args_head_scope_never_excludes
+apps/kira-space/internal/gitclient/porcelain.TestRevSetArgs_IncludeStashShasAppendAfterExcludes: P1028 ported kira-git-porcelain rev_set_args_include_stash_shas_append_after_excludes
+apps/kira-space/internal/gitclient/porcelain.TestRevSetArgs_RangeNeverExcludes: P1028 ported kira-git-porcelain rev_set_args_range_never_excludes
+apps/kira-space/internal/gitclient/porcelain.TestRevSetArgs_UnsetScopeBehavesLikeAll: P1028 ported kira-git-porcelain rev_set_args_unset_scope_behaves_like_all
+apps/kira-space/internal/gitclient/porcelain.TestScanFormat_FieldCount: P1028 ported kira-git-porcelain scan_format_field_count
+apps/kira-space/internal/gitclient/porcelain.TestSplitLimitedFields_FinalFieldAbsorbsExtraDelimiters: P1028 ported kira-git-porcelain split_limited_fields_final_field_absorbs_extra_delimiters
+apps/kira-space/internal/gitclient/porcelain.TestSplitLimitedFields_TooFewDelimiters: P1028 ported kira-git-porcelain split_limited_fields_too_few_delimiters
+apps/kira-space/internal/gitclient/porcelain.TestSplitTrailerBlock_BodyIsOnlyTrailers: P1028 ported kira-git-porcelain split_trailer_block_body_is_only_trailers
+apps/kira-space/internal/gitclient/porcelain.TestSplitTrailerBlock_FoldedContinuation: P1028 ported kira-git-porcelain split_trailer_block_folded_continuation
+apps/kira-space/internal/gitclient/porcelain.TestSplitTrailerBlock_LastParagraphColonButNotATrailer: P1028 ported kira-git-porcelain split_trailer_block_last_paragraph_colon_but_not_a_trailer
+apps/kira-space/internal/gitclient/porcelain.TestSplitTrailerBlock_NoTrailers: P1028 ported kira-git-porcelain split_trailer_block_no_trailers
+apps/kira-space/internal/gitclient/porcelain.TestSplitTrailerBlock_TrailingBlankLines: P1028 ported kira-git-porcelain split_trailer_block_trailing_blank_lines
+apps/kira-space/internal/gitclient/porcelain.TestStashListArgs: P1028 ported kira-git-porcelain stash_list_args_ask_for_numstat
+apps/kira-space/internal/gitclient/porcelain.TestStashUntrackedLsTreeArgs: P1028 ported kira-git-porcelain stash_untracked_ls_tree_args_list_names
+apps/kira-space/internal/gitclient/porcelain.TestWorkingTreeReadsIgnoreSubmodules: P1028 ported kira-git-porcelain working_tree_reads_ignore_submodules
 apps/kira-space/internal/gitcred.TestConcurrentAsksAllResolve: P1028 port
 apps/kira-space/internal/gitcred.TestCtxCancelWithdrawsAndEmits: P1028 port
 apps/kira-space/internal/gitops.TestAutoStashMessage_NoNewline: P1030 port
@@ -292,8 +292,8 @@ apps/kira-space/internal/gitops.TestWorktreeAddDetachArgs: P1030 port
 apps/kira-space/internal/gitops.TestWorktreeAddExistingBranchArgs: P1030 port
 apps/kira-space/internal/gitops.TestWorktreeAddNewBranchArgs: P1030 port
 apps/kira-space/internal/gitops.TestWorktreeRemoveArgs: P1030 port
-apps/kira-space/internal/gitpath.TestCleanNFC: P1028 port
-apps/kira-space/internal/gitpath.TestNFC: P1028 port
+apps/kira-space/internal/gitpath.TestCleanNFC: P1028 ported kira-git-porcelain clean_nfc_cleans_and_composes
+apps/kira-space/internal/gitpath.TestNFC: P1028 ported kira-git-porcelain nfc_composes_and_leaves_the_rest
 apps/kira-space/internal/gitpreflight.TestClassifyCheckout_AutoStash_NeverWithInProgressOrStashUnavailable: P1030 port
 apps/kira-space/internal/gitpreflight.TestClassifyCheckout_AutoStash_TrackedOnlyUntrackedOnlyAndBoth: P1030 port
 apps/kira-space/internal/gitpreflight.TestClassifyCheckout_BlockedByTracked: P1030 port
@@ -626,15 +626,15 @@ apps/kira-space/internal/gitsession.TestWorktreeAddPreflight_BranchCheckedOutEls
 apps/kira-space/internal/gitsession.TestWorktreeAddPreflight_Clean: P1030 port
 apps/kira-space/internal/gitsession.TestWorktreeRemovePreflight_MainAndCurrentBlocked: P1030 port
 apps/kira-space/internal/gitsession.TestWorktrees_MainAndLinked: P1030 port
-apps/kira-space/internal/gitstore.TestEncodeChunkFrame_RoundTrip: P1038 port
-apps/kira-space/internal/gitstore.TestPackSlice_DecorationsChunkRelative: P1038 port
-apps/kira-space/internal/gitstore.TestPackSlice_DictionaryDeltaAtCurrentSize: P1038 port
-apps/kira-space/internal/gitstore.TestPackSlice_DictionaryDeltaSeveralChunksBack: P1038 port
-apps/kira-space/internal/gitstore.TestPackSlice_MidStoreRebasesParentOffsetsToZero: P1038 port
-apps/kira-space/internal/gitstore.TestPackSlice_RootCommitHasEmptyParentRange: P1038 port
-apps/kira-space/internal/gitstore.TestPackSlice_ShaWidthBytesOnEmptyStore: P1038 port
-apps/kira-space/internal/gitstore.TestPackSlice_SubjectOffsetsRebased: P1038 port
-apps/kira-space/internal/gitstore.TestStore_Clear: P1038 port
+apps/kira-space/internal/gitstore.TestEncodeChunkFrame_RoundTrip: P1028 ported kira-git-porcelain encode_chunk_frame_round_trip
+apps/kira-space/internal/gitstore.TestPackSlice_DecorationsChunkRelative: P1028 ported kira-git-porcelain pack_slice_decorations_chunk_relative
+apps/kira-space/internal/gitstore.TestPackSlice_DictionaryDeltaAtCurrentSize: P1028 ported kira-git-porcelain pack_slice_dictionary_delta_at_current_size
+apps/kira-space/internal/gitstore.TestPackSlice_DictionaryDeltaSeveralChunksBack: P1028 ported kira-git-porcelain pack_slice_dictionary_delta_several_chunks_back
+apps/kira-space/internal/gitstore.TestPackSlice_MidStoreRebasesParentOffsetsToZero: P1028 ported kira-git-porcelain pack_slice_mid_store_rebases_parent_offsets_to_zero
+apps/kira-space/internal/gitstore.TestPackSlice_RootCommitHasEmptyParentRange: P1028 ported kira-git-porcelain pack_slice_root_commit_has_empty_parent_range
+apps/kira-space/internal/gitstore.TestPackSlice_ShaWidthBytesOnEmptyStore: P1028 ported kira-git-porcelain pack_slice_sha_width_bytes_on_empty_store
+apps/kira-space/internal/gitstore.TestPackSlice_SubjectOffsetsRebased: P1028 ported kira-git-porcelain pack_slice_subject_offsets_rebased
+apps/kira-space/internal/gitstore.TestStore_Clear: P1028 ported kira-git-porcelain store_clear
 apps/kira-space/internal/graphplane.TestPlane_CancelUnblocksCreditWait: P1038 port
 apps/kira-space/internal/graphplane.TestPlane_CloseCancelsStreams: P1038 port
 apps/kira-space/internal/graphplane.TestPlane_CreditGatesChunks: P1038 port
