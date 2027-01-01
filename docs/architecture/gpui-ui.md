@@ -20,7 +20,8 @@ Each member declares `[package.metadata.kira] layer`. [`scripts/checks/crates.ts
 | `kira-css` | wire | Reads of `tokens.css` for build scripts |
 | `kira-backend` | backend | Sidecar protocol, the `Backend` trait, the child process |
 | `kira-query` | query | Cached backend calls and the push events that renew them |
-| `kira-i18n` | i18n | Message catalog, number, date and list formats |
+| `kira-i18n` | i18n | Translator, number, date and list formats; re-exports the catalog of `kira-messages` |
+| `kira-messages` | base | Message catalog of `en.json`: one constant per key, one struct per backend text with placeholders |
 | `kira-ui` | ui | Widgets, element marks, tokens |
 | `kira-core` | core | Stores, behaviour, slice seam, window hosts |
 | `kira-studio` | core | Connections, schema tree, SQL rules, engine stream and pages |

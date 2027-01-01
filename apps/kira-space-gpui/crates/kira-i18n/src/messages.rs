@@ -5,10 +5,7 @@ use icu_locale_core::locale;
 
 use crate::Translator;
 
-/// One constant per message, in a module per top-level key: `common::ERROR_CONTRACT_BODY`.
-pub mod catalog {
-    include!(concat!(env!("OUT_DIR"), "/messages.rs"));
-}
+pub use kira_messages::messages::catalog;
 
 fn english() -> Translator {
     Translator::new(locale!("en-US"))

@@ -4290,6 +4290,7 @@ dependencies = [
  "icu_list",
  "icu_locale_core",
  "jiff 1.1.1",
+ "kira-messages",
  "serde_json",
  "sys-locale",
 ]
@@ -4297,6 +4298,12 @@ dependencies = [
 [[package]]
 name = "kira-log"
 version = "0.0.0"
+dependencies = [
+ "jiff 1.1.1",
+ "kira-base",
+ "tracing",
+ "tracing-subscriber",
+]
 
 [[package]]
 name = "kira-markdown"
@@ -4318,6 +4325,9 @@ dependencies = [
 [[package]]
 name = "kira-messages"
 version = "0.0.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "kira-ops"
@@ -4430,6 +4440,8 @@ dependencies = [
  "jiff 1.1.1",
  "kira-backend",
  "kira-base",
+ "kira-log",
+ "kira-messages",
  "kira-wire",
  "serde",
  "serde_ignored",

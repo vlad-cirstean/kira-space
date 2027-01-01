@@ -18,7 +18,7 @@ use std::sync::Arc;
 
 use kira_assembly::Options;
 use kira_backend::StartOptions;
-use kira_service::{Running, Upstream, log};
+use kira_service::{Clock, Running, SystemClock, Upstream, log};
 use signal_hook::consts::{SIGINT, SIGQUIT, SIGTERM};
 use signal_hook::iterator::Signals;
 
@@ -81,8 +81,10 @@ fn run(args: Args) -> Result<(), (u8, String)> {
     let mut signals = Signals::new([SIGTERM, SIGINT, SIGQUIT])
         .map_err(|error| failed(format!("signals: {error}")))?;
     let logs = logs_dir().ok_or_else(|| failed("no home folder".into()))?;
-    log::init(logs, false).map_err(|error| failed(format!("log: {error}")))?;
+    log::init(log::Target::Daily(logs.clone()), false)
+        .map_err(|error| failed(format!("log: {error}")))?;
     log::hook_panics();
+    log::sweep(&logs, SystemClock.now().timestamp());
 
     let upstream = match args.data_program {
         None => None,

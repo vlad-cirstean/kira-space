@@ -18,7 +18,7 @@ const RUST_PREFIX = /"([a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9]+)*\.)\{/g;
 
 const SNAKE_BOUNDARY = /([a-z0-9])([A-Z])/g;
 
-/** The Rust constant `kira-i18n`'s build script writes for a key: module and name. */
+/** The Rust constant `kira-messages`'s build script writes for a key: module and name. */
 function constantOf(key: string): { module: string; name: string } {
   const snake = (segment: string): string => segment.replace(SNAKE_BOUNDARY, '$1_$2').toLowerCase();
   const [top = '', ...rest] = key.split('.');
@@ -34,6 +34,29 @@ function rustAliases(text: string): Map<string, string> {
     }
   }
   return aliases;
+}
+
+/** The struct `kira-messages` writes for a `backend.*` message with placeholders. */
+function structOf(key: string): string {
+  return key
+    .split('.')
+    .slice(1)
+    .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
+    .join('');
+}
+
+// A backend text is named as `backend::Name` or imported as `backend::{Name, Other}`.
+function backendTexts(
+  text: string,
+  byStruct: ReadonlyMap<string, string>,
+  into: Set<string>,
+): void {
+  for (const m of text.matchAll(/\bbackend::(?:(\w+)|\{([^}]*)\})/g)) {
+    for (const name of (m[1] ?? m[2] ?? '').split(',')) {
+      const key = byStruct.get(name.trim());
+      if (key) into.add(key);
+    }
+  }
 }
 
 // A Rust file names a constant as `module::NAME` or imports it as `module::{A, NAME}`.
@@ -63,9 +86,11 @@ function collectUsed(keys: readonly string[]): UsedKeys {
   const literals = new Set<string>();
   const prefixes = new Set<string>();
   const byConstant = new Map<string, string>();
+  const byStruct = new Map<string, string>();
   for (const key of keys) {
     const { module, name } = constantOf(key);
     byConstant.set(`${module}::${name}`, key);
+    if (module === 'backend') byStruct.set(structOf(key), key);
   }
   for (const root of UNUSED_SCAN) {
     const base = join(REPO_ROOT, root);
@@ -74,6 +99,7 @@ function collectUsed(keys: readonly string[]): UsedKeys {
       const text = readFileSync(join(base, rel), 'utf8');
       if (rel.endsWith('.rs')) {
         rustKeys(text, byConstant, literals);
+        backendTexts(text, byStruct, literals);
         for (const m of text.matchAll(KEY_LITERAL)) literals.add(m[1] as string);
         for (const m of text.matchAll(RUST_PREFIX)) prefixes.add(m[1] as string);
         continue;

@@ -1,20 +1,16 @@
-//! The backend's log: `tracing` records as `slog` text lines in a file of the day, as the Go
-//! backend writes them. Records hold no arguments, results or error details.
-
 use std::fmt::{self, Write as _};
-use std::fs::{DirBuilder, File, OpenOptions};
+use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{self, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use kira_base::clock::{Clock, SystemClock};
 use tracing::field::{Field, Visit};
 use tracing::{Event, Level, Subscriber};
 use tracing_subscriber::layer::{Context, SubscriberExt};
 use tracing_subscriber::{Layer, Registry};
-
-use crate::clock::{Clock, SystemClock};
 
 const OFF: u8 = 0;
 const ERROR: u8 = 1;
@@ -37,10 +33,21 @@ pub fn set_level(level: &str) {
     THRESHOLD.store(threshold, Ordering::Relaxed);
 }
 
-/// Sets the process's one log: `kira-<date>.log` in `dir`, and stderr too in a dev build. A second
-/// call fails.
-pub fn init(dir: impl Into<PathBuf>, dev: bool) -> io::Result<()> {
-    let sink = Sink::new(dir.into(), dev, Arc::new(SystemClock))?;
+/// The runner's log rolls over at this size.
+pub const ROTATE_AT: u64 = 4 << 20;
+
+/// Where a process's lines go.
+#[derive(Clone, Debug)]
+pub enum Target {
+    /// `kira-<date>.log` in this folder.
+    Daily(PathBuf),
+    /// `path`, and `path` with `.1` appended once it passes `max` bytes.
+    Rotating { path: PathBuf, max: u64 },
+}
+
+/// Sets the process's one log, and stderr too in a dev build. A second call fails.
+pub fn init(target: Target, dev: bool) -> io::Result<()> {
+    let sink = Sink::new(target, dev, Arc::new(SystemClock))?;
     tracing::subscriber::set_global_default(Registry::default().with(sink))
         .map_err(io::Error::other)
 }
@@ -63,29 +70,118 @@ pub fn hook_panics() {
     }));
 }
 
-struct Day {
+fn append(path: &Path) -> io::Result<File> {
+    OpenOptions::new()
+        .create(true)
+        .append(true)
+        .mode(0o600)
+        .open(path)
+}
+
+fn private_dir(dir: &Path) -> io::Result<()> {
+    DirBuilder::new().recursive(true).mode(0o700).create(dir)
+}
+
+struct Daily {
+    dir: PathBuf,
     date: String,
     file: Option<File>,
 }
 
+impl Daily {
+    fn write(&mut self, date: &str, line: &str) {
+        if self.date != date || self.file.is_none() {
+            date.clone_into(&mut self.date);
+            self.file = append(&self.dir.join(format!("kira-{date}.log"))).ok();
+        }
+        if let Some(file) = &mut self.file {
+            file.write_all(line.as_bytes()).ok();
+        }
+    }
+}
+
+struct Rotating {
+    path: PathBuf,
+    max: u64,
+    file: Option<File>,
+    size: u64,
+}
+
+impl Rotating {
+    fn open(&mut self) -> io::Result<()> {
+        let file = append(&self.path)?;
+        self.size = file.metadata()?.len();
+        self.file = Some(file);
+        Ok(())
+    }
+
+    /// Rotates before a write that would pass the limit, unless the file is empty. A failed
+    /// rotation loses this line and the next one tries again.
+    fn write(&mut self, line: &str) {
+        if self.file.is_none() && self.open().is_err() {
+            return;
+        }
+        let length = line.len() as u64;
+        if self.size > 0 && self.size + length > self.max {
+            let mut older = self.path.clone().into_os_string();
+            older.push(".1");
+            match fs::rename(&self.path, older) {
+                Err(error) if error.kind() != io::ErrorKind::NotFound => return,
+                _ => {}
+            }
+            self.file = None;
+            if self.open().is_err() {
+                return;
+            }
+        }
+        if let Some(file) = &mut self.file
+            && file.write_all(line.as_bytes()).is_ok()
+        {
+            self.size += length;
+        }
+    }
+}
+
+enum Out {
+    Daily(Daily),
+    Rotating(Rotating),
+}
+
 struct Sink {
-    dir: PathBuf,
     stderr: bool,
     clock: Arc<dyn Clock>,
-    day: Mutex<Day>,
+    out: Mutex<Out>,
 }
 
 impl Sink {
-    fn new(dir: PathBuf, stderr: bool, clock: Arc<dyn Clock>) -> io::Result<Self> {
-        DirBuilder::new().recursive(true).mode(0o700).create(&dir)?;
+    fn new(target: Target, stderr: bool, clock: Arc<dyn Clock>) -> io::Result<Self> {
+        let out = match target {
+            Target::Daily(dir) => {
+                private_dir(&dir)?;
+                Out::Daily(Daily {
+                    dir,
+                    date: String::new(),
+                    file: None,
+                })
+            }
+            Target::Rotating { path, max } => {
+                if let Some(dir) = path.parent() {
+                    private_dir(dir)?;
+                }
+                let mut out = Rotating {
+                    path,
+                    max,
+                    file: None,
+                    size: 0,
+                };
+                out.open()?;
+                Out::Rotating(out)
+            }
+        };
         Ok(Self {
-            dir,
             stderr,
             clock,
-            day: Mutex::new(Day {
-                date: String::new(),
-                file: None,
-            }),
+            out: Mutex::new(out),
         })
     }
 
@@ -94,18 +190,9 @@ impl Sink {
         if self.stderr {
             io::stderr().write_all(line.as_bytes()).ok();
         }
-        let mut day = self.day.lock().unwrap_or_else(PoisonError::into_inner);
-        if day.date != date || day.file.is_none() {
-            date.clone_into(&mut day.date);
-            day.file = OpenOptions::new()
-                .create(true)
-                .append(true)
-                .mode(0o600)
-                .open(self.dir.join(format!("kira-{date}.log")))
-                .ok();
-        }
-        if let Some(file) = &mut day.file {
-            file.write_all(line.as_bytes()).ok();
+        match &mut *self.out.lock().unwrap_or_else(PoisonError::into_inner) {
+            Out::Daily(out) => out.write(date, line),
+            Out::Rotating(out) => out.write(line),
         }
     }
 }
@@ -192,6 +279,23 @@ mod tests {
 
     use super::*;
 
+    /// The threshold is one for the process, so tests that log take this first.
+    static THRESHOLD_LOCK: Mutex<()> = Mutex::new(());
+
+    fn hold() -> std::sync::MutexGuard<'static, ()> {
+        let guard = THRESHOLD_LOCK
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        set_level("info");
+        guard
+    }
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("kira-log-{name}-{}", std::process::id()));
+        fs::remove_dir_all(&dir).ok();
+        dir
+    }
+
     struct Set(Mutex<ZonedDateTime>);
 
     impl Clock for Set {
@@ -206,10 +310,11 @@ mod tests {
 
     #[test]
     fn a_new_day_opens_a_new_file() {
-        let dir = std::env::temp_dir().join(format!("kira-log-{}", std::process::id()));
+        let _lock = hold();
+        let dir = scratch("day");
         let at = |text: &str| text.parse::<ZonedDateTime>().unwrap();
         let clock = Arc::new(Set(Mutex::new(at("2026-12-31T23:59:59.5+00:00[UTC]"))));
-        let sink = Sink::new(dir.clone(), false, clock.clone()).unwrap();
+        let sink = Sink::new(Target::Daily(dir.clone()), false, clock.clone()).unwrap();
         tracing::subscriber::with_default(Registry::default().with(sink), || {
             tracing::info!(scope = "test", "first line");
             *clock.0.lock().unwrap() = at("2027-01-01T00:00:01+00:00[UTC]");
@@ -226,5 +331,65 @@ mod tests {
             "time=2027-01-01T00:00:01.000Z level=INFO msg=second scope=test\n"
         );
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// The lines logged while `run` runs.
+    fn logged(name: &str, run: impl FnOnce()) -> String {
+        let dir = scratch(name);
+        let path = dir.join("runner.log");
+        let target = Target::Rotating {
+            path: path.clone(),
+            max: ROTATE_AT,
+        };
+        let sink = Sink::new(target, false, Arc::new(SystemClock)).unwrap();
+        tracing::subscriber::with_default(Registry::default().with(sink), run);
+        let text = fs::read_to_string(path).unwrap();
+        fs::remove_dir_all(dir).unwrap();
+        text
+    }
+
+    #[test]
+    fn set_level_takes_effect() {
+        let _lock = hold();
+        let text = logged("level", || {
+            set_level("debug");
+            tracing::debug!("debug line");
+            set_level("off");
+            tracing::error!("error line");
+        });
+        assert!(text.contains("debug line"), "{text}");
+        assert!(!text.contains("error line"), "{text}");
+    }
+
+    #[test]
+    fn unrecognized_level_changes_nothing() {
+        let _lock = hold();
+        set_level("debug");
+        set_level("bogus");
+        assert_eq!(THRESHOLD.load(Ordering::Relaxed), DEBUG);
+    }
+
+    #[test]
+    fn rotates_at_the_limit_with_an_existing_file() {
+        let dir = scratch("rotate");
+        private_dir(&dir).unwrap();
+        let path = dir.join("runner.log");
+        let older = dir.join("runner.log.1");
+        fs::write(&path, "0123456\n").unwrap();
+        let target = Target::Rotating {
+            path: path.clone(),
+            max: 10,
+        };
+        let sink = Sink::new(target, false, Arc::new(SystemClock)).unwrap();
+        // Fits exactly, then passes the limit.
+        sink.write("", "a\n");
+        sink.write("", "b\n");
+        assert_eq!(fs::read_to_string(&older).unwrap(), "0123456\na\n");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "b\n");
+        // A line longer than the limit still goes into an empty file, and only one older is kept.
+        sink.write("", "a line past it\n");
+        assert_eq!(fs::read_to_string(&older).unwrap(), "b\n");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "a line past it\n");
+        fs::remove_dir_all(dir).unwrap();
     }
 }

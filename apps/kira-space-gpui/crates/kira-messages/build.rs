@@ -1,4 +1,5 @@
-//! Writes one constant per message of the web catalog, grouped in a module per top-level key.
+//! Writes one constant per message of the web catalog, grouped in a module per top-level key, and
+//! one struct per `backend.*` message with placeholders, a field each.
 
 use std::collections::BTreeMap;
 use std::error::Error;
@@ -9,6 +10,9 @@ const CATALOG: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../../../packages/theme/src/i18n/en.json"
 );
+
+/// Keywords a raw identifier cannot spell.
+const NEVER_RAW: &[&str] = &["crate", "self", "super", "Self"];
 
 const KEYWORDS: &[&str] = &[
     "as", "break", "const", "continue", "crate", "else", "enum", "extern", "false", "fn", "for",
@@ -63,6 +67,100 @@ fn flatten(
     Ok(())
 }
 
+/// `deleteConfirm` in a struct name: `DeleteConfirm`.
+fn camel(segment: &str) -> String {
+    let mut chars = segment.chars();
+    chars.next().map_or_else(String::new, |first| {
+        first.to_ascii_uppercase().to_string() + chars.as_str()
+    })
+}
+
+enum Piece {
+    Text(String),
+    Param(String),
+}
+
+/// A `backend.*` text has no plural or linked syntax, and every brace holds a name: Go's rule.
+fn pieces(text: &str) -> Result<Vec<Piece>, String> {
+    if text.contains(['|', '@']) {
+        return Err("plural or linked syntax".into());
+    }
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find(['{', '}']) {
+        let (before, brace) = rest.split_at(at);
+        let end = brace
+            .strip_prefix('{')
+            .and_then(|tail| tail.find(['{', '}']).map(|end| (tail, end)))
+            .filter(|(tail, end)| tail[*end..].starts_with('}'))
+            .ok_or("unbalanced braces")?;
+        let (name, after) = (&end.0[..end.1], &end.0[end.1 + 1..]);
+        if !name.starts_with(|c: char| c.is_ascii_alphabetic())
+            || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        {
+            return Err(format!("placeholder {name:?} is not a name"));
+        }
+        if !before.is_empty() {
+            out.push(Piece::Text(before.to_owned()));
+        }
+        out.push(Piece::Param(name.to_owned()));
+        rest = after;
+    }
+    if !rest.is_empty() {
+        out.push(Piece::Text(rest.to_owned()));
+    }
+    Ok(out)
+}
+
+fn field(placeholder: &str) -> Result<String, String> {
+    let name = snake(placeholder);
+    if NEVER_RAW.contains(&name.as_str()) {
+        return Err(format!("placeholder {placeholder:?} cannot be a field"));
+    }
+    Ok(if KEYWORDS.contains(&name.as_str()) {
+        format!("r#{name}")
+    } else {
+        name
+    })
+}
+
+/// The struct of one message: its fields are its placeholders, so a call cannot miss or invent one,
+/// and `Display` replaces them in one pass.
+fn text_struct(out: &mut String, name: &str, key: &str, text: &str) -> Result<(), Box<dyn Error>> {
+    let pieces = pieces(text).map_err(|why| format!("{key}: {why}"))?;
+    let mut fields = Vec::new();
+    let mut body = String::new();
+    for piece in &pieces {
+        match piece {
+            Piece::Text(text) => writeln!(body, "            f.write_str({text:?})?;")?,
+            Piece::Param(placeholder) => {
+                let field = field(placeholder).map_err(|why| format!("{key}: {why}"))?;
+                writeln!(
+                    body,
+                    "            std::fmt::Display::fmt(self.{field}, f)?;"
+                )?;
+                if !fields.contains(&field) {
+                    fields.push(field);
+                }
+            }
+        }
+    }
+    if fields.is_empty() {
+        return Ok(());
+    }
+    writeln!(out, "    /// `{key}`\n    pub struct {name}<'a> {{")?;
+    for field in fields {
+        writeln!(out, "        pub {field}: &'a dyn std::fmt::Display,")?;
+    }
+    writeln!(
+        out,
+        "    }}\n    impl std::fmt::Display for {name}<'_> {{\n        \
+         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {{\n\
+         {body}            Ok(())\n        }}\n    }}"
+    )?;
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo::rerun-if-changed=build.rs");
     println!("cargo::rerun-if-changed={CATALOG}");
@@ -91,6 +189,16 @@ fn main() -> Result<(), Box<dyn Error>> {
         modules.entry(module).or_default().push((name, key, text));
     }
 
+    let mut texts = String::new();
+    let mut structs: BTreeMap<String, String> = BTreeMap::new();
+    for (_, key, text) in modules.get("backend").into_iter().flatten() {
+        let name: String = key.split('.').skip(1).map(camel).collect();
+        if let Some(other) = structs.insert(name.clone(), key.clone()) {
+            return Err(format!("{key} and {other} both generate {name}").into());
+        }
+        text_struct(&mut texts, &name, key, text)?;
+    }
+
     let mut out = String::new();
     let mut all = String::new();
     for (module, entries) in &modules {
@@ -110,5 +218,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     )?;
     let directory = PathBuf::from(std::env::var("OUT_DIR")?);
     std::fs::write(directory.join("messages.rs"), out)?;
+    std::fs::write(directory.join("backend_texts.rs"), texts)?;
     Ok(())
 }

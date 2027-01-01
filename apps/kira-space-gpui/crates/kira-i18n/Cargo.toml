@@ -11,10 +11,8 @@ icu_decimal.workspace = true
 icu_list.workspace = true
 icu_locale_core.workspace = true
 jiff.workspace = true
+kira-messages.workspace = true
 sys-locale.workspace = true
-
-[build-dependencies]
-serde_json.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

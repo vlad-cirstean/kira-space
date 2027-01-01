@@ -1,8 +1,10 @@
 //! What a service answers when it fails: the wire error, plus a cause that is only logged.
 
 use std::error::Error;
+use std::fmt::Display;
 
 use kira_backend::message::WireError;
+use kira_messages::text::backend::{ErrorDisconnectedBody, ErrorNotFoundBody};
 use kira_wire::Json;
 
 pub use kira_backend::codes;
@@ -26,6 +28,29 @@ impl ServiceError {
             details: None,
             cause: None,
         }
+    }
+
+    /// A failure whose message is catalog text.
+    pub fn text(code: impl Into<String>, text: impl Display) -> Self {
+        Self::new(code, text.to_string())
+    }
+
+    /// A caller bug (the UI always sets the value): developer text, in English.
+    pub fn contract(message: impl Into<String>) -> Self {
+        Self::new(codes::CONTRACT, message)
+    }
+
+    pub fn required(field: &str) -> Self {
+        Self::contract(format!("{field} is required"))
+    }
+
+    pub fn disconnected(name: &str) -> Self {
+        Self::text(codes::DISCONNECTED, ErrorDisconnectedBody { name: &name })
+    }
+
+    /// A named thing that does not exist, so a view tells it from a passing failure.
+    pub fn not_found_named(name: &str) -> Self {
+        Self::text(codes::NOT_FOUND, ErrorNotFoundBody { name: &name })
     }
 
     pub fn with_details(mut self, details: Json) -> Self {

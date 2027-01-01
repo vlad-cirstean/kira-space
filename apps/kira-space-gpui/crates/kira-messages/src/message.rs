@@ -23,7 +23,7 @@ impl Message {
 
 /// One piece of a branch.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Part {
+pub enum Part {
     Text(String),
     Param(String),
 }
@@ -41,7 +41,7 @@ impl std::fmt::Display for ParseError {
 impl std::error::Error for ParseError {}
 
 /// Splits `a | b | c` at top level and reads `{name}` and the literal `{'@'}`.
-pub(crate) fn parse(text: &str) -> Result<Vec<Vec<Part>>, ParseError> {
+pub fn parse(text: &str) -> Result<Vec<Vec<Part>>, ParseError> {
     let mut branches = vec![Vec::new()];
     let mut literal = String::new();
     let mut chars = text.chars().peekable();
@@ -130,7 +130,7 @@ fn trim_start(branch: &mut [Part]) {
 }
 
 /// The branch a count picks: two branches split at one, three split at zero, one, more.
-pub(crate) fn branch_index(count: i64, branches: usize) -> usize {
+pub fn branch_index(count: i64, branches: usize) -> usize {
     let count = count.unsigned_abs();
     let index = if branches == 2 {
         usize::from(count != 1)
@@ -143,7 +143,7 @@ pub(crate) fn branch_index(count: i64, branches: usize) -> usize {
 }
 
 /// Wraps each branch in brackets so untranslated text shows in a look check.
-pub(crate) fn pseudo(text: &str) -> String {
+pub fn pseudo(text: &str) -> String {
     text.split('|')
         .map(|branch| format!("⟦{}⟧", branch.trim()))
         .collect::<Vec<_>>()

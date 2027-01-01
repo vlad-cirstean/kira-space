@@ -79,11 +79,16 @@ rust_targets() {
     fi
     # Read at build time.
     if any "$1" '^packages/theme/src/i18n/en\.json$'; then
+      echo kira-messages
       echo kira-i18n
     fi
     # `package.json` and the lockfile pin the icon packages `kira-ui` builds from.
     if any "$1" '^(packages/theme/src/tokens\.css|package\.json|bun\.lock)$'; then
       echo kira-ui
+    fi
+    # The identity hues are built from it.
+    if any "$1" '^packages/theme/src/tokens\.css$'; then
+      echo kira-base
     fi
   } | sort -u
 }

@@ -73,8 +73,9 @@
  * raw timeout, XPath, or class or tag selector (`parts.ts` owns those). Phone specs are exempt.
  * `scripts/checks/specNeutral.ts` holds the rule; it has no allow list.
  *
- * N29 UI text of the GPUI app is a constant of the generated catalog (`kira_i18n::messages::catalog`):
- * outside `crates/kira-i18n/` no Rust builds a `Message` by hand, so a missing key stays a compile error.
+ * N29 UI text of the GPUI app is a constant of the generated catalog (`messages::catalog`):
+ * outside `crates/kira-messages/` no Rust that names `kira_i18n` or `kira_messages` builds a
+ * `Message` by hand, so a missing key stays a compile error.
  *
  * N31 in `.github/workflows/*.yml`, a job step `uses: ./.github/actions/rust` comes after a step
  * `uses: ./.github/actions/setup` in the same job whose `with.bun` is not `"false"`: on a cache miss
@@ -1701,19 +1702,20 @@ function collectHits(): Hit[] {
 }
 
 // N29: message catalog of the GPUI app.
-const N29_OWNER = /^apps\/kira-space-gpui\/crates\/kira-i18n\//;
+const N29_OWNER = /^apps\/kira-space-gpui\/crates\/kira-messages\//;
+const N29_NAMES = /kira_(?:i18n|messages)\b/;
 const N29_HAND_MADE = /\bMessage::new\s*\(/;
 
 /** UI text is a generated catalog constant; a hand-made `Message` skips the missing-key error. */
 export function messageHits(path: string, source: string): Hit[] {
-  if (!N26_RUST.test(path) || N29_OWNER.test(path) || !source.includes('kira_i18n')) return [];
+  if (!N26_RUST.test(path) || N29_OWNER.test(path) || !N29_NAMES.test(source)) return [];
   const hits: Hit[] = [];
   source.split('\n').forEach((line, i) => {
     if (/^\s*(?:\/\/|\/\*|\*\s)/.test(line) || !N29_HAND_MADE.test(line)) return;
     hits.push({
       rule: 'N29',
       path: `${path}:${i + 1}`,
-      message: 'a message is a constant of kira_i18n::messages::catalog, never built by hand',
+      message: 'a message is a constant of the generated catalog, never built by hand',
     });
   });
   return hits;

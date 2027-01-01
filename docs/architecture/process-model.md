@@ -22,6 +22,11 @@ Agents and terminals can also run on `kira-runner` ([`runner.md`](runner.md)).
 
 The frame format, lanes, limits, back-pressure and crash restart are in [`gpui-backend.md`](gpui-backend.md).
 
+**Leaf crates.** `kira-base` (ids, time text, colour names, tokens, credential shape, uvarint, byte cache),
+`kira-process`, `kira-messages` and `kira-log` form the crate layer `base`: they depend only on each other, know
+no GPUI, wire or storage, and forbid `unsafe` except in `kira-process`. The app, the Rust backend and the runner
+share them.
+
 **Adapter panics.** Every adapter call runs behind a `recover()` at the op boundary (`adapterhost.Host.safeRun`), which
 converts a panic into a failed op (`E_INTERNAL`) for that one call. A panic outside that boundary (a goroutine an
 adapter spawns and never joins, for instance) still ends the backend.
