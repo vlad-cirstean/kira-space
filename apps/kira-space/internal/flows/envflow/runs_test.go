@@ -2,6 +2,7 @@ package envflow
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -9,33 +10,38 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/configfs"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/secrets"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/secrets"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // Contract runs-environment: a run file binds an environment (off, active or a pinned id). A shell
 // script gets every exportable variable, secrets included and masked in its output; a smart run
 // gets plain values only. The preview lists the environment rows, never a secret value.
 func TestRunsEnvironment(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	const sc = "runs-environment"
 	const secret = "s3cr3t"
-	replaceURL := flowharness.Replace(srv.URL, "<http>")
-	masks := []flowharness.ContractOption{flowharness.Mask("createdAt", "updatedAt", "hash"), replaceURL}
+	replaceURL := flowtest.Replace(srv.URL, "<http>")
+	masks := []flowtest.ContractOption{flowtest.Mask("createdAt", "updatedAt", "hash"), replaceURL}
 
 	staging := app.SeedEnvironment(t, "Staging",
-		flowharness.APIVar{Name: "base_url", Value: srv.URL + "/staging"},
-		flowharness.APIVar{Name: "token", Value: secret, Secret: true},
-		flowharness.APIVar{Name: "bad-name", Value: "x"},
-		flowharness.APIVar{Name: "KIRA_TASK", Value: "x"})
-	app.SeedEnvironment(t, "Prod", flowharness.APIVar{Name: "base_url", Value: srv.URL + "/prod"})
+		wireapp.APIVar{Name: "base_url", Value: srv.URL + "/staging"},
+		wireapp.APIVar{Name: "token", Value: secret, Secret: true},
+		wireapp.APIVar{Name: "bad-name", Value: "x"},
+		wireapp.APIVar{Name: "KIRA_TASK", Value: "x"})
+	app.SeedEnvironment(t, "Prod", wireapp.APIVar{Name: "base_url", Value: srv.URL + "/prod"})
 
 	create := func(fields scripts.CustomScriptFields) scripts.CustomScript {
 		t.Helper()
@@ -85,17 +91,8 @@ func TestRunsEnvironment(t *testing.T) {
 	}
 
 	// The run sees the values; its stored output shows the secret masked.
-	svc := app.W.ScriptRuns.Runs.Svc
-	started, err := svc.StartMCP(scriptruns.StartArgs{RunArgs: scriptruns.RunArgs{ScriptID: shell.ID}, Hash: pv.Hash})
-	if err != nil {
-		t.Fatalf("start: %v", err)
-	}
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-	defer cancel()
-	if _, err := svc.Wait(ctx, started.RunID); err != nil {
-		t.Fatal(err)
-	}
-	page, err := app.W.ScriptRuns.ReadLog(scriptruns.ReadLogArgs{ID: started.RunID})
+	runID := agentRun(t, app, shell.ID)
+	page, err := app.W.ScriptRuns.ReadLog(scriptruns.ReadLogArgs{ID: runID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +103,7 @@ func TestRunsEnvironment(t *testing.T) {
 	if want := srv.URL + "/staging|" + secrets.Mask; !strings.Contains(out.String(), want) || strings.Contains(out.String(), secret) {
 		t.Errorf("output = %q, want %q and no plaintext secret", out.String(), want)
 	}
-	run, err := app.W.ScriptRuns.Get(scriptruns.IDArgs{ID: started.RunID})
+	run, err := app.W.ScriptRuns.Get(scriptruns.IDArgs{ID: runID})
 	if err != nil || strings.Contains(run.Command, secret) {
 		t.Errorf("run record = %+v, %v, want a command without the secret", run, err)
 	}
@@ -192,5 +189,60 @@ func TestRunsEnvironment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.Contract(t, sc, "CustomScriptsService.List", snap, append(masks, flowharness.Replace(reachedDir, "<tmp>"))...)
+	app.Contract(t, sc, "CustomScriptsService.List", snap, append(masks, flowtest.Replace(reachedDir, "<tmp>"))...)
+}
+
+// agentRun starts the script as an agent does, approves the run the secret environment asks for and
+// waits for its end.
+func agentRun(t *testing.T, app *wireapp.App, scriptID string) string {
+	t.Helper()
+	grant, err := app.Test.DbMcpGrant(t.Context(), testseam.DbMcpGrantArgs{SessionID: "env-probe"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tools := app.DbTools(grant)
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	var res *mcp.CallToolResult
+	done := make(chan error, 1)
+	go func() {
+		var err error
+		res, err = tools.CallTool(ctx, &mcp.CallToolParams{Name: "run_script", Arguments: map[string]any{"scriptId": scriptID}})
+		done <- err
+	}()
+	var items []approvals.Item
+	testx.WaitUntil(t, 30*time.Second, func() bool {
+		items, err = app.W.ApprovalsSvc.List()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(items) == 1
+	})
+	if items[0].Kind != approvals.KindScriptRun {
+		t.Fatalf("approval = %+v, want a script run", items[0])
+	}
+	if _, err := app.W.ApprovalsSvc.Answer(approvals.AnswerArgs{IDs: []string{items[0].ID}, Approve: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	if res.IsError || len(res.Content) == 0 {
+		t.Fatalf("run_script = %+v", res)
+	}
+	var out struct {
+		RunID string `json:"runId"`
+	}
+	text, ok := res.Content[0].(*mcp.TextContent)
+	if !ok || json.Unmarshal([]byte(text.Text), &out) != nil || out.RunID == "" {
+		t.Fatalf("start: no run id in %+v", res.Content[0])
+	}
+	testx.WaitUntil(t, 30*time.Second, func() bool {
+		run, err := app.W.ScriptRuns.Get(scriptruns.IDArgs{ID: out.RunID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return run.State != scriptruns.StateRunning && run.State != scriptruns.StateWaiting
+	})
+	return out.RunID
 }

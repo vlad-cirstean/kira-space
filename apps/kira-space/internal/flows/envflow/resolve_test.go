@@ -4,10 +4,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/httpclient"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -17,21 +18,21 @@ import (
 // picker. The renderer substitutes plain variables from the same effective set, so each case sends
 // the URL its effective base_url builds and the secret resolves in Go.
 func TestEnvironmentsResolve(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	const sc = "environments-resolve"
 	const secret = "s3cr3t"
 
 	staging := app.SeedEnvironment(t, "Staging",
-		flowharness.APIVar{Name: "base_url", Value: srv.URL + "/staging"},
-		flowharness.APIVar{Name: "token", Value: secret, Secret: true})
-	prod := app.SeedEnvironment(t, "Prod", flowharness.APIVar{Name: "base_url", Value: srv.URL + "/prod"})
-	orders := app.SeedCollectionBound(t, "Orders", environments.BindingActive,
-		flowharness.APIVar{Name: "base_url", Value: srv.URL + "/default"})
-	misc := app.SeedCollectionBound(t, "Misc", environments.BindingOff,
-		flowharness.APIVar{Name: "base_url", Value: srv.URL + "/default"})
-	pinned := app.SeedCollectionBound(t, "Pinned", environments.Binding("staging"),
-		flowharness.APIVar{Name: "base_url", Value: srv.URL + "/default"})
+		wireapp.APIVar{Name: "base_url", Value: srv.URL + "/staging"},
+		wireapp.APIVar{Name: "token", Value: secret, Secret: true})
+	prod := app.SeedEnvironment(t, "Prod", wireapp.APIVar{Name: "base_url", Value: srv.URL + "/prod"})
+	orders := app.SeedCollectionBound(t, "Orders", wireapp.BindingActive,
+		wireapp.APIVar{Name: "base_url", Value: srv.URL + "/default"})
+	misc := app.SeedCollectionBound(t, "Misc", wireapp.BindingOff,
+		wireapp.APIVar{Name: "base_url", Value: srv.URL + "/default"})
+	pinned := app.SeedCollectionBound(t, "Pinned", "staging",
+		wireapp.APIVar{Name: "base_url", Value: srv.URL + "/default"})
 
 	// The picker lists the environments with none active, then with Staging active.
 	envs, err := app.W.Environments.List()
@@ -55,7 +56,7 @@ func TestEnvironmentsResolve(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.Contract(t, sc, "CollectionsService.List", tree, flowharness.Replace(srv.URL, "<http>"))
+	app.Contract(t, sc, "CollectionsService.List", tree, flowtest.Replace(srv.URL, "<http>"))
 
 	// request sends GET {{base_url}}/x with the token header, resolving base_url from the effective
 	// set as the renderer does.
@@ -65,7 +66,7 @@ func TestEnvironmentsResolve(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		app.Contract(t, sc, "EnvironmentsService.Effective#"+name, eff, flowharness.Replace(srv.URL, "<http>"))
+		app.Contract(t, sc, "EnvironmentsService.Effective#"+name, eff, flowtest.Replace(srv.URL, "<http>"))
 		var base string
 		for _, v := range eff {
 			if v.Name == "base_url" {
