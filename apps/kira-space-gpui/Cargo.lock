@@ -4155,8 +4155,9 @@ version = "0.0.0"
 dependencies = [
  "kira-backend",
  "kira-service",
+ "kira-svc-store",
  "kira-wire",
- "tracing",
+ "tempfile",
 ]
 
 [[package]]
@@ -4427,6 +4428,7 @@ dependencies = [
  "serde_json",
  "serde_path_to_error",
  "signal-hook",
+ "tracing",
 ]
 
 [[package]]

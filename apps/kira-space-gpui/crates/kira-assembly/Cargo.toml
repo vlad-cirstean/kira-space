@@ -7,11 +7,12 @@ publish.workspace = true
 [dependencies]
 kira-backend.workspace = true
 kira-service.workspace = true
+kira-svc-store.workspace = true
 kira-wire.workspace = true
-tracing.workspace = true
 
 [dev-dependencies]
 kira-backend = { workspace = true, features = ["fake"] }
+tempfile.workspace = true
 
 [lints]
 workspace = true

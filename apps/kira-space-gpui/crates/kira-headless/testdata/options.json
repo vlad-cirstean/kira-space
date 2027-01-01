@@ -79,6 +79,9 @@
     "server": "http://127.0.0.1:1/releases",
     "asset": "app.zip"
   },
+  "upgrade": {
+    "stopAfter": "backup"
+  },
   "wayland": true,
   "hostSeams": {
     "editor": true,

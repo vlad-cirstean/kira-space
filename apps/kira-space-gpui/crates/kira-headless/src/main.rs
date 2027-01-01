@@ -1,13 +1,16 @@
 //! The Rust backend on stdin and stdout, for the flow harness. Never packaged: it takes what a test
 //! sets and serves calls of its own.
 //!
-//! `kira-headless [--restarted] [--data-program <path>]`, or `--version`. Without a data program
-//! the data services answer that there is none. SIGTERM, SIGINT and end of input stop it cleanly;
-//! SIGQUIT prints what runs.
+//! `kira-headless [--restarted] [--data-program <path> [--data-home <folder>]]`, or `--version`.
+//! Without a data program the data services answer that there is none. SIGTERM, SIGINT and end of
+//! input stop it cleanly; SIGQUIT prints what runs.
+//!
+//! `kira-headless upgrade --home <folder>` only backs the home up and upgrades it.
 
 mod late_host;
 mod options;
 mod rust_test;
+mod upgrade;
 
 use std::ffi::OsString;
 use std::fs::File;
@@ -16,7 +19,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use kira_assembly::Options;
+use kira_assembly::{Doors, OpenError, Options, Seams};
 use kira_backend::StartOptions;
 use kira_service::{Clock, Running, SystemClock, Upstream, log};
 use signal_hook::consts::{SIGINT, SIGQUIT, SIGTERM};
@@ -32,6 +35,8 @@ struct Args {
     /// Passed on to the data program.
     restarted: bool,
     data_program: Option<PathBuf>,
+    /// The data program's own home: it still locks and upgrades the one it is given.
+    data_home: Option<PathBuf>,
 }
 
 impl Args {
@@ -44,6 +49,10 @@ impl Args {
                 Some("--data-program") => {
                     let path = from.next().ok_or("--data-program wants a path")?;
                     args.data_program = Some(path.into());
+                }
+                Some("--data-home") => {
+                    let path = from.next().ok_or("--data-home wants a folder")?;
+                    args.data_home = Some(path.into());
                 }
                 _ => return Err(format!("unknown argument {}", arg.to_string_lossy())),
             }
@@ -63,29 +72,44 @@ fn reserve_stdio() -> io::Result<(File, File)> {
     Ok((input.into(), output.into()))
 }
 
-/// The folder of the day's log, under the app's home.
-fn logs_dir() -> Option<PathBuf> {
-    let home = std::env::var_os("KIRA_SPACE_HOME")
+/// The app's home.
+fn home_dir() -> Option<PathBuf> {
+    std::env::var_os("KIRA_SPACE_HOME")
         .filter(|home| !home.is_empty())
         .map(PathBuf::from)
-        .or_else(|| Some(std::env::home_dir()?.join(".kira-space")))?;
-    Some(home.join("logs"))
+        .or_else(|| Some(std::env::home_dir()?.join(".kira-space")))
 }
 
 fn run(args: Args) -> Result<(), (u8, String)> {
     let failed = |why: String| (1, why);
     let (input, output) = reserve_stdio().map_err(|error| failed(format!("stdio: {error}")))?;
-    // Read for its refusals: no service takes a value from it yet.
-    options::read().map_err(|why| (2, why))?;
+    // No service takes a value from it yet.
+    let document = options::read().map_err(|why| (2, why))?;
     // Before anything slow, so that no signal is lost.
     let mut signals = Signals::new([SIGTERM, SIGINT, SIGQUIT])
         .map_err(|error| failed(format!("signals: {error}")))?;
-    let logs = logs_dir().ok_or_else(|| failed("no home folder".into()))?;
+    let home = home_dir().ok_or_else(|| failed("no home folder".into()))?;
+    kira_assembly::ensure_layout(&home).map_err(|error| failed(error.to_string()))?;
+    let logs = home.join("logs");
     log::init(log::Target::Daily(logs.clone()), false)
         .map_err(|error| failed(format!("log: {error}")))?;
     log::hook_panics();
     log::sweep(&logs, SystemClock.now().timestamp());
 
+    let seams = Seams {
+        upgraded: upgrade::stop_after(&document.upgrade),
+        ..Seams::default()
+    };
+    let opened = match kira_assembly::open(&home, &seams) {
+        Ok(opened) => opened,
+        Err(held @ OpenError::Held) => {
+            tracing::info!(scope = "startup", "{held}");
+            return Ok(());
+        }
+        Err(error) => return Err(failed(error.to_string())),
+    };
+
+    let doors = Doors::default();
     let upstream = match args.data_program {
         None => None,
         Some(program) => {
@@ -93,6 +117,10 @@ fn run(args: Args) -> Result<(), (u8, String)> {
             if args.restarted {
                 start.args.push("--restarted".into());
             }
+            if let Some(home) = args.data_home {
+                start.envs.push(("KIRA_SPACE_HOME".into(), home.into()));
+            }
+            start.doors = Some(Arc::new(doors.clone()));
             let program = kira_backend::start(start).map_err(|error| failed(error.to_string()))?;
             Some(Upstream::new(program))
         }
@@ -102,9 +130,11 @@ fn run(args: Args) -> Result<(), (u8, String)> {
     let host = LateHost::default();
     let backend = kira_assembly::start(Options {
         upstream,
+        doors,
+        seams,
         services: vec![Arc::new(rust_test::RustTest { host: host.clone() })],
         running: running.clone(),
-        ..Options::default()
+        ..Options::new(opened)
     })
     .map_err(|error| failed(error.to_string()))?;
     let served = kira_backend::serve(backend.clone(), input, output, VERSION)
@@ -131,7 +161,11 @@ fn run(args: Args) -> Result<(), (u8, String)> {
 }
 
 fn main() -> ExitCode {
-    let args = match Args::parse(std::env::args_os().skip(1)) {
+    let mut given = std::env::args_os().skip(1).peekable();
+    if given.peek().is_some_and(|arg| arg == "upgrade") {
+        return upgrade::command(given.skip(1));
+    }
+    let args = match Args::parse(given) {
         Ok(args) => args,
         Err(why) => {
             eprintln!("kira-headless: {why}");
@@ -142,7 +176,11 @@ fn main() -> ExitCode {
         println!("{VERSION}");
         return ExitCode::SUCCESS;
     }
-    match run(args) {
+    exit(run(args))
+}
+
+fn exit(ran: Result<(), (u8, String)>) -> ExitCode {
+    match ran {
         Ok(()) => ExitCode::SUCCESS,
         Err((code, why)) => {
             eprintln!("{why}");

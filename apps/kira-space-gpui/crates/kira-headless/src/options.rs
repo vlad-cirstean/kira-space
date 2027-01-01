@@ -39,7 +39,9 @@ document! {
         update: Update,
         wayland: bool,
         host_seams: HostSeams,
+        upgrade: Upgrade,
     }
+    Upgrade { stop_after: String, }
     Phone { network: String, assets: String, }
     Clocks {
         scheduler_start: Option<String>,
@@ -113,6 +115,11 @@ impl Document {
                 Err(format!("{field}: unknown name `{value}`"))
             }
         };
+        if !self.upgrade.stop_after.is_empty() {
+            let points = kira_assembly::upgrade_points();
+            let known: Vec<&str> = points.iter().map(String::as_str).collect();
+            one("upgrade.stopAfter", &self.upgrade.stop_after, &known)?;
+        }
         one("secrets", &self.secrets, &["insecure", "unavailable"])?;
         one("userEnv", &self.user_env, &["process", "login"])?;
         one("phone.network", &self.phone.network, &["loopback"])?;
@@ -207,6 +214,10 @@ mod tests {
             (
                 json!({ "version": 1, "dbMcp": { "extraLimits": ["rows", "all"] } }),
                 "dbMcp.extraLimits",
+            ),
+            (
+                json!({ "version": 1, "upgrade": { "stopAfter": "139" } }),
+                "upgrade.stopAfter",
             ),
             (
                 json!({ "version": 1, "clocks": { "tasksStart": "noon" } }),

@@ -16,7 +16,7 @@ pub mod testkit;
 
 pub use db::Db;
 pub use error::{Error, Part};
-pub use home::{OpenError, Request, ensure_layout, open_home};
+pub use home::{OpenError, Request, ensure_layout, open_home, points};
 pub use last_valid::LastValid;
 pub use maintenance::reclaim;
 pub use migrate::{check_version, migrate};

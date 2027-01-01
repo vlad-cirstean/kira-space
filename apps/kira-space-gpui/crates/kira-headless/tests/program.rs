@@ -24,6 +24,7 @@ mod cases {
     use serde as _;
     use serde_path_to_error as _;
     use signal_hook as _;
+    use tracing as _;
 
     /// Read at run time: `cargo check` sets no path at compile time.
     fn program() -> String {
@@ -122,11 +123,18 @@ mod cases {
         let home = kira_backend::testkit::Home::new().unwrap();
         let mut options = StartOptions::new("/usr/bin/env", "test");
         options.args = home.environment();
+        // The data program still locks the home it is given: it keeps the one `processes` looks
+        // for, and this program takes another.
+        let mut core = std::ffi::OsString::from("KIRA_SPACE_HOME=");
+        core.push(home.root.join("core"));
+        options.args.push(core);
         options.args.push(program().into());
         options.args.push("--data-program".into());
         options
             .args
             .push(kira_backend::testkit::sidecar().unwrap().into());
+        options.args.push("--data-home".into());
+        options.args.push(home.root.join("space").into());
         options.host = Some(Arc::new(FakeHost::default()));
         let backend = kira_backend::start(options).unwrap();
         let events = backend.events();
@@ -282,6 +290,33 @@ mod cases {
         });
         assert_eq!(ids, [1]);
         assert!(program.exit().success());
+    }
+
+    #[test]
+    fn a_second_start_on_a_held_home_leaves() {
+        let mut first = Raw::start("held");
+        first.send(0, &hello());
+        let mut output = BufReader::new(first.child.stdout.take().unwrap());
+        // It greets only once it holds the home.
+        Frame::read(&mut output).unwrap().unwrap();
+        let held = home("held");
+        for (args, code) in [
+            (Vec::new(), 0),
+            (vec!["upgrade".into(), "--home".into(), held.clone()], 1),
+        ] {
+            let ran = Command::new(program())
+                .args(args)
+                .env("KIRA_SPACE_HOME", &held)
+                .stdin(Stdio::null())
+                .output()
+                .unwrap();
+            assert_eq!(ran.status.code(), Some(code));
+            assert!(ran.stdout.is_empty());
+            let said = String::from_utf8_lossy(&ran.stderr);
+            assert_eq!(said.contains("another instance"), code == 1, "{said}");
+        }
+        drop(first.child.stdin.take());
+        assert!(first.exit().success());
     }
 
     #[test]

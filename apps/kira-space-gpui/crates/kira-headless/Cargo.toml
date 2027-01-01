@@ -11,15 +11,15 @@ kira-assembly.workspace = true
 kira-backend.workspace = true
 kira-service.workspace = true
 kira-wire.workspace = true
-rustix = { workspace = true, features = ["stdio"] }
+rustix = { workspace = true, features = ["process", "stdio"] }
 serde.workspace = true
 serde_json.workspace = true
 serde_path_to_error.workspace = true
 signal-hook = { workspace = true, features = ["iterator"] }
+tracing.workspace = true
 
 [dev-dependencies]
 kira-backend = { workspace = true, features = ["fake"] }
-rustix = { workspace = true, features = ["process"] }
 
 [lints]
 workspace = true

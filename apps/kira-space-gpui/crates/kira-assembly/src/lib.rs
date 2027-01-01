@@ -3,15 +3,17 @@
 #![forbid(unsafe_code)]
 
 mod data;
+mod home;
 
+use std::path::Path;
 use std::sync::Arc;
 
 use kira_backend::Backend;
 use kira_service::Config;
-pub use kira_service::{BuildError, Clock, Running, Service, SystemClock, Upstream};
+pub use kira_service::{BuildError, Clock, Doors, Running, Service, SystemClock, Upstream};
+pub use kira_svc_store::{Db, OpenError, ensure_layout, points as upgrade_points};
 
-// Declared ahead of the code, so that the lock file is settled. Each line goes with its first use.
-use tracing as _;
+use crate::home::Home;
 
 /// Every method of the app.
 const KNOWN: &[&str] = kira_wire::METHODS;
@@ -20,18 +22,40 @@ const KNOWN: &[&str] = kira_wire::METHODS;
 /// holds no test code.
 pub struct Seams {
     pub clock: Arc<dyn Clock>,
+    /// Called after each point of an upgrade ([`upgrade_points`]).
+    pub upgraded: Arc<dyn Fn(&str) + Send + Sync>,
 }
 
 impl Default for Seams {
     fn default() -> Self {
         Self {
             clock: Arc::new(SystemClock),
+            upgraded: Arc::new(|_| {}),
         }
     }
 }
 
-#[derive(Default)]
+/// The home, locked and upgraded.
+pub struct Opened {
+    pub db: Db,
+}
+
+/// Locks the home at `home`, backs up and upgrades its databases. Blocks; call it before
+/// [`start`], once the home's folders hold the log ([`ensure_layout`]).
+pub fn open(home: &Path, seams: &Seams) -> Result<Opened, OpenError> {
+    let db = kira_svc_store::open_home(&kira_svc_store::Request {
+        home,
+        app_version: env!("CARGO_PKG_VERSION"),
+        now: seams.clock.now().timestamp(),
+        upgraded: seams.upgraded.as_ref(),
+    })?;
+    Ok(Opened { db })
+}
+
 pub struct Options {
+    pub opened: Opened,
+    /// What the Go program was started with, to answer its door calls.
+    pub doors: Doors,
     /// The Go program, which serves the data services.
     pub upstream: Option<Upstream>,
     pub seams: Seams,
@@ -41,14 +65,29 @@ pub struct Options {
     pub running: Running,
 }
 
+impl Options {
+    /// Everything but the home at its default.
+    pub fn new(opened: Opened) -> Self {
+        Self {
+            opened,
+            doors: Doors::default(),
+            upstream: None,
+            seams: Seams::default(),
+            services: Vec::new(),
+            running: Running::default(),
+        }
+    }
+}
+
 /// Starts the backend the app holds.
 pub fn start(options: Options) -> Result<Arc<dyn Backend>, BuildError> {
     kira_service::start(config(options, KNOWN))
 }
 
 fn config(options: Options, known: &'static [&'static str]) -> Config {
-    // The app's services come first, one line each.
-    let mut services: Vec<Arc<dyn Service>> = Vec::new();
+    // First, so that it stops last. Then the app's services, one line each.
+    let home: Arc<dyn Service> = Arc::new(Home::new(options.opened));
+    let mut services = vec![home];
     services.extend(options.services);
     Config {
         services,
@@ -57,6 +96,7 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
         upstream: options.upstream,
         clock: options.seams.clock,
         running: options.running,
+        doors: options.doors,
         ..Config::default()
     }
 }
@@ -82,9 +122,11 @@ mod tests {
         let data = Fake::new();
         data.answer_later();
         let upstream = Some(Upstream::new(data.clone()));
+        let home = tempfile::tempdir().unwrap();
+        let opened = open(home.path(), &Seams::default()).unwrap();
         let options = Options {
             upstream,
-            ..Options::default()
+            ..Options::new(opened)
         };
         let backend = kira_service::start(config(options, names)).unwrap();
         let mut relayed = BTreeSet::new();

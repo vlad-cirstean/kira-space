@@ -25,6 +25,14 @@ pub struct Request<'a> {
     pub upgraded: &'a dyn Fn(&str),
 }
 
+/// Every point [`Request::upgraded`] can be called with.
+pub fn points() -> Vec<String> {
+    let steps = KIRA.iter().chain(REVIEW);
+    let mut points: Vec<String> = steps.map(|step| step.version.to_string()).collect();
+    points.extend(["backup-copied", "backup", "closed"].map(str::to_owned));
+    points
+}
+
 /// Why the home cannot be used. The texts are the Go app's.
 #[derive(Debug)]
 pub enum OpenError {
