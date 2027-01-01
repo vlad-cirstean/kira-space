@@ -37,6 +37,11 @@ impl From<io::Error> for PrefixError {
     }
 }
 
+/// The bytes [`push`] writes for `value`.
+pub fn len(value: u64) -> usize {
+    (64 - (value | 1).leading_zeros()).div_ceil(7) as usize
+}
+
 pub fn push(mut value: u64, to: &mut Vec<u8>) {
     while value >= 0x80 {
         to.push(value as u8 | 0x80);

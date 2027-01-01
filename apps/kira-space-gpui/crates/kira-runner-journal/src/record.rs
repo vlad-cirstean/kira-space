@@ -57,12 +57,10 @@ pub struct Record {
 }
 
 pub(crate) fn append(to: &mut Vec<u8>, kind: Kind, seq: u64, payload: &[u8]) {
-    let mut number = Vec::with_capacity(uvarint::MAX_LEN);
-    uvarint::push(seq, &mut number);
     let start = to.len();
-    uvarint::push((1 + number.len() + payload.len()) as u64, to);
+    uvarint::push((1 + uvarint::len(seq) + payload.len()) as u64, to);
     to.push(kind as u8);
-    to.extend_from_slice(&number);
+    uvarint::push(seq, to);
     to.extend_from_slice(payload);
     let sum = crc32c::crc32c(&to[start..]);
     to.extend_from_slice(&sum.to_le_bytes());
@@ -107,21 +105,26 @@ pub(crate) fn decode(from: &mut impl Read, remaining: u64) -> io::Result<Decoded
             _ => Err(error),
         };
     }
-    let Some((body, sum)) = body.split_last_chunk::<4>() else {
+    let Some((checked, sum)) = body.split_last_chunk::<4>() else {
         return Ok(Decoded::Bad(size));
     };
-    if crc32c::crc32c_append(crc32c::crc32c(&head), body) != u32::from_le_bytes(*sum) {
+    if crc32c::crc32c_append(crc32c::crc32c(&head), checked) != u32::from_le_bytes(*sum) {
         return Ok(Decoded::Bad(size));
     }
-    let kind = body.first().copied().and_then(Kind::from_byte);
-    let number = body.get(1..).and_then(|rest| uvarint::decode(rest).ok()?);
+    let kind = checked.first().copied().and_then(Kind::from_byte);
+    let number = checked
+        .get(1..)
+        .and_then(|rest| uvarint::decode(rest).ok()?);
     let (Some(kind), Some((seq @ 1.., used))) = (kind, number) else {
         return Ok(Decoded::Bad(size));
     };
+    // The payload keeps the buffer it was read into.
+    body.truncate(length as usize);
+    body.drain(..1 + used);
     let record = Record {
         kind,
         seq,
-        payload: body[1 + used..].to_vec(),
+        payload: body,
     };
     Ok(Decoded::Record(record, size))
 }
