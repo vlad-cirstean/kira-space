@@ -21,9 +21,9 @@ use crate::state;
 use crate::tree::{Blob, SharedTree};
 
 const ORIGIN: &str = "https://example.com/acme/app.git\n";
-const NOW: &str = "2026-05-04T03:02:01Z";
+pub(crate) const NOW: &str = "2026-05-04T03:02:01Z";
 
-struct NoChecks;
+pub(crate) struct NoChecks;
 
 impl Checks for NoChecks {
     fn validate(&self, _: &str, _: &str, _: &[u8]) -> Option<String> {
@@ -35,7 +35,7 @@ impl Checks for NoChecks {
     }
 }
 
-struct Repos;
+pub(crate) struct Repos;
 
 impl RepoFiles for Repos {
     fn targets(&self) -> Vec<RepoTarget> {
@@ -75,7 +75,7 @@ fn json_of<T: serde::de::DeserializeOwned>(name: &str) -> T {
 }
 
 /// A recorded folder: each file's text by relative path.
-fn bundle(name: &str) -> BTreeMap<String, String> {
+pub(crate) fn bundle(name: &str) -> BTreeMap<String, String> {
     json_of(name)
 }
 
@@ -92,7 +92,7 @@ fn text<'a>(value: &'a Value, key: &str) -> &'a str {
 }
 
 /// Every file under `root` by relative path; empty folders do not count.
-fn tree_of(root: &Path) -> BTreeMap<String, String> {
+pub(crate) fn tree_of(root: &Path) -> BTreeMap<String, String> {
     fn walk(root: &Path, dir: &Path, out: &mut BTreeMap<String, String>) {
         for entry in fs::read_dir(dir).into_iter().flatten().map(Result::unwrap) {
             let path = entry.path();
@@ -110,7 +110,7 @@ fn tree_of(root: &Path) -> BTreeMap<String, String> {
 }
 
 /// A recorded home in a temporary folder, its own path put back.
-fn home(name: &str) -> tempfile::TempDir {
+pub(crate) fn home(name: &str) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     let here = dir.path().to_str().unwrap();
     for (relative, content) in bundle(name) {
@@ -129,7 +129,7 @@ fn portable(home: &Path) -> BTreeMap<String, String> {
         .collect()
 }
 
-fn shared(commit: &str) -> SharedTree {
+pub(crate) fn shared(commit: &str) -> SharedTree {
     let files = bundle("shared");
     let blobs: Vec<Blob> = files
         .keys()
@@ -144,7 +144,7 @@ fn shared(commit: &str) -> SharedTree {
     .unwrap()
 }
 
-fn repo_set() -> RepoSet {
+pub(crate) fn repo_set() -> RepoSet {
     RepoSet::new(Repos.targets(), &|_| classify_origins(ORIGIN))
 }
 

@@ -4,6 +4,8 @@
 
 pub mod address;
 pub mod apply;
+#[cfg(test)]
+mod apply_tests;
 pub mod entries;
 pub mod error;
 pub mod gate;

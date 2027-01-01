@@ -262,11 +262,6 @@ pub fn decode_base(data: &[u8]) -> Result<BTreeMap<String, String>, String> {
         .map_err(|_| "configsync: unreadable base".to_owned())
 }
 
-/// The compact form of a value a test or a caller holds.
-pub fn canon_of(value: &Value) -> String {
-    go_text(value)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
