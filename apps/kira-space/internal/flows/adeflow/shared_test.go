@@ -450,9 +450,12 @@ func wantErr(t *testing.T, err error, want string) {
 	}
 }
 
+// errNoAnswer is a window that goes away without a reply.
+var errNoAnswer = errors.New("the window never answered")
+
 // answerLaunches answers, as the window that a launch Kira starts is sent to, every such launch
 // from now until the test ends. A nil answer opens the agent terminal; one that blocks is a window
-// that never answers.
+// that never answers, and errNoAnswer sends nothing.
 func answerLaunches(t *testing.T, app *wireapp.App, answer func(adewire.Launch) error) {
 	t.Helper()
 	var mu sync.Mutex
@@ -499,6 +502,9 @@ func answerLaunches(t *testing.T, app *wireapp.App, answer func(adewire.Launch) 
 				go func() {
 					reply := bridge.MobileLaunchOpenedArgs{TerminalID: e.Launch.TerminalID}
 					if err := answer(e.Launch); err != nil {
+						if errors.Is(err, errNoAnswer) {
+							return
+						}
 						reply.Error = err.Error()
 					}
 					if err := app.W.Mobile.LaunchOpened(reply); err != nil {

@@ -326,7 +326,7 @@ func (f *supFixture) waitingOpener(t *testing.T) (waiting chan struct{}, fail ch
 		case err := <-fail:
 			return err
 		case <-over:
-			return errors.New("the test is over")
+			return errNoAnswer // the backend may already have quit
 		}
 	}
 	return waiting, fail
