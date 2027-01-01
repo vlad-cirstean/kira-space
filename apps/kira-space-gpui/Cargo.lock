@@ -4717,6 +4717,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-runner-client"
+version = "0.0.0"
+
+[[package]]
 name = "kira-runner-journal"
 version = "0.0.0"
 dependencies = [
@@ -4746,6 +4750,10 @@ dependencies = [
  "tokio",
  "tokio-util",
 ]
+
+[[package]]
+name = "kira-runner-testkit"
+version = "0.0.0"
 
 [[package]]
 name = "kira-service"

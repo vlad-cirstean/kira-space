@@ -23,4 +23,4 @@ tokio = { workspace = true, features = ["macros", "rt", "time"] }
 workspace = true
 
 [package.metadata.kira]
-layer = "service"
+layer = "base"

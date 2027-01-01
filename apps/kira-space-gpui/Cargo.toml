@@ -37,6 +37,9 @@ kira-messages = { path = "crates/kira-messages" }
 kira-ops = { path = "crates/kira-ops" }
 kira-query = { path = "crates/kira-query" }
 kira-review = { path = "crates/kira-review" }
+kira-runner-client = { path = "crates/kira-runner-client" }
+kira-runner-journal = { path = "crates/kira-runner-journal" }
+kira-runner-testkit = { path = "crates/kira-runner-testkit" }
 kira-service = { path = "crates/kira-service" }
 kira-svc-oplog = { path = "crates/kira-svc-oplog" }
 kira-svc-secrets = { path = "crates/kira-svc-secrets" }
@@ -137,13 +140,15 @@ proptest = "1.12.0"
 cap-std = "3.4.6"
 cap-fs-ext = "3.4.6"
 glob = "0.3"
+# HTTP/1 over the hook socket and loopback.
+http-body-util = "0.1.5"
+fastrand = { version = "2.3", default-features = false, features = ["std"] }
 granit-parser = "3.1.1"
 boon = "0.6.1"
 notify = { version = "9.0.1", default-features = false, features = ["macos_fsevent"] }
 bollard = { version = "=0.22.0", default-features = false, features = ["http"] }
 hyper = { version = "1.13.1", features = ["client", "http1"] }
 hyper-util = { version = "0.1.22", features = ["client", "client-legacy", "http1", "tokio"] }
-http-body-util = "0.1.5"
 percent-encoding = "2.3.2"
 
 [workspace.lints.rust]

@@ -3,6 +3,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod detach;
 pub mod lines;
 pub mod locate;
 pub mod probe;
@@ -13,5 +14,6 @@ pub mod socket;
 pub mod tool;
 pub mod user_env;
 
+pub use detach::start_detached;
 pub use run::{Env, Exit, Group, Kill, OnStart, Options, Sink, Stdin, own_env, run, signal_group};
 pub use rustix::process::{Pid, Signal};
