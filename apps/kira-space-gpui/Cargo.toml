@@ -144,6 +144,7 @@ bollard = { version = "=0.22.0", default-features = false, features = ["http"] }
 hyper = { version = "1.13.1", features = ["client", "http1"] }
 hyper-util = { version = "0.1.22", features = ["client", "client-legacy", "http1", "tokio"] }
 http-body-util = "0.1.5"
+percent-encoding = "2.3.2"
 
 [workspace.lints.rust]
 dead_code = "warn"

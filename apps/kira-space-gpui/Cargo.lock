@@ -4830,6 +4830,7 @@ dependencies = [
  "kira-runner-proto",
  "kira-service",
  "kira-wire",
+ "percent-encoding",
  "rustls",
  "rustls-native-certs",
  "rustls-pki-types",

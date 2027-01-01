@@ -2,6 +2,8 @@
 //! only edited keys are set, so a setting these types do not know survives.
 
 use std::collections::BTreeMap;
+use std::ffi::OsStr;
+use std::path::Path;
 
 use kira_wire::docker::{EditMount, EditNetwork, InPlaceSpec, RecreateSpec};
 use serde_json::{Map, Value, json};
@@ -188,7 +190,8 @@ fn normalize_links(links: &[String]) -> Vec<String> {
         .iter()
         .map(|link| match link.split_once(':') {
             Some((target, alias)) => {
-                let alias = alias.rsplit('/').next().unwrap_or_default();
+                let alias = Path::new(alias).file_name().and_then(OsStr::to_str);
+                let alias = alias.unwrap_or_default();
                 format!("{}:{alias}", target.strip_prefix('/').unwrap_or(target))
             }
             None => link.clone(),

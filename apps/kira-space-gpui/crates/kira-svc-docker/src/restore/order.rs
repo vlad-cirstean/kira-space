@@ -3,7 +3,8 @@
 use std::collections::{BTreeMap, HashSet};
 use std::time::Duration;
 
-use tokio::time::{Instant, sleep};
+use kira_base::clock::deadline;
+use tokio::time::{sleep, timeout_at};
 
 use super::Entry;
 use super::reconcile::sort_entries;
@@ -81,29 +82,30 @@ fn order_project(mut entries: Vec<Entry>) -> Vec<Entry> {
     entries
 }
 
-/// Returns once `dependency` is healthy, or has no health to report.
+/// Returns once the container of `path` is healthy, or has no health to report.
+async fn healthy(client: &Client, path: &str) {
+    loop {
+        let Ok(inspect) = client.get_json(path).await else {
+            return;
+        };
+        let state = raw::read::<Inspect>(inspect).and_then(|inspect| inspect.state);
+        let Some((running, Some(health))) = state.map(|s| (s.running, s.health)) else {
+            return;
+        };
+        if !running || health.status == "healthy" {
+            return;
+        }
+        sleep(HEALTH_POLL).await;
+    }
+}
+
 async fn wait_healthy(client: &Client, dependency: &Entry, limit: Duration) -> Result<(), String> {
     let path = escape(&dependency.id, false)
         .map(|id| format!("/containers/{id}/json"))
         .map_err(|error| error.to_string())?;
-    let deadline = Instant::now() + limit;
-    loop {
-        let Ok(inspect) = client.get_json(&path).await else {
-            return Ok(());
-        };
-        let state = raw::read::<Inspect>(inspect).and_then(|inspect| inspect.state);
-        let Some((running, Some(health))) = state.map(|s| (s.running, s.health)) else {
-            return Ok(());
-        };
-        if !running || health.status == "healthy" {
-            return Ok(());
-        }
-        if Instant::now() > deadline {
-            let name = &dependency.name;
-            return Err(format!("dependency {name} did not become healthy"));
-        }
-        sleep(HEALTH_POLL).await;
-    }
+    timeout_at(deadline(limit), healthy(client, &path))
+        .await
+        .map_err(|_| format!("dependency {} did not become healthy", dependency.name))
 }
 
 /// Fails when a dependency of `entry` among `all` failed to start or stays unhealthy; one outside

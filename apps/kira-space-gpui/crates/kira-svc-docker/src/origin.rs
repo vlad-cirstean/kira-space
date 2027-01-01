@@ -1,6 +1,8 @@
 //! What created a container, from its labels and name.
 
 use std::collections::BTreeMap;
+use std::ffi::OsStr;
+use std::path::Path;
 
 pub const COMPOSE_PROJECT: &str = "com.docker.compose.project";
 pub const COMPOSE_SERVICE: &str = "com.docker.compose.service";
@@ -22,9 +24,8 @@ pub fn origin_of(labels: &BTreeMap<String, String>, name: &str) -> (&'static str
     let folder = label(DEVCONTAINER);
     if !folder.is_empty() {
         let folder = folder.replace('\\', "/");
-        let folder = folder.trim_end_matches('/');
-        let base = folder.rsplit('/').next().unwrap_or_default();
-        return ("devcontainer", base.to_owned());
+        let base = Path::new(&folder).file_name().and_then(OsStr::to_str);
+        return ("devcontainer", base.unwrap_or_default().to_owned());
     }
     if label(TESTCONTAINERS) == "true" {
         return ("testcontainers", label(TESTCONTAINERS_SESSION).to_owned());

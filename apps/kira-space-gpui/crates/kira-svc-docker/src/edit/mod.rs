@@ -9,6 +9,7 @@ mod validate;
 use std::time::Duration;
 
 use hyper::Method;
+use kira_base::clock::deadline;
 use kira_messages::messages::catalog::backend::{
     CORE_DOCKER_EDIT_CHANGED_SINCE_LOAD_BODY, CORE_DOCKER_EDIT_EDIT_IN_PROGRESS_BODY,
 };
@@ -39,7 +40,7 @@ impl<'a> Calls<'a> {
     fn within(client: &'a Client, limit: Duration) -> Self {
         Self {
             client,
-            until: Instant::now() + limit,
+            until: deadline(limit),
         }
     }
 

@@ -69,8 +69,13 @@ struct BlkioEntry {
     value: u64,
 }
 
+/// The nearest `f64`, exact up to 2^53.
+fn float(count: u64) -> f64 {
+    let half = |part: u64| f64::from(u32::try_from(part).unwrap_or(u32::MAX));
+    half(count >> 32) * 4_294_967_296.0 + half(count & 0xffff_ffff)
+}
+
 /// The CLI's Unix formula over the sample's own previous reading; 0 without one.
-#[expect(clippy::cast_precision_loss, reason = "a percentage")]
 fn cpu_percent(current: &Cpu, previous: &Cpu) -> f64 {
     let (total, before) = (
         current.cpu_usage.total_usage,
@@ -82,17 +87,17 @@ fn cpu_percent(current: &Cpu, previous: &Cpu) -> f64 {
     {
         return 0.0;
     }
-    let mut cpus = current.online_cpus as f64;
+    let mut cpus = float(current.online_cpus);
     if current.online_cpus == 0 {
-        cpus = current.cpu_usage.percpu_usage.len() as f64;
+        cpus = float(u64::try_from(current.cpu_usage.percpu_usage.len()).unwrap_or_default());
     }
-    let system = (current.system_cpu_usage - previous.system_cpu_usage) as f64;
-    (total - before) as f64 / system * cpus * 100.0
+    let system = float(current.system_cpu_usage - previous.system_cpu_usage);
+    float(total - before) / system * cpus * 100.0
 }
 
 /// Usage less the inactive file cache: cgroup v1 calls it `total_inactive_file`, v2
 /// `inactive_file`.
-fn memory_used(memory: &Memory) -> u64 {
+fn used_bytes(memory: &Memory) -> u64 {
     let cache = memory
         .stats
         .get("total_inactive_file")
@@ -103,10 +108,9 @@ fn memory_used(memory: &Memory) -> u64 {
 }
 
 /// `None` for a message that is no stats sample.
-#[expect(clippy::cast_precision_loss, reason = "a percentage")]
 pub fn sample(id: &str, message: Value) -> Option<StatsSample> {
     let response: Response = raw::read(message)?;
-    let used = memory_used(&response.memory_stats);
+    let used = used_bytes(&response.memory_stats);
     let limit = response.memory_stats.limit;
     let mut sample = StatsSample {
         id: id.to_owned(),
@@ -118,7 +122,7 @@ pub fn sample(id: &str, message: Value) -> Option<StatsSample> {
         ..StatsSample::default()
     };
     if limit > 0 {
-        sample.mem_percent = used as f64 / limit as f64 * 100.0;
+        sample.mem_percent = float(used) / float(limit) * 100.0;
     }
     for interface in response.networks.values() {
         sample.net_rx += interface.rx_bytes;

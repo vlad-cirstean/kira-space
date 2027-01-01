@@ -11,7 +11,7 @@ use hyper::Uri;
 use hyper_util::client::legacy::connect::proxy::Tunnel;
 use hyper_util::client::legacy::connect::{Connected, Connection, HttpConnector};
 use hyper_util::rt::TokioIo;
-use kira_runner_proto::transport::{ByteStream, ProcessLink, Transport as _};
+use kira_runner_proto::transport::{ProcessLink, Transport as _};
 use kira_service::Ctx;
 use rustls::ClientConfig;
 use rustls_pki_types::ServerName;
@@ -115,7 +115,7 @@ impl Connector {
                     driver.await;
                     Ok(())
                 });
-                Box::new(Link(dialed.link))
+                Box::new(dialed.link)
             }
         };
         Ok(Io { stream, proxied })
@@ -161,37 +161,6 @@ async fn tunnel(proxy: &Proxy, authority: &str) -> io::Result<TcpStream> {
         .map_err(io::Error::other)?;
     let stream = tunnel.call(target).await.map_err(io::Error::other)?;
     Ok(stream.into_inner())
-}
-
-/// A runner link as a plain stream.
-struct Link(Box<dyn ByteStream>);
-
-impl AsyncRead for Link {
-    fn poll_read(
-        mut self: Pin<&mut Self>,
-        cx: &mut Context<'_>,
-        buf: &mut ReadBuf<'_>,
-    ) -> Poll<io::Result<()>> {
-        Pin::new(&mut self.0).poll_read(cx, buf)
-    }
-}
-
-impl AsyncWrite for Link {
-    fn poll_write(
-        mut self: Pin<&mut Self>,
-        cx: &mut Context<'_>,
-        buf: &[u8],
-    ) -> Poll<io::Result<usize>> {
-        Pin::new(&mut self.0).poll_write(cx, buf)
-    }
-
-    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
-        Pin::new(&mut self.0).poll_flush(cx)
-    }
-
-    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
-        Pin::new(&mut self.0).poll_shutdown(cx)
-    }
 }
 
 impl Service<Uri> for Connector {

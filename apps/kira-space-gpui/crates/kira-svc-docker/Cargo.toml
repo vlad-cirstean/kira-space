@@ -19,6 +19,7 @@ kira-process.workspace = true
 kira-runner-proto.workspace = true
 kira-service.workspace = true
 kira-wire.workspace = true
+percent-encoding.workspace = true
 rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 rustls-native-certs = "0.8"
 rustls-pki-types = "1.16.0"

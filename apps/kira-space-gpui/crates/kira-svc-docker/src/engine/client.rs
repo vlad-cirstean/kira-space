@@ -14,6 +14,7 @@ use hyper_util::client::legacy::Client as Http;
 use hyper_util::rt::TokioExecutor;
 use kira_service::{Ctx, ServiceError};
 use kira_wire::docker::Endpoint;
+use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use serde_json::Value;
 
 use super::connector::Connector;
@@ -30,25 +31,23 @@ pub type RawBody = Incoming;
 /// Above the longest limit a caller sets, so that the caller's is the one that ends a call.
 const LIBRARY_TIMEOUT_SECS: u64 = 600;
 
+/// What a path segment keeps as it is.
+const SEGMENT: AsciiSet = NON_ALPHANUMERIC
+    .remove(b'_')
+    .remove(b'.')
+    .remove(b'-')
+    .remove(b':')
+    .remove(b'@');
+/// An image reference keeps its slashes.
+const REFERENCE: AsciiSet = SEGMENT.remove(b'/');
+
 /// `text` as one segment of a request path; `keep_slash` for an image reference.
 pub(crate) fn escape(text: &str, keep_slash: bool) -> Result<String, EngineError> {
-    use std::fmt::Write as _;
     if text.is_empty() || text.split('/').any(|part| part == "." || part == "..") {
         return Err(ServiceError::contract(format!("invalid name {text:?}")).into());
     }
-    let mut out = String::with_capacity(text.len());
-    for byte in text.bytes() {
-        let plain = byte.is_ascii_alphanumeric()
-            || matches!(byte, b'_' | b'.' | b'-' | b':' | b'@')
-            || (keep_slash && byte == b'/');
-        if plain {
-            out.push(char::from(byte));
-        } else {
-            // Writing to a `String` does not fail.
-            write!(out, "%{byte:02X}").ok();
-        }
-    }
-    Ok(out)
+    let set = if keep_slash { &REFERENCE } else { &SEGMENT };
+    Ok(utf8_percent_encode(text, set).to_string())
 }
 
 pub struct Client {

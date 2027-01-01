@@ -1,8 +1,5 @@
 //! A small HTTP/1.1 server that stands for an engine or a proxy and records what it was asked.
 
-#![allow(dead_code, reason = "each test file uses a part")]
-#![allow(clippy::unwrap_used, reason = "a test helper")]
-
 use std::collections::BTreeMap;
 use std::future::Future;
 use std::io::{BufRead as _, BufReader, Read as _, Write as _};
