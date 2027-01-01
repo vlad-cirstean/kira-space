@@ -238,13 +238,14 @@ func (a *App) Kill(t testing.TB) {
 	a.forget(p)
 }
 
-// KillDuring runs call and kills the backend once call's first request left, then returns what
-// call returned.
+// KillDuring runs call and kills the backend once call's first request was written to it, then
+// returns what call returned. The backend may not have read it yet: a test that needs the work
+// begun takes a hold.
 func (a *App) KillDuring(t testing.TB, call func() error) error {
 	t.Helper()
 	sent := make(chan struct{})
 	a.mu.Lock()
-	a.onCall = func() { close(sent) }
+	a.onCall, a.killID = func() { close(sent) }, 0
 	a.mu.Unlock()
 	done := make(chan error, 1)
 	go func() { done <- call() }()

@@ -57,6 +57,8 @@ type Backend struct {
 	holds  map[string]func()
 	nextID int
 	repos  map[string]*followed
+	// down is set once releaseAll ran: nothing is kept past it.
+	down bool
 	// writeHold is the armed config sync write hold; reached maps hold ids to the held path.
 	writeHold *writeHold
 	reached   map[string]chan string
@@ -294,6 +296,7 @@ func (b *Backend) releaseAll() {
 	b.mu.Lock()
 	holds, repos := b.holds, b.repos
 	b.holds, b.repos = map[string]func(){}, map[string]*followed{}
+	b.down = true
 	b.mu.Unlock()
 	for _, release := range holds {
 		release()

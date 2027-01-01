@@ -121,15 +121,23 @@ type GitStream struct {
 	mu      sync.Mutex
 	plane   sidecar.Stream
 	nextID  int
-	waiters map[int]chan frameIn
-	held    []string
+	waiters map[int]*gitWaiter
+	// lost is why each ended plane ended.
+	lost map[sidecar.Stream]error
+	held []string
+}
+
+// gitWaiter is one stream's inbox and the plane it was opened on.
+type gitWaiter struct {
+	ch    chan frameIn
+	plane sidecar.Stream
 }
 
 // OpenGit is a client of one window's git connection over conn, the graph stream; nil dials it on
 // first use.
 func OpenGit(t testing.TB, conn sidecar.Stream, d GitDeps) *GitStream {
 	t.Helper()
-	s := &GitStream{t: t, deps: d, key: d.Window, mark: d.Events.Mark(), nextID: 1, waiters: map[int]chan frameIn{}}
+	s := &GitStream{t: t, deps: d, key: d.Window, mark: d.Events.Mark(), nextID: 1, waiters: map[int]*gitWaiter{}, lost: map[sidecar.Stream]error{}}
 	if conn != nil {
 		s.plane = conn
 		s.serve(conn)
@@ -216,6 +224,7 @@ func (s *GitStream) readLoop(conn sidecar.Stream) {
 	for {
 		raw, err := conn.Receive()
 		if err != nil {
+			s.drop(conn, err)
 			return
 		}
 		var blob []byte
@@ -233,8 +242,42 @@ func (s *GitStream) readLoop(conn sidecar.Stream) {
 		w := s.waiters[f.ID]
 		s.mu.Unlock()
 		if w != nil {
-			w <- frameIn{planeFrame: f, blob: blob, raw: raw}
+			w.ch <- frameIn{planeFrame: f, blob: blob, raw: raw}
 		}
+	}
+}
+
+// drop ends every stream of a plane that ended.
+func (s *GitStream) drop(plane sidecar.Stream, cause error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.lost[plane] = cause
+	for id, w := range s.waiters {
+		if w.plane == plane {
+			endLost(id, w.ch, cause)
+		}
+	}
+}
+
+// endLost queues the end of stream id behind the frames it has not read.
+func endLost(id int, ch chan frameIn, cause error) {
+	end := frameIn{planeFrame: planeFrame{T: "end", ID: id, Error: &WireError{
+		Code: string(wireipc.CodeInternal), Message: "graph stream: connection ended: " + cause.Error(),
+	}}}
+	go func() { ch <- end }()
+}
+
+// opened records the plane stream id rides, which may have ended already.
+func (s *GitStream) opened(id int, plane sidecar.Stream) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	w := s.waiters[id]
+	if w == nil || w.plane == plane {
+		return
+	}
+	w.plane = plane
+	if cause := s.lost[plane]; cause != nil {
+		endLost(id, w.ch, cause)
 	}
 }
 
@@ -248,6 +291,9 @@ func (s *GitStream) send(f planeFrame) {
 		if err := conn.Send(body); err != nil {
 			s.t.Errorf("git stream: send: %v", err)
 		}
+		if f.T == "open" {
+			s.opened(f.ID, conn)
+		}
 	}
 }
 
@@ -257,7 +303,7 @@ func (s *GitStream) register() (int, chan frameIn) {
 	id := s.nextID
 	s.nextID++
 	ch := make(chan frameIn, 256)
-	s.waiters[id] = ch
+	s.waiters[id] = &gitWaiter{ch: ch}
 	return id, ch
 }
 

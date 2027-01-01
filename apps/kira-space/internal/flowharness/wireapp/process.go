@@ -146,7 +146,7 @@ func (a *App) start(restarted, ending bool) (*process, error) {
 	a.t.Helper()
 	p, out, in, gen := a.launch(restarted, ending)
 	stuck := time.AfterFunc(helloTimeout, func() { _ = p.cmd.Process.Kill() })
-	conn, err := client.Dial(out, in, a.clientOptions(p, gen))
+	conn, err := client.Dial(out, sentTap{in, a}, a.clientOptions(p, gen))
 	stuck.Stop()
 	if err != nil {
 		return p, err

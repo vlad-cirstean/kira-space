@@ -361,15 +361,30 @@ func (t *Test) HoldRepoWrite(ctx context.Context, a testseam.HoldRepoWriteArgs) 
 // follow is the entry of the repository at dir, acquired once and kept until the app quits.
 func (b *Backend) follow(ctx context.Context, dir string) (*gitsession.RepoEntry, error) {
 	b.mu.Lock()
-	defer b.mu.Unlock()
-	if f := b.repos[dir]; f != nil {
-		return f.entry, nil
+	kept := b.repos[dir]
+	b.mu.Unlock()
+	if kept != nil {
+		return kept.entry, nil
 	}
+	// A slow acquire must not hold mu: Release and the teardown take it.
 	entry, release, err := b.wired.Git.Registry().Acquire(ctx, "git", dir)
 	if err != nil {
 		return nil, err
 	}
-	b.repos[dir] = &followed{entry: entry, release: release}
+	b.mu.Lock()
+	kept, down := b.repos[dir], b.down
+	if kept == nil && !down {
+		b.repos[dir] = &followed{entry: entry, release: release}
+	}
+	b.mu.Unlock()
+	switch {
+	case kept != nil:
+		release()
+		return kept.entry, nil
+	case down:
+		release()
+		return nil, refused("the app is quitting")
+	}
 	return entry, nil
 }
 

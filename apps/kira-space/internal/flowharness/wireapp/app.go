@@ -20,6 +20,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -42,6 +43,11 @@ import (
 // callTimeout is the limit of every call; past it the backend prints its goroutines and the test
 // fails.
 const callTimeout = 2 * time.Minute
+
+const (
+	flushedMethod       = "LifecycleService.Flushed"
+	windowFlushedMethod = "LifecycleService.WindowFlushed"
+)
 
 // ErrNoBackend is what a call gets between Kill or Quit and the next start.
 var ErrNoBackend = errors.New("wireapp: no backend is running")
@@ -94,8 +100,10 @@ type App struct {
 	procs      []*process
 	generation int
 	handlers   map[string]HostHandler
-	onCall     func()
-	holdFlush  int
+	// onCall runs once the request killID, the first one since it was set, was written.
+	onCall    func()
+	killID    uint64
+	holdFlush int
 
 	watchers sync.WaitGroup
 	// tasks are the shell's own goroutines: flush acknowledgements and close handshakes.
@@ -254,9 +262,9 @@ func (a *App) event(gen int, e client.Event) {
 	}
 	switch e.Channel {
 	case appevent.ChannelFlushBeforeClose:
-		a.ackFlush("LifecycleService.Flushed", a.WindowMgr.Keys()...)
+		a.ackFlush(flushedMethod, a.WindowMgr.Keys()...)
 	case appevent.ChannelWindowFlushBeforeClose:
-		a.ackFlush("LifecycleService.WindowFlushed", e.Window)
+		a.ackFlush(windowFlushedMethod, e.Window)
 	}
 }
 
@@ -301,13 +309,55 @@ func (a *App) tapping() func(client.Dir, sidecar.Lane, uint64, []byte) {
 	}
 }
 
-func (a *App) tap(dir client.Dir, lane sidecar.Lane, _ uint64, message []byte) {
-	if dir != client.Out || lane != sidecar.LaneControl || !bytes.HasPrefix(message, []byte(`{"t":"`+sidecar.TypeCall+`"`)) {
+// tap picks the request KillDuring waits for. It runs before the write, which sentTap sees.
+func (a *App) tap(dir client.Dir, lane sidecar.Lane, id uint64, message []byte) {
+	if dir != client.Out || lane != sidecar.LaneControl {
+		return
+	}
+	var m sidecar.CallMessage
+	if !bytes.HasPrefix(message, []byte(`{"t":"`+sidecar.TypeCall+`"`)) || json.Unmarshal(message, &m) != nil {
+		return
+	}
+	// The shell's own flush answers are nobody's request.
+	if m.Method == flushedMethod || m.Method == windowFlushedMethod {
+		return
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.onCall != nil && a.killID == 0 {
+		a.killID = id
+	}
+}
+
+// sentTap is a backend's input. The client's writer gives it one whole frame per Write.
+type sentTap struct {
+	io.WriteCloser
+	a *App
+}
+
+func (s sentTap) Write(frame []byte) (int, error) {
+	n, err := s.WriteCloser.Write(frame)
+	if err == nil {
+		s.a.sent(frame)
+	}
+	return n, err
+}
+
+// sent runs onCall after the last frame of the picked request left.
+func (a *App) sent(frame []byte) {
+	a.mu.Lock()
+	id := a.killID
+	a.mu.Unlock()
+	if id == 0 {
+		return
+	}
+	f, err := sidecar.ReadFrame(bytes.NewReader(frame))
+	if err != nil || f.Lane != sidecar.LaneControl || f.ID != id || f.More {
 		return
 	}
 	a.mu.Lock()
 	hook := a.onCall
-	a.onCall = nil
+	a.onCall, a.killID = nil, 0
 	a.mu.Unlock()
 	if hook != nil {
 		hook()

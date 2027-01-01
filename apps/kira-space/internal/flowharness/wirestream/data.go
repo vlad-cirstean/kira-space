@@ -29,6 +29,8 @@ type DataStream struct {
 	mu        sync.Mutex
 	waiters   map[int]chan []byte
 	nextID    int
+	// lost is why the connection ended; the waiters of that time are closed.
+	lost error
 }
 
 type DataPage struct {
@@ -71,6 +73,7 @@ func OpenData(t testing.TB, conn sidecar.Stream) *DataStream {
 		for {
 			raw, err := conn.Receive()
 			if err != nil {
+				s.drop(err)
 				return
 			}
 			if !wire.FrameBufferHasIdentifier(raw) {
@@ -93,6 +96,32 @@ func OpenData(t testing.TB, conn sidecar.Stream) *DataStream {
 	return s
 }
 
+// drop fails every request still waiting, and every later one.
+func (s *DataStream) drop(cause error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.lost = fmt.Errorf("data stream: connection ended: %w", cause)
+	for _, reply := range s.waiters {
+		close(reply)
+	}
+	clear(s.waiters)
+}
+
+// answer is the response of request id out of what its reply channel gave.
+func (s *DataStream) answer(id int, raw []byte, ok bool) (*wire.Frame, error) {
+	if !ok {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return nil, s.lost
+	}
+	return decodeResponse(id, raw)
+}
+
+func (s *DataStream) await(id int, reply chan []byte) (*wire.Frame, error) {
+	raw, ok := <-reply
+	return s.answer(id, raw, ok)
+}
+
 func (s *DataStream) Close() {
 	s.closeOnce.Do(func() { closeStream(s.conn) })
 	done := make(chan struct{})
@@ -108,8 +137,8 @@ func (s *DataStream) send(op string, payload any) (*wire.Frame, error) {
 	s.t.Helper()
 	reply, id := s.fire(op, payload)
 	select {
-	case raw := <-reply:
-		return decodeResponse(id, raw)
+	case raw, ok := <-reply:
+		return s.answer(id, raw, ok)
 	case <-time.After(60 * time.Second):
 		s.t.Fatalf("data stream %s: no response in 60s", op)
 		return nil, nil
@@ -126,7 +155,11 @@ func (s *DataStream) fire(op string, payload any) (chan []byte, int) {
 	s.nextID++
 	id := s.nextID
 	reply := make(chan []byte, 1)
-	s.waiters[id] = reply
+	if s.lost != nil {
+		close(reply)
+	} else {
+		s.waiters[id] = reply
+	}
 	s.mu.Unlock()
 	frame, _ := json.Marshal(map[string]any{"kind": "req", "id": id, "op": op, "payload": json.RawMessage(body)})
 	if err := s.conn.Send(frame); err != nil {
@@ -194,8 +227,7 @@ func (s *DataStream) ReadFire(args ReadArgs) (opID string, wait func() (DataPage
 	w := args.wire()
 	reply, id := s.fire("data:read", w)
 	return w.OpID, func() (DataPage, error) {
-		raw := <-reply
-		f, err := decodeResponse(id, raw)
+		f, err := s.await(id, reply)
 		if err != nil {
 			return DataPage{}, err
 		}
@@ -296,7 +328,7 @@ func (s *DataStream) ExecuteFire(connID, path string, stmts ...string) (opID str
 	w := adapterhost.ExecuteRequestWire{OpID: ids.NewID(), ConnectionID: connID, Path: path, Statements: stmts}
 	reply, id := s.fire("data:execute", w)
 	return w.OpID, func() ([]DataPage, error) {
-		f, err := decodeResponse(id, <-reply)
+		f, err := s.await(id, reply)
 		if err != nil {
 			return nil, err
 		}
@@ -452,7 +484,7 @@ func (s *DataStream) DownloadFire(connID, path, dest string) (opID string, wait 
 	opID = ids.NewID()
 	reply, id := s.fire("data:objectDownload", adapterhost.ObjectDownloadRequestWire{OpID: opID, ConnectionID: connID, Path: path, DestPath: dest})
 	return opID, func() (int64, error) {
-		f, err := decodeResponse(id, <-reply)
+		f, err := s.await(id, reply)
 		if err != nil {
 			return 0, err
 		}
