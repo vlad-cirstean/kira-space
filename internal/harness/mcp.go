@@ -4,11 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"time"
+
+	"github.com/kirathecat/kira-studio/internal/mcpcall"
 )
 
-// MCPCallTimeout is the longest an MCP tool holds a call (two 10 min approvals plus run and
-// margin), lifting the CLI's 60 s default.
-const MCPCallTimeout = 35 * time.Minute
+// MCPCallTimeout is the longest an MCP tool holds a call.
+const MCPCallTimeout = mcpcall.Timeout
 
 // MCPHost renders MCP wiring in the provider's formats and lists the user's own MCP servers.
 type MCPHost interface {

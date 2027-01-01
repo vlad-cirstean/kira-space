@@ -14,6 +14,7 @@ import (
 	"github.com/itchyny/gojq"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
@@ -359,7 +360,7 @@ func (s *Server) execCap(argv []string) execcmd.Cap {
 }
 
 func (r execRun) request(base ApprovalRequest) ApprovalRequest {
-	base.Subject, base.Class = kindExecRun, adapters.ClassUnknown
+	base.Subject, base.Class = door.ApprovalExecRun, adapters.ClassUnknown
 	base.AgentNote, base.Origin = r.intent, r.origin
 	base.Reason = ApprovalReasonPermission
 	return base

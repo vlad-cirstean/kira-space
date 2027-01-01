@@ -24,16 +24,6 @@ import (
 // tell the agent; runGit runs under the repo lock. Kira refuses no git action the owner did not
 // configure: what a gate used to check is a note.
 
-// The git operations the block classifies that the board treats apart.
-const (
-	gitOpRead       = "read"
-	gitOpFetch      = "fetch"
-	gitOpPull       = "pull"
-	gitOpPush       = "push"
-	gitOpPushDelete = "push.rm"
-	gitOpClone      = "clone"
-)
-
 type gitSite int
 
 const (
@@ -118,7 +108,7 @@ func (b *TaskBoard) runGit(ctx context.Context, plan func() (*gitPlanned, error)
 	}
 	p := first
 	var mu *sync.Mutex
-	if first.cmd.Op != gitOpRead && first.site != siteClone {
+	if first.cmd.Op != door.GitOpRead && first.site != siteClone {
 		mu = b.repoMutex(first.rec.ID)
 		mu.Lock()
 		if p, err = plan(); err != nil {
@@ -143,7 +133,7 @@ func (b *TaskBoard) runGit(ctx context.Context, plan func() (*gitPlanned, error)
 		}
 		return out, err
 	}
-	if out.ExitCode == 0 && p.cmd.Op != gitOpRead && p.site != siteClone {
+	if out.ExitCode == 0 && p.cmd.Op != door.GitOpRead && p.site != siteClone {
 		out.Notes = append(out.Notes, b.afterGit(ctx, p)...)
 	}
 	b.markStateDirty(p.tc.task.ID, true) // a git call is agent activity; its effect shows in state.yaml
@@ -153,7 +143,7 @@ func (b *TaskBoard) runGit(ctx context.Context, plan func() (*gitPlanned, error)
 // onNetwork reports a command that waits on a remote.
 func onNetwork(op string) bool {
 	switch op {
-	case gitOpFetch, gitOpPull, gitOpPush, gitOpPushDelete, gitOpClone:
+	case door.GitOpFetch, door.GitOpPull, door.GitOpPush, door.GitOpPushDelete, door.GitOpClone:
 		return true
 	}
 	return false
@@ -171,14 +161,14 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (door.GitOutc
 		// A hook is repo-controlled code a sandboxed agent can write, and exec runs it outside the
 		// sandbox.
 		args = append([]string{"-c", "core.hooksPath=" + hooksOff}, args...)
-		if p.cmd.Op != gitOpRead {
+		if p.cmd.Op != door.GitOpRead {
 			notes = append(notes, hooksOffNote)
 		}
 	}
 	// A submodule's config and hooks are agent-written, and git would run its fetch or push outside
 	// the sandbox: no config default may recurse.
 	args = append([]string{"-c", "submodule.recurse=false", "-c", "fetch.recurseSubmodules=false", "-c", "push.recurseSubmodules=no"}, args...)
-	if p.cmd.Op == gitOpPush {
+	if p.cmd.Op == door.GitOpPush {
 		// A bare --force-with-lease after a fetch still refuses a remote commit the agent never
 		// saw.
 		args = append([]string{"-c", "push.useForceIfIncludes=true"}, args...)
@@ -192,9 +182,9 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (door.GitOutc
 	}
 	kind := gitsession.GitRunWrite
 	switch p.cmd.Op {
-	case gitOpRead:
+	case door.GitOpRead:
 		kind = gitsession.GitRunRead
-	case gitOpFetch, gitOpPush, gitOpPushDelete:
+	case door.GitOpFetch, door.GitOpPush, door.GitOpPushDelete:
 		kind = gitsession.GitRunRemote
 	}
 	res, err := entry.RunGit(ctx, p.dir, args, env, kind)
@@ -225,7 +215,7 @@ func (b *TaskBoard) planGit(ctx context.Context, o door.GitOrigin, cmd door.GitC
 		return nil, err
 	}
 	call := agentmcp.SpaceCall{TaskID: o.TaskID, RunID: o.RunID, StepID: o.StepID, SessionID: o.SessionID}
-	if cmd.Op == gitOpClone {
+	if cmd.Op == door.GitOpClone {
 		return b.planClone(ctx, tc, call, cmd)
 	}
 	dir, err := gitFolder(o.Cwd, cmd.Dir)
@@ -453,7 +443,7 @@ func repoNick(tc *taskCtx, rec model.CodeRepo) string {
 // gitPrepare collects the notes; it refuses nothing.
 func (b *TaskBoard) gitPrepare(ctx context.Context, p *gitPlanned) error {
 	c := p.cmd
-	if p.site == siteClone || c.Op == gitOpRead {
+	if p.site == siteClone || c.Op == door.GitOpRead {
 		return nil
 	}
 	live, err := b.deps.Tasks.BranchesLive()
@@ -505,7 +495,7 @@ func (b *TaskBoard) gitNotes(ctx context.Context, p *gitPlanned, live []model.Ad
 func gitNoteTargets(p *gitPlanned, live []model.AdeTaskBranch, add func(string)) (names []string) {
 	c := p.cmd
 	switch c.Op {
-	case gitOpPush:
+	case door.GitOpPush:
 		names = []string{c.Branch, c.From}
 		if c.PlusRef {
 			add("note: +refspec force-updates the remote branch")
@@ -513,7 +503,7 @@ func gitNoteTargets(p *gitPlanned, live []model.AdeTaskBranch, add func(string))
 		if c.Lease && p.row != nil && p.row.Name == c.Branch && (p.row.Adopted || countNamed(live, p.rec.ID, c.Branch) != 1) {
 			add(fmt.Sprintf("note: branch %s is on several rows", c.Branch))
 		}
-	case gitOpPushDelete:
+	case door.GitOpPushDelete:
 		names = []string{c.Branch}
 	}
 	return names
@@ -609,13 +599,13 @@ func (b *TaskBoard) runLoose(ctx context.Context, p *gitPlanned, args, env, note
 	pre := []string{"-c", "core.hooksPath=" + hooksOff, "-c", "core.sshCommand=ssh"}
 	protocols := "https:ssh"
 	// A clone made over loopback http keeps that remote; fetch and pull read the URL Kira wrote.
-	if p.cmd.Op != gitOpClone || strings.HasPrefix(p.cmd.URL, "http://") {
+	if p.cmd.Op != door.GitOpClone || strings.HasPrefix(p.cmd.URL, "http://") {
 		protocols += ":http"
 	}
 	// The ceiling stops git discovering a repo above the clones folder, such as the user's home.
 	env = append(slices.Clone(env), "GIT_ALLOW_PROTOCOL="+protocols, "GIT_CEILING_DIRECTORIES="+evalDir(b.cloneRoot(p.tc.task.ID)))
 	res, err := gitclient.Run(ctx, b.deps.Runner, git, gitclient.Spec{
-		Dir: p.dir, Args: append(pre, args...), Env: env, Setsid: true, ReadOnly: p.cmd.Op == gitOpRead, StdoutTail: gitsession.GitStdoutTail,
+		Dir: p.dir, Args: append(pre, args...), Env: env, Setsid: true, ReadOnly: p.cmd.Op == door.GitOpRead, StdoutTail: gitsession.GitStdoutTail,
 	})
 	if err != nil {
 		return door.GitOutcome{}, err

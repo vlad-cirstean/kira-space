@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 )
 
 // git.go: auth git in exec (fetch, pull, push, clone, ls-remote, remote show); a hand-written
@@ -20,12 +22,12 @@ var (
 
 // GitOp names the shape of one classified git command; ade gates and reconciles by it.
 const (
-	GitRead       = "read"
-	GitFetch      = "fetch"
-	GitPull       = "pull"
-	GitPush       = "push"
-	GitPushDelete = "push.rm"
-	GitClone      = "clone"
+	GitRead       = door.GitOpRead
+	GitFetch      = door.GitOpFetch
+	GitPull       = door.GitOpPull
+	GitPush       = door.GitOpPush
+	GitPushDelete = door.GitOpPushDelete
+	GitClone      = door.GitOpClone
 )
 
 // GitCmd is one classified git command.

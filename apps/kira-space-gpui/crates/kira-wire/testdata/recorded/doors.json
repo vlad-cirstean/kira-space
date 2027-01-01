@@ -161,7 +161,6 @@
   },
   "DoorGit.Plan": {
     "args": {
-      "argv": ["Argv"],
       "command": {
         "argv": ["Argv"],
         "branch": "Branch",
@@ -212,7 +211,6 @@
   },
   "DoorGit.Run": {
     "args": {
-      "argv": ["Argv"],
       "command": {
         "argv": ["Argv"],
         "branch": "Branch",

@@ -14,9 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// defaultExpensiveQueryRows stands in for the setting while it cannot be read.
-const defaultExpensiveQueryRows = 100_000
-
 // BlockSettings reads the settings. A failed read returns the error with the closed answers:
 // results held for review, exec off and denied.
 func BlockSettings(settings out.Settings) (door.Settings, error) {
@@ -36,7 +33,7 @@ func BlockSettings(settings out.Settings) (door.Settings, error) {
 	}
 	return door.Settings{
 		DbMcp:              door.DbMcpSettings{PreviewResponses: true, ExecUnknown: string(execcmd.Deny), ExecReview: raw},
-		ExpensiveQueryRows: defaultExpensiveQueryRows,
+		ExpensiveQueryRows: door.DefaultExpensiveQueryRows,
 	}, err
 }
 

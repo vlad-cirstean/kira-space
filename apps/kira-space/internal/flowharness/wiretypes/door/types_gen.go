@@ -369,7 +369,6 @@ type GitCommand struct {
 
 type GitPlanArgs struct {
 	Origin  GitOrigin  `json:"origin"`
-	Argv    []string   `json:"argv"`
 	Command GitCommand `json:"command"`
 }
 
@@ -380,7 +379,6 @@ type GitPlan struct {
 
 type GitRunArgs struct {
 	Origin  GitOrigin  `json:"origin"`
-	Argv    []string   `json:"argv"`
 	Command GitCommand `json:"command"`
 	OpID    string     `json:"opId"`
 }
@@ -545,3 +543,18 @@ type Process struct {
 const AuthGranted AuthOutcome = "granted"
 const AuthCancelled AuthOutcome = "cancelled"
 const AuthUnavailable AuthOutcome = "unavailable"
+const SessionServerName = "kira-studio-session"
+const ChannelDbAudit = "kira:adetask:dbAudit"
+const DefaultExpensiveQueryRows = 100000
+const ApprovalDbQuery = "db.query"
+const ApprovalDbResponse = "db.response"
+const ApprovalDbExemption = "db.exemption"
+const ApprovalScriptRun = "script.run"
+const ApprovalExecRun = "exec.run"
+const ApprovalExecResponse = "exec.response"
+const GitOpRead = "read"
+const GitOpFetch = "fetch"
+const GitOpPull = "pull"
+const GitOpPush = "push"
+const GitOpPushDelete = "push.rm"
+const GitOpClone = "clone"

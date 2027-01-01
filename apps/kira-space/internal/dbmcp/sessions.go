@@ -9,22 +9,12 @@ import (
 	"sync"
 	"time"
 
+	"github.com/modelcontextprotocol/go-sdk/auth"
+
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
+	"github.com/kirathecat/kira-studio/internal/mcpcall"
 	"github.com/kirathecat/kira-studio/internal/mcphttp"
 	"github.com/kirathecat/kira-studio/internal/tokenauth"
-	"github.com/modelcontextprotocol/go-sdk/auth"
-)
-
-const (
-	// SessionServerName differs from the external "kira-studio" so a user-scope registration never
-	// shadows it.
-	SessionServerName = "kira-studio-session"
-	// SessionAllowTool allows every tool of the session server (server-level allow rule).
-	SessionAllowTool = "mcp__" + SessionServerName
-
-	// sessionCallTimeout is the longest an MCP tool holds a call (two 10 min approvals plus run and
-	// margin), as the harness's MCPCallTimeout.
-	sessionCallTimeout = 35 * time.Minute
 )
 
 // Scope is which tools a session server lists to one agent session.
@@ -202,10 +192,10 @@ func (p *SessionPool) Grant(id SessionIdentity) (door.Grant, func(), error) {
 		url = fmt.Sprintf("http://127.0.0.1:%d%s", id.RunnerPort, mcphttp.Path)
 	}
 	entry := door.Grant{
-		Name:      SessionServerName,
+		Name:      door.SessionServerName,
 		URL:       url,
 		Headers:   door.SecretMap{"Authorization": door.Secret("Bearer " + plain)},
-		TimeoutMs: sessionCallTimeout.Milliseconds(),
+		TimeoutMs: mcpcall.Timeout.Milliseconds(),
 	}
 	var once sync.Once
 	return entry, func() { once.Do(func() { p.release(tokenID, id, hash) }) }, nil

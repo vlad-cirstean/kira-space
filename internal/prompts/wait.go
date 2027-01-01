@@ -1,6 +1,6 @@
 package prompts
 
-import "time"
+import "github.com/kirathecat/kira-studio/internal/mcpcall"
 
 // AnswerWait bounds how long a blocked agent call waits for the user's answer.
-const AnswerWait = 10 * time.Minute
+const AnswerWait = mcpcall.AnswerWait

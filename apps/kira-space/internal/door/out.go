@@ -212,7 +212,6 @@ type GitCommand struct {
 
 type GitPlanArgs struct {
 	Origin  GitOrigin  `json:"origin"`
-	Argv    []string   `json:"argv"`
 	Command GitCommand `json:"command"`
 }
 
@@ -224,7 +223,6 @@ type GitPlan struct {
 
 type GitRunArgs struct {
 	Origin  GitOrigin  `json:"origin"`
-	Argv    []string   `json:"argv"`
 	Command GitCommand `json:"command"`
 	// OpID is the operation log row the run belongs to.
 	OpID string `json:"opId"`

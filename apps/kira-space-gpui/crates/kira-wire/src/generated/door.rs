@@ -589,8 +589,6 @@ pub struct GitCommand {
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct GitPlanArgs {
     pub origin: GitOrigin,
-    #[serde(deserialize_with = "crate::null_default")]
-    pub argv: Vec<String>,
     pub command: GitCommand,
 }
 
@@ -606,8 +604,6 @@ pub struct GitPlan {
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct GitRunArgs {
     pub origin: GitOrigin,
-    #[serde(deserialize_with = "crate::null_default")]
-    pub argv: Vec<String>,
     pub command: GitCommand,
     #[serde(rename = "opId")]
     pub op_id: String,

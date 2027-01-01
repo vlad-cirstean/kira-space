@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/internal/appsettings"
@@ -162,7 +163,7 @@ func DefaultSettings() Settings {
 			InlineBlame: true,
 			DateFormat:  "relative",
 		},
-		Advanced: AdvancedSettings{GitLogLevel: "info", NotifyPrompts: true, OpLogRetentionDays: 30, ExpensiveQueryRows: 100_000},
+		Advanced: AdvancedSettings{GitLogLevel: "info", NotifyPrompts: true, OpLogRetentionDays: 30, ExpensiveQueryRows: door.DefaultExpensiveQueryRows},
 		Git:      DefaultGitSettings(),
 		Ade:      DefaultAdeSettings(),
 		Mobile:   DefaultMobileSettings(),

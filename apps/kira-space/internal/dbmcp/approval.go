@@ -20,22 +20,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
+	"github.com/kirathecat/kira-studio/internal/mcpcall"
 	"github.com/kirathecat/kira-studio/internal/notify"
 )
 
-// ApprovalTimeout bounds how long a prompt-mode query waits for a human answer; the core's prompts
-// wait as long.
-const ApprovalTimeout = 10 * time.Minute
-
-// The approval kinds the block raises, as out.ApprovalKinds lists them.
-const (
-	kindDbQuery      = "db.query"
-	kindDbResponse   = "db.response"
-	kindDbExemption  = "db.exemption"
-	kindScriptRun    = "script.run"
-	kindExecRun      = "exec.run"
-	kindExecResponse = "exec.response"
-)
+// ApprovalTimeout bounds how long a prompt-mode query waits for a human answer.
+const ApprovalTimeout = mcpcall.AnswerWait
 
 func approvalWindow() string {
 	m := int(ApprovalTimeout / time.Minute)
@@ -330,11 +320,11 @@ func (r ApprovalRequest) subject() string {
 	case r.Subject != "":
 		return r.Subject
 	case r.Exec != nil:
-		return kindExecRun
+		return door.ApprovalExecRun
 	case r.Stage == ApprovalStageResponse:
-		return kindDbResponse
+		return door.ApprovalDbResponse
 	}
-	return kindDbQuery
+	return door.ApprovalDbQuery
 }
 
 func (r ApprovalRequest) itemID() string { return r.subject() + ":" + r.RequestID }

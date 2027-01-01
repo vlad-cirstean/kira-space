@@ -220,7 +220,7 @@ func New(o Options) (Surface, error) {
 			return ""
 		},
 		Emit: func(taskID string) {
-			o.Out.Events.Emit(dbAuditChannel, dbAuditEvent{TaskID: taskID})
+			o.Out.Events.Emit(door.ChannelDbAudit, dbAuditEvent{TaskID: taskID})
 		},
 	})
 	b.buildAgentTools(o, envSecrets)
@@ -273,9 +273,6 @@ func userEnv(env out.UserEnv) func() []string {
 		return vars
 	}
 }
-
-// dbAuditChannel tells the windows that a task's database audit trail changed.
-const dbAuditChannel = "kira:adetask:dbAudit"
 
 type dbAuditEvent struct {
 	TaskID string `json:"taskId"`

@@ -14,7 +14,7 @@ import (
 )
 
 // dbMcpAllowTool allows every tool of the session server (server-level allow rule).
-const dbMcpAllowTool = "mcp__kira-studio-session"
+const dbMcpAllowTool = "mcp__" + door.SessionServerName
 
 // grantDbMcp adds the Kira Studio tools to g; release is never nil.
 func (b *TaskBoard) grantDbMcp(ctx context.Context, id door.SessionGrant, g *agentmcp.Grant) (release func(), err error) {

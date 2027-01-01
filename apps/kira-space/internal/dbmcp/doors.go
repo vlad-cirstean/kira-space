@@ -141,7 +141,7 @@ func (d doorGit) PlanGit(ctx context.Context, o ApprovalOrigin, argv []string) (
 	if err != nil {
 		return GitPlan{}, err
 	}
-	p, err := d.g.Plan(ctx, door.GitPlanArgs{Origin: gitOriginOf(o), Argv: argv, Command: cmd})
+	p, err := d.g.Plan(ctx, door.GitPlanArgs{Origin: gitOriginOf(o), Command: cmd})
 	if err != nil {
 		return GitPlan{}, ipcerr.Plain(err)
 	}
@@ -154,7 +154,7 @@ func (d doorGit) RunGit(ctx context.Context, o ApprovalOrigin, argv []string) (G
 		return GitOutcome{}, err
 	}
 	opID, _ := ctx.Value(opIDKey{}).(string)
-	res, err := d.g.Run(ctx, door.GitRunArgs{Origin: gitOriginOf(o), Argv: argv, Command: cmd, OpID: opID})
+	res, err := d.g.Run(ctx, door.GitRunArgs{Origin: gitOriginOf(o), Command: cmd, OpID: opID})
 	if err != nil {
 		return GitOutcome{}, ipcerr.Plain(err)
 	}

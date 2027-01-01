@@ -26,7 +26,5 @@ const UnitMillis = "ms"
 const UnitRows = "rows"
 const DefaultPort = 8766
 const EphemeralPort = -1
-const SessionServerName = "kira-studio-session"
-const SessionAllowTool = "mcp__kira-studio-session"
 const ScopeFull Scope = ""
 const ScopeGit Scope = "git"

@@ -196,7 +196,7 @@ func itemOf(r ApprovalRequest) door.Approval {
 		Reason: string(r.Reason), AgentNote: r.AgentNote, Title: promptTitle(r),
 	}
 	switch it.Kind {
-	case kindScriptRun:
+	case door.ApprovalScriptRun:
 		sc := r.Script
 		if sc == nil {
 			sc = &ApprovalScript{}
@@ -207,15 +207,15 @@ func itemOf(r ApprovalRequest) door.Approval {
 			ScriptID: sc.ScriptID, Description: sc.Description, Command: sc.Command, Cwd: sc.Cwd,
 			Params: valuePayloads(sc.Params), Env: valuePayloads(sc.Env),
 		})
-	case kindExecRun:
+	case door.ApprovalExecRun:
 		it.Target, it.Operation, it.Payload = execItemParts(r)
-	case kindExecResponse:
+	case door.ApprovalExecResponse:
 		it.Reason = "preview"
 		it.Target, it.Operation, it.Payload = execResponseParts(r)
-	case kindDbExemption:
+	case door.ApprovalDbExemption:
 		it.Target, it.Operation = dbTarget(r)
 		it.Payload = mustJSON(exemptionPayloadOf(r))
-	case kindDbResponse:
+	case door.ApprovalDbResponse:
 		it.Reason = "preview"
 		it.Target, it.Operation = dbTarget(r)
 		held := r.Response
@@ -291,13 +291,13 @@ func promptTitle(req ApprovalRequest) string {
 	named := req.ConnectionName != ""
 	response := req.Stage == ApprovalStageResponse
 	switch {
-	case req.Subject == kindExecRun && req.Exec != nil:
+	case req.Subject == door.ApprovalExecRun && req.Exec != nil:
 		return i18n.T("backend.prompt.dbMcpExec.title", map[string]string{"title": req.Exec.title()})
-	case req.Subject == kindExecResponse && req.Exec != nil:
+	case req.Subject == door.ApprovalExecResponse && req.Exec != nil:
 		return i18n.T("backend.prompt.dbMcpExecResponse.title", map[string]string{"title": req.Exec.title()})
-	case req.Subject == kindScriptRun:
+	case req.Subject == door.ApprovalScriptRun:
 		return i18n.T("backend.prompt.dbMcpScript.title", map[string]string{"name": req.ConnectionName})
-	case req.Subject == kindDbExemption:
+	case req.Subject == door.ApprovalDbExemption:
 		return i18n.T("backend.prompt.dbMcpExemption.title", map[string]string{"name": req.ConnectionName})
 	case response && named:
 		return i18n.T("backend.prompt.dbMcpResponseNamed.title", map[string]string{"name": req.ConnectionName})

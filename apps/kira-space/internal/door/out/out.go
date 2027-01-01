@@ -28,12 +28,13 @@ var Channels = []string{
 	"kira:savedQueries:changed",
 	"kira:filterHistory:changed",
 	"kira:kept:changed",
-	"kira:adetask:dbAudit",
+	door.ChannelDbAudit,
 }
 
 // ApprovalKinds are the approval kinds the block raises, so the core sends those answers to it.
 var ApprovalKinds = []string{
-	"db.query", "db.response", "db.exemption", "script.run", "exec.run", "exec.response",
+	door.ApprovalDbQuery, door.ApprovalDbResponse, door.ApprovalDbExemption, door.ApprovalScriptRun,
+	door.ApprovalExecRun, door.ApprovalExecResponse,
 }
 
 type Settings interface {

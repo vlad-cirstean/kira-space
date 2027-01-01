@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -144,7 +145,7 @@ func (r execRun) hold(d execDelivery, res *mcp.CallToolResult, err error) string
 	req := r.request(ApprovalRequest{
 		Exec: &ApprovalExec{Plan: r.plan, Declared: r.declared, API: d.api, Select: r.selectExpr, Keeps: r.keepNames()},
 	})
-	req.Subject, req.ExecReview = kindExecResponse, &meta
+	req.Subject, req.ExecReview = door.ApprovalExecResponse, &meta
 	if d.api != nil {
 		req.ConnectionName, req.Kind, req.Statement = d.api.Host, "http", d.api.Method+" "+d.api.URL
 	} else {
