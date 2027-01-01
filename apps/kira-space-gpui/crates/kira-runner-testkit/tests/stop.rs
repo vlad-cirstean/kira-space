@@ -1,9 +1,9 @@
 //! Stopping every session, over a link and from the command line.
 
 #[cfg(test)]
-mod linked;
+mod harness;
 #[cfg(test)]
-mod serial;
+mod linked;
 
 #[cfg(test)]
 mod cases {
@@ -13,7 +13,7 @@ mod cases {
     use std::os::unix::fs::DirBuilderExt as _;
     use std::time::Duration;
 
-    use kira_process::{Group, Kill, Options, Sink, Stdin, own_env};
+    use kira_process::own_env;
     use kira_runner_client::Conn;
     use kira_runner_client::daemon::{STATE_FILE, lock_free};
     use kira_runner_proto::message::{MODE_PTY, SessionInfo, SpawnSpec, TAG_AGENT, TAG_RUN, Tag};
@@ -21,10 +21,9 @@ mod cases {
     use kira_runner_testkit::proc::{Proc, no_stray_groups, pgids};
     use kira_runner_testkit::program::{self, Kind};
     use tempfile::TempDir;
-    use tokio_util::sync::CancellationToken;
 
+    use crate::harness::{capture, test};
     use crate::linked::linked;
-    use crate::serial::test;
 
     const GRACE: Duration = Duration::from_millis(300);
     const LIMIT: Duration = Duration::from_secs(15);
@@ -155,24 +154,8 @@ mod cases {
         let argv: Vec<OsString> = std::iter::once(runner.into_os_string())
             .chain(args.iter().map(OsString::from))
             .collect();
-        let mut out = Vec::new();
-        let mut keep = |bytes: &[u8]| out.extend_from_slice(bytes);
-        let options = Options {
-            dir: None,
-            env: own_env(),
-            group: Group::Group,
-            stdin: Stdin::Null,
-            stdout: Sink::Each(&mut keep),
-            stderr: Sink::Null,
-            timeout: Some(LIMIT * 4),
-            grace: Duration::from_secs(1),
-            kill: Kill::Term,
-            on_start: None,
-        };
-        let exit = kira_process::run(&CancellationToken::new(), &argv, options)
-            .await
-            .expect("kira-runner runs");
-        (exit.code, String::from_utf8_lossy(&out).trim().to_owned())
+        let (code, out, _) = capture(&argv, None, own_env()).await;
+        (code, out)
     }
 
     /// `kira-runner list` and `kira-runner stop` reach every running daemon under a home.

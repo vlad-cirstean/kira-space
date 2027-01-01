@@ -2,7 +2,7 @@
 
 mod common;
 #[cfg(test)]
-mod serial;
+mod harness;
 
 #[cfg(test)]
 mod cases {
@@ -16,7 +16,7 @@ mod cases {
 
     use futures_util::future::join_all;
     use kira_base::sync::lock;
-    use kira_process::{Env, Group, Kill, Options, Sink, Stdin, own_env};
+    use kira_process::{Env, own_env};
     use kira_runner_client::{Conn, Error, drive, serve_pack};
     use kira_runner_proto::message::{self, CODE_BAD_REQUEST, CODE_NO_SESSION, Message};
     use kira_runner_proto::message::{MAX_GIT_STDIN, MAX_GIT_STDOUT, SERVICE_UPLOAD_PACK};
@@ -27,10 +27,9 @@ mod cases {
     use kira_runner_testkit::seeds;
     use tempfile::TempDir;
     use tokio::time::timeout;
-    use tokio_util::sync::CancellationToken;
 
     use crate::common::{Running, run};
-    use crate::serial::test;
+    use crate::harness::{capture, test};
 
     const LIMIT: Duration = Duration::from_secs(60);
     const IDENT: [&str; 4] = [
@@ -82,26 +81,8 @@ mod cases {
                     .map(|(name, value)| (name.into(), value.into())),
             );
             let argv: Vec<OsString> = ["git"].iter().chain(args).map(OsString::from).collect();
-            let (mut out, mut err) = (Vec::new(), Vec::new());
-            let mut keep_out = |bytes: &[u8]| out.extend_from_slice(bytes);
-            let mut keep_err = |bytes: &[u8]| err.extend_from_slice(bytes);
-            let options = Options {
-                dir: Some(dir),
-                env,
-                group: Group::Group,
-                stdin: Stdin::Null,
-                stdout: Sink::Each(&mut keep_out),
-                stderr: Sink::Each(&mut keep_err),
-                timeout: Some(LIMIT),
-                grace: Duration::from_secs(1),
-                kill: Kill::Term,
-                on_start: None,
-            };
-            let exit = kira_process::run(&CancellationToken::new(), &argv, options)
-                .await
-                .expect("git runs");
-            out.extend(err);
-            (exit.code, String::from_utf8_lossy(&out).trim().to_owned())
+            let (code, out, err) = capture(&argv, Some(dir), env).await;
+            (code, format!("{out}\n{err}").trim().to_owned())
         }
 
         /// What a git that must succeed said.

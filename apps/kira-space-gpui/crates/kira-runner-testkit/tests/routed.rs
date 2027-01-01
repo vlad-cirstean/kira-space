@@ -2,11 +2,11 @@
 
 mod common;
 #[cfg(test)]
+mod harness;
+#[cfg(test)]
 mod linked;
 #[cfg(test)]
 mod restart;
-#[cfg(test)]
-mod serial;
 
 #[cfg(test)]
 mod cases {
@@ -25,9 +25,9 @@ mod cases {
     use tempfile::TempDir;
 
     use crate::common::{Running, run};
+    use crate::harness::test;
     use crate::linked::linked;
     use crate::restart::{exit, until};
-    use crate::serial::test;
 
     /// A scripted desktop: records each routed op and answers it, or hangs up on the first `drop`
     /// of them the way a lost link does. With `hang` the first op is never answered.

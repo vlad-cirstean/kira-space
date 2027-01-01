@@ -2,7 +2,7 @@
 
 mod common;
 #[cfg(test)]
-mod serial;
+mod harness;
 
 #[cfg(test)]
 mod cases {
@@ -31,7 +31,7 @@ mod cases {
     use tokio_util::sync::CancellationToken;
 
     use crate::common::{Running, run};
-    use crate::serial::test;
+    use crate::harness::test;
 
     const LIMIT: Duration = Duration::from_secs(60);
 
@@ -44,12 +44,18 @@ mod cases {
         temp: TempDir,
     }
 
+    /// A daemon not yet dialed, and the folder it lives in.
+    async fn daemon() -> (TempDir, Proc) {
+        let temp = tempfile::tempdir().expect("temp dir");
+        let proc = Proc::new(&temp.path().join("runner"), Kind::Released)
+            .await
+            .expect("daemon");
+        (temp, proc)
+    }
+
     impl Fixture {
         async fn new() -> Self {
-            let temp = tempfile::tempdir().expect("temp dir");
-            let proc = Proc::new(&temp.path().join("runner"), Kind::Released)
-                .await
-                .expect("daemon");
+            let (temp, proc) = daemon().await;
             let store = Arc::new(MemStore::default());
             let client = run(client(Arc::new(proc.transport()), store, |_| {}));
             client.wait().await.expect("link");
@@ -329,10 +335,7 @@ mod cases {
 
     /// Returns how many faults fired.
     async fn chaos_files_seed(mut rng: Rng) -> usize {
-        let temp = tempfile::tempdir().expect("temp dir");
-        let proc = Proc::new(&temp.path().join("runner"), Kind::Released)
-            .await
-            .expect("daemon");
+        let (temp, proc) = daemon().await;
         // The plan takes `rng`; the payloads draw from a source of their own.
         let mut data = seeds::rng(rng.u64(..));
         let kinds = [Fault::Cut, Fault::Truncate, Fault::HalfClose];
@@ -396,10 +399,7 @@ mod cases {
     #[test]
     fn files_chunked_recheck() {
         test(async || {
-            let temp = tempfile::tempdir().expect("temp dir");
-            let proc = Proc::new(&temp.path().join("runner"), Kind::Released)
-                .await
-                .expect("daemon");
+            let (temp, proc) = daemon().await;
             let root = temp.path().join("task");
             let target = root.join("f.txt");
             fs::create_dir_all(&root).expect("root");

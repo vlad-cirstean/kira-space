@@ -2,11 +2,11 @@
 
 mod common;
 #[cfg(test)]
+mod harness;
+#[cfg(test)]
 mod linked;
 #[cfg(test)]
 mod restart;
-#[cfg(test)]
-mod serial;
 
 #[cfg(test)]
 mod cases {
@@ -27,8 +27,8 @@ mod cases {
     use tokio::net::{TcpListener, TcpStream};
 
     use crate::common::{Running, run};
+    use crate::harness::test;
     use crate::restart::{exit, until};
-    use crate::serial::test;
 
     /// `daemon.OfflineBody` of the runner.
     const OFFLINE_BODY: &str = r#"{"error":"Kira desktop offline"}"#;
