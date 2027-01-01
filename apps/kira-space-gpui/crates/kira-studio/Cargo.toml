@@ -15,6 +15,7 @@ unicode-segmentation.workspace = true
 async-channel.workspace = true
 gpui.workspace = true
 kira-backend.workspace = true
+kira-base.workspace = true
 kira-core.workspace = true
 kira-i18n.workspace = true
 kira-query.workspace = true

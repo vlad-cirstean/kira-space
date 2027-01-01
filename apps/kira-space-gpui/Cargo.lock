@@ -4051,9 +4051,15 @@ dependencies = [
 name = "kira-base"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
  "getrandom 0.4.4",
  "jiff 1.1.1",
+ "lru",
+ "regex",
  "serde_json",
+ "sha2 0.10.9",
+ "subtle",
+ "uuid",
 ]
 
 [[package]]
@@ -4122,6 +4128,7 @@ dependencies = [
  "gpui-component",
  "jiff 1.1.1",
  "kira-backend",
+ "kira-base",
  "kira-i18n",
  "kira-query",
  "kira-ui",
@@ -4131,7 +4138,6 @@ dependencies = [
  "serde",
  "serde_json",
  "unicode-normalization",
- "uuid",
 ]
 
 [[package]]
@@ -4465,6 +4471,7 @@ dependencies = [
  "hmac 0.12.1",
  "jiff 1.1.1",
  "kira-backend",
+ "kira-base",
  "kira-core",
  "kira-i18n",
  "kira-query",
@@ -4730,6 +4737,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0fae87c125b03c1d2c0150c90365d7d6bcc53fb73a9acaef207d2d065860f062"
 dependencies = [
  "imgref",
+]
+
+[[package]]
+name = "lru"
+version = "0.19.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ff56637cdfba018759748ea568cb6d057413505ad2bed452026a0fe720576b4d"
+dependencies = [
+ "hashbrown 0.17.2",
 ]
 
 [[package]]

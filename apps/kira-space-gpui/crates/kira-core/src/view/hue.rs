@@ -1,5 +1,6 @@
 //! Colour names a record stores (a tab's rail, a menu swatch), as tokens.
 
+use kira_base::palette::{TASK_HUES, TASK_SLOTS};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
 use kira_ui::controls::Hue;
@@ -30,15 +31,7 @@ pub fn label(name: &str) -> Message {
     }
 }
 
-/// Old records: the web maps these three the same way (`LEGACY` in `packages/theme`).
-pub(crate) fn current(name: &str) -> &str {
-    match name {
-        "olive" => "lime",
-        "cyan" => "sky",
-        "indigo" => "blue",
-        other => other,
-    }
-}
+pub(crate) use kira_base::palette::normalize as current;
 
 /// The hue a stored colour name paints as; empty when it paints none.
 pub fn resolved(name: &str) -> &str {
@@ -80,10 +73,7 @@ pub fn hue(name: &str) -> Option<Colour> {
 
 /// The colour name of a task's stored slot.
 pub fn hue_name(slot: i64) -> &'static str {
-    const NAMES: [&str; 10] = [
-        "red", "teal", "amber", "violet", "blue", "orange", "magenta", "green", "lime", "sky",
-    ];
-    NAMES[usize::try_from(slot.rem_euclid(10)).unwrap_or_default()]
+    TASK_HUES[usize::try_from(slot.rem_euclid(TASK_SLOTS as i64)).unwrap_or_default()]
 }
 
 /// The title and hue name a live task's window wears: its own title, else its issue key, else

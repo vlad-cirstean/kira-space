@@ -3,14 +3,14 @@ apps/kira-space/internal/door.TestCallList: P1022 keep the Go data program keeps
 apps/kira-space/internal/door.TestChannelsHaveRows: P1022 keep the Go data program keeps the door packages
 apps/kira-space/internal/door.TestEveryGroupIsListed: P1022 keep the Go data program keeps the door packages
 apps/kira-space/internal/door.TestSecretIsNeverPrinted: P1022 keep the Go data program keeps the door packages
-internal/bytelru.TestDeleteWhere: P1019 port
-internal/bytelru.TestEvictsOldestOnceBudgetExceeded: P1019 port
-internal/bytelru.TestGetTouchesEntry: P1019 port
-internal/bytelru.TestKeepNewestKeepsLoneOversizedEntry: P1019 port
-internal/bytelru.TestMaxShareOneRefusesOnlyOverWholeBudget: P1019 port
-internal/bytelru.TestMaxShareRefusesAndEvictsNothing: P1019 port
-internal/bytelru.TestSetBudgetShrinksImmediately: P1019 port
-internal/bytelru.TestUpdateKeepsPositionAndTimestamp: P1019 port
+internal/bytelru.TestDeleteWhere: P1019 ported kira-base delete_where_removes_matching_entries
+internal/bytelru.TestEvictsOldestOnceBudgetExceeded: P1019 ported kira-base evicts_oldest_once_budget_exceeded
+internal/bytelru.TestGetTouchesEntry: P1019 ported kira-base get_touches_entry
+internal/bytelru.TestKeepNewestKeepsLoneOversizedEntry: P1019 ported kira-base keep_newest_keeps_lone_oversized_entry
+internal/bytelru.TestMaxShareOneRefusesOnlyOverWholeBudget: P1019 ported kira-base max_share_one_refuses_only_over_whole_budget
+internal/bytelru.TestMaxShareRefusesAndEvictsNothing: P1019 ported kira-base max_share_refuses_and_evicts_nothing
+internal/bytelru.TestSetBudgetShrinksImmediately: P1019 ported kira-base set_budget_shrinks_immediately
+internal/bytelru.TestUpdateKeepsPositionAndTimestamp: P1019 ported kira-base update_keeps_position_and_timestamp
 internal/textloss.TestLost: P1024 port
 packages/theme/src/i18n.TestBackendMessagesUseNamedPlaceholdersOnly: P1019 keep checks the shared message catalog, stays with the helper
 packages/theme/src/i18n.TestEveryGoCallNamesBackendKeyWithAllPlaceholders: P1019 port

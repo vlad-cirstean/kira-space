@@ -197,10 +197,7 @@ const ALNUM: &str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456
 const DIGITS: &str = "0123456789";
 
 fn iso(seconds: i64) -> String {
-    Timestamp::from_second(seconds).map_or_else(
-        |_| String::new(),
-        |t| t.strftime("%Y-%m-%dT%H:%M:%S.000Z").to_string(),
-    )
+    Timestamp::from_second(seconds).map_or_else(|_| String::new(), kira_base::time::iso)
 }
 
 /// A value for a catalogued name; `None` otherwise. `now` is in Unix seconds.

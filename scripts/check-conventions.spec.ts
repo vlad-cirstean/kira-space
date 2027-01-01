@@ -203,6 +203,14 @@ describe('N13 id registry parity', () => {
     expect(hits[0]?.message).toContain('shot: Go 12, TS missing');
     expect(hits[0]?.message).toContain('abc: only in TS');
   });
+  test('the Rust table is held to Go too', () => {
+    const ts = 'export const PREFIXES = { wt: 10, shot: 12 } as const;';
+    const rust = 'Self::Worktree => ("wt", 10), Self::Shot => ("shot", 12),';
+    expect(idRegistryHits(go, ts, rust)).toEqual([]);
+    const hits = idRegistryHits(go, ts, 'Self::Worktree => ("wt", 11),');
+    expect(hits[0]?.message).toContain('wt: Go 10, Rust 11');
+    expect(hits[0]?.message).toContain('shot: Go 12, Rust missing');
+  });
 });
 
 describe('N14 raw id generators', () => {

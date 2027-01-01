@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { PALETTE_COLOR_CHOICES, paletteColorSchema } from '@shared/domain/color';
 import { hueOfName, TASK_HUES } from '@theme/colour';
 
-// Own OKLab, CIEDE2000 and WCAG helpers; also pins the TS, Go and SQL name lists to the token
-// order.
+// Own OKLab, CIEDE2000 and WCAG helpers; also pins the TS, Go, Rust and SQL name lists to the
+// token order.
 
 const read = (rel: string): string =>
   readFileSync(new URL(`../../../../${rel}`, import.meta.url), 'utf8');
@@ -198,6 +198,15 @@ const goNames = (name: string): string[] => {
   return [...m[1].matchAll(/"(\w+)"/g)].map((x) => x[1] as string);
 };
 
+/** The quoted strings of a Rust array constant `<name>: [&str; N] = [...]`. */
+const rustStrings = (name: string): string[] => {
+  const m = read('apps/kira-space-gpui/crates/kira-base/src/palette.rs').match(
+    new RegExp(`${name}: \\[&str; \\d+\\] = \\[([^\\]]*)\\]`),
+  );
+  if (!m?.[1]) throw new Error(`rust ${name} missing`);
+  return [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1] as string);
+};
+
 describe('identity palette', () => {
   test('10 inks, 10 rest bands, 10 hover bands', () => {
     expect(INK.length).toBe(10);
@@ -236,6 +245,11 @@ describe('identity palette', () => {
     );
     const hexes = [...(m?.[1] ?? '').matchAll(/"(#[0-9a-f]{6})"/g)].map((x) => x[1]);
     expect(hexes).toEqual(TASK_BAND);
+  });
+
+  test('Rust slot-distance table and slot order mirror the tokens', () => {
+    expect(rustStrings('TASK_BAND_HEX')).toEqual(TASK_BAND);
+    expect(rustStrings('TASK_HUES')).toEqual([...TASK_HUES]);
   });
 
   test('text stays readable on every band', () => {

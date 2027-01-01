@@ -106,6 +106,12 @@ describe('Rust families', () => {
     ],
     ['a.rs', 'fn settle(cx: &mut App) {\n    cx.background_executor().timer(DELAY);\n}', []],
     ['a.rs', 'fn lru_get(k: u32) {}', ['cache:lru_get']],
+    ['a.rs', 'fn keep() {\n    let order = LruCache::unbounded();\n}', ['byte-lru:keep']],
+    [
+      'crates/kira-base/src/byte_lru.rs',
+      'fn keep() {\n    let order = LruCache::unbounded();\n}',
+      [],
+    ],
     ['a.rs', 'fn get() {\n    let m: Mutex<HashMap<u32, u32>> = seen();\n}', ['cache:get']],
     ['a.rs', 'fn get() {\n    let m: HashMap<u32, u32> = seen();\n}', []],
     ['a.rs', 'fn next_id() -> u64 {\n    0\n}', ['id-gen:next_id']],

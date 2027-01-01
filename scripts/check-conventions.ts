@@ -143,6 +143,7 @@ const GO_CODES_PATH = 'internal/ipcerr/codes.go';
 const TS_CODES_PATH = 'packages/shared/domain/errorCodes.ts';
 const GO_IDS_PATH = 'internal/ids/prefixes.go';
 const TS_IDS_PATH = 'packages/shared/ids.ts';
+const RS_IDS_PATH = 'apps/kira-space-gpui/crates/kira-base/src/ids.rs';
 const EVENT_NAME = /^kira:[a-z][a-zA-Z]*:[a-z][a-zA-Z]*$/;
 const MIGRATION_SETS: ReadonlyArray<{ dir: string; baseline: number; strictFrom?: number }> = [
   { dir: 'apps/kira-space/internal/gitreview/migrations', baseline: 8 },
@@ -276,7 +277,7 @@ export function codeParityHits(goSource: string, tsSource: string): Hit[] {
   return hits;
 }
 
-export function idRegistryHits(goSource: string, tsSource: string): Hit[] {
+export function idRegistryHits(goSource: string, tsSource: string, rustSource?: string): Hit[] {
   const names = new Map(
     [...goSource.matchAll(/^\s*(\w+)\s+Prefix\s*=\s*"([a-z]+)"/gm)].map(
       (m) => [m[1] ?? '', m[2] ?? ''] as const,
@@ -291,9 +292,18 @@ export function idRegistryHits(goSource: string, tsSource: string): Hit[] {
   const body = tsSource.match(/export const PREFIXES = \{([\s\S]*?)\} as const/)?.[1] ?? '';
   for (const m of body.matchAll(/(\w+):\s*(\d+)/g)) ts.set(m[1] ?? '', Number(m[2]));
   const diff: string[] = [];
-  for (const [p, n] of go)
-    if (ts.get(p) !== n) diff.push(`${p}: Go ${n}, TS ${ts.get(p) ?? 'missing'}`);
-  for (const p of ts.keys()) if (!go.has(p)) diff.push(`${p}: only in TS`);
+  const against = (lang: string, theirs: ReadonlyMap<string, number>) => {
+    for (const [p, n] of go)
+      if (theirs.get(p) !== n) diff.push(`${p}: Go ${n}, ${lang} ${theirs.get(p) ?? 'missing'}`);
+    for (const p of theirs.keys()) if (!go.has(p)) diff.push(`${p}: only in ${lang}`);
+  };
+  against('TS', ts);
+  if (rustSource !== undefined) {
+    const rust = new Map<string, number>();
+    for (const m of rustSource.matchAll(/Self::\w+ => \("([a-z]+)", (\d+)\)/g))
+      rust.set(m[1] ?? '', Number(m[2]));
+    against('Rust', rust);
+  }
   if (diff.length === 0) return [];
   return [{ rule: 'N13', path: TS_IDS_PATH, message: `id registry differs (${diff.join('; ')})` }];
 }
@@ -1671,6 +1681,7 @@ function collectHits(): Hit[] {
     ...idRegistryHits(
       readFileSync(join(REPO_ROOT, GO_IDS_PATH), 'utf8'),
       readFileSync(join(REPO_ROOT, TS_IDS_PATH), 'utf8'),
+      readFileSync(join(REPO_ROOT, RS_IDS_PATH), 'utf8'),
     ),
   );
   hits.push(...catalogHits());

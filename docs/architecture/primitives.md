@@ -13,7 +13,7 @@ the phone app (TypeScript, rows marked "(phone)").
 | Owner sandbox resolver and allowlist proxy (access, harden, network, hosts to a launch policy) | `internal/agentsandbox` | `owner-sandbox` | Every agent launch sandbox: `OwnerPolicy` (`Places.GitRoots` grants the task repos' git dirs), `HostAllowlist`, `StartProxy`; Kira sets no sandbox the owner did not configure (N25) |
 | Bound method walk | `internal/boundmethods` | - | Anything that needs the callable methods of the bound services: `Of`; never a second reflection walk over them |
 | Go block doors | `apps/kira-space/internal/door` | - | Any call or notice between the Go block and the core: a method on an interface of `door/in` or `door/out`, its message in `door`; secrets as `door.Secret` |
-| Byte-budget LRU cache | `internal/bytelru` | `byte-lru` | Any cache bounded by bytes; pick an oversize policy, never a second list |
+| Byte-budget LRU cache | `internal/bytelru`, `apps/kira-space-gpui/crates/kira-base/src/byte_lru.rs` | `byte-lru` | Any cache bounded by bytes: Go `bytelru`, Rust `ByteLru`; pick an oversize policy, never a second list |
 | Coalesce in-flight calls | `lib:golang.org/x/sync` | `singleflight` | Concurrent identical calls share one result |
 | Config file edit | `internal/configfs` | `config-edit` | Read-modify-save of one config file: `Folder.Edit` (decode check, one conflict retry) |
 | Config folder store | `internal/configfs` | - | A folder of config files with list, read, save, hash, watch: `Folder[T]` |
@@ -24,7 +24,7 @@ the phone app (TypeScript, rows marked "(phone)").
 | File watching | `internal/fswatch` | `file-watch` | Any fs watch; only it imports fsnotify |
 | Git diff and patch | `apps/kira-space/internal/gitclient` | `diff` | Diff, patch, hunk logic |
 | Hook endpoint (session events, usage) | `internal/harness/hookhttp` | `hook-endpoint` | A provider listener route that takes an agent post: `Handler` for events (decode, answer; `harness.Answerable` names the answered ones: `Stop`, a `startup`, `clear` or `compact` `SessionStart`, and a read `PermissionRequest`), `Guard` and `ReadBody` for any other route; never method, terminal header and token checks by hand. The runner relay keeps its own endpoint: it journals and answers from a desktop that may be offline |
-| Id generation | `internal/ids`, `packages/shared/ids.ts`, `apps/kira-space-gpui/crates/kira-core/src/ids.rs` | `id-gen` | Any new id |
+| Id generation | `internal/ids`, `packages/shared/ids.ts`, `apps/kira-space-gpui/crates/kira-base/src/ids.rs` | `id-gen` | Any new id: Rust `kira_base::ids` (`new_id`, `new_user_uuid`, `Prefix::mint`, `token`, `is_client_id`); the app names them through `kira_core::ids` |
 | Length-prefixed frames | `internal/lenframe`, `apps/kira-space-gpui/crates/kira-base/src/uvarint.rs` | `frame-prefix` | Any uvarint(length) framed stream: Go `Append`, `Read` with a caller limit; Rust `uvarint::push`, `read_body`, `decode` for a growing buffer. Never a hand-rolled prefix. The journal keeps its own checksummed records |
 | Identifier casing for generated Rust | `apps/kira-space/cmd/genwire/names.go` | `case` | Turning a Go or wire identifier into a Rust one: extend `words` and its casings |
 | Loopback MCP HTTP server | `internal/mcphttp` | `mcp-http` | Any MCP endpoint on 127.0.0.1: `mcphttp.Listen` (bearer check, body cap, cross-origin guard, timeouts) |
@@ -103,6 +103,10 @@ the phone app (TypeScript, rows marked "(phone)").
 | Database of the Rust backend | `apps/kira-space-gpui/crates/kira-svc-store` | `sqlite-open` | A table of `kira.db` or `review.db`: `Db::read`, `Db::write` (one connection, `BEGIN IMMEDIATE`); a file of its own: `Db::open`; never a second `Connection::open`, pragma set or step runner |
 | SQL statement (Rust) | `apps/kira-space-gpui/crates/kira-svc-store` | `sql-text` | A statement: a constant of the crate's `sql.rs` through `statements!`, prepared by its one test with `testkit::check`; never a literal at the call |
 | Backend error (Rust) | `apps/kira-space-gpui/crates/kira-service/src/error.rs` | `error-map` | A failed call of a Rust service: `ServiceError`, `?` for any other error; never a hand-built `WireError` |
+| Colour names (Rust) | `apps/kira-space-gpui/crates/kira-base/src/palette.rs` | - | A stored identity colour name: `palette::valid`, `names`, `normalize`, `auto_repo_color`, `slot_distance`, `TASK_HUES`; never a second list |
+| Time text (Rust) | `apps/kira-space-gpui/crates/kira-base/src/time.rs` | - | A stored timestamp: `time::iso`, `parse_iso`, `iso_to_ms`, `ms_to_iso`, `iso_or_zero`; now comes from a `Clock` |
+| Token hash (Rust) | `apps/kira-space-gpui/crates/kira-base/src/token.rs` | - | A bearer token: `token::mint`, `Stored::verify`; never a hand-rolled hash or compare, and `Secret` stays out of logs |
+| Credential shape (Rust) | `apps/kira-space-gpui/crates/kira-base/src/credshape.rs` | - | Deciding whether a name or value is a credential: `credshape::name`, `value` |
 | Backend event (Rust) | `apps/kira-space-gpui/crates/kira-service/src/events.rs` | `event-bus` | A push event of a Rust service: `Ctx::events`; never a second queue |
 | Backend task (Rust) | `apps/kira-space-gpui/crates/kira-service/src/runtime.rs` | `backend-task` | Work of the Rust backend that outlives a call or leaves its caller: `Ctx::spawn`, `Ctx::blocking`; never `tokio::spawn`, or a second runtime |
 | Backend thread (Rust) | `apps/kira-space-gpui/crates/kira-service/src/runtime.rs` | `backend-thread` | A crate built on the service base starts no thread or task itself: no `thread::spawn`, `task::spawn` or `JoinSet`; use `Ctx::spawn` or `Ctx::blocking` |

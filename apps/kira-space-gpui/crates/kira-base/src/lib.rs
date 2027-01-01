@@ -2,6 +2,12 @@
 
 #![forbid(unsafe_code)]
 
+pub mod byte_lru;
 pub mod clock;
+pub mod credshape;
+pub mod ids;
+pub mod palette;
 pub mod random;
+pub mod time;
+pub mod token;
 pub mod uvarint;

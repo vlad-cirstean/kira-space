@@ -90,10 +90,14 @@ export const FAMILIES: readonly Family[] = [
     rs: {
       name: n('new_?id|gen_?id|next_?id|nanoid|uuid'),
       body: /Uuid::new_v|getrandom::|rand::/,
-      // Own the GPUI app's ids and the Rust backend's random bytes.
-      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/ids|kira-base\/src\/random)\.rs$/,
+      // Own the Rust ids and random bytes.
+      notIn: /(?:^|\/)crates\/kira-base\/src\/(?:ids|random)\.rs$/,
     },
-    lib: { go: /internal\/ids|\bids\.New/, ts: /@shared\/ids/, rs: /\bids::new_uuid/ },
+    lib: {
+      go: /internal\/ids|\bids\.New/,
+      ts: /@shared\/ids/,
+      rs: /\bkira_base::ids|\bids::new_/,
+    },
   },
   {
     id: 'error-map',
@@ -637,7 +641,8 @@ export const FAMILIES: readonly Family[] = [
   {
     id: 'byte-lru',
     go: { body: /\.MoveTo(?:Back|Front)\(/, notIn: /(?:^|\/)internal\/bytelru\// },
-    lib: { go: /bytelru\./ },
+    rs: { body: /\bLruCache\b/, notIn: /(?:^|\/)crates\/kira-base\/src\/byte_lru\.rs$/ },
+    lib: { go: /bytelru\./, rs: /\bbyte_lru::|\bByteLru\b/ },
   },
   {
     id: 'process-run',
