@@ -714,6 +714,17 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /kira_git_porcelain::/ },
   },
   {
+    // Git starts in one crate; the password prompts beside it name git's variables too.
+    id: 'git-run',
+    rs: {
+      body: /\bGIT_TERMINAL_PROMPT\b|\bGIT_ASKPASS\b|\bCommand::new\("git"\)/,
+      // The runner link's host end serves `git upload-pack` itself; a test kit makes fixtures.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-svc-git(?:client|cred)\/|kira-runner-client\/src\/git\.rs|[^/]+\/src\/testkit\.rs)/,
+    },
+    lib: { rs: /kira_svc_gitclient::/ },
+  },
+  {
     // One desktop side of the runner link: a second one would shake hands itself.
     id: 'runner-client',
     rs: {

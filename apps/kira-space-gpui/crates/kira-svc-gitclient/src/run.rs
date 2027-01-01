@@ -190,6 +190,14 @@ impl Process {
         self.stdin = None;
         self.end.close().await;
     }
+
+    /// The same process with its end replaced, for a runner that watches another.
+    pub(crate) fn map_end(self, wrap: impl FnOnce(Box<dyn End>) -> Box<dyn End>) -> Self {
+        Self {
+            end: wrap(self.end),
+            ..self
+        }
+    }
 }
 
 /// The full argument list of `spec`, for a runner that starts git on another machine.

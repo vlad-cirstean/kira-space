@@ -32,6 +32,8 @@ Cross-session notes (`requests-W<n>.md`).
 - P1028's git-run guard: its opening commit allows `kira-runner-client/src/git.rs`.
 - P1034: `SpawnSpec`, `Spawn` and `GitExec` derive `Debug` over environment lists that can carry credentials; never format
   them outside tests, or redact in that phase.
+- P1028 stream A's move of `child.rs` is on the chapter branch: `kira_process::stream`, runner names unchanged;
+  `byte_stream!` became `kira_process::forward_io!`.
 
 ## For the chapter close
 

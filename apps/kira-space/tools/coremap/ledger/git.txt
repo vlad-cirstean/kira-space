@@ -50,16 +50,16 @@ apps/kira-space/internal/gitclient.TestDiscovery_UnusableOnUnparseableVersion: P
 apps/kira-space/internal/gitclient.TestDiscovery_VersionProbeTimesOut: P1028 ported kira-svc-gitclient a_silent_version_probe_times_out
 apps/kira-space/internal/gitclient.TestError_SummaryFallsBackToExitCodeWhenStderrEmpty: P1028 ported kira-svc-gitclient summary_falls_back_to_the_exit_code
 apps/kira-space/internal/gitclient.TestError_SummaryIsFirstNonEmptyStderrLine: P1028 ported kira-svc-gitclient summary_is_the_first_non_empty_stderr_line
-apps/kira-space/internal/gitclient.TestExecProcess_CloseIsIdempotentAndSafeAfterWait: P1028 port
+apps/kira-space/internal/gitclient.TestExecProcess_CloseIsIdempotentAndSafeAfterWait: P1028 ported kira-svc-gitclient stdout_streams_before_wait_and_close_after_wait_does_nothing
 apps/kira-space/internal/gitclient.TestGracefulStopDelay_IsPositiveAndBounded: P1028 drop asserts only the range of a Go constant
-apps/kira-space/internal/gitclient.TestIdentify_BareRepo: P1028 port
-apps/kira-space/internal/gitclient.TestIdentify_BranchNameSharedWithATag: P1028 port
-apps/kira-space/internal/gitclient.TestIdentify_DecomposedRevParseOutputComposesEverything: P1028 port
-apps/kira-space/internal/gitclient.TestIdentify_DetachedHead: P1028 port
-apps/kira-space/internal/gitclient.TestIdentify_LinkedWorktree: P1028 port
-apps/kira-space/internal/gitclient.TestIdentify_NotARepository: P1028 port
-apps/kira-space/internal/gitclient.TestIdentify_OrdinaryRepoOnBranch: P1028 port
-apps/kira-space/internal/gitclient.TestIdentify_UnbornBranch: P1028 port
+apps/kira-space/internal/gitclient.TestIdentify_BareRepo: P1028 ported kira-svc-gitclient identify_tells_bare_linked_and_no_repository
+apps/kira-space/internal/gitclient.TestIdentify_BranchNameSharedWithATag: P1028 ported kira-svc-gitclient identify_names_branch_unborn_detached_and_a_shared_tag_name
+apps/kira-space/internal/gitclient.TestIdentify_DecomposedRevParseOutputComposesEverything: P1028 ported kira-svc-gitclient decomposed_rev_parse_output_is_composed_everywhere
+apps/kira-space/internal/gitclient.TestIdentify_DetachedHead: P1028 ported kira-svc-gitclient identify_names_branch_unborn_detached_and_a_shared_tag_name
+apps/kira-space/internal/gitclient.TestIdentify_LinkedWorktree: P1028 ported kira-svc-gitclient identify_tells_bare_linked_and_no_repository
+apps/kira-space/internal/gitclient.TestIdentify_NotARepository: P1028 ported kira-svc-gitclient identify_tells_bare_linked_and_no_repository
+apps/kira-space/internal/gitclient.TestIdentify_OrdinaryRepoOnBranch: P1028 ported kira-svc-gitclient identify_names_branch_unborn_detached_and_a_shared_tag_name
+apps/kira-space/internal/gitclient.TestIdentify_UnbornBranch: P1028 ported kira-svc-gitclient identify_names_branch_unborn_detached_and_a_shared_tag_name
 apps/kira-space/internal/gitclient.TestRepoWatcher_AddProducesWorktreeChanged: P1028 ported kira-svc-gitclient an_add_raises_worktree_changed
 apps/kira-space/internal/gitclient.TestRepoWatcher_BurstCoalesces: P1028 ported kira-svc-gitclient a_burst_of_writes_is_coalesced
 apps/kira-space/internal/gitclient.TestRepoWatcher_Close_StopsSignals: P1028 ported kira-svc-gitclient closing_the_receiver_ends_the_watch
@@ -70,53 +70,53 @@ apps/kira-space/internal/gitclient.TestRepoWatcher_NewRefNamespaceSeenOnSecondUp
 apps/kira-space/internal/gitclient.TestRepoWatcher_RescanRaisesBothSignals: P1028 ported kira-svc-gitclient a_rescan_raises_both_signals
 apps/kira-space/internal/gitclient.TestRepoWatcher_SecondDetachedWorktreeAlsoProducesRefsChanged: P1028 ported kira-svc-gitclient a_second_worktree_add_is_seen_too
 apps/kira-space/internal/gitclient.TestRepoWatcher_SymlinkedRepoStillClassifies: P1028 ported kira-svc-gitclient a_symlinked_repository_still_classifies
-apps/kira-space/internal/gitclient.TestRepo_PendingWriteBlocksNewReadAdmission: P1028 port
-apps/kira-space/internal/gitclient.TestRepo_ReadAndWriteAreMutuallyExclusive: P1028 port
-apps/kira-space/internal/gitclient.TestRepo_ReadBoundsConcurrency: P1028 port
-apps/kira-space/internal/gitclient.TestRepo_WriteCancelledWhileQueued: P1028 port
-apps/kira-space/internal/gitclient.TestRepo_WriteQueuesWithoutLossOrOverlap: P1028 port
-apps/kira-space/internal/gitclient.TestRepo_WriteSerialises: P1028 port
-apps/kira-space/internal/gitclient.TestRun: P1028 port
-apps/kira-space/internal/gitclient.TestRunIgnoresRepoFsmonitorCommand: P1028 port
-apps/kira-space/internal/gitclient.TestRun_DoesNotHangOnGrandchildHoldingPipesOpen: P1028 port
-apps/kira-space/internal/gitclient.TestStart_CancellationKillsAndUnblocksReader: P1028 port
+apps/kira-space/internal/gitclient.TestRepo_PendingWriteBlocksNewReadAdmission: P1028 ported kira-svc-gitclient a_waiting_write_holds_new_reads_back
+apps/kira-space/internal/gitclient.TestRepo_ReadAndWriteAreMutuallyExclusive: P1028 ported kira-svc-gitclient a_waiting_write_holds_new_reads_back
+apps/kira-space/internal/gitclient.TestRepo_ReadBoundsConcurrency: P1028 ported kira-svc-gitclient reads_overlap_up_to_four
+apps/kira-space/internal/gitclient.TestRepo_WriteCancelledWhileQueued: P1028 ported kira-svc-gitclient a_cancelled_wait_takes_no_place_and_a_free_gate_admits
+apps/kira-space/internal/gitclient.TestRepo_WriteQueuesWithoutLossOrOverlap: P1028 ported kira-svc-gitclient writes_serialise_and_each_runs_once
+apps/kira-space/internal/gitclient.TestRepo_WriteSerialises: P1028 ported kira-svc-gitclient writes_serialise_and_each_runs_once
+apps/kira-space/internal/gitclient.TestRun: P1028 ported kira-svc-gitclient run_answers_exit_codes_cancel_and_a_missing_program
+apps/kira-space/internal/gitclient.TestRunIgnoresRepoFsmonitorCommand: P1028 ported kira-svc-gitclient a_repository_fsmonitor_command_is_not_run
+apps/kira-space/internal/gitclient.TestRun_DoesNotHangOnGrandchildHoldingPipesOpen: P1028 ported kira-svc-gitclient a_grandchild_does_not_hold_the_pipe_open
+apps/kira-space/internal/gitclient.TestStart_CancellationKillsAndUnblocksReader: P1028 ported kira-svc-gitclient cancel_kills_and_unblocks_the_reader
 apps/kira-space/internal/gitclient.TestStart_CancellationStopsEscalationTimerAfterCleanExit: P1028 ported kira-process cancel_after_clean_exit_leaves_no_escalation
-apps/kira-space/internal/gitclient.TestStart_GrandchildDoesNotHoldPipeOpen: P1028 port
-apps/kira-space/internal/gitclient.TestStart_StdoutStreamsBeforeWait: P1028 port
+apps/kira-space/internal/gitclient.TestStart_GrandchildDoesNotHoldPipeOpen: P1028 ported kira-svc-gitclient a_grandchild_does_not_hold_the_pipe_open
+apps/kira-space/internal/gitclient.TestStart_StdoutStreamsBeforeWait: P1028 ported kira-svc-gitclient stdout_streams_before_wait_and_close_after_wait_does_nothing
 apps/kira-space/internal/gitclient.TestStripLockSuffix: P1028 ported kira-svc-gitclient a_lock_suffix_is_cut
 apps/kira-space/internal/gitclient.TestTailWriter: P1028 ported kira-process tail_buffer
-apps/kira-space/internal/gitclient/catfile.TestBatchFraming_Ambiguous: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestBatchFraming_ContentMissingTrailingLF: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestBatchFraming_GenuinelyMalformedHeaderStillErrors: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestBatchFraming_MissingWithSpacesInEchoedInput: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestBatchFraming_ResponseSplitAcrossArbitraryReadBoundaries: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_CancelAfterSuccessDoesNotKillProcess: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_CancelMidReadDoesNotTripCircuitBreaker: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_CheckMany_Empty: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_CheckMany_LargeBatchDoesNotDeadlock: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_CheckMany_MixOfFoundAndMissing: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_CheckMany_RespErrDoesNotDeadlockOnBlockedWrite: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_CheckOneShot_Missing: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_CheckOneShot_NewlineRev: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_Check_CtxCancellationUnblocksAStalledReply: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_Check_Missing: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_Check_MissingWithSpacesInEchoedInput: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_KilledProcess_FailsQueuedRequestsRatherThanHanging: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_NewlineRevRejectedAndStreamStaysInStep: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_ReadOneShot_Missing: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_ReadOneShot_NewlinePath: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_ReadOneShot_TooLarge_NeverReadsPastTheSizeCheck: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_Read_FoundBlob: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_Read_FoundBlob_PathWithSpace: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_Read_ReCheckBatchSizeAgainstGate: P1028 port
-apps/kira-space/internal/gitclient/catfile.TestSession_Read_TooLarge_AnsweredFromCheckAlone: P1028 port
-apps/kira-space/internal/gitclient/logsession.TestSession_CancellationMidPage_KillsChildAndReturnsPromptly: P1028 port
-apps/kira-space/internal/gitclient/logsession.TestSession_ExactMultiplePageIsExhaustedImmediately: P1028 port
-apps/kira-space/internal/gitclient/logsession.TestSession_Exhaustion_FurtherReadIsNoOp: P1028 port
-apps/kira-space/internal/gitclient/logsession.TestSession_PageBoundary_NoRecordsDropped: P1028 port
-apps/kira-space/internal/gitclient/logsession.TestSession_ParseErrorPermanentlyFailsSession: P1028 port
-apps/kira-space/internal/gitclient/logsession.TestSession_ReclaimAndSkipResume: P1028 port
-apps/kira-space/internal/gitclient/logsession.TestSession_StalenessGuard_RefsChangedBetweenPages: P1028 port
+apps/kira-space/internal/gitclient/catfile.TestBatchFraming_Ambiguous: P1028 ported kira-svc-gitclient ambiguous_is_not_found
+apps/kira-space/internal/gitclient/catfile.TestBatchFraming_ContentMissingTrailingLF: P1028 ported kira-svc-gitclient content_without_its_newline_errors
+apps/kira-space/internal/gitclient/catfile.TestBatchFraming_GenuinelyMalformedHeaderStillErrors: P1028 ported kira-svc-gitclient a_malformed_header_errors
+apps/kira-space/internal/gitclient/catfile.TestBatchFraming_MissingWithSpacesInEchoedInput: P1028 ported kira-svc-gitclient missing_with_spaces_in_the_echoed_input
+apps/kira-space/internal/gitclient/catfile.TestBatchFraming_ResponseSplitAcrossArbitraryReadBoundaries: P1028 ported kira-svc-gitclient response_split_across_arbitrary_read_boundaries
+apps/kira-space/internal/gitclient/catfile.TestSession_CancelAfterSuccessDoesNotKillProcess: P1028 ported kira-svc-gitclient cancel_after_an_answer_keeps_the_process
+apps/kira-space/internal/gitclient/catfile.TestSession_CancelMidReadDoesNotTripCircuitBreaker: P1028 ported kira-svc-gitclient cancel_ends_a_stalled_reply_and_counts_no_failure
+apps/kira-space/internal/gitclient/catfile.TestSession_CheckMany_Empty: P1028 ported kira-svc-gitclient reads_blobs_and_reports_the_missing_in_step
+apps/kira-space/internal/gitclient/catfile.TestSession_CheckMany_LargeBatchDoesNotDeadlock: P1028 ported kira-svc-gitclient a_large_batch_does_not_deadlock
+apps/kira-space/internal/gitclient/catfile.TestSession_CheckMany_MixOfFoundAndMissing: P1028 ported kira-svc-gitclient reads_blobs_and_reports_the_missing_in_step
+apps/kira-space/internal/gitclient/catfile.TestSession_CheckMany_RespErrDoesNotDeadlockOnBlockedWrite: P1028 ported kira-svc-gitclient a_read_failure_ends_a_writer_stuck_on_a_full_pipe
+apps/kira-space/internal/gitclient/catfile.TestSession_CheckOneShot_Missing: P1028 ported kira-svc-gitclient a_newline_revision_is_refused_and_goes_one_shot
+apps/kira-space/internal/gitclient/catfile.TestSession_CheckOneShot_NewlineRev: P1028 ported kira-svc-gitclient a_newline_revision_is_refused_and_goes_one_shot
+apps/kira-space/internal/gitclient/catfile.TestSession_Check_CtxCancellationUnblocksAStalledReply: P1028 ported kira-svc-gitclient cancel_ends_a_stalled_reply_and_counts_no_failure
+apps/kira-space/internal/gitclient/catfile.TestSession_Check_Missing: P1028 ported kira-svc-gitclient reads_blobs_and_reports_the_missing_in_step
+apps/kira-space/internal/gitclient/catfile.TestSession_Check_MissingWithSpacesInEchoedInput: P1028 ported kira-svc-gitclient reads_blobs_and_reports_the_missing_in_step
+apps/kira-space/internal/gitclient/catfile.TestSession_KilledProcess_FailsQueuedRequestsRatherThanHanging: P1028 ported kira-svc-gitclient a_dead_process_that_cannot_restart_fails_every_request
+apps/kira-space/internal/gitclient/catfile.TestSession_NewlineRevRejectedAndStreamStaysInStep: P1028 ported kira-svc-gitclient a_newline_revision_is_refused_and_goes_one_shot
+apps/kira-space/internal/gitclient/catfile.TestSession_ReadOneShot_Missing: P1028 ported kira-svc-gitclient a_newline_revision_is_refused_and_goes_one_shot
+apps/kira-space/internal/gitclient/catfile.TestSession_ReadOneShot_NewlinePath: P1028 ported kira-svc-gitclient a_newline_revision_is_refused_and_goes_one_shot
+apps/kira-space/internal/gitclient/catfile.TestSession_ReadOneShot_TooLarge_NeverReadsPastTheSizeCheck: P1028 ported kira-svc-gitclient the_size_limit_is_answered_without_the_content
+apps/kira-space/internal/gitclient/catfile.TestSession_Read_FoundBlob: P1028 ported kira-svc-gitclient reads_blobs_and_reports_the_missing_in_step
+apps/kira-space/internal/gitclient/catfile.TestSession_Read_FoundBlob_PathWithSpace: P1028 ported kira-svc-gitclient reads_blobs_and_reports_the_missing_in_step
+apps/kira-space/internal/gitclient/catfile.TestSession_Read_ReCheckBatchSizeAgainstGate: P1028 ported kira-svc-gitclient the_batch_size_is_checked_again
+apps/kira-space/internal/gitclient/catfile.TestSession_Read_TooLarge_AnsweredFromCheckAlone: P1028 ported kira-svc-gitclient the_size_limit_is_answered_without_the_content
+apps/kira-space/internal/gitclient/logsession.TestSession_CancellationMidPage_KillsChildAndReturnsPromptly: P1028 ported kira-svc-gitclient cancel_mid_page_ends_the_process
+apps/kira-space/internal/gitclient/logsession.TestSession_ExactMultiplePageIsExhaustedImmediately: P1028 ported kira-svc-gitclient an_exact_multiple_is_exhausted_at_once
+apps/kira-space/internal/gitclient/logsession.TestSession_Exhaustion_FurtherReadIsNoOp: P1028 ported kira-svc-gitclient an_exact_multiple_is_exhausted_at_once
+apps/kira-space/internal/gitclient/logsession.TestSession_PageBoundary_NoRecordsDropped: P1028 ported kira-svc-gitclient pages_drop_and_repeat_nothing
+apps/kira-space/internal/gitclient/logsession.TestSession_ParseErrorPermanentlyFailsSession: P1028 ported kira-svc-gitclient a_corrupt_record_fails_the_session_for_good
+apps/kira-space/internal/gitclient/logsession.TestSession_ReclaimAndSkipResume: P1028 ported kira-svc-gitclient a_reclaimed_walk_resumes_where_it_was
+apps/kira-space/internal/gitclient/logsession.TestSession_StalenessGuard_RefsChangedBetweenPages: P1028 ported kira-svc-gitclient moved_refs_make_a_resume_stale
 apps/kira-space/internal/gitclient/porcelain.TestEmptyTreeHashArgs_MatchesRepositoryObjectFormat: P1028 ported kira-git-porcelain empty_tree_hash_args_match_the_repository_object_format
 apps/kira-space/internal/gitclient/porcelain.TestFixtures_Regenerate: P1028 drop writes the golden corpus on demand and asserts nothing; the committed files move as testdata
 apps/kira-space/internal/gitclient/porcelain.TestHasDeletedPostImage: P1028 ported kira-git-porcelain has_deleted_post_image_cases
