@@ -52,8 +52,8 @@ type Options struct {
 	// Call or wait on an answer.
 	Event func(Event)
 	// Host answers the backend's host calls, each on its own goroutine; ctx ends when the backend
-	// cancels, and what Host then returns is still sent. An *ipcerr.Error is sent as is. Nil answers
-	// every call with an error.
+	// cancels, and what Host then returns is still sent. An *ipcerr.Error is sent as is. Nil
+	// answers every call with an error.
 	Host func(ctx context.Context, method string, args json.RawMessage) (any, error)
 	// Tap sees every whole message of both directions, concurrently; nil: none. The message must
 	// not be kept or changed.
