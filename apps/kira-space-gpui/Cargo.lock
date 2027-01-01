@@ -4899,6 +4899,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-svc-agent-texts"
+version = "0.0.0"
+dependencies = [
+ "kira-agent-texts",
+ "kira-backend",
+ "kira-config",
+ "kira-messages",
+ "kira-service",
+ "kira-wire",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "kira-svc-docker"
 version = "0.0.0"
 dependencies = [
