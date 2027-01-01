@@ -1,9 +1,5 @@
 //! The program itself: started as the app starts a backend, and by hand for signals and exit codes.
 
-#[cfg(all(test, target_os = "linux"))]
-#[path = "../../kira-backend/tests/sidecar/home.rs"]
-mod home;
-
 #[cfg(test)]
 mod cases {
     use std::fs;
@@ -98,13 +94,15 @@ mod cases {
     #[cfg(target_os = "linux")]
     #[test]
     fn a_real_data_program_serves_data_until_it_dies() {
-        let _machine = crate::home::shared();
-        let home = crate::home::Home::new().unwrap();
+        let _machine = kira_backend::testkit::shared();
+        let home = kira_backend::testkit::Home::new().unwrap();
         let mut options = StartOptions::new("/usr/bin/env", "test");
         options.args = home.environment();
         options.args.push(program().into());
         options.args.push("--data-program".into());
-        options.args.push(crate::home::sidecar().unwrap().into());
+        options
+            .args
+            .push(kira_backend::testkit::sidecar().unwrap().into());
         options.host = Some(Arc::new(FakeHost::default()));
         let backend = kira_backend::start(options).unwrap();
         let events = backend.events();
@@ -125,16 +123,18 @@ mod cases {
         });
         assert!(changed.is_some());
 
-        let data_program = crate::home::eventually("the data program", || {
+        let built = kira_backend::testkit::sidecar().unwrap();
+        let program_name = built.file_name().map(ToOwned::to_owned);
+        let data_program = kira_backend::testkit::eventually("the data program", || {
             home.processes().unwrap().into_iter().find(|process| {
                 fs::read_link(PathBuf::from(process).join("exe"))
-                    .is_ok_and(|exe| exe.file_name().is_some_and(|name| name == "kira-backend"))
+                    .is_ok_and(|exe| exe.file_name() == program_name.as_deref())
             })
         })
         .unwrap();
         let pid = data_program.rsplit('/').next().unwrap().parse().unwrap();
         kill_process(Pid::from_raw(pid).unwrap(), Signal::KILL).unwrap();
-        crate::home::eventually("data calls to fail", || {
+        kira_backend::testkit::eventually("data calls to fail", || {
             matches!(
                 ask(&backend, "ConnectionsService.List", json!([])),
                 Err(CallError::Remote(error)) if error.code == codes::UNAVAILABLE

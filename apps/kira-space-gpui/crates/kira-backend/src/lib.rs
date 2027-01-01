@@ -16,6 +16,8 @@ mod pump;
 pub mod relay;
 mod server;
 mod sidecar;
+#[cfg(any(test, feature = "fake"))]
+pub mod testkit;
 
 pub use backend::{
     Backend, BackendGone, Call, CallError, Replier, Stream, StreamError, StreamSink,

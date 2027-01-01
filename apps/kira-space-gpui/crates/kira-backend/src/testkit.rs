@@ -1,5 +1,5 @@
-//! The temporary home and the Go program built from this checkout. The `kira-headless` tests
-//! include this file too, so it holds only what both use.
+//! For the tests of the programs that run the Go data program: a temporary home, and that program
+//! built from this checkout.
 
 use std::error::Error;
 use std::ffi::OsString;
@@ -7,25 +7,28 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{OnceLock, PoisonError, RwLock, RwLockReadGuard};
+use std::sync::{Arc, OnceLock, PoisonError, RwLock, RwLockReadGuard};
 use std::time::{Duration, Instant};
 
-pub(crate) type TestResult<T = ()> = Result<T, Box<dyn Error>>;
+use crate::fake::FakeHost;
+use crate::{Backend, StartError, StartOptions, start};
+
+pub type TestResult<T = ()> = Result<T, Box<dyn Error>>;
 
 /// The tests share the machine, but the latency one takes it alone.
-pub(crate) static MACHINE: RwLock<()> = RwLock::new(());
+pub static MACHINE: RwLock<()> = RwLock::new(());
 
-pub(crate) fn shared() -> RwLockReadGuard<'static, ()> {
+pub fn shared() -> RwLockReadGuard<'static, ()> {
     MACHINE.read().unwrap_or_else(PoisonError::into_inner)
 }
 
-pub(crate) fn repo_root() -> TestResult<PathBuf> {
+pub fn repo_root() -> TestResult<PathBuf> {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR")?);
     Ok(manifest.join("../../../..").canonicalize()?)
 }
 
 /// The `kira-backend` binary, built once per test process.
-pub(crate) fn sidecar() -> TestResult<PathBuf> {
+pub fn sidecar() -> TestResult<PathBuf> {
     static BUILT: OnceLock<Result<PathBuf, String>> = OnceLock::new();
     BUILT
         .get_or_init(|| build().map_err(|error| error.to_string()))
@@ -34,7 +37,13 @@ pub(crate) fn sidecar() -> TestResult<PathBuf> {
 }
 
 fn build() -> TestResult<PathBuf> {
-    let out = Path::new(env!("CARGO_TARGET_TMPDIR")).join("kira-backend");
+    // Beside the test binary, in the build folder.
+    let folder = std::env::current_exe()?
+        .parent()
+        .ok_or("the test binary has no folder")?
+        .join("testkit");
+    fs::create_dir_all(&folder)?;
+    let out = folder.join("kira-backend");
     // Renamed into place, so a test running elsewhere never sees half a binary.
     let partial = out.with_extension(std::process::id().to_string());
     let status = Command::new("go")
@@ -59,13 +68,13 @@ fn on_path(program: &str) -> TestResult<PathBuf> {
 }
 
 /// A temporary home: nothing of the user's, and no `gh`, `az`, `acli` or `docker` on `PATH`.
-pub(crate) struct Home {
+pub struct Home {
     /// Short, since unix socket paths under it have a length limit.
-    pub(crate) root: PathBuf,
+    pub root: PathBuf,
 }
 
 impl Home {
-    pub(crate) fn new() -> TestResult<Self> {
+    pub fn new() -> TestResult<Self> {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let root = std::env::temp_dir().join(format!(
             "kb-{}-{}",
@@ -91,12 +100,12 @@ impl Home {
         Ok(Self { root })
     }
 
-    pub(crate) fn work(&self) -> PathBuf {
+    pub fn work(&self) -> PathBuf {
         self.root.join("work")
     }
 
     /// `env -i` in front of the binary, so nothing of this process's environment reaches it.
-    pub(crate) fn environment(&self) -> Vec<OsString> {
+    pub fn environment(&self) -> Vec<OsString> {
         let entry = |name: &str, value: PathBuf| {
             let mut entry = OsString::from(format!("{name}="));
             entry.push(value);
@@ -117,7 +126,7 @@ impl Home {
     }
 
     /// The processes still carrying this home in their environment: the sidecar and its children.
-    pub(crate) fn processes(&self) -> TestResult<Vec<String>> {
+    pub fn processes(&self) -> TestResult<Vec<String>> {
         let marker = format!("KIRA_SPACE_HOME={}", self.root.join("space").display());
         let mut found = Vec::new();
         for process in fs::read_dir("/proc")? {
@@ -137,6 +146,50 @@ impl Home {
     }
 }
 
+impl Home {
+    pub fn options(&self, host: Arc<FakeHost>) -> TestResult<StartOptions> {
+        let mut options = StartOptions::new("/usr/bin/env", env!("CARGO_PKG_VERSION"));
+        options.args = self.environment();
+        options.args.push(sidecar()?.into());
+        options.host = Some(host);
+        Ok(options)
+    }
+
+    pub fn start(&self, host: Arc<FakeHost>) -> TestResult<Result<Arc<dyn Backend>, StartError>> {
+        Ok(start(self.options(host)?))
+    }
+
+    pub fn git(&self, directory: &Path, args: &[&str]) -> TestResult {
+        let status = Command::new("git")
+            .args(args)
+            .current_dir(directory)
+            .env("GIT_CONFIG_GLOBAL", self.root.join("home/.gitconfig"))
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .status()?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err(format!("git {args:?}: {status}").into())
+        }
+    }
+
+    /// A repository with one commit per subject, each adding a file.
+    pub fn repository(&self, name: &str, subjects: &[&str]) -> TestResult<PathBuf> {
+        let path = self.work().join(name);
+        fs::create_dir_all(&path)?;
+        self.git(&path, &["init", "-q"])?;
+        for (index, subject) in subjects.iter().enumerate() {
+            fs::write(
+                path.join(format!("file{index}.txt")),
+                format!("{subject}\n"),
+            )?;
+            self.git(&path, &["add", "-A"])?;
+            self.git(&path, &["commit", "-qm", subject])?;
+        }
+        Ok(path)
+    }
+}
+
 impl Drop for Home {
     fn drop(&mut self) {
         // A leftover temporary directory does not fail a test.
@@ -145,7 +198,7 @@ impl Drop for Home {
 }
 
 /// Waits for `probe` to give a value.
-pub(crate) fn eventually<T>(what: &str, mut probe: impl FnMut() -> Option<T>) -> TestResult<T> {
+pub fn eventually<T>(what: &str, mut probe: impl FnMut() -> Option<T>) -> TestResult<T> {
     let deadline = Instant::now() + Duration::from_secs(20);
     loop {
         if let Some(value) = probe() {
