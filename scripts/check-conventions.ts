@@ -92,7 +92,8 @@
  * N34 the Rust agent crates (`src` of `kira-svc-agents`, `-agentcfg`, `-agenthooks`, `-agentmcp`
  * and `-sandbox`, outside tests) read no credential of an agent CLI: they name none of its
  * credential or config files, run no command that prints or manages its logins, and write no
- * `Authorization` header but the placeholder of the OpenCode install snippet. `kira-svc-agentmcp`
+ * `Authorization` header but the placeholder of the OpenCode install snippet and the Claude hook
+ * shim's `"Authorization: Bearer $KIRA_AGENT_HOOK_TOKEN"`, Kira's own token. `kira-svc-agentmcp`
  * is exempt from the header rule alone: it writes Kira's own bearer. A file named `sandbox.rs` may
  * name those files, to deny or allow them, and reads nothing at all. The CLI owns its credentials.
  */
@@ -1669,6 +1670,9 @@ const N34_OWN_BEARER = /\/kira-svc-agentmcp\/src\//;
 const N34_SANDBOX = /\/sandbox\.rs$/;
 const N34_SNIPPET = /\/kira-svc-agents\/src\/opencode\/install\.rs$/;
 const N34_PLACEHOLDER = /<token\b[^"]*>/;
+// The hook shim posts to Kira's own endpoint with the token Kira gave the session. Only this whole
+// quoted value: another variable, scheme or trailing text stays a hit.
+const N34_HOOK_HEADER = /"Authorization: Bearer \$KIRA_AGENT_HOOK_TOKEN"/g;
 const N34_FILES = /\.claude\.json|\bauth\.json|\.local\/share\/opencode|\bopencode\.json\b/;
 const N34_COMMANDS =
   /OPENCODE_AUTH_CONTENT|\bmcp get\b|"mcp",\s*"get"|\bopencode (?:auth|providers)\b|(?:\barg\(|\bargs\b|\bargv\b|\[)[^;\n]*"(?:auth|providers)"/;
@@ -1681,7 +1685,7 @@ export function agentCredentialHits(path: string, source: string): Hit[] {
   return code.split('\n').flatMap((line, i) => {
     if (/^\s*\/\//.test(line)) return [];
     const header =
-      line.includes('Authorization') &&
+      line.replace(N34_HOOK_HEADER, '').includes('Authorization') &&
       !N34_OWN_BEARER.test(path) &&
       !(N34_SNIPPET.test(path) && N34_PLACEHOLDER.test(line));
     const named = sandbox ? N34_READS.test(line) : N34_FILES.test(line);

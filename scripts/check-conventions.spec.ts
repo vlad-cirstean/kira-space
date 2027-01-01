@@ -896,6 +896,25 @@ describe('N34 credentials of an agent CLI', () => {
     expect(agentCredentialHits(service, line)).toHaveLength(1);
     expect(agentCredentialHits(install, '"Authorization": token')).toHaveLength(1);
   });
+
+  test('the shim may send the hook token of Kira and no other header', () => {
+    const shim = `${crates}/kira-svc-agents/src/claude/hooks/shim.sh`;
+    const own = '"Authorization: Bearer $KIRA_AGENT_HOOK_TOKEN"';
+    expect(agentCredentialHits(shim, `  --header ${own} \\`)).toEqual([]);
+    for (const header of [
+      '"Authorization: Bearer $ANTHROPIC_AUTH_TOKEN"',
+      '"Authorization: Bearer $GH_TOKEN"',
+      '"Authorization: Bearer ${KIRA_AGENT_HOOK_TOKEN}"',
+      '"Authorization: Bearer $KIRA_AGENT_HOOK_TOKEN_2"',
+      '"Authorization: Bearer $KIRA_AGENT_HOOK_TOKEN$GH_TOKEN"',
+      '"Authorization: token $KIRA_AGENT_HOOK_TOKEN"',
+      '"Proxy-Authorization: Bearer $KIRA_AGENT_HOOK_TOKEN"',
+      'Authorization: Bearer $KIRA_AGENT_HOOK_TOKEN',
+      `${own} --header "Authorization: Bearer $GH_TOKEN"`,
+    ]) {
+      expect(agentCredentialHits(shim, `  --header ${header} \\`)).toHaveLength(1);
+    }
+  });
 });
 
 describe('N32 file access of the Rust backend', () => {
