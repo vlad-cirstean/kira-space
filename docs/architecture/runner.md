@@ -11,7 +11,7 @@ Kira runner: static Go daemon that owns agent processes, survives desktop restar
 - Message registry: `messages.go`, `register[T](id)` in `init`. A message is a struct embedding `Head`. `Marshal` sets `t` on a copy.
 - After the handshake both sides wrap the link in `xtaci/smux` (`MuxConfig`: version 2, keepalive 10 s, timeout 30 s, stream window 256 KiB, frame 32 KiB). The first stream the client opens is the control stream (`OpenControl`/`AcceptControl`); either side may open further streams.
 - Fuzz: `FuzzFrameDecode` (no panic, decode-encode-decode equal), `FuzzHandshake` (never hangs, accepts only supported hellos). Handshake stalls end by context or `HandshakeTimeout` (10 s), which closes the link.
-- Rust side: crate `apps/kira-space-gpui/crates/kira-runner-proto` (handshake, frames, messages, smux version 2 in `mux`, `relay`, `transport`); nothing links it yet. Proptest cases replace the two fuzz tests.
+- Rust side: crate `apps/kira-space-gpui/crates/kira-runner-proto` (handshake, frames, messages, smux version 2 in `mux`, `relay`, `transport` with `UnixSocket` and `ProcessLink`, `Service`); nothing links it yet. `ProcessLink` puts its process in an own group, so a kill reaches the whole group. Proptest cases replace the two fuzz tests.
 - Bytes are equal both ways: `TestRustVectors` records `testdata/messages.json` (`-update` rewrites), and the mux vectors and live tests run against `internal/runner/runnertest/muxpeer`.
 - `cbor2` decode differs from Go only on unknown keys. Looser: an empty array or map nested one level past 16 passes, and so does a map of 257 to 4096 pairs. Stricter: text that is not UTF-8 under an unknown key is refused.
 

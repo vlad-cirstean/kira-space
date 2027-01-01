@@ -74,18 +74,18 @@ internal/runner/journal.TestRecoverMidCorruption: P1017 ported kira-runner-journ
 internal/runner/journal.TestRecoverTornTail: P1017 ported kira-runner-journal a_torn_tail_recovers_every_whole_record
 internal/runner/journal.TestRetentionKeepsEvents: P1017 ported kira-runner-journal retention_keeps_events
 internal/runner/journal.TestRustFolders: P1017 drop recorder of the folders the Rust journal reads, the data stays
-internal/runner/proto.TestHandshakeBadMagic: P1017 port
-internal/runner/proto.TestHandshakeNegotiation: P1017 port
-internal/runner/proto.TestHandshakeStallReturns: P1017 port
-internal/runner/proto.TestReadFrameRejects: P1017 port
-internal/runner/proto.TestReadFrameUnknownTypeKeepsLink: P1017 port
+internal/runner/proto.TestHandshakeBadMagic: P1017 ported kira-runner-proto bad_magic_gets_no_answer
+internal/runner/proto.TestHandshakeNegotiation: P1017 ported kira-runner-proto negotiation
+internal/runner/proto.TestHandshakeStallReturns: P1017 ported kira-runner-proto a_stalled_peer_ends_the_handshake_and_the_link
+internal/runner/proto.TestReadFrameRejects: P1017 ported kira-runner-proto frames_are_refused_where_go_refuses_them
+internal/runner/proto.TestReadFrameUnknownTypeKeepsLink: P1017 ported kira-runner-proto an_unknown_type_is_consumed_and_answered
 internal/runner/proto.TestRustVectors: P1017 drop recorder of the frames the Rust protocol reads and writes, the data stays
-internal/runner/proto.TestSlowStreamDoesNotStallControl: P1017 port
-internal/runner/proto.TestUnknownFieldsIgnored: P1017 port
+internal/runner/proto.TestSlowStreamDoesNotStallControl: P1017 ported kira-runner-proto a_slow_stream_does_not_stall_the_control_stream
+internal/runner/proto.TestUnknownFieldsIgnored: P1017 ported kira-runner-proto frames_are_refused_where_go_refuses_them
 internal/runner/runnertest/muxpeer.TestRefusedFrames: P1017 drop recorder of the frames both multiplexers refuse, the Rust test stays
 internal/runner/runnertest/muxpeer.TestVectors: P1017 drop recorder of the bytes the Rust multiplexer is checked against, the data stays
-internal/runner/transport.TestProcStdioLink: P1017 port
-internal/runner/transport.TestProcStdioLinkFaults: P1017 port
+internal/runner/transport.TestProcStdioLink: P1017 ported kira-runner-proto a_process_link_carries_bytes_caps_stderr_and_closes
+internal/runner/transport.TestProcStdioLinkFaults: P1025 port
 
 # testdata folders, with the phase that moves them
 internal/runner/journal/testdata: P1017

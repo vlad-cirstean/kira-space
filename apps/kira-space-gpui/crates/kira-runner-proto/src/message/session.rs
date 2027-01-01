@@ -44,8 +44,8 @@ pub struct Tag {
     pub title: String,
 }
 
-/// `SpawnSpec` and the `Spawn` that carries it, from one field list: Go embeds the one in the other,
-/// and `flatten` would write a map of indefinite length, which the peer refuses.
+/// `SpawnSpec` and the `Spawn` that carries it, from one field list: Go embeds the one in the
+/// other, and `flatten` would write a map of indefinite length, which the peer refuses.
 macro_rules! spawn_messages {
     ($($(#[$attr:meta])* $field:ident: $ty:ty,)*) => {
         /// One agent child. An empty `env` means the daemon's user environment. Spawning an

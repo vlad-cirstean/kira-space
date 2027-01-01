@@ -45,7 +45,7 @@ mod cases {
             .spawn()
             .expect("spawn muxpeer");
         let (conn, _) = listener.accept().await.expect("accept");
-        let _ = std::fs::remove_file(&path);
+        std::fs::remove_file(&path).ok();
         let session = Session::client(conn, Config::default());
         let mut control = session.open().expect("open");
 

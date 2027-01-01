@@ -1,6 +1,8 @@
 //! How the desktop reaches a runner daemon. A link is any byte stream; [`Transport::dial`] is
 //! called again for every reconnect.
 
+mod process;
+
 use std::io;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -9,10 +11,20 @@ use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::UnixStream;
 use tokio_util::sync::CancellationToken;
 
-/// A byte stream to a daemon.
-pub trait ByteStream: AsyncRead + AsyncWrite + Send + Unpin {}
+pub use process::{LinkStderr, ProcessLink, STDERR_CAP};
 
-impl<T: AsyncRead + AsyncWrite + Send + Unpin> ByteStream for T {}
+/// Ends a link in order.
+pub type Closing = Pin<Box<dyn Future<Output = ()> + Send>>;
+
+/// A byte stream to a daemon.
+pub trait ByteStream: AsyncRead + AsyncWrite + Send + Unpin + 'static {
+    /// Ends the link and waits for what it holds. Dropping it ends it without waiting.
+    fn close(self: Box<Self>) -> Closing {
+        Box::pin(async move { drop(self) })
+    }
+}
+
+impl ByteStream for UnixStream {}
 
 pub type Link = Box<dyn ByteStream>;
 
