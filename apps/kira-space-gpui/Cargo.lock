@@ -5053,6 +5053,23 @@ dependencies = [
 [[package]]
 name = "kira-svc-agenthooks"
 version = "0.0.0"
+dependencies = [
+ "bytes",
+ "futures-util",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "kira-backend",
+ "kira-files",
+ "kira-local-http",
+ "kira-process",
+ "kira-svc-agents",
+ "kira-wire",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "tracing-subscriber",
+]
 
 [[package]]
 name = "kira-svc-agentmcp"
