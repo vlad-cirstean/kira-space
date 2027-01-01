@@ -303,6 +303,10 @@ func TestInstallAgentWithoutCli(t *testing.T) {
 	app.Setenv("SHELL", stub)
 	app.Setenv("PATH", app.BinDir)
 	app.Restart()
+	// InstallAgent returns no error, so a backend that answers nothing would panic the package.
+	if _, err := app.W.Connections.List(); err != nil {
+		t.Fatal(err)
+	}
 
 	if res := app.W.DbMcp.InstallAgent(ctx); res.Outcome != harness.OutcomeNotFound {
 		t.Fatalf("InstallAgent with the server off = %+v, want notFound", res)
@@ -331,7 +335,8 @@ func TestInstallAgentWithoutCli(t *testing.T) {
 		t.Fatal("install wrote ~/.claude.json")
 	}
 	if runs, _ := filepath.Glob(filepath.Join(app.FakeDir, "claude-*")); len(runs) != 0 {
-		t.Fatalf("install spawned claude: %v", runs)
+		t.Log(runs)
+		t.Fatal("mcpinstall spawned a process although claude is missing")
 	}
 }
 
@@ -339,10 +344,11 @@ func TestInstallAgentWithoutCli(t *testing.T) {
 func helperToken(t *testing.T, app *wireapp.App) string {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join(app.SpaceHome, "mcp-db-header.token"))
-	if err != nil {
-		t.Fatalf("helper token: %v", err)
+	plain := strings.TrimSpace(string(b))
+	if ok := plain != ""; err != nil || !ok {
+		t.Fatalf("helper token: ok=%v err=%v", ok, err)
 	}
-	return strings.TrimSpace(string(b))
+	return plain
 }
 
 type callOutcome struct {

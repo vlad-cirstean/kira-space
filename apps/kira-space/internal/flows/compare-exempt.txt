@@ -1,3 +1,4 @@
 # Flow test checks allowed to differ from the chapter start: `package.Test: reason`, or
 # `contract/<file>: reason` for a changed contract file. A line with nothing to excuse fails.
 # Read by `bun run flows:compare`.
+dbmcpflow.TestDbMcpListConnectionsExpensiveQuery: the app's check state is no longer read in process; internal/dbmcp's contract tables test holds the product table to the contract this flow writes
