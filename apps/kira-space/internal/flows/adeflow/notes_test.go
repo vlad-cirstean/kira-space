@@ -1,19 +1,21 @@
-package adeflow_test
+package adeflow
 
 import (
+	"database/sql"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 // unified notes. Contract ade-notes: tests/ui/ade-v2-notes.spec.ts reads these.
 
 const notesScenario = "ade-notes"
 
-var notesMask = flowharness.Mask("id", "taskId", "runId", "branchId", "sessionId", "startedAt", "finishedAt", "exitCode",
+var notesMask = flowtest.Mask("id", "taskId", "runId", "branchId", "sessionId", "startedAt", "finishedAt", "exitCode",
 	"createdAt", "updatedAt", "addedAt", "repliedAt", "sentAt", "attempt")
 
 func states(hs []adewire.Handover) string {
@@ -25,7 +27,7 @@ func states(hs []adewire.Handover) string {
 }
 
 func TestUnifiedNotes(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 
@@ -160,7 +162,7 @@ func noteBody(n int) string {
 
 // J-RUN-026: a maximum-size note survives a restart byte for byte; one byte more is refused.
 func TestNoteOneMiBByteEqualAfterRestart(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	task := createTask(t, app, "Big note", rec.ID)
@@ -187,7 +189,10 @@ func TestNoteOneMiBByteEqualAfterRestart(t *testing.T) {
 	check := func(label string) {
 		t.Helper()
 		var got string
-		err := app.DB().QueryRow(`SELECT body FROM ade_task_handovers WHERE id = ?`, added.ID).Scan(&got)
+		var err error
+		app.ReadDB(func(db *sql.DB) {
+			err = db.QueryRow(`SELECT body FROM ade_task_handovers WHERE id = ?`, added.ID).Scan(&got)
+		})
 		if err != nil || got != big {
 			t.Fatalf("%s: DB row = %d bytes, %v; want the saved %d byte for byte", label, len(got), err, len(big))
 		}
@@ -205,7 +210,10 @@ func TestNoteOneMiBByteEqualAfterRestart(t *testing.T) {
 	app.Restart()
 	check("after restart")
 	var rows int
-	if err := app.DB().QueryRow(`SELECT count(*) FROM ade_task_handovers WHERE task_id = ?`, task.ID).Scan(&rows); err != nil || rows != 2 {
+	app.ReadDB(func(db *sql.DB) {
+		err = db.QueryRow(`SELECT count(*) FROM ade_task_handovers WHERE task_id = ?`, task.ID).Scan(&rows)
+	})
+	if err != nil || rows != 2 {
 		t.Fatalf("note rows = %d, %v, want 2 (the refused note left nothing)", rows, err)
 	}
 }

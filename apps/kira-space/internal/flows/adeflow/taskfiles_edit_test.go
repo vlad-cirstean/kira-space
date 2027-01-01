@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -6,8 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
@@ -29,7 +31,7 @@ func TestTaskFileEdit(t *testing.T) {
 		}
 		return string(b)
 	}
-	read := func(app *flowharness.App, branchID, path string) string {
+	read := func(app *wireapp.App, branchID, path string) string {
 		c, err := app.W.AdeTask.TaskFileRead(ctx, bridge.AdeTaskFileArgs{BranchID: branchID, Path: path})
 		if err != nil || c.Kind != "found" || c.Stat == nil {
 			t.Fatalf("read %s = %+v, %v", path, c, err)
@@ -44,7 +46,7 @@ func TestTaskFileEdit(t *testing.T) {
 	t.Run("save writes the worktree file", func(t *testing.T) {
 		base := read(app, br.ID, "notes.md")
 		args := bridge.AdeTaskFileWriteArgs{BranchID: br.ID, Path: "notes.md", Text: "# Notes\nedited\n", BaseHash: base}
-		app.Contract(t, taskFileEditScenario, "args:AdeTaskService.TaskFileWrite", args, flowharness.Mask("branchId"))
+		app.Contract(t, taskFileEditScenario, "args:AdeTaskService.TaskFileWrite", args, flowtest.Mask("branchId"))
 		res, err := app.W.AdeTask.TaskFileWrite(ctx, args)
 		if err != nil {
 			t.Fatal(err)

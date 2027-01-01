@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"fmt"
@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -42,7 +42,7 @@ func TestChangeRequestGlyphStatus(t *testing.T) {
 		cr.UpdatedAt = time.Date(2026, 9, 20, 10, i, 0, 0, time.UTC).UnixMilli()
 		forge.AddChangeRequest(cr)
 	}
-	app := flowharness.New(t, flowharness.WithGitHost(forge), flowharness.WithoutGh(), flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithGitHost(forge), wireapp.WithoutGh(), wireapp.WithTrackerGrace(time.Second))
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	gitOut(t, repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
 	for _, n := range names {

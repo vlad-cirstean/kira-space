@@ -1,10 +1,10 @@
-package adeflow_test
+package adeflow
 
 import (
 	"sync"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 func TestQueueLinkCycles(t *testing.T) {

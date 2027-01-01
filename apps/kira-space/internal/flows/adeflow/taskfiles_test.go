@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"errors"
@@ -11,11 +11,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filesearch"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/filesearch"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/porcelain"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
@@ -36,7 +40,7 @@ func TestTaskFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	branch := adewire.BranchArgs{BranchID: br.ID}
-	mask := flowharness.Replace(wt, "<worktree>")
+	mask := flowtest.Replace(wt, "<worktree>")
 
 	rootArgs := bridge.AdeTaskFilesDirArgs{BranchID: br.ID}
 	app.Contract(t, taskFilesScenario, "args:AdeTaskService.TaskFiles", rootArgs)
@@ -90,7 +94,7 @@ func TestTaskFiles(t *testing.T) {
 	if err != nil || ptr.Kind != "found" || !strings.HasPrefix(ptr.Text, "gitdir:") || !ptr.ReadOnly {
 		t.Fatalf("read .git = %+v, %v, want the read-only gitdir pointer", ptr, err)
 	}
-	app.Contract(t, taskFilesScenario, "read#gitFile", ptr, flowharness.Mask("text", "stat", "bytes"))
+	app.Contract(t, taskFilesScenario, "read#gitFile", ptr, flowtest.Mask("text", "stat", "bytes"))
 
 	readArgs := bridge.AdeTaskFileArgs{BranchID: br.ID, Path: "README.md"}
 	app.Contract(t, taskFilesScenario, "args:AdeTaskService.TaskFileRead", readArgs)
@@ -106,7 +110,7 @@ func TestTaskFiles(t *testing.T) {
 		t.Fatalf("search = %+v, %v", h, err)
 	}
 	waitSearchDone(t, app, "w1")
-	found, _, _ := taskSearchHits(app, "w1")
+	found, _, _ := taskSearchHits(t, app, "w1")
 	if len(found) != 2 || found["README.md"][0] != 2 || found["src/a.go"][0] != 3 {
 		t.Fatalf("search hits = %v, want README.md:2 and src/a.go:3", found)
 	}
@@ -169,13 +173,13 @@ func TestTaskFiles(t *testing.T) {
 	}
 	app.Contract(t, taskFilesScenario, "launchers", l)
 
-	if app.W.AdeBoard.TaskFilesPeek(br.ID) == nil {
+	if !holdsFileSession(t, app, br.ID) {
 		t.Fatal("no file session after reads")
 	}
 	if err := archiveConfirmed(t, app, f.taskID); err != nil {
 		t.Fatal(err)
 	}
-	if app.W.AdeBoard.TaskFilesPeek(br.ID) != nil {
+	if holdsFileSession(t, app, br.ID) {
 		t.Fatal("file session survived the archive")
 	}
 }
@@ -214,7 +218,7 @@ func TestTaskFilesEnv(t *testing.T) {
 			t.Fatalf("root %v lacks %s", entryNames(list), want)
 		}
 	}
-	app.Contract(t, taskFilesScenario, "list#env", list, flowharness.Replace(wt, "<worktree>"))
+	app.Contract(t, taskFilesScenario, "list#env", list, flowtest.Replace(wt, "<worktree>"))
 
 	findArgs := bridge.AdeTaskFilesFindArgs{BranchID: br.ID, Query: "ENV"}
 	app.Contract(t, taskFilesScenario, "args:AdeTaskService.TaskFilesFind", findArgs)
@@ -245,13 +249,13 @@ func TestTaskFilesEnv(t *testing.T) {
 		t.Fatalf("search = %+v, %v", h, err)
 	}
 	waitSearchDone(t, app, "wenv")
-	hits, _, _ := taskSearchHits(app, "wenv")
+	hits, _, _ := taskSearchHits(t, app, "wenv")
 	if len(hits) != 3 || !slices.Equal(hits[".env"], []int{1}) || !slices.Equal(hits["node_modules/pkg/.env"], []int{1}) || !slices.Equal(hits["debug.log"], []int{1}) {
 		t.Fatalf("search hits = %v, want .env, node_modules/pkg/.env and debug.log at line 1", hits)
 	}
 }
 
-func taskDir(t *testing.T, app *flowharness.App, args bridge.AdeTaskFilesDirArgs) bridge.AdeTaskFileDir {
+func taskDir(t *testing.T, app *wireapp.App, args bridge.AdeTaskFilesDirArgs) bridge.AdeTaskFileDir {
 	t.Helper()
 	l, err := app.W.AdeTask.TaskFiles(ctx, args)
 	if err != nil {
@@ -311,13 +315,13 @@ func TestTaskFileBlame(t *testing.T) {
 	if committed.SHA != wantSha || committed.Summary != wantSummary || committed.AuthorTimeSeconds <= 0 {
 		t.Fatalf("line 1 = %+v, git blame: %s %q", committed, wantSha, wantSummary)
 	}
-	app.Contract(t, taskFilesScenario, "AdeTaskService.TaskFileBlame#committed", committed, flowharness.Mask("sha", "authorTimeSeconds"))
+	app.Contract(t, taskFilesScenario, "AdeTaskService.TaskFileBlame#committed", committed, flowtest.Mask("sha", "authorTimeSeconds"))
 
 	uncommitted, err := blame("b.txt", 2)
 	if err != nil || uncommitted.SHA != porcelain.UncommittedBlameSHA {
 		t.Fatalf("edited line = %+v, %v, want the all-zero sha", uncommitted, err)
 	}
-	app.Contract(t, taskFilesScenario, "AdeTaskService.TaskFileBlame#uncommitted", uncommitted, flowharness.Mask("authorTimeSeconds"))
+	app.Contract(t, taskFilesScenario, "AdeTaskService.TaskFileBlame#uncommitted", uncommitted, flowtest.Mask("authorTimeSeconds"))
 
 	if _, err := blame("new.txt", 1); err == nil {
 		t.Fatal("blame of an untracked path succeeded, want an error")
@@ -364,7 +368,7 @@ func TestTaskFilesMainWorktree(t *testing.T) {
 	if list.Root != dir || !list.Main {
 		t.Fatalf("root = %q main = %v, want %q and true", list.Root, list.Main, dir)
 	}
-	app.Contract(t, taskFilesScenario, "list#main", list, flowharness.Replace(dir, "<main>"))
+	app.Contract(t, taskFilesScenario, "list#main", list, flowtest.Replace(dir, "<main>"))
 
 	if c, err := app.W.AdeTask.TaskFileRead(ctx, bridge.AdeTaskFileArgs{BranchID: br.ID, Path: "src/main.go"}); err != nil || c.Kind != "found" {
 		t.Fatalf("read = %+v, %v", c, err)
@@ -395,11 +399,11 @@ func errMessage(err error) string {
 }
 
 // waitSearchDone blocks until the window's search pushed its terminal event.
-func waitSearchDone(t *testing.T, app *flowharness.App, window string) {
+func waitSearchDone(t *testing.T, app *wireapp.App, window string) {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
-		if _, done, _ := taskSearchHits(app, window); done {
+		if _, done, _ := taskSearchHits(t, app, window); done {
 			return
 		}
 		time.Sleep(20 * time.Millisecond)
@@ -409,13 +413,15 @@ func waitSearchDone(t *testing.T, app *flowharness.App, window string) {
 
 // taskSearchHits folds one window's kira:code:search pushes into path-to-lines, total match count
 // and whether the terminal event arrived.
-func taskSearchHits(app *flowharness.App, window string) (hits map[string][]int, done bool, total int) {
+func taskSearchHits(t *testing.T, app *wireapp.App, window string) (hits map[string][]int, done bool, total int) {
+	t.Helper()
 	hits = map[string][]int{}
 	for _, ev := range app.Events.Since(0, bridge.ChannelCodeSearch) {
 		if ev.Window != window {
 			continue
 		}
-		p := ev.Data.(bridge.CodeSearchEvent)
+		var p bridge.CodeSearchEvent
+		ev.Decode(t, &p)
 		for _, fm := range p.Files {
 			for _, m := range fm.Matches {
 				hits[fm.Path] = append(hits[fm.Path], m.Line)
@@ -450,13 +456,14 @@ func TestTaskFilesSearch(t *testing.T) {
 		waitSearchDone(t, app, window)
 		var total int
 		for _, ev := range app.Events.Since(0, bridge.ChannelCodeSearch) {
-			if p := ev.Data.(bridge.CodeSearchEvent); ev.Window == window && p.Error != nil {
+			var p bridge.CodeSearchEvent
+			if ev.Decode(t, &p); ev.Window == window && p.Error != nil {
 				t.Fatalf("stop surfaced as an error: %+v", p.Error)
 			}
 		}
-		_, _, total = taskSearchHits(app, window)
+		_, _, total = taskSearchHits(t, app, window)
 		time.Sleep(300 * time.Millisecond)
-		if _, _, after := taskSearchHits(app, window); after != total {
+		if _, _, after := taskSearchHits(t, app, window); after != total {
 			t.Fatalf("events kept coming after done: %d -> %d", total, after)
 		}
 		if total >= filesearch.MaxMatches {
@@ -505,7 +512,7 @@ func TestTaskFilesSearchScope(t *testing.T) {
 			t.Fatal(err)
 		}
 		waitSearchDone(t, app, window)
-		hits, _, _ := taskSearchHits(app, window)
+		hits, _, _ := taskSearchHits(t, app, window)
 		return hits
 	}
 	paths := func(h map[string][]int) []string {
@@ -540,10 +547,21 @@ func TestTaskFilesSearchScope(t *testing.T) {
 	}
 	waitSearchDone(t, app, "scope3")
 	for _, ev := range app.Events.Since(0, bridge.ChannelCodeSearch) {
-		if p := ev.Data.(bridge.CodeSearchEvent); ev.Window == "scope3" && p.Done {
+		var p bridge.CodeSearchEvent
+		if ev.Decode(t, &p); ev.Window == "scope3" && p.Done {
 			if p.Stats == nil || p.Stats.FilesScanned >= 20000 {
 				t.Fatalf("cancelled search stats = %+v, want an early stop", p.Stats)
 			}
 		}
 	}
+}
+
+// holdsFileSession reports whether the branch row still has a file session.
+func holdsFileSession(t *testing.T, app *wireapp.App, branchID string) bool {
+	t.Helper()
+	state, err := app.Test.BoardState(ctx, testseam.BoardStateArgs{BranchID: branchID})
+	if err != nil {
+		t.Fatalf("BoardState: %v", err)
+	}
+	return state.FilesSession
 }

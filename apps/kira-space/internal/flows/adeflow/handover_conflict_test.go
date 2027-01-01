@@ -1,17 +1,16 @@
-package adeflow_test
+package adeflow
 
 import (
 	"path/filepath"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 // A save made on a copy older than the stored row is refused; the next save on the new copy lands.
 func TestUpdateHandoverRefusesStaleBaseline(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	task := createTask(t, app, "Login form", rec.ID)

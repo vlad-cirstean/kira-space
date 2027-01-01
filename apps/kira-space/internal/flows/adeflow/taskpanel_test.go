@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -6,12 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -24,7 +25,7 @@ const (
 	tpOther    = "https://wiki.example/other"
 )
 
-var tpMask = flowharness.Mask("id", "createdAt", "updatedAt", "taskId", "ref")
+var tpMask = flowtest.Mask("id", "createdAt", "updatedAt", "taskId", "ref")
 
 func draftOf(hs []adewire.Handover) (adewire.Handover, bool) {
 	for _, h := range hs {
@@ -43,7 +44,7 @@ func TestTaskPanelOrigins(t *testing.T) {
 		Number: 7, Title: "Fix login", State: "open", HeadRef: "feat/api-work", HeadOwner: "acme", BaseRef: "main", URL: artPRURL,
 	})
 	forge.SetChecksState(7, "FAILURE")
-	app := flowharness.New(t, flowharness.WithGitHost(anyRemoteForge{forge}), flowharness.WithoutGh(), flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithGitHost(anyRemoteForge{forge}), wireapp.WithoutGh(), wireapp.WithTrackerGrace(time.Second))
 	// Call 1 is the first session; 2 its resume.
 	claude(app, map[string][]fakeagent.Action{"*": {
 		{WaitBefore: flag("go1"), WaitFile: flag("hold1")},
@@ -52,7 +53,6 @@ func TestTaskPanelOrigins(t *testing.T) {
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	task := createTask(t, app, "Fix login", rec.ID)
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
 	// A TUI session's handover draft and reported artifact name that session.
 	first := app.LaunchAgentOn(t, task.ID, rec.ID, "feat/api-work")

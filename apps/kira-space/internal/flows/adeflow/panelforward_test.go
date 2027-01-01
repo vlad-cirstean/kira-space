@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -7,8 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
@@ -17,9 +19,9 @@ import (
 
 const pfScenario = "ade-panel-forward"
 
-var pfMask = flowharness.Mask("at", "key", "sessionId", "taskId")
+var pfMask = flowtest.Mask("at", "key", "sessionId", "taskId")
 
-func pfOffer(t *testing.T, app *flowharness.App, taskID string) adewire.PanelForward {
+func pfOffer(t *testing.T, app *wireapp.App, taskID string) adewire.PanelForward {
 	t.Helper()
 	got, err := app.W.AdeTask.PanelForward(ctx, adewire.TaskArgs{TaskID: taskID})
 	if err != nil {
@@ -83,7 +85,7 @@ func TestPanelForward(t *testing.T) {
 		t.Fatalf("preview carries unchanged or intermediate text:\n%s", offer.Preview)
 	}
 	hhmm := time.UnixMilli(note.CreatedAt).Format("15:04")
-	pfClock := flowharness.Replace(hhmm, "12:00")
+	pfClock := flowtest.Replace(hhmm, "12:00")
 	app.Contract(t, pfScenario, "AdeTaskService.PanelForward#pending", offer, pfMask, pfClock)
 
 	// 3. Forward: the agent gets exactly the preview, and the set clears.

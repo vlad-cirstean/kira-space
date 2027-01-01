@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -72,13 +72,13 @@ func TestSetTaskBranchFailureKeepsOldBranch(t *testing.T) {
 	if _, err := os.Stat(got.Worktree); err != nil {
 		t.Fatalf("old worktree not restored: %v", err)
 	}
-	if slices.Contains(f.app.WindowMgr.Closed, keys[0]) {
+	if slices.Contains(f.app.WindowMgr.Log().Closed, keys[0]) {
 		t.Fatal("a failed branch change closed the row's files window")
 	}
 	if _, err := f.app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: br.ID, Name: "feat/api-keep-2"}); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(f.app.WindowMgr.Closed, keys[0]) {
+	if !slices.Contains(f.app.WindowMgr.Log().Closed, keys[0]) {
 		t.Fatal("a landed branch change left the replaced row's files window open")
 	}
 }

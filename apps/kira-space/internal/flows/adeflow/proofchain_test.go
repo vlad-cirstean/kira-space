@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -6,19 +6,20 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 )
 
 // proof chain files. Contract ade-proof-chain: tests/ui/ade-v2-proof-chain.spec.ts reads these.
 
 const proofChainScenario = "ade-proof-chain"
 
-var proofChainMask = flowharness.Mask("id", "proofId", "taskId", "sessionId", "createdAt", "updatedAt", "closedAt", "linkedAt")
+var proofChainMask = flowtest.Mask("id", "proofId", "taskId", "sessionId", "createdAt", "updatedAt", "closedAt", "linkedAt")
 
 func TestProofChain(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	login := createTask(t, app, "Login form", rec.ID)
@@ -77,7 +78,7 @@ func TestProofChain(t *testing.T) {
 
 // J-PRF-020: a task's proof survives an archive/restore: rows and folder stay.
 func TestProofSurvivesArchive(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	task := createTask(t, app, "Proofed", rec.ID)
@@ -92,7 +93,7 @@ func TestProofSurvivesArchive(t *testing.T) {
 			t.Fatalf("%s: task proofs = %+v, want the proof", label, ps)
 		}
 		var steps int
-		if err := app.DB().QueryRow(`SELECT count(*) FROM proof_steps WHERE session_id = ?`, proofID).Scan(&steps); err != nil || steps != 2 {
+		if err := readDB(app).QueryRow(`SELECT count(*) FROM proof_steps WHERE session_id = ?`, proofID).Scan(&steps); err != nil || steps != 2 {
 			t.Fatalf("%s: proof steps = %d, %v, want 2", label, steps, err)
 		}
 		if _, err := os.Stat(filepath.Join(folder, "proofs", "checks", "proof.md")); err != nil {

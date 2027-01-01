@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -7,9 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/proof"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -17,8 +16,8 @@ import (
 
 // Details auto-update: any task folder save pushes that board, so panels refetch with no Refresh.
 
-func duMask(taskID string) []flowharness.ContractOption {
-	return []flowharness.ContractOption{dfMask, flowharness.Mask("closedAt"), flowharness.Replace(taskID, "T_alerts")}
+func duMask(taskID string) []flowtest.ContractOption {
+	return []flowtest.ContractOption{dfMask, flowtest.Mask("closedAt"), flowtest.Replace(taskID, "T_alerts")}
 }
 
 // duNamesTask matches a board push that names the task and has no refs change.
@@ -75,7 +74,7 @@ func TestDetailsAutoUpdateAgentProofEdit(t *testing.T) {
 // a link, note or handover write pushes only its own task, no refs; Contract
 // ade-details-autoupdate (#scopedPush).
 func TestDetailsScopedPushes(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	task := createTask(t, app, "Fix login", rec.ID)

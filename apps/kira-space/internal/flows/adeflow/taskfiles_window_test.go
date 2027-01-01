@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"fmt"
@@ -8,17 +8,20 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 )
 
+const filesWindowPrefix = "adefiles-"
+
 // filesKeys lists the Files windows the fake window manager opened.
-func filesKeys(app *flowharness.App) []string {
+func filesKeys(app *wireapp.App) []string {
 	var keys []string
-	for _, r := range app.WindowMgr.Opened {
-		if strings.HasPrefix(r.Key, ade.FilesWindowKeyPrefix) {
+	for _, r := range app.WindowMgr.Log().Opened {
+		if strings.HasPrefix(r.Key, filesWindowPrefix) {
 			keys = append(keys, r.Key)
 		}
 	}
@@ -61,13 +64,13 @@ func TestTaskFilesWindow(t *testing.T) {
 		t.Fatalf("opened files windows = %v, want one", keys)
 	}
 	keyA := keys[0]
-	if title := app.WindowMgr.Titles[keyA]; !strings.HasPrefix(title, "Files · ") || !strings.HasSuffix(title, " · feat/api-files-a") {
+	if title := app.WindowMgr.Log().Titles[keyA]; !strings.HasPrefix(title, "Files · ") || !strings.HasSuffix(title, " · feat/api-files-a") {
 		t.Fatalf("title = %q, want Files · task · branch", title)
 	}
 	if ok, err := svc.OpenFilesWindow(ctx, argsA); err != nil || ok {
 		t.Fatalf("second open = %v, %v, want false (focus)", ok, err)
 	}
-	if got := app.WindowMgr.Focused; len(got) == 0 || got[len(got)-1] != keyA || len(opened()) != 1 {
+	if got := app.WindowMgr.Log().Focused; len(got) == 0 || got[len(got)-1] != keyA || len(opened()) != 1 {
 		t.Fatalf("focused = %v, opened = %v, want a focus on %s and no second window", got, opened(), keyA)
 	}
 	got := target(keyA)
@@ -135,11 +138,11 @@ func TestTaskFilesWindow(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	app.CloseWindow(keyA)
-	if app.W.AdeBoard.TaskFilesPeek(brA.ID) != nil || target(keyA) != nil {
+	app.WindowMgr.Close(t, keyA)
+	if holdsFileSession(t, app, brA.ID) || target(keyA) != nil {
 		t.Fatal("window close left a file session or a target")
 	}
-	if app.W.AdeBoard.TaskFilesPeek(brB.ID) == nil || target(keyB) == nil {
+	if !holdsFileSession(t, app, brB.ID) || target(keyB) == nil {
 		t.Fatal("closing A released B")
 	}
 	if ok, err := svc.OpenFilesWindow(ctx, adewire.FilesWindowArgs{BranchID: brA.ID, Path: "base.txt", Line: 5}); err != nil || !ok {
@@ -161,15 +164,15 @@ func TestTaskFilesWindow(t *testing.T) {
 	if err := svc.RemoveTaskBranch(ctx, adewire.RemoveTaskRowArgs{BranchID: brB.ID}); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(app.WindowMgr.Closed, keyB) || target(keyB) != nil {
-		t.Fatalf("removed row left its files window: closed = %v", app.WindowMgr.Closed)
+	if !slices.Contains(app.WindowMgr.Log().Closed, keyB) || target(keyB) != nil {
+		t.Fatalf("removed row left its files window: closed = %v", app.WindowMgr.Log().Closed)
 	}
 
 	if err := svc.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: f.taskID}); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(app.WindowMgr.Closed, keyA) || target(keyA) != nil {
-		t.Fatalf("archive left a files window: closed = %v", app.WindowMgr.Closed)
+	if !slices.Contains(app.WindowMgr.Log().Closed, keyA) || target(keyA) != nil {
+		t.Fatalf("archive left a files window: closed = %v", app.WindowMgr.Log().Closed)
 	}
 	if _, err := svc.OpenFilesWindow(ctx, argsA); err == nil {
 		t.Fatal("open on an archived task succeeded")
@@ -199,7 +202,7 @@ func TestTaskFileGoToTarget(t *testing.T) {
 	if len(got.Hunks) != 1 || strings.Contains(fmt.Sprint(got.Hunks), "main checkout") || !strings.Contains(fmt.Sprint(got.Hunks), "worktree") {
 		t.Fatalf("hunks = %+v, want the worktree's change, not the main checkout's", got.Hunks)
 	}
-	app.Contract(t, "ade-review-open", "goToTarget", got, flowharness.Mask("absPath"))
+	app.Contract(t, "ade-review-open", "goToTarget", got, flowtest.Mask("absPath"))
 
 	gitOut(t, br.Worktree, "rm", "-q", "-f", "base.txt")
 	hist, err := svc.TaskFileGoToTarget(ctx, args)

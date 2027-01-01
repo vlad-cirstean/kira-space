@@ -1,15 +1,16 @@
-package adeflow_test
+package adeflow
 
 import (
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"path/filepath"
 	"slices"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -23,7 +24,7 @@ const (
 	aoPRURL    = "https://forge.test/acme/api/-/merge_requests/7"
 )
 
-var aoMask = flowharness.Mask("id", "createdAt", "ref", "taskId", "sessionId", "foundIn")
+var aoMask = flowtest.Mask("id", "createdAt", "ref", "taskId", "sessionId", "foundIn")
 
 func aoRefsTask(t *testing.T, taskID string) func(flowtest.Event) bool {
 	return func(ev flowtest.Event) bool {
@@ -44,7 +45,7 @@ func aoScoped(t *testing.T, ev flowtest.Event, taskID string) adewire.BoardChang
 }
 
 // aoCall runs Artifacts and fails if it takes over 3s.
-func aoCall(t *testing.T, app *flowharness.App, taskID string) adewire.ArtifactsResult {
+func aoCall(t *testing.T, app *wireapp.App, taskID string) adewire.ArtifactsResult {
 	t.Helper()
 	type out struct {
 		res adewire.ArtifactsResult
@@ -72,7 +73,7 @@ func TestArtifactsOpen(t *testing.T) {
 	forge.AddChangeRequest(githost.ChangeRequest{
 		Number: 7, Title: "Fix login", State: "open", HeadRef: aoBranch, HeadOwner: "acme", BaseRef: "main", URL: aoPRURL,
 	})
-	app := flowharness.New(t, flowharness.WithGitHost(forge), flowharness.WithoutGh())
+	app := newApp(t, wireapp.WithGitHost(forge), wireapp.WithoutGh())
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	gitOut(t, repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
@@ -87,7 +88,7 @@ func TestArtifactsOpen(t *testing.T) {
 	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: "See https://notes.example/design for the plan."}); err != nil {
 		t.Fatal(err)
 	}
-	opts := []flowharness.ContractOption{aoMask, flowharness.Replace(task.ID, "T_alerts")}
+	opts := []flowtest.ContractOption{aoMask, flowtest.Replace(task.ID, "T_alerts")}
 	refsTask := aoRefsTask(t, task.ID)
 
 	// 1. Cold host cache, host held: call returns stored, notes and branch rows, no PR, no gap.
@@ -126,14 +127,14 @@ func TestArtifactsOpen(t *testing.T) {
 	}
 	app.Contract(t, aoScenario, "AdeTaskService.Artifacts#warm", warm, opts...)
 
-	testx.WaitUntil(t, waitFor, app.W.AdeBoard.Idle) // the push of step 2 and the first confirm settled
+	testx.WaitUntil(t, waitFor, boardIdle(t, app)) // the push of step 2 and the first confirm settled
 	mark = app.Events.Mark()
 	again := aoCall(t, app, task.ID)
 	if len(again.Artifacts) != len(warm.Artifacts) {
 		t.Fatalf("second answer = %+v, want %+v", again.Artifacts, warm.Artifacts)
 	}
 	// Idle: the answer's own confirm job ran and any push it raised passed its window and was sent.
-	testx.WaitUntil(t, waitFor, app.W.AdeBoard.Idle)
+	testx.WaitUntil(t, waitFor, boardIdle(t, app))
 	for _, ev := range app.Events.Since(mark, adewire.ChannelBoard) {
 		if refsTask(ev) {
 			t.Fatalf("an unchanged answer pushed %s", ev.Data)
@@ -168,4 +169,16 @@ func TestArtifactsOpen(t *testing.T) {
 		_, ok := findArtifact(aoCall(t, app, task.ID), "changeRequest", "Fix login")
 		return ok
 	})
+}
+
+// boardIdle reports whether the task board has no job running or queued.
+func boardIdle(t *testing.T, app *wireapp.App) func() bool {
+	return func() bool {
+		t.Helper()
+		state, err := app.Test.BoardState(ctx, testseam.BoardStateArgs{})
+		if err != nil {
+			t.Fatalf("BoardState: %v", err)
+		}
+		return state.Idle
+	}
 }

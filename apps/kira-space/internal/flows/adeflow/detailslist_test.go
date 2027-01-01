@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -6,10 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -18,16 +19,15 @@ import (
 
 const detailsListScenario = "ade-details-list"
 
-var detailsListMask = flowharness.Mask("id", "startedAt", "finishedAt", "proofId", "taskId", "sessionId", "runId", "branchId", "createdAt", "updatedAt", "closedAt", "linkedAt", "addedAt", "ref")
+var detailsListMask = flowtest.Mask("id", "startedAt", "finishedAt", "proofId", "taskId", "sessionId", "runId", "branchId", "createdAt", "updatedAt", "closedAt", "linkedAt", "addedAt", "ref")
 
 func TestDetailsList(t *testing.T) {
 	dir := t.TempDir()
 	hold := filepath.Join(dir, "hold")
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 
 	task := createTask(t, app, "Login form", rec.ID)

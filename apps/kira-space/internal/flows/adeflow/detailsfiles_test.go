@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"path/filepath"
@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 // task files: every agent write lands. Contract ade-details-files:
@@ -15,7 +15,7 @@ import (
 
 const dfScenario = "ade-details-files"
 
-func dfNote(t *testing.T, app *flowharness.App, taskID string) string {
+func dfNote(t *testing.T, app *wireapp.App, taskID string) string {
 	t.Helper()
 	var body string
 	found := false
@@ -31,7 +31,7 @@ func dfNote(t *testing.T, app *flowharness.App, taskID string) string {
 }
 
 // userNoteID is the oldest user note's id.
-func userNoteID(t *testing.T, app *flowharness.App, taskID string) string {
+func userNoteID(t *testing.T, app *wireapp.App, taskID string) string {
 	t.Helper()
 	id := ""
 	for _, h := range handovers(t, app, taskID) {
@@ -46,7 +46,7 @@ func userNoteID(t *testing.T, app *flowharness.App, taskID string) string {
 }
 
 func TestDetailsFiles(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	task := createTask(t, app, "Login form", rec.ID)
@@ -166,7 +166,7 @@ func TestDetailsFiles(t *testing.T) {
 
 // TestDetailsFirstTry: the paths an agent takes on a first try work, and each error names the fix.
 func TestDetailsFirstTry(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	task := createTask(t, app, "Login form", rec.ID)

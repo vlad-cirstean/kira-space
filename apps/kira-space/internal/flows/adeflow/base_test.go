@@ -1,26 +1,28 @@
-package adeflow_test
+package adeflow
 
 import (
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
 type baseFx struct {
-	app    *flowharness.App
-	repo   *flowharness.Repo
-	bare   *flowharness.Bare
+	app    *wireapp.App
+	repo   *rig.Repo
+	bare   *rig.Bare
 	repoID string
 }
 
 // newBaseFx is an app with one imported clone "api" and an agent workflow "flow".
 func newBaseFx(t *testing.T) *baseFx {
 	t.Helper()
-	app := flowharness.New(t)
+	app := newApp(t)
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})
 	repo, bare := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)

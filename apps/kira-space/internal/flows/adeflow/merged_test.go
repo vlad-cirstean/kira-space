@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"fmt"
@@ -7,10 +7,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
@@ -25,18 +28,18 @@ func (anyRemoteForge) ParseRemote(string) (githost.Repo, bool) {
 	return githost.Repo{Host: fakehost.Host, Owner: "acme", Name: "api"}, true
 }
 
-var mergedMask = flowharness.Mask("startedAt", "finishedAt", "sessionId", "tip", "createdAt", "addedAt", "lastCommitAt", "dirtyToken", "mergedAt")
+var mergedMask = flowtest.Mask("startedAt", "finishedAt", "sessionId", "tip", "createdAt", "addedAt", "lastCommitAt", "dirtyToken", "mergedAt")
 
 type mergedFx struct {
 	*baseFx
 	forge *fakehost.Forge
-	other *flowharness.Repo
+	other *rig.Repo
 }
 
 func newMergedFx(t *testing.T) *mergedFx {
 	t.Helper()
 	forge := fakehost.New()
-	app := flowharness.New(t, flowharness.WithGitHost(anyRemoteForge{forge}), flowharness.WithoutGh())
+	app := newApp(t, wireapp.WithGitHost(anyRemoteForge{forge}), wireapp.WithoutGh())
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})
 	repo, bare := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
@@ -109,7 +112,9 @@ func (f *mergedFx) followUp(t *testing.T, br adewire.Branch, file string) string
 func (f *mergedFx) settle(t *testing.T, name string) adewire.Branch {
 	t.Helper()
 	f.refresh(t)
-	f.app.W.AdeBoard.WaitRefreshTails()
+	if err := f.app.Test.WaitBoard(ctx); err != nil {
+		t.Fatalf("WaitBoard: %v", err)
+	}
 	br := f.named(t, name)
 	return settledBranch(t, f.app, br.TaskID, br.CodeRepoID)
 }

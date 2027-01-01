@@ -1,13 +1,15 @@
-package adeflow_test
+package adeflow
 
 import (
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 // links found in notes and handovers. Contract ade-found-links: tests/ui/ade-v2-found-links.spec.ts
@@ -15,7 +17,7 @@ import (
 
 const flScenario = "ade-found-links"
 
-var flMask = flowharness.Mask("id", "createdAt", "updatedAt", "taskId", "sessionId", "handoverId")
+var flMask = flowtest.Mask("id", "createdAt", "updatedAt", "taskId", "sessionId", "handoverId")
 
 const (
 	flD0     = "https://docs.google.com/document/d/d0/edit"
@@ -55,7 +57,7 @@ func mainOf(res adewire.ArtifactsResult, url string) (adewire.Artifact, bool) {
 }
 
 func TestFoundLinks(t *testing.T) {
-	app := flowharness.New(t, flowharness.WithGitHost(fakehost.New()), flowharness.WithoutGh())
+	app := newApp(t, wireapp.WithGitHost(fakehost.New()), wireapp.WithoutGh())
 	task := createTask(t, app, "Found links")
 
 	// 1. D0 is a main link the user filed.

@@ -1,13 +1,16 @@
-package adeflow_test
+package adeflow
 
 import (
+	"database/sql"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 // Every agent write to a task file lands; the writer stays recorded. Contract ade-details-rules:
@@ -17,19 +20,21 @@ const drScenario = "ade-details-rules"
 
 const drLinks = "links:\n  - {kind: doc, title: Design notes, ref: docs/design.md}\n"
 
-var drMask = flowharness.Mask("id", "taskId", "at", "createdAt", "updatedAt", "sessionId", "expiresAt", "linkedAt", "addedAt", "deliveredAt")
+var drMask = flowtest.Mask("id", "taskId", "at", "createdAt", "updatedAt", "sessionId", "expiresAt", "linkedAt", "addedAt", "deliveredAt")
 
 // drAcceptedBy is the last writer the index recorded for a task file.
-func drAcceptedBy(t *testing.T, app *flowharness.App, taskID, rel string) string {
+func drAcceptedBy(t *testing.T, app *wireapp.App, taskID, rel string) string {
 	t.Helper()
 	var by string
-	if err := app.DB().QueryRow(`SELECT accepted_by FROM task_files WHERE task_id = ? AND rel_path = ?`, taskID, rel).Scan(&by); err != nil {
-		t.Fatalf("accepted_by of %s: %v", rel, err)
-	}
+	app.ReadDB(func(db *sql.DB) {
+		if err := db.QueryRow(`SELECT accepted_by FROM task_files WHERE task_id = ? AND rel_path = ?`, taskID, rel).Scan(&by); err != nil {
+			t.Fatalf("accepted_by of %s: %v", rel, err)
+		}
+	})
 	return by
 }
 
-func drNote(t *testing.T, app *flowharness.App, taskID, body string) (h adewire.Handover, ok bool) {
+func drNote(t *testing.T, app *wireapp.App, taskID, body string) (h adewire.Handover, ok bool) {
 	t.Helper()
 	for _, c := range handovers(t, app, taskID) {
 		if c.State == "note" && c.Body == body {

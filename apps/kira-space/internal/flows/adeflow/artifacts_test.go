@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -8,14 +8,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -28,7 +28,7 @@ const (
 	artPreview = "https://preview.example/1"
 )
 
-var artMask = flowharness.Mask("id", "createdAt", "ref", "secondary", "taskId", "sessionId")
+var artMask = flowtest.Mask("id", "createdAt", "ref", "secondary", "taskId", "sessionId")
 
 // artSlots keeps the Jira and PR slots so a rewrite does not clear them.
 const artSlots = "jira: {key: KIRA-12, url: \"https://jira.test/browse/KIRA-12\"}\npr: " + artIssue + "\n"
@@ -62,13 +62,12 @@ func TestTaskArtifacts(t *testing.T) {
 	forge.AddChangeRequest(githost.ChangeRequest{
 		Number: 7, Title: "Fix login", State: "open", HeadRef: artBranch, HeadOwner: "acme", BaseRef: "main", URL: artPRURL,
 	})
-	app := flowharness.New(t, flowharness.WithGitHost(anyRemoteForge{forge}), flowharness.WithoutGh(), flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithGitHost(anyRemoteForge{forge}), wireapp.WithoutGh(), wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold1}, {WaitFile: hold2}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold1, nil, 0o644); _ = os.WriteFile(hold2, nil, 0o644) })
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	task := createTask(t, app, "Fix login", rec.ID)
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
 	hostURL := artIssue
 	if _, err := app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: task.ID, Patch: adewire.TaskPatch{
@@ -86,8 +85,8 @@ func TestTaskArtifacts(t *testing.T) {
 		return branchOf(t, board(t, app), task.ID, rec.ID).Ahead == 1
 	})
 	gitOut(t, repo.Dir, "merge", "-q", "--ff-only", artBranch)
-	setRepoFile(t, app, rec.ID, func(rf *repocfg.File) {
-		rf.Environments = []repocfg.Environment{{Name: "prod", DeployedSHAScript: "git rev-parse HEAD"}}
+	setRepoFile(t, app, rec.ID, func(rf *repoFile) {
+		rf.Environments = []repoEnv{{Name: "prod", DeployedSHAScript: "git rev-parse HEAD"}}
 	})
 	testx.WaitUntil(t, waitFor, func() bool {
 		b := branchOf(t, board(t, app), task.ID, rec.ID)
@@ -208,7 +207,6 @@ func TestTaskArtifacts(t *testing.T) {
 	// 6) A failing host: the panel shows one gap.
 	app.Restart()
 	forge.SetOffline(true)
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 	second, err := app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: first.SessionID})
 	if err != nil {
 		t.Fatal(err)

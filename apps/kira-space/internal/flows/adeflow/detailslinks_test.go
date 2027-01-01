@@ -1,20 +1,22 @@
-package adeflow_test
+package adeflow
 
 import (
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 // Details links. Contract ade-details-links: tests/ui/ade-v2-details-links.spec.ts reads these.
 
 const dlScenario = "ade-details-links"
 
-var dlMask = flowharness.Mask("id", "createdAt", "updatedAt", "taskId")
+var dlMask = flowtest.Mask("id", "createdAt", "updatedAt", "taskId")
 
 func TestDetailsLinks(t *testing.T) {
 	app, task, add := linkTask(t, "Links")
@@ -138,7 +140,7 @@ func TestDetailsLinks(t *testing.T) {
 // J-LINK-010 (OQ-ADE-1): links differing only by scheme/host case, fragment or trailing slash are
 // one artifact.
 func TestLinkDedupeNormalisesURLs(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Dedupe"})
 	if err != nil {
 		t.Fatal(err)
@@ -170,7 +172,7 @@ func TestLinkDedupeNormalisesURLs(t *testing.T) {
 
 const lcScenario = "ade-link-categories"
 
-var lcMask = flowharness.Mask("id", "createdAt", "updatedAt", "taskId", "sessionId", "handoverId")
+var lcMask = flowtest.Mask("id", "createdAt", "updatedAt", "taskId", "sessionId", "handoverId")
 
 type lcRow struct {
 	category string
@@ -178,7 +180,7 @@ type lcRow struct {
 }
 
 func TestLinkCategories(t *testing.T) {
-	app := flowharness.New(t, flowharness.WithGitHost(fakehost.New()), flowharness.WithoutGh())
+	app := newApp(t, wireapp.WithGitHost(fakehost.New()), wireapp.WithoutGh())
 	task := createTask(t, app, "Categories")
 	add := func(text string) {
 		t.Helper()
@@ -223,7 +225,7 @@ func TestLinkCategories(t *testing.T) {
 
 	res := artifactsOf(t, app, task.ID)
 	app.Contract(t, lcScenario, "AdeTaskService.Artifacts", res, lcMask)
-	app.Contract(t, lcScenario, "AdeTaskService.Board#task", taskOf(t, board(t, app), task.ID), flowharness.Mask(
+	app.Contract(t, lcScenario, "AdeTaskService.Board#task", taskOf(t, board(t, app), task.ID), flowtest.Mask(
 		"id", "createdAt", "workflowId", "entryStepId", "branchIds", "runs", "since", "handoverDrafts"))
 
 	web := func(host, primary string, mono bool, secondary string) adewire.LinkFace {
