@@ -57,9 +57,9 @@ mod cases {
         [agent, stubborn, pipe_spec("orphan1", "sleep 600")]
     }
 
-    /// A daemon with the three sessions running. Dropping it stops the daemon before its folder
-    /// goes.
-    async fn started() -> (Proc, TempDir) {
+    /// A daemon with the three sessions running. The folder comes first: bindings drop in reverse,
+    /// so the daemon is stopped while its folder still names it.
+    async fn started() -> (TempDir, Proc) {
         let temp = tempfile::tempdir().expect("temp dir");
         let proc = Proc::new(temp.path(), Kind::Released)
             .await
@@ -70,7 +70,7 @@ mod cases {
             }
         })
         .await;
-        (proc, temp)
+        (temp, proc)
     }
 
     async fn running(conn: &Conn) -> Vec<SessionInfo> {
@@ -81,7 +81,7 @@ mod cases {
 
     /// `List` carries tag, pid and start time, and a tag survives a daemon restart.
     async fn tags() {
-        let (proc, _temp) = started().await;
+        let (_temp, proc) = started().await;
         let before: HashMap<String, SessionInfo> =
             linked(&proc.transport(), "chaos", async |conn| {
                 running(conn)
@@ -114,7 +114,7 @@ mod cases {
 
     /// Hangs up what listens and kills what ignores the hangup after the grace.
     async fn stop() {
-        let (proc, _temp) = started().await;
+        let (_temp, proc) = started().await;
         let groups = pgids(&proc.state);
         assert_eq!(groups.len(), 3, "{groups:?}");
         linked(&proc.transport(), "chaos", async |conn| {
@@ -137,7 +137,7 @@ mod cases {
 
     /// With `exit` the daemon closes after the answer.
     async fn exit() {
-        let (proc, _temp) = started().await;
+        let (_temp, proc) = started().await;
         let groups = pgids(&proc.state);
         linked(&proc.transport(), "chaos", async |conn| {
             conn.stop_all(GRACE, true).await.expect("stop");
@@ -159,7 +159,7 @@ mod cases {
 
     /// `kira-runner list` and `kira-runner stop` reach every running daemon under a home.
     async fn command() {
-        let (proc, _temp) = started().await;
+        let (_temp, proc) = started().await;
         let groups = pgids(&proc.state);
         let home = proc.launcher.home.to_str().expect("a UTF-8 path");
         // A version folder with no daemon.
