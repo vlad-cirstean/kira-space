@@ -7,11 +7,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/configsync"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/api"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configsync"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 const reposScenario = "config-sync-repos"
@@ -34,7 +38,7 @@ environments:
     deployed_sha_script: echo ghp_0123456789abcdefghijklmnopqrstuvwxyz
 `
 
-func importRepoAt(t *testing.T, app *flowharness.App, r *flowharness.Repo) (id, repoID string) {
+func importRepoAt(t *testing.T, app *wireapp.App, r *rig.Repo) (id, repoID string) {
 	t.Helper()
 	rec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: r.Dir})
 	if err != nil {
@@ -43,7 +47,7 @@ func importRepoAt(t *testing.T, app *flowharness.App, r *flowharness.Repo) (id, 
 	return rec.ID, rec.RepoID
 }
 
-func repoWire(t *testing.T, app *flowharness.App, codeRepoID string) adewire.Repo {
+func repoWire(t *testing.T, app *wireapp.App, codeRepoID string) adewire.Repo {
 	t.Helper()
 	res, err := app.W.AdeTask.Repos(ctx)
 	if err != nil {
@@ -67,7 +71,7 @@ func rowOf(p configsync.Preview, id string) (configsync.Row, bool) {
 	return configsync.Row{}, false
 }
 
-func fetchPreview(t *testing.T, svc *bridge.ConfigSyncService) configsync.Preview {
+func fetchPreview(t *testing.T, svc *api.ConfigSyncService) configsync.Preview {
 	t.Helper()
 	if _, err := svc.FetchNow(bridge.ConfigSyncFetchArgs{WindowKey: "w1"}); err != nil {
 		t.Fatal(err)
@@ -79,7 +83,7 @@ func fetchPreview(t *testing.T, svc *bridge.ConfigSyncService) configsync.Previe
 	return pv
 }
 
-func reposFiles(t *testing.T, app *flowharness.App) []string {
+func reposFiles(t *testing.T, app *wireapp.App) []string {
 	t.Helper()
 	ents, err := os.ReadDir(app.ConfigDir("repos"))
 	if err != nil && !os.IsNotExist(err) {
@@ -95,7 +99,7 @@ func reposFiles(t *testing.T, app *flowharness.App) []string {
 }
 
 func TestConfigSyncRepos(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	svc := app.W.ConfigSyncSvc
 	reposDir := app.ConfigDir("repos")
 
@@ -115,7 +119,7 @@ func TestConfigSyncRepos(t *testing.T) {
 
 	aLocal := "# local notes\npath: " + aPath + "\nnickname: Alpha\ngraph:\n  page_size: 150\nworktree:\n  base_path: " + filepath.Join(app.Work, "trees") + "\n"
 	write(t, filepath.Join(reposDir, "a.yaml"), aLocal)
-	app.W.RepoConfig.Reload()
+	testx.WaitUntil(t, wait, func() bool { return repoWire(t, app, aID).Nickname == "Alpha" })
 
 	shared := app.NewRepo("shared")
 	shared.Commit("init", map[string]string{
@@ -141,7 +145,7 @@ func TestConfigSyncRepos(t *testing.T) {
 		t.Fatalf("repos module = %+v", mod)
 	}
 	app.Contract(t, reposScenario, "ConfigSyncService.Status#repos", st,
-		flowharness.Omit("url", "fetched", "fetchedAt", "appliedAt"))
+		flowtest.Omit("url", "fetched", "fetchedAt", "appliedAt"))
 	if _, err := svc.SetMode(bridge.ConfigSyncModeArgs{Module: "repos", Mode: configsync.ModeShared}); errCode(err) != "E_BAD_REQUEST" {
 		t.Fatalf("repos shared mode = %v, want E_BAD_REQUEST", err)
 	}
@@ -151,7 +155,7 @@ func TestConfigSyncRepos(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.Contract(t, reposScenario, "ConfigSyncService.Preview#repos", pv, flowharness.Omit("token", "commit"))
+	app.Contract(t, reposScenario, "ConfigSyncService.Preview#repos", pv, flowtest.Omit("token", "commit"))
 	for _, e := range []struct {
 		entry string
 		runs  bool
@@ -188,7 +192,7 @@ func TestConfigSyncRepos(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
-	app.Contract(t, reposScenario, "ConfigSyncService.Apply#repos", res, flowharness.Omit("backup"))
+	app.Contract(t, reposScenario, "ConfigSyncService.Apply#repos", res, flowtest.Omit("backup"))
 	if res.Applied != 1 || res.Backup == "" {
 		t.Fatalf("apply result = %+v, want one file and a backup of the replaced one", res)
 	}
@@ -201,8 +205,8 @@ func TestConfigSyncRepos(t *testing.T) {
 	if !strings.Contains(read(t, filepath.Join(res.Backup, "repos", "a.yaml")), "# local notes") {
 		t.Fatal("backup does not hold the replaced file")
 	}
-	if cfg := app.W.RepoConfig.Repo(aPath); cfg.Settings.WorktreePrepareScript != "bun install" {
-		t.Fatalf("repo config = %+v, want the shared prepare script", cfg.Settings)
+	if cfg := repoWire(t, app, aID); cfg.PrepareScript != "bun install" {
+		t.Fatalf("repo config = %+v, want the shared prepare script", cfg)
 	}
 	if got := repoWire(t, app, aID); len(got.Environments) != 1 || got.Environments[0].Name != "staging" || got.PrepareScript != "bun install" {
 		t.Fatalf("board repo = %+v, want the shared environment", got)
@@ -234,7 +238,7 @@ func TestConfigSyncRepos(t *testing.T) {
 
 	// Conflict: local and shared both change the prepare script; the default keeps mine.
 	write(t, filepath.Join(reposDir, "a.yaml"), strings.Replace(text, "prepare_script: bun install", "prepare_script: make deps", 1))
-	app.W.RepoConfig.Reload()
+	testx.WaitUntil(t, wait, func() bool { return repoWire(t, app, aID).PrepareScript == "make deps" })
 	shared.Commit("new prepare", map[string]string{"repos/acme-app.yaml": strings.Replace(acmeShared, "bun install", "bun ci", 1)})
 	pv = fetchPreview(t, svc)
 	conflictID := "repos/acme-app.yaml#worktree/prepare@a.yaml"

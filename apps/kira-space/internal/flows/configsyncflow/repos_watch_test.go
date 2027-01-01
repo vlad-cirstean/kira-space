@@ -6,14 +6,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 )
 
 // A repo imported by the watch-folder rescan must reach the repos module without a manual fetch.
 func TestConfigSyncReposWatchFolderRescan(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	svc := app.W.ConfigSyncSvc
 
 	shared := app.NewRepo("shared")
@@ -35,13 +36,13 @@ func TestConfigSyncReposWatchFolderRescan(t *testing.T) {
 	if _, err := app.W.AdeTask.AddFolder(ctx, adewire.FolderArgs{Path: folder, Watch: true}); err != nil {
 		t.Fatal(err)
 	}
-	r := flowharness.NewRepo(t, filepath.Join(folder, "app"))
+	r := rig.NewRepo(t, filepath.Join(folder, "app"))
 	r.Commit("init", map[string]string{"a.txt": "a\n"})
 	r.AddRemote("git@example.com:acme/app.git")
 
 	deadline := time.Now().Add(15 * time.Second)
 	for {
-		if st := svc.Sync.Status(); st.Changes > 0 {
+		if st := mustStatus(t, svc); st.Changes > 0 {
 			return
 		}
 		if time.Now().After(deadline) {

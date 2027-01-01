@@ -2,20 +2,22 @@ package configsyncflow_test
 
 import (
 	"context"
+	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/configsync"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
-	"github.com/kirathecat/kira-studio/internal/agentcfg"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentcfg"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/api"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configsync"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 const (
@@ -26,7 +28,7 @@ const (
 
 var ctx = context.Background()
 
-func configPath(app *flowharness.App, rel string) string {
+func configPath(app *wireapp.App, rel string) string {
 	return filepath.Join(app.ConfigDir("connections"), rel)
 }
 
@@ -60,7 +62,7 @@ func row(t *testing.T, p configsync.Preview, id string) configsync.Row {
 	return configsync.Row{}
 }
 
-func setup(t *testing.T, app *flowharness.App, files map[string]string) (*flowharness.Repo, configsync.Status) {
+func setup(t *testing.T, app *wireapp.App, files map[string]string) (*rig.Repo, configsync.Status) {
 	t.Helper()
 	repo := app.NewRepo("shared")
 	files["kira-config.yaml"] = manifest
@@ -77,7 +79,7 @@ func setup(t *testing.T, app *flowharness.App, files map[string]string) (*flowha
 }
 
 func TestConfigSync(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	svc := app.W.ConfigSyncSvc
 	repo, st := setup(t, app, map[string]string{
 		"connections/team.yaml":  "name: team\nhost: db.example.com\n",
@@ -88,7 +90,7 @@ func TestConfigSync(t *testing.T) {
 		t.Fatalf("status after SetRepo = %+v", st)
 	}
 	app.Contract(t, scenario, "ConfigSyncService.Status", st,
-		flowharness.Omit("url", "fetched", "fetchedAt", "appliedAt"))
+		flowtest.Omit("url", "fetched", "fetchedAt", "appliedAt"))
 	if app.Events.Since(0, bridge.ChannelConfigSyncChanged) == nil {
 		t.Fatal("no configSync event")
 	}
@@ -106,7 +108,7 @@ func TestConfigSync(t *testing.T) {
 	if err := svc.OpenReview(); err != nil {
 		t.Fatal(err)
 	}
-	if len(app.WindowMgr.OpenedKeyed) != 1 || !bridge.IsConfigSyncKey(app.WindowMgr.OpenedKeyed[0]) {
+	if len(app.WindowMgr.OpenedKeyed) != 1 || !strings.HasPrefix(app.WindowMgr.OpenedKeyed[0], "configsync-") {
 		t.Fatalf("keyed windows = %v", app.WindowMgr.OpenedKeyed)
 	}
 	key := app.WindowMgr.OpenedKeyed[0]
@@ -121,7 +123,7 @@ func TestConfigSync(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.Contract(t, scenario, "ConfigSyncService.Preview", pv, flowharness.Omit("token", "commit"))
+	app.Contract(t, scenario, "ConfigSyncService.Preview", pv, flowtest.Omit("token", "commit"))
 	if row(t, pv, "connections/team.yaml").Kind != configsync.KindAdd || len(pv.Files) != 2 {
 		t.Fatalf("preview = %+v", pv)
 	}
@@ -140,7 +142,7 @@ func TestConfigSync(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
-	app.Contract(t, scenario, "ConfigSyncService.Apply", res, flowharness.Omit("backup"))
+	app.Contract(t, scenario, "ConfigSyncService.Apply", res, flowtest.Omit("backup"))
 	if read(t, configPath(app, "team.yaml")) != "name: team\nhost: db.example.com\n" {
 		t.Fatal("team.yaml not applied")
 	}
@@ -248,7 +250,7 @@ func TestConfigSync(t *testing.T) {
 	}
 }
 
-func mustStatus(t *testing.T, svc *bridge.ConfigSyncService) configsync.Status {
+func mustStatus(t *testing.T, svc *api.ConfigSyncService) configsync.Status {
 	t.Helper()
 	st, err := svc.Status()
 	if err != nil {
@@ -257,215 +259,234 @@ func mustStatus(t *testing.T, svc *bridge.ConfigSyncService) configsync.Status {
 	return st
 }
 
-// standalone builds a second service over its own home, with a Write seam for faults.
-func standalone(t *testing.T, write func(path string, data []byte) error, mods ...func(*configsync.Options)) (*configsync.Service, string, *flowharness.Repo) {
+// sharedThree boots an app that shares a connections module of three files.
+func sharedThree(t *testing.T) (*wireapp.App, *rig.Repo) {
 	t.Helper()
-	gitBin, err := exec.LookPath("git")
-	if err != nil {
-		t.Skip("git not on PATH")
-	}
-	home := t.TempDir()
-	repo := flowharness.NewRepo(t, filepath.Join(t.TempDir(), "shared"))
-	repo.Commit("init", map[string]string{
-		"kira-config.yaml":       manifest,
+	app := wireapp.New(t)
+	repo, _ := setup(t, app, map[string]string{
 		"connections/one.yaml":   "name: one\n",
 		"connections/two.yaml":   "name: two\n",
 		"connections/three.yaml": "name: three\n",
 	})
-	opts := configsync.Options{
-		Home:       home,
-		Runner:     gitclient.NewExecRunner(),
-		GitPath:    func(context.Context) (string, error) { return gitBin, nil },
-		Write:      write,
-		StartDelay: time.Hour,
-	}
-	for _, m := range mods {
-		m(&opts)
-	}
-	svc := configsync.New(opts)
-	t.Cleanup(svc.Stop)
-	if _, err := svc.SetRepo(ctx, "file://"+repo.Dir, "main", ""); err != nil {
-		t.Fatalf("SetRepo: %v", err)
-	}
-	if _, err := svc.SetMode("connections", "shared"); err != nil {
-		t.Fatal(err)
-	}
-	return svc, home, repo
+	return app, repo
 }
 
-func journalPath(home string) string {
-	return filepath.Join(home, "config", ".sync", "apply.json")
+func journalPath(app *wireapp.App) string {
+	return filepath.Join(app.SpaceHome, "config", ".sync", "apply.json")
 }
 
-func TestApplyRollsBackOnWriteFailure(t *testing.T) {
-	writes := 0
-	svc, home, _ := standalone(t, func(path string, data []byte) error {
-		writes++
-		if writes == 2 {
-			return os.ErrPermission
+// units lists a module folder's files but the AGENTS.md the app itself keeps there.
+func units(dir string) []string {
+	ents, _ := fileservice.Host().ReadDir(dir)
+	var out []string
+	for _, e := range ents {
+		if e.Name != "AGENTS.md" {
+			out = append(out, e.Name)
 		}
-		return fileservice.Host().WriteFile(path, data, 0o644)
-	})
-	pv, err := svc.Preview(ctx)
-	if err != nil {
-		t.Fatal(err)
 	}
-	if _, err := svc.Apply(ctx, pv.Token, nil); err == nil {
-		t.Fatal("apply succeeded despite a failed write")
-	}
-	ents, _ := fileservice.Host().ReadDir(filepath.Join(home, "config", "connections"))
-	if len(ents) != 0 {
-		t.Fatalf("files left after rollback: %v", ents)
-	}
-	if _, err := fileservice.Host().Stat(journalPath(home)); !os.IsNotExist(err) {
-		t.Fatalf("journal left: %v", err)
-	}
-	if st := svc.Status(); st.Applied != "" {
-		t.Fatalf("applied = %q after rollback", st.Applied)
-	}
+	return out
 }
 
-// A crash between two writes leaves an applying journal; Recover rolls files back.
-func TestRecoverRollsBackInterruptedApply(t *testing.T) {
-	writes := 0
-	svc, home, _ := standalone(t, func(path string, data []byte) error {
-		writes++
-		if writes == 2 {
-			runtime.Goexit()
-		}
-		return fileservice.Host().WriteFile(path, data, 0o644)
-	})
-	pv, err := svc.Preview(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		_, _ = svc.Apply(ctx, pv.Token, nil)
-	}()
-	select {
-	case <-done:
-	case <-time.After(wait):
-		t.Fatal("apply goroutine did not stop")
-	}
-	if _, err := fileservice.Host().Stat(journalPath(home)); err != nil {
-		t.Fatalf("no journal after the interrupted apply: %v", err)
-	}
-	// While the journal stays, a new preview is refused and the status says why.
-	if _, err := svc.Preview(ctx); err == nil {
-		t.Fatal("preview accepted over an unsettled journal")
-	}
-	if st := svc.Status(); st.Problem == nil || st.Problem.Kind != configsync.ProblemInterrupted {
-		t.Fatalf("status problem = %+v", st.Problem)
-	}
-	if err := configsync.Recover(home); err != nil {
-		t.Fatalf("Recover: %v", err)
-	}
-	ents, _ := fileservice.Host().ReadDir(filepath.Join(home, "config", "connections"))
-	if len(ents) != 0 {
-		t.Fatalf("files left after recovery: %v", ents)
-	}
-	if _, err := fileservice.Host().Stat(journalPath(home)); !os.IsNotExist(err) {
-		t.Fatalf("journal left: %v", err)
-	}
-	if err := configsync.Recover(home); err != nil {
-		t.Fatalf("second Recover: %v", err)
-	}
-}
-
-func preview(t *testing.T, svc *configsync.Service) configsync.Preview {
+func preview(t *testing.T, app *wireapp.App) configsync.Preview {
 	t.Helper()
-	pv, err := svc.Preview(ctx)
+	pv, err := app.W.ConfigSyncSvc.Preview()
 	if err != nil {
 		t.Fatalf("Preview: %v", err)
 	}
 	return pv
 }
 
-func plainWrite(path string, data []byte) error {
-	return fileservice.Host().WriteFile(path, data, 0o644)
+func apply(app *wireapp.App, token string, choices map[string]string) (configsync.ApplyResult, error) {
+	return app.W.ConfigSyncSvc.Apply(bridge.ConfigSyncApplyArgs{Token: token, Choices: choices})
+}
+
+func fetch(t *testing.T, app *wireapp.App) {
+	t.Helper()
+	if _, err := app.W.ConfigSyncSvc.FetchNow(bridge.ConfigSyncFetchArgs{WindowKey: "w1"}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// heldApply applies on the side and returns once the apply's second file write is held, with the
+// path it is about to write.
+func heldApply(t *testing.T, app *wireapp.App, token string, choices map[string]string) (testseam.HoldArgs, string, <-chan error) {
+	t.Helper()
+	hold, err := app.Test.HoldConfigSyncWrite(ctx, testseam.HoldConfigSyncWriteArgs{N: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := apply(app, token, choices)
+		done <- err
+	}()
+	wctx, cancel := context.WithTimeout(ctx, wait)
+	defer cancel()
+	held, err := app.Test.WaitConfigSyncWrite(wctx, hold)
+	if err != nil {
+		t.Fatalf("the apply did not reach the held write: %v", err)
+	}
+	return hold, held.Path, done
+}
+
+// failHeldWrite puts a folder at the held write's target and lets the write run into it.
+func failHeldWrite(t *testing.T, app *wireapp.App, hold testseam.HoldArgs, path string) {
+	t.Helper()
+	if err := fileservice.Host().MkdirAll(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.Test.Release(ctx, hold); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// killHeld kills the backend in the middle of the held apply.
+func killHeld(t *testing.T, app *wireapp.App, done <-chan error) {
+	t.Helper()
+	app.Kill(t)
+	select {
+	case <-done:
+	case <-time.After(wait):
+		t.Fatal("apply goroutine did not stop")
+	}
+}
+
+func TestApplyRollsBackOnWriteFailure(t *testing.T) {
+	app, _ := sharedThree(t)
+	conn := app.ConfigDir("connections")
+	// The "nothing left" checks here and below need a folder without units to start from.
+	if ents := units(conn); len(ents) != 0 {
+		t.Fatalf("connections folder holds %v before the apply", ents)
+	}
+	hold, path, done := heldApply(t, app, preview(t, app).Token, nil)
+	failHeldWrite(t, app, hold, path)
+	if err := <-done; err == nil {
+		t.Fatal("apply succeeded despite a failed write")
+	}
+	if ents := units(conn); len(ents) != 0 {
+		t.Fatalf("files left after rollback: %v", ents)
+	}
+	if _, err := fileservice.Host().Stat(journalPath(app)); !os.IsNotExist(err) {
+		t.Fatalf("journal left: %v", err)
+	}
+	if st := mustStatus(t, app.W.ConfigSyncSvc); st.Applied != "" {
+		t.Fatalf("applied = %q after rollback", st.Applied)
+	}
+}
+
+// A crash between two writes leaves an applying journal; the next start rolls files back.
+func TestRecoverRollsBackInterruptedApply(t *testing.T) {
+	app, _ := sharedThree(t)
+	conn, jp := app.ConfigDir("connections"), journalPath(app)
+	_, _, done := heldApply(t, app, preview(t, app).Token, nil)
+	journal := read(t, jp)
+	killHeld(t, app, done)
+	if _, err := fileservice.Host().Stat(jp); err != nil {
+		t.Fatalf("no journal after the interrupted apply: %v", err)
+	}
+	app.Revive()
+	if ents := units(conn); len(ents) != 0 {
+		t.Fatalf("files left after recovery: %v", ents)
+	}
+	if _, err := fileservice.Host().Stat(jp); !os.IsNotExist(err) {
+		t.Fatalf("journal left: %v", err)
+	}
+	// While a journal stays, a new preview is refused and the status says why.
+	write(t, jp, journal)
+	if _, err := app.W.ConfigSyncSvc.Preview(); err == nil {
+		t.Fatal("preview accepted over an unsettled journal")
+	}
+	if st := mustStatus(t, app.W.ConfigSyncSvc); st.Problem == nil || st.Problem.Kind != configsync.ProblemInterrupted {
+		t.Fatalf("status problem = %+v", st.Problem)
+	}
+	app.Restart()
+	if _, err := fileservice.Host().Stat(jp); !os.IsNotExist(err) {
+		t.Fatalf("Recover: %v", err)
+	}
+	app.Restart()
+	if _, err := fileservice.Host().Stat(jp); !os.IsNotExist(err) {
+		t.Fatalf("second Recover: %v", err)
+	}
 }
 
 // Two applies in one second keep both backups, each with its own bytes.
 func TestSameSecondBackupsStayDistinct(t *testing.T) {
-	fixed := time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC)
-	svc, home, repo := standalone(t, plainWrite, func(o *configsync.Options) { o.Now = func() time.Time { return fixed } })
-	pv := preview(t, svc)
-	if _, err := svc.Apply(ctx, pv.Token, nil); err != nil {
+	app, repo := sharedThree(t)
+	if _, err := apply(app, preview(t, app).Token, nil); err != nil {
 		t.Fatal(err)
 	}
-	one := filepath.Join(home, "config", "connections", "one.yaml")
-	write(t, one, "name: one\nlocal: 1\n")
-	repo.Commit("edit", map[string]string{"connections/one.yaml": "name: one\nshared: 2\n"})
-	if _, err := svc.FetchNow(ctx, ""); err != nil {
-		t.Fatal(err)
-	}
-	pv = preview(t, svc)
-	r := row(t, pv, "connections/one.yaml")
-	res, err := svc.Apply(ctx, pv.Token, map[string]string{r.ID: "shared"})
-	if err != nil {
-		t.Fatalf("second apply: %v", err)
-	}
-	if read(t, one) != "name: one\nshared: 2\n" {
-		t.Fatalf("one.yaml = %q", read(t, one))
-	}
-	// The second apply backs up the local edit under a fresh dir.
-	if got := read(t, filepath.Join(res.Backup, "connections", "one.yaml")); got != "name: one\nlocal: 1\n" {
-		t.Fatalf("backup = %q", got)
-	}
-	third := filepath.Join(home, "config", "connections", "two.yaml")
-	write(t, third, "name: two\nlocal: 3\n")
-	repo.Commit("edit2", map[string]string{"connections/two.yaml": "name: two\nshared: 4\n"})
-	if _, err := svc.FetchNow(ctx, ""); err != nil {
-		t.Fatal(err)
-	}
-	pv = preview(t, svc)
-	r = row(t, pv, "connections/two.yaml")
-	res2, err := svc.Apply(ctx, pv.Token, map[string]string{r.ID: "shared"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if res2.Backup == res.Backup {
-		t.Fatalf("both applies share backup dir %s", res.Backup)
-	}
-	if got := read(t, filepath.Join(res.Backup, "connections", "one.yaml")); got != "name: one\nlocal: 1\n" {
-		t.Fatalf("first backup overwritten: %q", got)
-	}
-	if got := read(t, filepath.Join(res2.Backup, "connections", "two.yaml")); got != "name: two\nlocal: 3\n" {
-		t.Fatalf("second backup = %q", got)
+	conn := app.ConfigDir("connections")
+	one, two := filepath.Join(conn, "one.yaml"), filepath.Join(conn, "two.yaml")
+	stamp := func(dir string) string { return filepath.Base(dir)[:len("configsync-20060102T150405Z")] }
+	// The backend keeps real time, so a round whose applies straddle a second proves nothing.
+	for round := 1; ; round++ {
+		local1, shared2 := fmt.Sprintf("name: one\nlocal: %d\n", round), fmt.Sprintf("name: one\nshared: %d\n", round)
+		local3, shared4 := fmt.Sprintf("name: two\nlocal: %d\n", round), fmt.Sprintf("name: two\nshared: %d\n", round)
+		time.Sleep(time.Until(time.Now().Truncate(time.Second).Add(time.Second)))
+
+		write(t, one, local1)
+		repo.Commit("edit", map[string]string{"connections/one.yaml": shared2})
+		fetch(t, app)
+		pv := preview(t, app)
+		r := row(t, pv, "connections/one.yaml")
+		res, err := apply(app, pv.Token, map[string]string{r.ID: "shared"})
+		if err != nil {
+			t.Fatalf("second apply: %v", err)
+		}
+		if read(t, one) != shared2 {
+			t.Fatalf("one.yaml = %q", read(t, one))
+		}
+		// The second apply backs up the local edit under a fresh dir.
+		if got := read(t, filepath.Join(res.Backup, "connections", "one.yaml")); got != local1 {
+			t.Fatalf("backup = %q", got)
+		}
+		write(t, two, local3)
+		repo.Commit("edit2", map[string]string{"connections/two.yaml": shared4})
+		fetch(t, app)
+		pv = preview(t, app)
+		r = row(t, pv, "connections/two.yaml")
+		res2, err := apply(app, pv.Token, map[string]string{r.ID: "shared"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res2.Backup == res.Backup {
+			t.Fatalf("both applies share backup dir %s", res.Backup)
+		}
+		if got := read(t, filepath.Join(res.Backup, "connections", "one.yaml")); got != local1 {
+			t.Fatalf("first backup overwritten: %q", got)
+		}
+		if got := read(t, filepath.Join(res2.Backup, "connections", "two.yaml")); got != local3 {
+			t.Fatalf("second backup = %q", got)
+		}
+		if stamp(res.Backup) == stamp(res2.Backup) {
+			t.Logf("same second in round %d", round)
+			return
+		}
+		if round == 10 {
+			t.Fatal("no two applies fell in one second in 10 rounds")
+		}
 	}
 }
 
 // A write failing after earlier files landed restores them byte for byte.
 func TestMidApplyFailureRestoresReplacedFiles(t *testing.T) {
-	writes, failAt := 0, 0
-	var home string
-	svc, h, repo := standalone(t, func(path string, data []byte) error {
-		writes++
-		if failAt != 0 && writes == failAt {
-			_ = fileservice.Host().MkdirAll(path)
-		}
-		return fileservice.Host().WriteFile(path, data, 0o644)
-	})
-	home = h
-	conn := filepath.Join(home, "config", "connections")
+	app, repo := sharedThree(t)
+	conn := app.ConfigDir("connections")
 	write(t, filepath.Join(conn, "one.yaml"), "name: one\nmine: 1\n")
 	write(t, filepath.Join(conn, "two.yaml"), "name: two\nmine: 2\n")
 	repo.Commit("edit", map[string]string{
 		"connections/one.yaml": "name: one\nshared: 1\n",
 		"connections/two.yaml": "name: two\nshared: 2\n",
 	})
-	if _, err := svc.FetchNow(ctx, ""); err != nil {
-		t.Fatal(err)
-	}
-	pv := preview(t, svc)
+	fetch(t, app)
+	pv := preview(t, app)
 	choices := map[string]string{}
 	for _, id := range []string{"connections/one.yaml", "connections/two.yaml"} {
 		choices[row(t, pv, id).ID] = "shared"
 	}
-	writes, failAt = 0, 2
-	if _, err := svc.Apply(ctx, pv.Token, choices); err == nil {
+	hold, path, done := heldApply(t, app, pv.Token, choices)
+	failHeldWrite(t, app, hold, path)
+	if err := <-done; err == nil {
 		t.Fatal("apply succeeded despite failing write")
 	}
 	for name, want := range map[string]string{"one.yaml": "name: one\nmine: 1\n", "two.yaml": "name: two\nmine: 2\n"} {
@@ -478,41 +499,24 @@ func TestMidApplyFailureRestoresReplacedFiles(t *testing.T) {
 			t.Fatalf("%s = %q, want %q", name, got, want)
 		}
 	}
-	if _, err := fileservice.Host().Stat(journalPath(home)); !os.IsNotExist(err) {
+	if _, err := fileservice.Host().Stat(journalPath(app)); !os.IsNotExist(err) {
 		t.Fatalf("journal left: %v", err)
 	}
-	if st := svc.Status(); st.Problem != nil && st.Problem.Kind == configsync.ProblemInterrupted {
+	if st := mustStatus(t, app.W.ConfigSyncSvc); st.Problem != nil && st.Problem.Kind == configsync.ProblemInterrupted {
 		t.Fatalf("status shows interrupted: %+v", st.Problem)
 	}
 }
 
 func TestRecoverFinishesCommittedJournal(t *testing.T) {
-	writes := 0
-	svc, home, _ := standalone(t, func(path string, data []byte) error {
-		writes++
-		if writes == 2 {
-			runtime.Goexit()
-		}
-		return fileservice.Host().WriteFile(path, data, 0o644)
-	})
-	pv := preview(t, svc)
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		_, _ = svc.Apply(ctx, pv.Token, nil)
-	}()
-	select {
-	case <-done:
-	case <-time.After(wait):
-		t.Fatal("apply goroutine did not stop")
-	}
-	jp := journalPath(home)
+	app, _ := sharedThree(t)
+	conn, jp := app.ConfigDir("connections"), journalPath(app)
+	_, _, done := heldApply(t, app, preview(t, app).Token, nil)
+	killHeld(t, app, done)
 	b, err := fileservice.Host().ReadFile(jp)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Finish the writes by hand, then mark the journal committed as the crashed apply would.
-	conn := filepath.Join(home, "config", "connections")
 	for name, text := range map[string]string{"one.yaml": "name: one\n", "two.yaml": "name: two\n", "three.yaml": "name: three\n"} {
 		write(t, filepath.Join(conn, name), text)
 	}
@@ -524,8 +528,9 @@ func TestRecoverFinishesCommittedJournal(t *testing.T) {
 		t.Fatalf("journal state not found in %s", b)
 	}
 	write(t, jp, committed)
-	if err := configsync.Recover(home); err != nil {
-		t.Fatalf("Recover: %v", err)
+	app.Revive()
+	if st := mustStatus(t, app.W.ConfigSyncSvc); st.Problem != nil && st.Problem.Kind == configsync.ProblemInterrupted {
+		t.Fatalf("Recover: %+v", st.Problem)
 	}
 	for _, name := range []string{"one.yaml", "two.yaml", "three.yaml"} {
 		if _, err := fileservice.Host().Stat(filepath.Join(conn, name)); err != nil {
@@ -535,18 +540,18 @@ func TestRecoverFinishesCommittedJournal(t *testing.T) {
 	if _, err := fileservice.Host().Stat(jp); !os.IsNotExist(err) {
 		t.Fatalf("journal left: %v", err)
 	}
-	if _, err := fileservice.Host().Stat(filepath.Join(home, "config", ".sync", "base.next")); !os.IsNotExist(err) {
+	if _, err := fileservice.Host().Stat(filepath.Join(app.SpaceHome, "config", ".sync", "base.next")); !os.IsNotExist(err) {
 		t.Fatalf("base.next left: %v", err)
 	}
 }
 
 // An edit to a target after the preview fails the apply and writes nothing.
 func TestStalePreviewWritesNothing(t *testing.T) {
-	svc, home, repo := standalone(t, plainWrite)
-	pv := preview(t, svc)
-	conn := filepath.Join(home, "config", "connections")
+	app, repo := sharedThree(t)
+	pv := preview(t, app)
+	conn := app.ConfigDir("connections")
 	write(t, filepath.Join(conn, "one.yaml"), "name: edited\n")
-	if _, err := svc.Apply(ctx, pv.Token, nil); err == nil {
+	if _, err := apply(app, pv.Token, nil); err == nil {
 		t.Fatal("apply accepted after a target changed")
 	}
 	if _, err := fileservice.Host().Stat(filepath.Join(conn, "two.yaml")); !os.IsNotExist(err) {
@@ -555,12 +560,10 @@ func TestStalePreviewWritesNothing(t *testing.T) {
 	if got := read(t, filepath.Join(conn, "one.yaml")); got != "name: edited\n" {
 		t.Fatalf("one.yaml = %q", got)
 	}
-	pv = preview(t, svc)
+	pv = preview(t, app)
 	repo.Commit("more", map[string]string{"connections/four.yaml": "name: four\n"})
-	if _, err := svc.FetchNow(ctx, ""); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := svc.Apply(ctx, pv.Token, nil); err == nil {
+	fetch(t, app)
+	if _, err := apply(app, pv.Token, nil); err == nil {
 		t.Fatal("apply accepted after a newer fetch")
 	}
 	if _, err := fileservice.Host().Stat(filepath.Join(conn, "four.yaml")); !os.IsNotExist(err) {
@@ -571,7 +574,7 @@ func TestStalePreviewWritesNothing(t *testing.T) {
 // A shared agent settings file keeps ${NAME} and ${secret:NAME} as text; the preview flags a secret
 // with no local value.
 func TestAgentSettingsReferencesStayText(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	repo := app.NewRepo("shared-agent")
 	const settings = "env:\n  PLAIN: ${HOME}\n  TOKEN: ${secret:team-token}\n  OTHER: ${secret:have-it}\n"
 	repo.Commit("init", map[string]string{"kira-config.yaml": "version: 1\nmodules: [agent]\n", "agent/settings.yaml": settings})
@@ -589,7 +592,7 @@ func TestAgentSettingsReferencesStayText(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Preview: %v", err)
 	}
-	app.Contract(t, "config-sync-agent", "ConfigSyncService.Preview#agent", pv, flowharness.Mask("token", "commit"))
+	app.Contract(t, "config-sync-agent", "ConfigSyncService.Preview#agent", pv, flowtest.Mask("token", "commit"))
 	r := row(t, pv, "agent/settings.yaml")
 	if len(r.UnsetSecrets) != 1 || r.UnsetSecrets[0] != "team-token" {
 		t.Fatalf("UnsetSecrets = %v, want only team-token", r.UnsetSecrets)
@@ -609,7 +612,7 @@ func TestAgentSettingsReferencesStayText(t *testing.T) {
 // Environments sync as their own module; an environment file still shared under api/ is shown
 // blocked and never written, since environments left the api folder.
 func TestEnvironmentsModuleAndMovedFile(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	repo := app.NewRepo("shared-env")
 	repo.Commit("init", map[string]string{
 		"kira-config.yaml":                   "version: 1\nmodules: [api, environments]\n",
