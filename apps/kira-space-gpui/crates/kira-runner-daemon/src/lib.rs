@@ -2,7 +2,14 @@
 
 #![forbid(unsafe_code)]
 
+pub mod attach;
 pub mod config;
 pub mod desk;
+pub mod error;
+pub mod manager;
+mod meta;
 pub mod runtime;
+pub mod session;
 pub mod sink;
+mod spawn;
+mod tail;

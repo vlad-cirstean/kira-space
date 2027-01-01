@@ -4783,15 +4783,21 @@ dependencies = [
 name = "kira-runner-daemon"
 version = "0.0.0"
 dependencies = [
+ "backon",
  "futures-util",
  "kira-base",
+ "kira-files",
+ "kira-os",
  "kira-process",
  "kira-runner-client",
  "kira-runner-journal",
  "kira-runner-proto",
  "rustix",
+ "serde",
+ "serde_json",
  "tokio",
  "tokio-util",
+ "tracing",
 ]
 
 [[package]]
@@ -4841,6 +4847,7 @@ dependencies = [
  "kira-base",
  "kira-process",
  "kira-runner-client",
+ "kira-runner-daemon",
  "kira-runner-journal",
  "kira-runner-proto",
  "nix",

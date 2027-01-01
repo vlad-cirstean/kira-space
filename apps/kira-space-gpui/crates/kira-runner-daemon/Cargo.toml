@@ -5,15 +5,21 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+backon.workspace = true
 futures-util.workspace = true
 kira-base.workspace = true
+kira-files.workspace = true
+kira-os.workspace = true
 kira-process.workspace = true
 kira-runner-client.workspace = true
 kira-runner-journal.workspace = true
 kira-runner-proto.workspace = true
 rustix = { workspace = true, features = ["process"] }
-tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["io-util", "macros", "process", "rt-multi-thread", "sync", "time"] }
 tokio-util.workspace = true
+tracing.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
