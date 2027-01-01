@@ -272,6 +272,8 @@ func TestDbMcpScriptThroughClaude(t *testing.T) {
 func TestDbMcpInstallRegisters(t *testing.T) {
 	app := newRealApp(t)
 	_, url, helper := enableDbMcp(t, app)
+	// The installer runs claude with this process's environment; never the developer's own config.
+	t.Setenv("HOME", app.Home)
 	inst := mcpinstall.New(mcpinstall.Deps{LookPath: func(string) (string, error) { return app.Claude, nil }})
 	if got, err := inst.Registered(ctx, dbServer); err != nil || got {
 		t.Fatalf("Registered before install = %v, %v, want false", got, err)
