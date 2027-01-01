@@ -82,8 +82,8 @@ pub struct Index {
 impl Index {
     /// An unreadable index is a cold cache, not an error: the next listing rebuilds it.
     pub fn load(bytes: &[u8]) -> Self {
-        let mut paths: BTreeMap<String, Cached> = serde_json::from_slice(bytes).unwrap_or_default();
-        paths.retain(|rel, _| valid_rel(rel));
+        let read: BTreeMap<String, Cached> = serde_json::from_slice(bytes).unwrap_or_default();
+        let paths = read.into_iter().filter(|(rel, _)| valid_rel(rel)).collect();
         Self { paths }
     }
 
@@ -198,14 +198,17 @@ impl Index {
         if from == to || !valid_rel(from) || !valid_rel(to) {
             return Vec::new();
         }
-        let (moved, mut kept): (BTreeMap<_, _>, BTreeMap<_, _>) = std::mem::take(&mut self.paths)
+        let (moved, stayed): (BTreeMap<_, _>, BTreeMap<_, _>) = std::mem::take(&mut self.paths)
             .into_iter()
             .partition(|(path, _)| path == from || below(path, from));
-        kept.retain(|path, _| path != to && !below(path, to));
+        self.paths = stayed
+            .into_iter()
+            .filter(|(path, _)| path != to && !below(path, to))
+            .collect();
         for (path, cached) in moved {
-            kept.insert(format!("{to}{}", &path[from.len()..]), cached);
+            self.paths
+                .insert(format!("{to}{}", &path[from.len()..]), cached);
         }
-        self.paths = kept;
         vec![
             Change::Drop(to.to_owned()),
             Change::Move {

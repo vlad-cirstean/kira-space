@@ -172,7 +172,8 @@ pub fn mirror_path(mirrors_dir: &Path, repo_id: &str) -> Result<PathBuf, Refusal
     Ok(mirrors_dir.join(format!("{repo_id}.git")))
 }
 
-pub fn task_cache_dir(kira_home: &Path, host_id: &str, task_id: &str) -> Result<PathBuf, Refusal> {
+/// The local folder of a task folder's offline copy.
+pub fn task_copy_dir(kira_home: &Path, host_id: &str, task_id: &str) -> Result<PathBuf, Refusal> {
     check_id(IdKind::Task, task_id)?;
     Ok(host_dir(kira_home, host_id)?
         .join("taskcache")

@@ -44,7 +44,7 @@ pub struct Layer {
 
 impl Layer {
     /// The build log's line for a layer whose tag is there already. A pulled one has none.
-    pub fn cached_line(&self) -> Option<String> {
+    pub fn present_line(&self) -> Option<String> {
         match self.source {
             Source::Pull => None,
             Source::Build(_) => Some(format!("== {}: {} cached\n", self.name, self.reference)),
