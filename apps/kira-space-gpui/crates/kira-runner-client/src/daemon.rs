@@ -71,9 +71,11 @@ pub async fn dial_daemon(
         () = cancel.cancelled() => return Err(interrupted()),
         first = dial() => first,
     };
-    if let Ok(stream) = first {
-        return Ok(stream);
-    }
+    // Kept out of the polling future, which the deadline drops: the caller is told why.
+    let mut last = match first {
+        Ok(stream) => return Ok(stream),
+        Err(error) => error,
+    };
     if let Some(start) = start
         && lock_free(state)
     {
@@ -88,25 +90,19 @@ pub async fn dial_daemon(
         .build();
     let polled = async {
         loop {
-            match dial().await {
-                Ok(stream) => return Ok(stream),
-                Err(error) => {
-                    if deadline(Duration::ZERO) >= ends_at {
-                        return Err(error);
-                    }
-                }
-            }
             sleep(waits.next().unwrap_or(START_POLL)).await;
+            match dial().await {
+                Ok(stream) => return stream,
+                Err(error) => last = error,
+            }
         }
     };
     let dialed = tokio::select! {
         () = cancel.cancelled() => return Err(interrupted()),
         dialed = timeout_at(ends_at, polled) => dialed,
     };
-    dialed
-        .unwrap_or_else(|_| Err(io::ErrorKind::TimedOut.into()))
-        .map_err(|error| {
-            let why = format!("runner daemon not reachable in 10s: {error}");
-            io::Error::new(error.kind(), why)
-        })
+    dialed.map_err(|_| {
+        let why = format!("runner daemon not reachable in 10s: {last}");
+        io::Error::new(last.kind(), why)
+    })
 }

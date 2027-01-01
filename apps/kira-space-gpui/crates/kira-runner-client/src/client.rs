@@ -279,6 +279,15 @@ impl Shared {
     }
 }
 
+/// Lets a lost link be redialed again when a stop with exit fails or its caller gives up.
+struct Leaving<'a>(&'a AtomicBool);
+
+impl Drop for Leaving<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
 /// Closes the client for its waiters and sessions, however the driver ended.
 struct Ending(Arc<Shared>);
 
@@ -308,6 +317,8 @@ async fn run(shared: Arc<Shared>, mut opened: mpsc::UnboundedReceiver<Opened>, _
         let (conn, mut link) = match shared.connect(first).await {
             Ok(dialed) => dialed,
             Err(Error::Closed) => break,
+            // A refusal that lost the race with `close` is no failure to report.
+            Err(_) if shared.cancel.is_cancelled() => break,
             Err(error) => {
                 shared.set_state(State::Failed, Some(error.clone()));
                 shared.end_sessions(&error);
@@ -354,6 +365,11 @@ async fn run(shared: Arc<Shared>, mut opened: mpsc::UnboundedReceiver<Opened>, _
         conn.close();
         lock(&shared.inner).conn = None;
         drop(conn);
+        let ending = || shared.cancel.is_cancelled() || shared.leaving.load(Ordering::SeqCst);
+        // Said before the join: a peer handler may take a while to end, and no call has a link.
+        if !ending() {
+            shared.set_state(State::Reconnecting, Some(Error::LinkLost));
+        }
         // The link closes in order, and no pump of it is left: a session never has two.
         tokio::join!(
             async {
@@ -363,10 +379,11 @@ async fn run(shared: Arc<Shared>, mut opened: mpsc::UnboundedReceiver<Opened>, _
             },
             async { while pumps.next().await.is_some() {} },
         );
-        if shared.cancel.is_cancelled() || shared.leaving.load(Ordering::SeqCst) {
+        if ending() {
             break;
         }
-        shared.set_state(State::Reconnecting, Some(Error::LinkLost));
+        // A stop with exit may have been given up during the join.
+        shared.set_state_once(State::Reconnecting, Error::LinkLost);
     }
     shared.set_state(State::Closed, None);
     shared.end_sessions(&Error::Closed);
@@ -466,20 +483,16 @@ impl Client {
         }
         let conn = shared.live()?;
         shared.leaving.store(true, Ordering::SeqCst);
-        match conn.stop_all(grace, true).await {
-            Ok(stopped) => {
-                self.close().await;
-                Ok(stopped)
-            }
-            Err(Error::LinkLost) => {
-                self.close().await;
-                Ok(Vec::new())
-            }
-            Err(error) => {
-                shared.leaving.store(false, Ordering::SeqCst);
-                Err(error)
-            }
-        }
+        let leaving = Leaving(&shared.leaving);
+        let stopped = match conn.stop_all(grace, true).await {
+            Ok(stopped) => stopped,
+            Err(Error::LinkLost) => Vec::new(),
+            Err(error) => return Err(error),
+        };
+        // The daemon is closing: the flag stays set.
+        std::mem::forget(leaving);
+        self.close().await;
+        Ok(stopped)
     }
 
     /// Where the agent of `terminal` reaches the daemon's hook endpoint.

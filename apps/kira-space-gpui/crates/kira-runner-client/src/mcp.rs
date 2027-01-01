@@ -1,5 +1,6 @@
 //! The desktop's end of the MCP proxy.
 
+use std::io;
 use std::time::Duration;
 
 use kira_runner_proto::message;
@@ -30,9 +31,15 @@ where
         let why = "mcp: the desktop server is not running".to_owned();
         return Err(refuse(stream, message::CODE_UNAVAILABLE, why).await);
     };
-    let connected = timeout(CONNECT_TIMEOUT, TcpStream::connect(addr))
-        .await
-        .unwrap_or_else(|_| Err(std::io::ErrorKind::TimedOut.into()));
+    // The link waits for this handler, so a dial never outlives it.
+    let connected = tokio::select! {
+        () = cancel.cancelled() => {
+            Err(io::Error::new(io::ErrorKind::Interrupted, "context canceled"))
+        }
+        connected = timeout(CONNECT_TIMEOUT, TcpStream::connect(addr)) => {
+            connected.unwrap_or_else(|_| Err(io::ErrorKind::TimedOut.into()))
+        }
+    };
     let mut server = match connected {
         Ok(server) => server,
         Err(error) => {

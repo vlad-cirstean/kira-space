@@ -2,27 +2,37 @@
 
 #[cfg(test)]
 mod cases {
+    use std::collections::VecDeque;
     use std::io;
     use std::sync::{Arc, Mutex};
+    use std::time::Duration;
 
     use futures_util::future::BoxFuture;
     use kira_runner_client::{
-        BoxError, Client, Config, Conn, Error, Handler, Options, SeqStore, drive,
+        BoxError, Client, Config, Conn, Error, Handler, Options, SeqStore, State, drive,
     };
     use kira_runner_proto::message::{self, Message, Record};
     use kira_runner_proto::mux::{self, Stream};
     use kira_runner_proto::transport::{Dial, Dialed, Transport};
     use kira_runner_proto::{ServerInfo, encode_frame, read_frame, server_handshake, write_frame};
     use tokio::io::{AsyncWriteExt as _, DuplexStream, duplex};
+    use tokio::sync::oneshot;
+    use tokio::time::timeout;
     use tokio_util::sync::CancellationToken;
 
-    /// Hands out one prepared link.
-    struct Once(Mutex<Option<DuplexStream>>);
+    /// Hands out each prepared link once, in order.
+    struct Links(Mutex<VecDeque<DuplexStream>>);
 
-    impl Transport for Once {
+    impl Links {
+        fn new(links: impl IntoIterator<Item = DuplexStream>) -> Self {
+            Self(Mutex::new(links.into_iter().collect()))
+        }
+    }
+
+    impl Transport for Links {
         fn dial<'a>(&'a self, _: &'a CancellationToken) -> Dial<'a> {
             Box::pin(async move {
-                let link = self.0.lock().unwrap().take();
+                let link = self.0.lock().unwrap().pop_front();
                 let link = link.ok_or_else(|| io::Error::other("no more links"))?;
                 Ok(Dialed {
                     link: Box::new(link),
@@ -63,7 +73,7 @@ mod cases {
             session.close();
         });
         let cancel = CancellationToken::new();
-        let transport = Once(Mutex::new(Some(ours)));
+        let transport = Links::new([ours]);
         let (conn, driver) = Conn::dial(&cancel, &transport, Options::default())
             .await
             .unwrap();
@@ -147,7 +157,7 @@ mod cases {
             ..Seen::default()
         });
         let (client, driver) = Client::new(Config {
-            transport: Arc::new(Once(Mutex::new(Some(ours)))),
+            transport: Arc::new(Links::new([ours])),
             options: Options::default(),
             store: seen.clone(),
             backoff: None,
@@ -174,5 +184,56 @@ mod cases {
             assert!(ack >= last && ack - last <= 64, "gap from {last} to {ack}");
             last = ack;
         }
+    }
+
+    #[tokio::test]
+    async fn a_given_up_stop_with_exit_still_redials() {
+        let (first, first_peer) = duplex(4096);
+        let (second, second_peer) = duplex(4096);
+        let (asked, was_asked) = oneshot::channel();
+        let (cut, was_cut) = oneshot::channel();
+        let (redialed, was_redialed) = oneshot::channel();
+        let peer = tokio::spawn(async move {
+            let (session, _control) = accept(first_peer).await;
+            let mut stream = session.accept().await.unwrap();
+            let request = read_frame(&mut stream).await.unwrap();
+            assert!(matches!(request, Message::StopAll(stop) if stop.exit));
+            asked.send(()).unwrap();
+            was_cut.await.unwrap();
+            session.close();
+            let (session, _control) = accept(second_peer).await;
+            redialed.send(()).unwrap();
+            // Held until the client closes.
+            session.accept().await.err();
+        });
+        let (client, driver) = Client::new(Config {
+            transport: Arc::new(Links::new([first, second])),
+            options: Options::default(),
+            store: Arc::new(Seen::default()),
+            backoff: None,
+            offline_after: 0,
+            on_state: None,
+            intercept: None,
+        });
+        let driver = tokio::spawn(driver);
+        client.wait().await.unwrap();
+        tokio::select! {
+            stopped = client.stop_all(Duration::from_secs(1), true) => panic!("{stopped:?}"),
+            asked = was_asked => asked.unwrap(),
+        }
+        cut.send(()).unwrap();
+        let limit = Duration::from_secs(10);
+        timeout(limit, was_redialed)
+            .await
+            .expect("no redial")
+            .unwrap();
+        timeout(limit, client.wait())
+            .await
+            .expect("no link")
+            .unwrap();
+        assert_eq!(client.state().0, State::Connected);
+        client.close().await;
+        driver.await.unwrap();
+        peer.await.unwrap();
     }
 }
