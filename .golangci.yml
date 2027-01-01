@@ -63,6 +63,64 @@ linters:
             - $gostd
             - github.com/kirathecat/kira-studio/apps/kira-space/internal/door
             - github.com/kirathecat/kira-studio/internal/appevent
+        # The Go block reaches the core only through its doors. The mixed folders are split by file,
+        # which only internal/block_test.go can do.
+        block-no-core:
+          files:
+            - "**/apps/kira-space/internal/adapterhost/**"
+            - "**/apps/kira-space/internal/adapters/**"
+            - "**/apps/kira-space/internal/connections/**"
+            - "**/apps/kira-space/internal/connfiles/**"
+            - "**/apps/kira-space/internal/datagrip/**"
+            - "**/apps/kira-space/internal/enginecache/**"
+            - "**/apps/kira-space/internal/mask/**"
+            - "**/apps/kira-space/internal/maskreview/**"
+            - "**/apps/kira-space/internal/maskrules/**"
+            - "**/apps/kira-space/internal/page/**"
+            - "**/apps/kira-space/internal/queryplan/**"
+            - "**/apps/kira-space/internal/tableref/**"
+            - "**/apps/kira-space/internal/tree/**"
+            - "**/apps/kira-space/internal/preconnect/**"
+            - "**/apps/kira-space/internal/block/**"
+            - "**/apps/kira-space/internal/blockcore/**"
+            - "**/apps/kira-space/internal/reveal/**"
+            - "**/apps/kira-space/internal/httpclient/**"
+            - "**/apps/kira-space/internal/grpcclient/**"
+            - "**/apps/kira-space/internal/apifiles/**"
+            - "**/apps/kira-space/internal/postman/**"
+            - "**/apps/kira-space/internal/environments/**"
+            - "**/apps/kira-space/internal/agentapi/**"
+            - "**/apps/kira-space/internal/apiaccess/**"
+            - "**/apps/kira-space/internal/keptvars/**"
+            - "**/apps/kira-space/internal/dbmcp/**"
+            - "**/apps/kira-space/internal/execcmd/**"
+            - "**/apps/kira-space/internal/execrules/**"
+            - "**/apps/kira-space/internal/dbaudit/**"
+            - "**/apps/kira-space/internal/prepared/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore
+              desc: The Go block reaches the core only through its doors.
+            - pkg: github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire
+              desc: The Go block reaches the core only through its doors.
+            - pkg: github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog
+              desc: The Go block reaches the core only through its doors.
+            - pkg: github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth
+              desc: The Go block reaches the core only through its doors.
+            - pkg: github.com/kirathecat/kira-studio/internal/approvals
+              desc: The Go block reaches the core only through its doors.
+            - pkg: github.com/kirathecat/kira-studio/internal/prompts
+              desc: The Go block reaches the core only through its doors.
+            - pkg: github.com/kirathecat/kira-studio/internal/docker
+              desc: The Go block reaches the core only through its doors.
+            - pkg: github.com/kirathecat/kira-studio/internal/harness
+              desc: The Go block reaches the core only through its doors.
+            - pkg: github.com/kirathecat/kira-studio/internal/scripts
+              desc: The Go block reaches the core only through its doors.
+            - pkg: github.com/kirathecat/kira-studio/internal/scriptruns
+              desc: The Go block reaches the core only through its doors.
+            - pkg: github.com/kirathecat/kira-studio/internal/agentsandbox
+              desc: The Go block reaches the core only through its doors.
         # runner.md: the daemon is lean and reusable; it knows no terminal, harness or app package.
         # runnertest is test support and may reach further.
         runner-lean:
