@@ -1,5 +1,5 @@
-// Package wirerecord records one value of every wire message by running the flow tests, whose harness
-// reports the bound calls, events and stream frames that cross the backend's pipes.
+// Package wirerecord records one value of every wire message by running the flow tests, whose
+// harness reports the bound calls, events and stream frames that cross the backend's pipes.
 //
 //	KIRA_WIRE_RECORD=write go test -tags server ./apps/kira-space/cmd/wirerecord -run TestRecord
 //

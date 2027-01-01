@@ -105,8 +105,8 @@ func CallTool(ctx context.Context, s *mcp.ClientSession, name string, args, out 
 	return DecodeResult(res, out)
 }
 
-// DecodeResult reads a tool's structured reply into out; a reply marked as an error is an error with
-// its text.
+// DecodeResult reads a tool's structured reply into out; a reply marked as an error is an error
+// with its text.
 func DecodeResult(res *mcp.CallToolResult, out any) error {
 	if res.IsError {
 		return errors.New(ToolText(res))

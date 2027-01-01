@@ -68,8 +68,8 @@ func linkTask(t *testing.T, title string) (*wireapp.App, adewire.Task, func(text
 	return app, task, add
 }
 
-// holdDir returns a path-maker under a temp dir. Call it before wireapp.New: the dir's RemoveAll then
-// runs after the app stops.
+// holdDir returns a path-maker under a temp dir. Call it before wireapp.New: the dir's RemoveAll
+// then runs after the app stops.
 func holdDir(t *testing.T) func(name string) string {
 	t.Helper()
 	dir := t.TempDir()
