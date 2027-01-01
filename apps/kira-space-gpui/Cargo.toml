@@ -35,6 +35,7 @@ kira-log = { path = "crates/kira-log" }
 kira-markdown = { path = "crates/kira-markdown" }
 kira-messages = { path = "crates/kira-messages" }
 kira-ops = { path = "crates/kira-ops" }
+kira-os = { path = "crates/kira-os" }
 kira-query = { path = "crates/kira-query" }
 kira-review = { path = "crates/kira-review" }
 kira-runner-journal = { path = "crates/kira-runner-journal" }
@@ -60,6 +61,8 @@ semver = "1"
 anyhow = "1"
 hdrhistogram = { version = "7", default-features = false }
 libc = "0.2"
+cc = "1"
+mach2 = "0.6"
 gpui = { version = "=0.3.0", default-features = false, features = ["font-kit", "x11"] }
 gpui_platform = { version = "=0.3.0", default-features = false, features = ["font-kit", "x11"] }
 gpui-base = "=1.1.0"
@@ -68,11 +71,11 @@ gpui-kit-assets = "=1.1.0"
 core-foundation-sys = "0.8.7"
 objc2 = "0.6"
 block2 = "0.6"
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSDictionary", "NSNotification", "NSObject", "NSOperation", "NSString", "NSUserDefaults", "NSValue"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSArray", "NSData", "NSDictionary", "NSEnumerator", "NSNotification", "NSObject", "NSOperation", "NSString", "NSURL", "NSUserDefaults", "NSValue"] }
 # The build gpui links: its executor, and the settings portal only.
 ashpd = { version = "0.13", default-features = false, features = ["async-io", "settings"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
-objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAccessibility", "NSResponder", "NSView", "NSWindow", "NSWorkspace"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAccessibility", "NSPasteboard", "NSPasteboardItem", "NSResponder", "NSView", "NSWindow", "NSWorkspace"] }
 objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGDirectDisplay"] }
 raw-window-handle = "0.6"
 gpui_renderer_wgpu = "=0.3.0"
@@ -132,6 +135,7 @@ aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "al
 zeroize = "1.8"
 which = "8"
 crc32c = "0.6.9"
+procfs = { version = "0.18", default-features = false }
 backon = { version = "1.7.1", default-features = false, features = ["std", "std-blocking-sleep"] }
 proptest = "1.12.0"
 # Rooted file access: no path leaves the root, also in a race.

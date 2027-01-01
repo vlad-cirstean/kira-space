@@ -688,6 +688,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { go: /procgroup\.RunSession\(/, rs: /kira_process::/ },
   },
   {
+    id: 'os-call',
+    rs: {
+      body: /\bLAContext\b|\bproc_pid_rusage\b/,
+      // The one crate that holds the system calls.
+      notIn: /(?:^|\/)crates\/kira-os\//,
+    },
+    lib: { rs: /kira_os::/ },
+  },
+  {
     id: 'release-index',
     rs: {
       body: /kira-release-index|releases\/(?:latest\/)?download/,

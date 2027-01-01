@@ -125,6 +125,9 @@
       "cbor2": {
         "reviewed": "2027-01-01"
       },
+      "cc": {
+        "reviewed": "2027-01-01"
+      },
       "core-foundation-sys": {
         "reviewed": "2026-12-27"
       },
@@ -218,6 +221,9 @@
       "lsp-types": {
         "reviewed": "2026-12-22"
       },
+      "mach2": {
+        "reviewed": "2027-01-01"
+      },
       "markdown": {
         "reviewed": "2026-12-24"
       },
@@ -243,6 +249,9 @@
         "reviewed": "2027-01-01"
       },
       "process-wrap": {
+        "reviewed": "2027-01-01"
+      },
+      "procfs": {
         "reviewed": "2027-01-01"
       },
       "proptest": {

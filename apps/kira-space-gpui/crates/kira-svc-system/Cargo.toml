@@ -1,0 +1,26 @@
+[package]
+name = "kira-svc-system"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+futures-util.workspace = true
+kira-base.workspace = true
+kira-os.workspace = true
+kira-process.workspace = true
+kira-wire.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+jiff.workspace = true
+rustix = { workspace = true, features = ["process"] }
+tempfile.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.kira]
+layer = "service"

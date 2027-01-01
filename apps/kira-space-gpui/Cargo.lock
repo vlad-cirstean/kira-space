@@ -4639,6 +4639,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-os"
+version = "0.0.0"
+dependencies = [
+ "cc",
+ "kira-base",
+ "libc",
+ "mach2",
+ "procfs",
+ "tracing",
+]
+
+[[package]]
 name = "kira-process"
 version = "0.0.0"
 dependencies = [
@@ -4969,6 +4981,23 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "kira-svc-system"
+version = "0.0.0"
+dependencies = [
+ "futures-util",
+ "jiff 1.1.1",
+ "kira-base",
+ "kira-os",
+ "kira-process",
+ "kira-wire",
+ "rustix",
+ "tempfile",
+ "tokio",
+ "tokio-util",
  "tracing",
 ]
 
@@ -7115,6 +7144,27 @@ dependencies = [
  "indexmap",
  "nix",
  "tokio",
+]
+
+[[package]]
+name = "procfs"
+version = "0.18.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "25485360a54d6861439d60facef26de713b1e126bf015ec8f98239467a2b82f7"
+dependencies = [
+ "bitflags 2.13.2",
+ "procfs-core",
+ "rustix",
+]
+
+[[package]]
+name = "procfs-core"
+version = "0.18.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e6401bf7b6af22f78b563665d15a22e9aef27775b79b149a66ca022468a4e405"
+dependencies = [
+ "bitflags 2.13.2",
+ "hex",
 ]
 
 [[package]]
