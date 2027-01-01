@@ -16,13 +16,13 @@ fn step(version: i64, sql: &'static str) -> Step {
     }
 }
 
-fn column<T: rusqlite::types::FromSql>(conn: &Connection, sql: &str) -> Vec<T> {
-    conn.prepare(sql)
-        .unwrap()
-        .query_map([], |row| row.get(0))
-        .unwrap()
-        .collect::<Result<_, _>>()
-        .unwrap()
+fn column<T: rusqlite::types::FromSql>(
+    conn: &Connection,
+    sql: &str,
+) -> Result<Vec<T>, rusqlite::Error> {
+    conn.prepare(sql)?
+        .query_map([], |row| row.get(0))?
+        .collect()
 }
 
 #[test]
@@ -78,11 +78,11 @@ fn a_step_that_leaves_an_orphan_rolls_back_whole() {
         "{refused:?}"
     );
     assert_eq!(
-        column::<i64>(&conn, "SELECT version FROM schema_version"),
+        column::<i64>(&conn, "SELECT version FROM schema_version").unwrap(),
         [1]
     );
-    assert_eq!(column::<i64>(&conn, "SELECT count(*) FROM c"), [0]);
-    assert_eq!(column::<i64>(&conn, "PRAGMA foreign_keys"), [1]);
+    assert_eq!(column::<i64>(&conn, "SELECT count(*) FROM c").unwrap(), [0]);
+    assert_eq!(column::<i64>(&conn, "PRAGMA foreign_keys").unwrap(), [1]);
 }
 
 #[test]
@@ -92,7 +92,8 @@ fn a_fresh_database_has_the_golden_schema() {
         &conn,
         "SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' \
          ORDER BY CASE type WHEN 'table' THEN 0 ELSE 1 END, name",
-    );
+    )
+    .unwrap();
     let dumped: String = objects
         .iter()
         .map(|sql| {
@@ -114,18 +115,20 @@ fn a_fresh_database_has_the_golden_schema() {
 #[test]
 fn every_table_is_strict_and_every_foreign_key_is_indexed() {
     let conn = testkit::fresh(KIRA).unwrap();
-    assert_eq!(column::<i64>(&conn, "PRAGMA foreign_keys"), [1]);
+    assert_eq!(column::<i64>(&conn, "PRAGMA foreign_keys").unwrap(), [1]);
     let loose: Vec<String> = column(
         &conn,
         "SELECT name FROM pragma_table_list WHERE schema = 'main' AND type = 'table' \
          AND name NOT LIKE 'sqlite_%' AND name <> 'schema_version' AND strict = 0",
-    );
+    )
+    .unwrap();
     assert!(loose.is_empty(), "not STRICT: {loose:?}");
 
     let tables: Vec<String> = column(
         &conn,
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
-    );
+    )
+    .unwrap();
     for table in tables {
         let mut keys = BTreeMap::<i64, Vec<String>>::new();
         let mut query = conn
@@ -141,21 +144,28 @@ fn every_table_is_strict_and_every_foreign_key_is_indexed() {
             keys.entry(id).or_default().push(from);
         }
         // Every index, and the primary key, as its columns in order.
-        let mut indexes: Vec<Vec<String>> = vec![column(
-            &conn,
-            &format!("SELECT name FROM pragma_table_info('{table}') WHERE pk > 0 ORDER BY pk"),
-        )];
+        let mut indexes: Vec<Vec<String>> = vec![
+            column(
+                &conn,
+                &format!("SELECT name FROM pragma_table_info('{table}') WHERE pk > 0 ORDER BY pk"),
+            )
+            .unwrap(),
+        ];
         let names: Vec<String> = column(
             &conn,
             &format!("SELECT name FROM pragma_index_list('{table}')"),
-        );
+        )
+        .unwrap();
         for name in names {
-            indexes.push(column(
-                &conn,
-                &format!(
-                    "SELECT coalesce(name, '') FROM pragma_index_info('{name}') ORDER BY seqno"
-                ),
-            ));
+            indexes.push(
+                column(
+                    &conn,
+                    &format!(
+                        "SELECT coalesce(name, '') FROM pragma_index_info('{name}') ORDER BY seqno"
+                    ),
+                )
+                .unwrap(),
+            );
         }
         for key in keys.into_values() {
             let leads = |index: &Vec<String>| {
@@ -235,6 +245,7 @@ fn the_task_status_step_keeps_the_words() {
     let words: Vec<String> = column(
         &conn,
         "SELECT json_extract(data, '$.status') FROM ade_task_events WHERE id = '6'",
-    );
+    )
+    .unwrap();
     assert_eq!(words, ["old words"]);
 }

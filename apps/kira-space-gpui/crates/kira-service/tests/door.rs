@@ -69,10 +69,7 @@ mod cases {
                 },
             );
             to.method(ASK, |_: Arc<Self>, ctx: Ctx, _: [(); 0]| async move {
-                let approval = door::ApprovalRef {
-                    id: "db:1".into(),
-                    ..door::ApprovalRef::default()
-                };
+                let approval = door::ApprovalRef { id: "db:1".into() };
                 let method = Method::<door::ApprovalRef, String>::new(DENY.name());
                 ctx.door(method, approval).await
             });
