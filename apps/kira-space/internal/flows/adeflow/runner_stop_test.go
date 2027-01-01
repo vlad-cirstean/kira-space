@@ -1,38 +1,40 @@
-package adeflow_test
+package adeflow
 
 import (
 	"context"
+	"database/sql"
 	"os"
 	"path/filepath"
 	"syscall"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/livework"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/livework"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/prompts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/shell"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/appevent"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/internal/runner/client"
 	"github.com/kirathecat/kira-studio/internal/runner/daemon"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/runner/transport"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // runnerAgentApp starts an interactive agent on the runner, held until the test ends.
-func runnerAgentApp(t *testing.T) (*flowharness.App, adewire.Launch) {
+func runnerAgentApp(t *testing.T) (*wireapp.App, adewire.Launch) {
 	t.Helper()
 	flag := holdDir(t)
-	app := flowharness.New(t, flowharness.WithRunner(), flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithRunner(), wireapp.WithTrackerGrace(time.Second))
+	app.SeedWindows(sessionWindow)
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: flag("agent")}, {Name: "done"}}})
 	releaseHolds(t, flag, "agent")
-	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	task := createTask(t, app, "Fix login", rec.ID)
@@ -50,9 +52,13 @@ func runnerAgentApp(t *testing.T) (*flowharness.App, adewire.Launch) {
 	return app, launch
 }
 
-func promptOf(app *flowharness.App, kind prompts.Kind) []prompts.Routed {
+func promptOf(app *wireapp.App, kind prompts.Kind) []prompts.Routed {
 	var out []prompts.Routed
-	for _, p := range app.W.Prompts.List() {
+	list, err := app.W.PromptsSvc.List()
+	if err != nil {
+		return nil
+	}
+	for _, p := range list {
 		if p.Kind == kind {
 			out = append(out, p)
 		}
@@ -64,25 +70,31 @@ func dead(pid int) bool { return syscall.Kill(pid, 0) != nil }
 
 // settledAfterStop checks what a Stop all leaves on the next start: a stopped record, no runner
 // session or grant row, nothing reattached, nothing live.
-func settledAfterStop(t *testing.T, app *flowharness.App, launch adewire.Launch) {
+func settledAfterStop(t *testing.T, app *wireapp.App, launch adewire.Launch) {
 	t.Helper()
 	if s := sessionByID(t, app, launch.SessionID); s.State != "stopped" {
 		t.Fatalf("record after Stop all = %q, want stopped", s.State)
 	}
 	for _, table := range []string{"runner_sessions", "runner_grants"} {
 		var n int
-		if err := app.DB().QueryRow(`SELECT COUNT(*) FROM ` + table).Scan(&n); err != nil {
+		var err error
+		app.ReadDB(func(db *sql.DB) { err = db.QueryRow(`SELECT COUNT(*) FROM ` + table).Scan(&n) })
+		if err != nil {
 			t.Fatal(err)
 		}
 		if n != 0 {
 			t.Fatalf("%s rows after Stop all = %d, want none", table, n)
 		}
 	}
-	if got := app.W.Tracker.Reattached(); len(got) != 0 {
+	state, err := app.Test.TrackerState(ctx, testseam.TrackerStateArgs{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := state.Reattached; len(got) != 0 {
 		t.Fatalf("reattached after Stop all = %v, want none", got)
 	}
 	sum, err := app.W.WorkSvc.Live(ctx, bridge.WorkHostArgs{})
-	if err != nil || sum.Total() != 0 {
+	if err != nil || workTotal(sum) != 0 {
 		t.Fatalf("live after Stop all = %+v, %v, want nothing", sum, err)
 	}
 }
@@ -93,13 +105,14 @@ func TestQuitStopAll(t *testing.T) {
 	app, launch := runnerAgentApp(t)
 	pid := atoi(t, fakeFile(t, app, "api-1.pid"))
 
-	if app.W.Quitter.ShouldQuit() {
-		t.Fatal("ShouldQuit allowed a quit with an agent on the runner")
-	}
+	app.RequestQuit(t)
 	testx.WaitUntil(t, waitFor, func() bool { return len(promptOf(app, prompts.KindQuit)) == 1 })
 	st, err := app.W.Lifecycle.QuitStatus()
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !st.Asking {
+		t.Fatal("ShouldQuit allowed a quit with an agent on the runner")
 	}
 	if want := (shell.QuitStatus{Asking: true, Agents: 1, Keepable: 1}); st != want {
 		t.Fatalf("QuitStatus = %+v, want %+v", st, want)
@@ -110,7 +123,7 @@ func TestQuitStopAll(t *testing.T) {
 		if err := app.W.Lifecycle.ConfirmQuit(bridge.LifecycleConfirmQuitArgs{Work: "bogus"}); err == nil {
 			t.Fatal("ConfirmQuit accepted an unknown answer")
 		}
-		if !app.W.Quitter.Asking() || len(promptOf(app, prompts.KindQuit)) != 1 {
+		if st, err := app.W.Lifecycle.QuitStatus(); err != nil || !st.Asking || len(promptOf(app, prompts.KindQuit)) != 1 {
 			t.Fatal("the popup went away on a bad answer")
 		}
 	})
@@ -121,7 +134,7 @@ func TestQuitStopAll(t *testing.T) {
 	}
 	app.Events.WaitAfter(t, mark, appevent.ChannelFlushBeforeClose, nil, waitFor)
 	app.W.Lifecycle.Flushed(bridge.LifecycleFlushedArgs{WindowKey: sessionWindow})
-	testx.WaitUntil(t, 20*time.Second, app.W.Quitter.ShouldQuit)
+	app.WaitExit(t)
 
 	testx.WaitUntil(t, waitFor, func() bool { return dead(pid) })
 	testx.WaitUntil(t, waitFor, func() bool { return daemon.LockFree(app.RunnerDir()) })
@@ -206,7 +219,7 @@ func TestStopAllWork(t *testing.T) {
 	}
 	testx.WaitUntil(t, waitFor, func() bool {
 		sum, err := app.W.WorkSvc.Live(ctx, bridge.WorkHostArgs{})
-		return err == nil && sum.Total() == 0
+		return err == nil && workTotal(sum) == 0
 	})
 	if daemon.LockFree(app.RunnerDir()) {
 		t.Fatal("Stop all closed the daemon; it stays while Kira is linked")

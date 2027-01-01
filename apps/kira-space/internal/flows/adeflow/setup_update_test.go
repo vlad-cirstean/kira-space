@@ -1,15 +1,15 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/runner/proto"
-	"github.com/kirathecat/kira-studio/internal/scripts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -20,7 +20,7 @@ import (
 func setupFixture(t *testing.T) (*taskFixture, func(string) string) {
 	t.Helper()
 	flag := holdDir(t)
-	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}}, flowharness.WithRunner())
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}}, wireapp.WithRunner())
 	releaseHolds(t, flag, "setup")
 	tok := secretValue
 	normalScript(t, f.app, scripts.CustomScriptFields{
@@ -54,9 +54,9 @@ func TestSetupSurvivesUpdate(t *testing.T) {
 	t.Run("keep running", func(t *testing.T) {
 		f, flag := setupFixture(t)
 		id := setupBranch(t, f)
-		held := f.app.W.AgentRunner.Held()
-		if len(held) != 1 || held[0].Kind != proto.TagRun || held[0].Owner != "setup-"+id {
-			t.Fatalf("runner holds %+v, want the setup session", held)
+		items := held(t, f.app)
+		if len(items) != 1 || items[0].Kind != tagRun || items[0].Owner != "setup-"+id {
+			t.Fatalf("runner holds %+v, want the setup session", items)
 		}
 
 		f.app.Update(t, "flow-next")
@@ -78,19 +78,28 @@ func TestSetupSurvivesUpdate(t *testing.T) {
 		}
 		f.app.OpenLaunch(t, l)
 		waitSession(t, f.app, l.SessionID, "stopped")
-		testx.WaitUntil(t, waitFor, func() bool { return len(f.app.W.AgentRunner.Held()) == 0 })
+		testx.WaitUntil(t, waitFor, func() bool { return len(held(t, f.app)) == 0 })
 	})
 
 	t.Run("stop all", func(t *testing.T) {
 		f, _ := setupFixture(t)
-		f.app.W.Work.SetQuitStops(true)
+		// The harness answers a quit prompt with keep running, so the quit is answered here first.
+		f.app.RequestQuit(t)
+		testx.WaitUntil(t, waitFor, func() bool {
+			st, err := f.app.W.Lifecycle.QuitStatus()
+			return err == nil && st.Asking
+		})
+		if err := f.app.W.Lifecycle.ConfirmQuit(bridge.LifecycleConfirmQuitArgs{Work: bridge.QuitWorkStop}); err != nil {
+			t.Fatal(err)
+		}
+		f.app.WaitExit(t)
 		f.app.Update(t, "flow-next")
 		br := waitSetup(t, f, "failed")
 		if !strings.Contains(br.Setup.Note, "closed while it ran") {
 			t.Fatalf("setup note = %q, want the restart reason", br.Setup.Note)
 		}
-		if held := f.app.W.AgentRunner.Held(); len(held) != 0 {
-			t.Fatalf("runner holds %+v after Stop all, want nothing", held)
+		if items := held(t, f.app); len(items) != 0 {
+			t.Fatalf("runner holds %+v after Stop all, want nothing", items)
 		}
 	})
 }

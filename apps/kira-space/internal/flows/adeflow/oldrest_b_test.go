@@ -1,8 +1,7 @@
 package adeflow_test
 
 import (
-	"os"
-	"path/filepath"
+	"github.com/kirathecat/kira-studio/internal/prompts"
 	"strconv"
 	"strings"
 	"testing"
@@ -43,27 +42,12 @@ func grantRows(t *testing.T, app *flowharness.App) int {
 	return n
 }
 
-func fakeFileOrEmpty(app *flowharness.App, name string) string {
-	raw, err := os.ReadFile(filepath.Join(app.FakeDir, name))
-	if err != nil {
-		return ""
-	}
-	return string(raw)
-}
-
-func envOf(t *testing.T, raw string) map[string]string {
-	t.Helper()
-	out := map[string]string{}
-	for _, l := range strings.Split(raw, "\n") {
-		if l == "" {
-			continue
+func promptOf(app *flowharness.App, kind prompts.Kind) []prompts.Routed {
+	var out []prompts.Routed
+	for _, p := range app.W.Prompts.List() {
+		if p.Kind == kind {
+			out = append(out, p)
 		}
-		kv, err := strconv.Unquote(l)
-		if err != nil {
-			t.Fatalf("env line %q: %v", l, err)
-		}
-		k, v, _ := strings.Cut(kv, "=")
-		out[k] = v
 	}
 	return out
 }
