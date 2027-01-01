@@ -1,0 +1,22 @@
+//! Config sync: the user's settings, prompts and repo settings shared through a Git repository.
+
+#![forbid(unsafe_code)]
+
+pub mod address;
+pub mod apply;
+pub mod entries;
+pub mod error;
+pub mod gate;
+pub mod journal;
+pub mod manifest;
+pub mod merge;
+pub mod modules;
+pub mod plan;
+pub mod repos;
+pub mod rows;
+pub mod schedule;
+pub mod sessions;
+pub mod settings;
+pub mod state;
+pub mod tree;
+pub mod words;

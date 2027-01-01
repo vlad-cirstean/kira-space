@@ -1394,6 +1394,11 @@ export const FAMILIES: readonly Family[] = [
     // The template library runs only behind the crate that closes where it differs from Go.
     rs: { body: /\bgotmpl::/, notIn: /(?:^|\/)crates\/kira-agent-texts\// },
   },
+  {
+    id: 'cron',
+    // One caller of the cron library: it holds the rules that match the Go app's grammar.
+    rs: { body: /\bcroner::/, notIn: /(?:^|\/)crates\/kira-svc-scripts\/src\/cron\.rs$/ },
+  },
 ];
 
 const GO_FUNC = /^func\s+(?:\(\s*\w*\s*\*?\s*[\w.[\], ]+\)\s*)?(\w+)/;

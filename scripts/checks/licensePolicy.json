@@ -134,6 +134,9 @@
       "crc32c": {
         "reviewed": "2027-01-01"
       },
+      "croner": {
+        "reviewed": "2027-01-01"
+      },
       "fancy-regex": {
         "reviewed": "2026-12-24"
       },

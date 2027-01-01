@@ -1099,6 +1099,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "chrono"
+version = "0.4.46"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5431821880927e54cba8ee9780c01a498b96e7ae3e8fc9916bdd85c073c1e8cb"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "ciborium"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1422,6 +1431,17 @@ checksum = "d8d80a2f4f5b554395e47b5d8305bc3d27813bacb73493eb1001e8f76dae29ea"
 dependencies = [
  "cast",
  "itertools 0.13.0",
+]
+
+[[package]]
+name = "croner"
+version = "5.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e5c7737f3346d57f7f0165a30545897b0f8943eef92c354915f478ac6cdada89"
+dependencies = [
+ "chrono",
+ "jiff 1.1.1",
+ "serde",
 ]
 
 [[package]]
@@ -5075,6 +5095,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-svc-configsync"
+version = "0.0.0"
+
+[[package]]
 name = "kira-svc-datamove"
 version = "0.0.0"
 dependencies = [
@@ -5243,6 +5267,13 @@ dependencies = [
 [[package]]
 name = "kira-svc-sandbox"
 version = "0.0.0"
+
+[[package]]
+name = "kira-svc-scripts"
+version = "0.0.0"
+dependencies = [
+ "croner",
+]
 
 [[package]]
 name = "kira-svc-secrets"
