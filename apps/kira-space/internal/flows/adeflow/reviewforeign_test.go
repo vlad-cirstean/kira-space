@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -6,15 +6,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
 )
 
 // ghArgsFor is the argv of the recorded gh call whose args hold needle.
-func ghArgsFor(t *testing.T, app *flowharness.App, needle string) string {
+func ghArgsFor(t *testing.T, app *wireapp.App, needle string) string {
 	t.Helper()
 	files, _ := filepath.Glob(filepath.Join(app.FakeDir, "gh-*.args"))
 	for _, f := range files {
@@ -48,7 +51,7 @@ func TestReviewForeignChangeRequest(t *testing.T) {
 		}
 		return *tgt
 	}
-	targetMask := []flowharness.ContractOption{flowharness.Mask("taskId", "branchId", "codeRepoId", "gitRepoId", "worktree")}
+	targetMask := []flowtest.ContractOption{flowtest.Mask("taskId", "branchId", "codeRepoId", "gitRepoId", "worktree")}
 
 	// A fork PR: the task's link names the number; the local branch has no host-side name.
 	fork := openTarget("https://github.com/acme/api/pull/12")
@@ -64,7 +67,7 @@ func TestReviewForeignChangeRequest(t *testing.T) {
 		t.Fatalf("repo.open = %+v, want repo %s", opened, fork.GitRepoID)
 	}
 	repoID := opened.Repo.RepoID
-	sha := flowharness.Replace(f.forkTip, strings.Repeat("a", 40))
+	sha := flowtest.Replace(f.forkTip, strings.Repeat("a", 40))
 	state := func(params gitrpc.ChangeRequestReviewStateParams) gitrpc.ChangeRequestReviewStateResult {
 		t.Helper()
 		var out gitrpc.ChangeRequestReviewStateResult
@@ -114,10 +117,10 @@ func TestReviewForeignChangeRequest(t *testing.T) {
 	if got.Kind != "ok" || rv == nil || rv.Number != 15 || rv.Author != "sara" || rv.LocalHeadSha != f.xTip {
 		t.Fatalf("remote reviewState = %+v / %+v", got, rv)
 	}
-	app.Contract(t, scenario, "git:changeRequest.reviewState#remote", got, flowharness.Replace(f.xTip, strings.Repeat("b", 40)))
+	app.Contract(t, scenario, "git:changeRequest.reviewState#remote", got, flowtest.Replace(f.xTip, strings.Repeat("b", 40)))
 
 	err := gs.Request("changeRequest.reviewState", gitrpc.ChangeRequestReviewStateParams{RepoID: repoID, Branch: "forker/main", Number: -1}, nil)
-	if err == nil || flowharness.ErrorCode(err) == "" {
+	if err == nil || wirestream.ErrorCode(err) == "" {
 		t.Fatalf("negative number: err %v, want a contract error", err)
 	}
 }

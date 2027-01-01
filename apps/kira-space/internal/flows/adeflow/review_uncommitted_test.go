@@ -1,15 +1,16 @@
-package adeflow_test
+package adeflow
 
 import (
 	"path/filepath"
 	"reflect"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitreview"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
 )
 
 // Backend half of reviewing a branch with only uncommitted changes; frontend:
@@ -18,7 +19,7 @@ func TestReviewUncommittedOnly(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-uncommitted")
 	app, wt := f.app, br.Worktree
 	const contract = "ade-review-uncommitted"
-	branchMask := flowharness.Mask("startedAt", "finishedAt", "tip", "createdAt", "addedAt", "lastCommitAt", "sha", "dirtyToken")
+	branchMask := flowtest.Mask("startedAt", "finishedAt", "tip", "createdAt", "addedAt", "lastCommitAt", "sha", "dirtyToken")
 	refresh := func() adewire.Branch {
 		t.Helper()
 		if _, err := app.W.AdeTask.Refresh(ctx, adewire.RefreshArgs{CodeRepoIDs: []string{br.CodeRepoID}}); err != nil {
@@ -42,7 +43,7 @@ func TestReviewUncommittedOnly(t *testing.T) {
 		t.Fatalf("ReviewWorking = %+v, %v, want wip.txt", working, err)
 	}
 	app.Contract(t, contract, "AdeTaskService.ReviewWorking#uncommittedOnly", working,
-		flowharness.Mask("head", "reviewedAt", "reviewedAtSha"), flowharness.Replace(wt, "<worktree>"))
+		flowtest.Mask("head", "reviewedAt", "reviewedAtSha"), flowtest.Replace(wt, "<worktree>"))
 
 	gs := app.OpenGitStream()
 	var opened gitrpc.RepoOpenResult
@@ -53,7 +54,7 @@ func TestReviewUncommittedOnly(t *testing.T) {
 	if res.Range.Kind != "empty" {
 		t.Fatalf("range = %+v, want empty", res.Range)
 	}
-	app.Contract(t, contract, "git:review.resolveBase#uncommittedOnly", res, flowharness.Mask("base", "baseSha", "headSha", "mergeBase"))
+	app.Contract(t, contract, "git:review.resolveBase#uncommittedOnly", res, flowtest.Mask("base", "baseSha", "headSha", "mergeBase"))
 
 	// Mark the file, commit it, leave more edits: the branch is mixed, the mark carries over.
 	markArgs := adewire.ReviewWorkingMarkArgs{

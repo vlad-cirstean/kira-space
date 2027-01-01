@@ -1,16 +1,17 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 func TestReviewConvert(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo := app.NewRepo("api")
 	repo.Commit("base", map[string]string{"a.txt": "base\n"})
 	repo.Git("checkout", "-q", "-b", "sara/topic", "main")
@@ -40,7 +41,7 @@ func TestReviewConvert(t *testing.T) {
 	if got.Kind != "task" || got.Owner != "" {
 		t.Fatalf("converted: kind %q owner %q, want task and none", got.Kind, got.Owner)
 	}
-	app.Contract(t, "ade-review-convert", "AdeTaskService.UpdateTask#converted", got, flowharness.Mask("id", "createdAt", "branchIds"))
+	app.Contract(t, "ade-review-convert", "AdeTaskService.UpdateTask#converted", got, flowtest.Mask("id", "createdAt", "branchIds"))
 
 	deadline := time.Now().Add(10 * time.Second)
 	for {

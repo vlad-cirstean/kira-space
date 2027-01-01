@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"path/filepath"
@@ -6,22 +6,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // Backend half of forwarding review comments; contract ade-review-forward.
 func TestReviewForwardComments(t *testing.T) {
-	orig := gitreview.NewCommentID
-	n := 0
-	gitreview.NewCommentID = func() string { n++; return strconv.Itoa(n) }
-	t.Cleanup(func() { gitreview.NewCommentID = orig })
-
 	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
 	f.run(t, "feat/api-review-forward")
 	br := branchOf(t, board(t, f.app), f.taskID, f.repoID)
@@ -38,7 +34,7 @@ func TestReviewForwardComments(t *testing.T) {
 	// The commit above bypasses the app; refs.list serves a cache the repo watcher drops async.
 	tip := gitOut(t, br.Worktree, "rev-parse", "HEAD")
 	testx.WaitUntil(t, waitFor, func() bool {
-		refs := flowharness.GitCall[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: tgt.GitRepoID})
+		refs := wirestream.GitCall[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: tgt.GitRepoID})
 		for _, b := range refs.Branches {
 			if b.ShortName == tgt.Branch {
 				return b.ObjectID == tip
@@ -46,12 +42,15 @@ func TestReviewForwardComments(t *testing.T) {
 		}
 		return false
 	})
+	// Comment ids are random; the recorded ones count in order of creation.
+	var ids []flowtest.ContractOption
 	comment := func(line int, body, kind string) gitsession.CommentEntry {
 		var res gitrpc.ReviewCommentAddResult
 		gs.MustRequest("review.comment.add", gitrpc.ReviewCommentAddParams{
 			RepoID: tgt.GitRepoID, Branch: tgt.Branch, Path: "r.txt", At: gitOut(t, br.Worktree, "rev-parse", "HEAD"),
 			Range: lineRange(line), Body: body, Kind: kind,
 		}, &res)
+		ids = append(ids, flowtest.Replace(res.Comment.ID, strconv.Itoa(len(ids)+1)))
 		return res.Comment
 	}
 	comments := func() []gitsession.CommentEntry {
@@ -72,7 +71,7 @@ func TestReviewForwardComments(t *testing.T) {
 		strings.Contains(copied.Text, "already handled") {
 		t.Fatalf("ReviewForwardText = %q, %v, want the two open comments", copied.Text, err)
 	}
-	f.app.Contract(t, "ade-review-forward", "AdeTaskService.ReviewForwardText", copied)
+	f.app.Contract(t, "ade-review-forward", "AdeTaskService.ReviewForwardText", copied, ids...)
 	for _, c := range comments() {
 		if c.SentAt != nil {
 			t.Fatalf("ReviewForwardText stamped comment %s sent", c.ID)
@@ -112,7 +111,7 @@ func TestReviewForwardComments(t *testing.T) {
 		}
 	}
 	f.app.Contract(t, "ade-review-forward", "git:review.comment.list#forwarded", gitsession.CommentListResult{Comments: kept},
-		flowharness.Mask("at", "createdAt", "anchorSha", "sentAt"))
+		append(ids, flowtest.Mask("at", "createdAt", "anchorSha", "sentAt"))...)
 	if _, err := f.app.W.AdeTask.ForwardReviewComments(ctx, args); err == nil {
 		t.Fatal("Send succeeded with nothing unsent")
 	}

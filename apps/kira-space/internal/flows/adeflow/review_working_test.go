@@ -1,13 +1,14 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/porcelain"
 )
 
 func writeIn(t *testing.T, dir, name, text string) {
@@ -59,7 +60,7 @@ func TestReviewWorking(t *testing.T) {
 			t.Fatalf("%s kind = %q, want %q (files %+v)", p, kinds[p], k, got.Files)
 		}
 	}
-	app.Contract(t, "ade-review-working", "AdeTaskService.ReviewWorking", got, flowharness.Mask("head"), flowharness.Replace(wt, "<worktree>"))
+	app.Contract(t, "ade-review-working", "AdeTaskService.ReviewWorking", got, flowtest.Mask("head"), flowtest.Replace(wt, "<worktree>"))
 
 	app.Contract(t, "ade-review-working", "args:AdeTaskService.ReviewWorkingDiff", adewire.ReviewWorkingDiffArgs{BranchID: br.ID, Path: "keep.txt"})
 	d, err := app.W.AdeTask.ReviewWorkingDiff(ctx, adewire.ReviewWorkingDiffArgs{BranchID: br.ID, Path: "keep.txt"})
@@ -69,11 +70,11 @@ func TestReviewWorking(t *testing.T) {
 	if d.Head.Kind != "found" || d.Head.Text != "keep.txt\n" || d.Worktree.Text != "keep.txt\nunstaged edit\n" {
 		t.Fatalf("keep.txt diff = %+v", d)
 	}
-	app.Contract(t, "ade-review-working", "AdeTaskService.ReviewWorkingDiff", d, flowharness.Mask("oid"))
+	app.Contract(t, "ade-review-working", "AdeTaskService.ReviewWorkingDiff", d, flowtest.Mask("oid"))
 	if d, err = app.W.AdeTask.ReviewWorkingDiff(ctx, adewire.ReviewWorkingDiffArgs{BranchID: br.ID, Path: "gone.txt"}); err != nil || d.Worktree.Kind != "missing" || d.Head.Kind != "found" {
 		t.Fatalf("gone.txt diff = %+v, %v, want a missing worktree side", d, err)
 	}
-	app.Contract(t, "ade-review-working", "AdeTaskService.ReviewWorkingDiff#deleted", d, flowharness.Mask("oid"))
+	app.Contract(t, "ade-review-working", "AdeTaskService.ReviewWorkingDiff#deleted", d, flowtest.Mask("oid"))
 	if d, err = app.W.AdeTask.ReviewWorkingDiff(ctx, adewire.ReviewWorkingDiffArgs{BranchID: br.ID, Path: "fresh.txt"}); err != nil || d.Head.Kind != "missing" || d.Worktree.Text != "fresh\n" {
 		t.Fatalf("fresh.txt diff = %+v, %v, want a missing HEAD side", d, err)
 	}

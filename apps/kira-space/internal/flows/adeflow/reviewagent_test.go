@@ -1,20 +1,22 @@
-package adeflow_test
+package adeflow
 
 import (
+	"database/sql"
 	"encoding/base64"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/appevent"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/shell"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -29,16 +31,27 @@ func TestReviewWindowAgentTransfer(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}, {Name: "sleep"}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
+	// The first window stays open: the last one open only hides on close.
+	home := app.OpenWindow(t)
 
 	launch, err := app.W.AdeTask.StartTask(ctx, adewire.StartTaskArgs{TaskID: f.taskID})
 	if err != nil {
 		t.Fatal(err)
 	}
-	openLaunch(t, app, launch)
+	app.OpenAgent(t, terminal.OpenArgs{
+		TerminalID: launch.TerminalID, Cwd: launch.Cwd, Cols: 100, Rows: 30, WindowKey: home,
+		Command: launch.Command, LaunchKind: terminal.LaunchKindAgent,
+	})
 	waitSession(t, app, launch.SessionID, "running")
 	id := launch.TerminalID
-	reg := app.W.TermRegistry
+	held := func(id string) (string, bool, []byte) {
+		t.Helper()
+		res, err := app.Test.Terminal(ctx, testseam.TerminalArgs{TerminalID: id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.WindowKey, res.Found, res.Held
+	}
 	term := app.W.Terminal
 
 	typed := func(text string) {
@@ -49,11 +62,14 @@ func TestReviewWindowAgentTransfer(t *testing.T) {
 	}
 	waitHeld := func(text string) {
 		t.Helper()
-		testx.WaitUntil(t, waitFor, func() bool { return strings.Contains(string(reg.HeldOutput(id)), text) })
+		testx.WaitUntil(t, waitFor, func() bool {
+			_, _, out := held(id)
+			return strings.Contains(string(out), text)
+		})
 	}
 	ownerIs := func(want string) {
 		t.Helper()
-		if w, ok := reg.WindowOf(id); !ok || w != want {
+		if w, ok, _ := held(id); !ok || w != want {
 			t.Fatalf("WindowOf = %q, %v, want %q", w, ok, want)
 		}
 	}
@@ -70,7 +86,7 @@ func TestReviewWindowAgentTransfer(t *testing.T) {
 	open := func(shot *bridge.TabTerminal) bridge.ReviewWindowResult {
 		t.Helper()
 		res, err := app.W.AdeTask.OpenReviewWindow(ctx, bridge.OpenReviewWindowArgs{
-			BranchID: br.ID, WindowKey: sessionWindow,
+			BranchID: br.ID, WindowKey: home,
 			Agent: &bridge.ReviewAgentMove{SessionID: launch.SessionID, TerminalID: id, Terminal: shot},
 		})
 		if err != nil {
@@ -102,23 +118,33 @@ func TestReviewWindowAgentTransfer(t *testing.T) {
 		t.Helper()
 		mark := app.Events.Mark()
 		typed(text)
-		testx.WaitUntil(t, waitFor, func() bool { return strings.Contains(outputSince(app, mark, window, id), text) })
+		testx.WaitUntil(t, waitFor, func() bool { return strings.Contains(outputSince(t, app, mark, window, id), text) })
 		for _, ev := range app.Events.Since(mark, appevent.ChannelTerminal) {
 			if ev.Window != window {
 				t.Fatalf("output event to %q, want only %q", ev.Window, window)
 			}
 		}
 	}
+	// dropReviewRow checks the closed review window left no row behind.
 	dropReviewRow := func() {
 		t.Helper()
-		if _, err := app.DB().Exec(`DELETE FROM windows WHERE key IN (SELECT window_key FROM ade_review_windows)`); err != nil {
-			t.Fatal(err)
-		}
+		testx.WaitUntil(t, waitFor, func() bool {
+			var rows int
+			app.ReadDB(func(db *sql.DB) {
+				if err := db.QueryRow(`SELECT count(*) FROM windows WHERE key IN (SELECT window_key FROM ade_review_windows)`).Scan(&rows); err != nil {
+					t.Fatal(err)
+				}
+			})
+			return rows == 0
+		})
 	}
-	lastOpened := func() string { return app.WindowMgr.Opened[len(app.WindowMgr.Opened)-1].Key }
-	arrivalMask := flowharness.Mask("terminalId", "cwd")
+	lastOpened := func() string {
+		opened := app.WindowMgr.Log().Opened
+		return opened[len(opened)-1].Key
+	}
+	arrivalMask := flowtest.Mask("terminalId", "cwd")
 
-	ownerIs(sessionWindow)
+	ownerIs(home)
 	res := open(prepare("held-out"))
 	if !res.Opened || !res.AgentMoved {
 		t.Fatalf("open = %+v, want opened with the agent", res)
@@ -140,17 +166,17 @@ func TestReviewWindowAgentTransfer(t *testing.T) {
 	// Back with a flush: the screen travels to the window the agent came from.
 	shot := prepare("held-back")
 	back := bridge.ReturnReviewAgentArgs{WindowKey: review, TerminalID: id, Terminal: shot}
-	app.Contract(t, reviewAgentScenario, "args:AdeTaskService.ReturnReviewAgent", back, arrivalMask, flowharness.Mask("windowKey"))
+	app.Contract(t, reviewAgentScenario, "args:AdeTaskService.ReturnReviewAgent", back, arrivalMask, flowtest.Mask("windowKey"))
 	if err := app.W.AdeTask.ReturnReviewAgent(ctx, back); err != nil {
 		t.Fatal(err)
 	}
-	ownerIs(sessionWindow)
-	home := take(sessionWindow)
-	if home == nil || home.Terminal == nil || home.Terminal.Snapshot != "screen of held-back" {
-		t.Fatalf("home arrival = %+v, want the snapshot back", home)
+	ownerIs(home)
+	arrived := take(home)
+	if arrived == nil || arrived.Terminal == nil || arrived.Terminal.Snapshot != "screen of held-back" {
+		t.Fatalf("home arrival = %+v, want the snapshot back", arrived)
 	}
-	adopt(sessionWindow, "held-back")
-	onlyTo(sessionWindow, "live-2")
+	adopt(home, "held-back")
+	onlyTo(home, "live-2")
 	if err := app.W.AdeTask.ReturnReviewAgent(ctx, bridge.ReturnReviewAgentArgs{WindowKey: review, TerminalID: id}); errCode(err) != "E_CONTRACT" {
 		t.Fatalf("return of a terminal the window does not own = %v, want E_CONTRACT", err)
 	}
@@ -168,13 +194,13 @@ func TestReviewWindowAgentTransfer(t *testing.T) {
 		t.Fatalf("existing window arrival = %+v, want the snapshot", a)
 	}
 	adopt(review, "held-again")
-	app.CloseWindow(review)
-	ownerIs(sessionWindow)
-	if a := take(sessionWindow); a == nil || a.TerminalID != id || a.Terminal != nil {
+	app.WindowMgr.Close(t, review)
+	ownerIs(home)
+	if a := take(home); a == nil || a.TerminalID != id || a.Terminal != nil {
 		t.Fatalf("close fallback arrival = %+v, want the terminal without a screen", a)
 	}
-	adopt(sessionWindow, "")
-	onlyTo(sessionWindow, "live-3")
+	adopt(home, "")
+	onlyTo(home, "live-3")
 
 	// With the home window gone too, the agent waits unowned for any window to claim it.
 	dropReviewRow()
@@ -183,8 +209,8 @@ func TestReviewWindowAgentTransfer(t *testing.T) {
 		t.Fatalf("third open = %+v, want a new window with the agent", res)
 	}
 	review = lastOpened()
-	app.CloseWindow(sessionWindow)
-	app.CloseWindow(review)
+	app.WindowMgr.Close(t, home)
+	app.WindowMgr.Close(t, review)
 	ownerIs("")
 	claimed, err := term.Claim(terminal.AdoptArgs{TerminalID: id, WindowKey: "w-late"})
 	if err != nil {
@@ -203,32 +229,40 @@ func TestReviewWindowAgentTransfer(t *testing.T) {
 		t.Fatalf("open without an orchestrator = %+v, %v, want opened and nothing moved", res, err)
 	}
 	app.Contract(t, reviewAgentScenario, "AdeTaskService.OpenReviewWindow#none", res)
-	if w, ok := reg.WindowOf(id); !ok || w != "w-late" {
+	if w, ok, _ := held(id); !ok || w != "w-late" {
 		t.Fatalf("WindowOf = %q, %v, want the claimant untouched", w, ok)
 	}
 
 	// An orchestrator started inside the review window has no moved-in home; closing the window
 	// without a flush still hands it to the window that opened the review.
-	app.CloseWindow(lastOpened())
+	app.WindowMgr.Close(t, lastOpened())
 	dropReviewRow()
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
-	if res, err = app.W.AdeTask.OpenReviewWindow(ctx, bridge.OpenReviewWindowArgs{BranchID: br.ID, WindowKey: sessionWindow}); err != nil || !res.Opened {
+	home = app.OpenWindow(t)
+	if res, err = app.W.AdeTask.OpenReviewWindow(ctx, bridge.OpenReviewWindowArgs{BranchID: br.ID, WindowKey: home}); err != nil || !res.Opened {
 		t.Fatalf("open for start = %+v, %v, want opened", res, err)
 	}
 	review = lastOpened()
-	if !reg.Reown(id, "w-late", review) {
-		t.Fatal("Reown into the review window failed")
+	const startedID = "orchestrator-in-review"
+	if _, err := term.Open(terminal.OpenArgs{
+		TerminalID: startedID, Cwd: launch.Cwd, Cols: 100, Rows: 30, WindowKey: review,
+		Command: launch.Command, LaunchKind: terminal.LaunchKindAgent,
+	}); err != nil {
+		t.Fatalf("Reown into the review window failed: %v", err)
 	}
-	app.CloseWindow(review)
-	ownerIs(sessionWindow)
+	app.WindowMgr.Close(t, review)
+	if w, ok, _ := held(startedID); !ok || w != home {
+		t.Fatalf("WindowOf = %q, %v, want %q", w, ok, home)
+	}
 }
 
 // outputSince is the terminal output window received for id after mark.
-func outputSince(app *flowharness.App, mark int, window, id string) string {
+func outputSince(t *testing.T, app *wireapp.App, mark int, window, id string) string {
+	t.Helper()
 	var sb strings.Builder
 	for _, ev := range app.Events.Since(mark, appevent.ChannelTerminal) {
-		e, ok := ev.Data.(terminal.Event)
-		if !ok || e.TerminalID != id || ev.Window != window {
+		var e terminal.Event
+		ev.Decode(t, &e)
+		if e.TerminalID != id || ev.Window != window {
 			continue
 		}
 		raw, _ := base64.StdEncoding.DecodeString(e.Data)

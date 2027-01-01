@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -6,9 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 )
 
 // The Review code controls read ahead and dirty from the board and preview the diff base: both must
@@ -32,7 +33,7 @@ func TestReviewOpenFacts(t *testing.T) {
 		t.Fatalf("uncommitted only: ahead %d, dirty %d, want 0 and 1", got.Ahead, len(got.Dirty))
 	}
 	// Contract ade-review-open: tests/ui/ade-v2-review-open.spec.ts "contract: ..." reads these.
-	app.Contract(t, "ade-review-open", "AdeTaskService.Branch#uncommitted", got, flowharness.Mask("startedAt", "finishedAt", "tip", "createdAt", "addedAt", "lastCommitAt", "sha", "dirtyToken"))
+	app.Contract(t, "ade-review-open", "AdeTaskService.Branch#uncommitted", got, flowtest.Mask("startedAt", "finishedAt", "tip", "createdAt", "addedAt", "lastCommitAt", "sha", "dirtyToken"))
 
 	gitOut(t, br.Worktree, "add", "-A")
 	gitOut(t, br.Worktree, "commit", "-q", "-m", "add wip")
@@ -40,7 +41,7 @@ func TestReviewOpenFacts(t *testing.T) {
 	if got.Ahead != 1 || len(got.Dirty) != 0 {
 		t.Fatalf("committed: ahead %d, dirty %d, want 1 and 0", got.Ahead, len(got.Dirty))
 	}
-	app.Contract(t, "ade-review-open", "AdeTaskService.Branch#committed", got, flowharness.Mask("startedAt", "finishedAt", "tip", "createdAt", "addedAt", "lastCommitAt", "sha", "dirtyToken"))
+	app.Contract(t, "ade-review-open", "AdeTaskService.Branch#committed", got, flowtest.Mask("startedAt", "finishedAt", "tip", "createdAt", "addedAt", "lastCommitAt", "sha", "dirtyToken"))
 
 	app.Contract(t, "ade-review-open", "args:AdeTaskService.OpenReviewWindow", bridge.OpenReviewWindowArgs{BranchID: br.ID})
 	tgt := openReviewTarget(t, app, br.ID)

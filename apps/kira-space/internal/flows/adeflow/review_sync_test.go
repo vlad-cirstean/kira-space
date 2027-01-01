@@ -1,14 +1,15 @@
-package adeflow_test
+package adeflow
 
 import (
 	"path/filepath"
 	"slices"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -28,7 +29,7 @@ func reviewFilePaths(res gitsession.RangeFilesResult) []string {
 func TestReviewSync(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-sync")
 	app, wt := f.app, br.Worktree
-	maskSync := []flowharness.ContractOption{flowharness.Mask("lastFetchAt"), flowharness.Replace(wt, "<worktree>")}
+	maskSync := []flowtest.ContractOption{flowtest.Mask("lastFetchAt"), flowtest.Replace(wt, "<worktree>")}
 
 	commitIn(t, wt, "mine.txt")
 	gitOut(t, wt, "push", "-q", "-u", "origin", "feat/api-sync")

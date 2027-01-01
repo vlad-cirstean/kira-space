@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -7,12 +7,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitreview"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/porcelain"
 )
 
 // Backend half of reviewing uncommitted work: marks and comments on worktree content, projection
@@ -43,7 +44,7 @@ func TestReviewWorkingReview(t *testing.T) {
 	if err != nil || shown.ContentHash == "" {
 		t.Fatalf("diff = %+v, %v, want a content hash", shown, err)
 	}
-	app.Contract(t, contract, "AdeTaskService.ReviewWorkingDiff", shown, flowharness.Mask("oid"))
+	app.Contract(t, contract, "AdeTaskService.ReviewWorkingDiff", shown, flowtest.Mask("oid"))
 	staleArgs := adewire.ReviewWorkingMarkArgs{
 		BranchID: br.ID, Paths: []string{"base.txt"}, Reviewed: true, Ranges: []gitreview.LineRange{{Start: 3, End: 3}},
 		ContentHashes: map[string]string{"base.txt": "stale"},
@@ -66,7 +67,7 @@ func TestReviewWorkingReview(t *testing.T) {
 	if err != nil || len(marked.Files) != 1 || marked.Files[0].Review.Kind != "partial" {
 		t.Fatalf("mark = %+v, %v, want partial", marked, err)
 	}
-	app.Contract(t, contract, "AdeTaskService.ReviewWorkingMark", marked, flowharness.Mask("reviewedAt", "reviewedAtSha"))
+	app.Contract(t, contract, "AdeTaskService.ReviewWorkingMark", marked, flowtest.Mask("reviewedAt", "reviewedAtSha"))
 	if file, err = app.W.AdeTask.ReviewWorkingFile(ctx, fileArgs); err != nil || !reflect.DeepEqual(file.ReviewedRanges, []gitreview.LineRange{{Start: 3, End: 3}}) {
 		t.Fatalf("reviewed ranges = %+v, %v", file.ReviewedRanges, err)
 	}
@@ -81,7 +82,7 @@ func TestReviewWorkingReview(t *testing.T) {
 		t.Fatalf("ReviewWorking = %+v, %v, want partial base.txt and nothing promoted", working, err)
 	}
 	app.Contract(t, contract, "AdeTaskService.ReviewWorking", working,
-		flowharness.Mask("head", "reviewedAt", "reviewedAtSha"), flowharness.Replace(wt, "<worktree>"))
+		flowtest.Mask("head", "reviewedAt", "reviewedAtSha"), flowtest.Replace(wt, "<worktree>"))
 
 	// A list mark guards every path: one stale hash refuses the call and marks nothing.
 	if working.ContentHashes["base.txt"] != shown.ContentHash {
@@ -113,7 +114,7 @@ func TestReviewWorkingReview(t *testing.T) {
 	if err != nil || added.Origin != "working" || added.Anchor != gitreview.AnchorExact {
 		t.Fatalf("comment add = %+v, %v", added, err)
 	}
-	app.Contract(t, contract, "AdeTaskService.ReviewWorkingCommentAdd", added, flowharness.Mask("id", "createdAt", "anchorSha"))
+	app.Contract(t, contract, "AdeTaskService.ReviewWorkingCommentAdd", added, flowtest.Mask("id", "createdAt", "anchorSha"))
 	if _, err := app.W.AdeTask.ReviewWorkingCommentAdd(ctx, adewire.ReviewWorkingCommentAddArgs{
 		BranchID: br.ID, Path: "base.txt", Range: gitreview.LineRange{Start: 9, End: 9}, Body: "x", Kind: "change",
 	}); errCode(err) != "E_BAD_REQUEST" {
@@ -130,7 +131,7 @@ func TestReviewWorkingReview(t *testing.T) {
 		t.Fatalf("shifted comments = %+v, %v, want projected at 4", listed, err)
 	}
 	app.Contract(t, contract, "args:AdeTaskService.ReviewWorkingComments", adewire.BranchArgs{BranchID: br.ID})
-	app.Contract(t, contract, "AdeTaskService.ReviewWorkingComments", listed, flowharness.Mask("id", "createdAt", "anchorSha"))
+	app.Contract(t, contract, "AdeTaskService.ReviewWorkingComments", listed, flowtest.Mask("id", "createdAt", "anchorSha"))
 
 	// Commit: review state moves onto the commit.
 	gitOut(t, wt, "add", "-A")

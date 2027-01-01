@@ -1,15 +1,16 @@
-package adeflow_test
+package adeflow
 
 import (
 	"path/filepath"
 	"reflect"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitreview"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
 )
 
 // Backend half of the uncommitted entries in "Removed since review"; frontend half:
@@ -99,7 +100,7 @@ func TestReviewWorkingRemoved(t *testing.T) {
 	}
 
 	app.Contract(t, "git-review-removed-working", "args:git:review.removed.list", list,
-		flowharness.Replace(tgt.GitRepoID, "<repo>"), flowharness.Replace(tgt.Branch, "<branch>"))
+		flowtest.Replace(tgt.GitRepoID, "<repo>"), flowtest.Replace(tgt.Branch, "<branch>"))
 	app.Contract(t, "git-review-removed-working", "git:review.removed.list#working", listRemoved(),
-		flowharness.Mask("reviewedAt", "reviewedAtSha", "removedAt"))
+		flowtest.Mask("reviewedAt", "reviewedAtSha", "removedAt"))
 }

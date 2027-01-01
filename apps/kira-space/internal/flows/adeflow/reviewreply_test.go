@@ -1,49 +1,34 @@
-package adeflow_test
+package adeflow
 
 import (
+	"encoding/json"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/porcelain"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-func countedIDs(t *testing.T, mint *func() string, prefix string) {
-	t.Helper()
-	orig, n := *mint, 0
-	*mint = func() string { n++; return prefix + strconv.Itoa(n) }
-	t.Cleanup(func() { *mint = orig })
-}
-
 // Backend half of review comment threads; contract ade-review-threads.
 func TestReviewCommentThreads(t *testing.T) {
-	countedIDs(t, &gitreview.NewCommentID, "")
-	countedIDs(t, &gitreview.NewReplyID, "r")
-
-	hold := filepath.Join(t.TempDir(), "go")
-	reply := func(id, text string, resolve bool) fakeagent.MCPCall {
-		return stateCall("comment.reply", map[string]any{"id": id, "text": text, "resolve": resolve})
-	}
-	f := newTaskFixture(t, []fakeagent.Action{{WaitFile: hold, MCPAfter: []fakeagent.MCPCall{
-		reply("1", "Renamed it.", true),                 // 1: the owner edited the comment after the send
-		reply("2", "Retries cover a flaky net.", false), // 2: stays open
-		reply("3", "Dropped the line.", true),           // 3: resolved
-		reply("4", "Already gone.", true),               // 4: the owner resolved it first
-		reply("5", "Not mine.", true),                   // 5: another task's comment
-		reply("404", "Who?", true),                      // 6: unknown
-		reply("3", "  ", true),                          // 7: empty
-	}}, {WaitFile: filepath.Join(t.TempDir(), "never")}})
+	f := newTaskFixture(t, []fakeagent.Action{{WaitFile: filepath.Join(t.TempDir(), "never")}})
 	app := f.app
-	f.start(t, "feat/api-threads")
+	session := f.start(t, "feat/api-threads")
 	br := branchOf(t, board(t, app), f.taskID, f.repoID)
 
 	other := createTask(t, app, "Other", f.repoID)
@@ -63,7 +48,7 @@ func TestReviewCommentThreads(t *testing.T) {
 		// The commit bypasses the app; refs.list serves a cache the repo watcher drops async.
 		tip := gitOut(t, br.Worktree, "rev-parse", "HEAD")
 		testx.WaitUntil(t, waitFor, func() bool {
-			refs := flowharness.GitCall[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: tgt.GitRepoID})
+			refs := wirestream.GitCall[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: tgt.GitRepoID})
 			return slices.ContainsFunc(refs.Branches, func(b porcelain.RefRow) bool {
 				return b.ShortName == tgt.Branch && b.ObjectID == tip
 			})
@@ -72,22 +57,30 @@ func TestReviewCommentThreads(t *testing.T) {
 	}
 	tgt, otherTgt := commit(br), commit(otherBr)
 
+	// Comment and reply ids are random; the recorded ones count in order of creation.
+	var commentIDs []string
+	var recorded []flowtest.ContractOption
 	add := func(tg *adewire.ReviewWindowTarget, wt string, line int, body, kind string) {
 		t.Helper()
+		var added gitrpc.ReviewCommentAddResult
 		gs.MustRequest("review.comment.add", gitrpc.ReviewCommentAddParams{
 			RepoID: tg.GitRepoID, Branch: tg.Branch, Path: "r.txt", At: gitOut(t, wt, "rev-parse", "HEAD"),
 			Range: lineRange(line), Body: body, Kind: kind,
-		}, &gitrpc.ReviewCommentAddResult{})
+		}, &added)
+		commentIDs = append(commentIDs, added.Comment.ID)
+		recorded = append(recorded, flowtest.Replace(added.Comment.ID, strconv.Itoa(len(commentIDs))))
 	}
 	add(tgt, br.Worktree, 1, "rename this", "")
 	add(tgt, br.Worktree, 2, "why twice?", "question")
 	add(tgt, br.Worktree, 3, "drop this log line", "")
 	add(tgt, br.Worktree, 4, "typo", "")
 	add(otherTgt, otherBr.Worktree, 1, "theirs", "")
+	// id is the comment created n-th, from 1.
+	id := func(n int) string { return commentIDs[n-1] }
 
 	list := func() map[string]gitsession.CommentEntry {
 		t.Helper()
-		res := flowharness.GitCall[gitsession.CommentListResult](t, gs, "review.comment.list",
+		res := wirestream.GitCall[gitsession.CommentListResult](t, gs, "review.comment.list",
 			gitrpc.ReviewCommentListParams{RepoID: tgt.GitRepoID, Branch: tgt.Branch})
 		out := map[string]gitsession.CommentEntry{}
 		for _, c := range res.Comments {
@@ -115,18 +108,48 @@ func TestReviewCommentThreads(t *testing.T) {
 		t.Fatalf("ForwardReviewComments = %+v, %v, want 4 comments", res, err)
 	}
 	gs.MustRequest("review.comment.edit", gitrpc.ReviewCommentEditParams{
-		RepoID: tgt.GitRepoID, Branch: tgt.Branch, ID: "1", Body: "rename this to isValid", Kind: "change",
+		RepoID: tgt.GitRepoID, Branch: tgt.Branch, ID: id(1), Body: "rename this to isValid", Kind: "change",
 	}, &gitrpc.ReviewCommentEditResult{})
-	setState("4", "addressed")
-	writeIn(t, filepath.Dir(hold), filepath.Base(hold), "go")
+	setState(id(4), "addressed")
+	// The test replies as the task's agent session.
+	grant, err := app.Test.AgentGrant(ctx, testseam.AgentGrantArgs{TaskID: f.taskID, SessionID: session.SessionID, Role: agentmcp.RoleOrchestrator, Space: true})
+	if err != nil {
+		t.Fatalf("AgentGrant: %v", err)
+	}
+	agent := app.AgentTools(grant)
+	var replies []*mcp.CallToolResult
+	for _, r := range []struct {
+		id, text string
+		resolve  bool
+	}{
+		{id(1), "Renamed it.", true},                 // 1: the owner edited the comment after the send
+		{id(2), "Retries cover a flaky net.", false}, // 2: stays open
+		{id(3), "Dropped the line.", true},           // 3: resolved
+		{id(4), "Already gone.", true},               // 4: the owner resolved it first
+		{id(5), "Not mine.", true},                   // 5: another task's comment
+		{"404", "Who?", true},                        // 6: unknown
+		{id(3), "  ", true},                          // 7: empty
+	} {
+		replies = append(replies, await(t, callTool(agent, "state", map[string]any{
+			"action": "comment.reply", "args": map[string]any{"id": r.id, "text": r.text, "resolve": r.resolve},
+		})))
+	}
 
 	item := func(n int) map[string]any {
 		t.Helper()
-		r, errText := stateReply(t, app, "mcp-comment.reply-"+strconv.Itoa(n)+".json")
-		if errText != "" {
-			t.Fatalf("comment.reply %d: MCP error %q", n, errText)
+		res := replies[n-1]
+		if res.IsError {
+			t.Fatalf("comment.reply %d: MCP error %q", n, resultText(res))
 		}
-		return replyItem(t, r)
+		raw, err := json.Marshal(res.StructuredContent)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out map[string]any
+		if err := json.Unmarshal(raw, &out); err != nil {
+			t.Fatalf("comment.reply %d: %v\n%s", n, err, raw)
+		}
+		return replyItem(t, out)
 	}
 	for n, want := range map[int]string{
 		1: "Not resolved: the user changed it. It comes back with the next review.",
@@ -153,43 +176,48 @@ func TestReviewCommentThreads(t *testing.T) {
 		sent  bool
 		body  string
 	}{
-		"1": {"open", false, "Renamed it."},
-		"2": {"open", true, "Retries cover a flaky net."},
-		"3": {"addressed", true, "Dropped the line."},
-		"4": {"addressed", true, "Already gone."},
+		id(1): {"open", false, "Renamed it."},
+		id(2): {"open", true, "Retries cover a flaky net."},
+		id(3): {"addressed", true, "Dropped the line."},
+		id(4): {"addressed", true, "Already gone."},
 	} {
 		c := got[id]
 		if c.State != want.state || (c.SentAt != nil) != want.sent || len(c.Replies) != 1 || c.Replies[0].Author != "agent" || c.Replies[0].Body != want.body {
 			t.Errorf("comment %s = %+v, want %+v", id, c, want)
 		}
 	}
-	masks := flowharness.Mask("at", "createdAt", "anchorSha", "sentAt", "gitRepoId")
-	f.app.Contract(t, "ade-review-threads", "git:review.comment.list#replied", flowharness.GitCall[gitsession.CommentListResult](t, gs,
-		"review.comment.list", gitrpc.ReviewCommentListParams{RepoID: tgt.GitRepoID, Branch: tgt.Branch}), flowharness.Mask("at", "createdAt", "anchorSha", "sentAt"))
+	for n := 1; n <= 4; n++ {
+		if c := got[id(n)]; len(c.Replies) == 1 {
+			recorded = append(recorded, flowtest.Replace(c.Replies[0].ID, "r"+strconv.Itoa(n)))
+		}
+	}
+	masks := append(slices.Clone(recorded), flowtest.Mask("at", "createdAt", "anchorSha", "sentAt", "gitRepoId"))
+	f.app.Contract(t, "ade-review-threads", "git:review.comment.list#replied", wirestream.GitCall[gitsession.CommentListResult](t, gs,
+		"review.comment.list", gitrpc.ReviewCommentListParams{RepoID: tgt.GitRepoID, Branch: tgt.Branch}), append(slices.Clone(recorded), flowtest.Mask("at", "createdAt", "anchorSha", "sentAt"))...)
 	args := adewire.TaskArgs{TaskID: f.taskID}
 	f.app.Contract(t, "ade-review-threads", "args:AdeTaskService.TaskReviewComments", args)
 	answered := threads()
 	if len(answered.Branches) != 1 || answered.Branches[0].Unsent != 1 || answered.Branches[0].SendBlocked != "" {
 		t.Fatalf("threads = %+v, want one branch with one unsent comment", answered)
 	}
-	f.app.Contract(t, "ade-review-threads", "AdeTaskService.TaskReviewComments", answered, masks)
+	f.app.Contract(t, "ade-review-threads", "AdeTaskService.TaskReviewComments", answered, masks...)
 
 	// The owner reopens a resolved comment: it goes out again under its id, replies included.
-	setState("3", "open")
-	if c := list()["3"]; c.State != "open" || c.SentAt != nil {
+	setState(id(3), "open")
+	if c := list()[id(3)]; c.State != "open" || c.SentAt != nil {
 		t.Fatalf("reopened comment = %+v, want open and unsent", c)
 	}
 	copied, err := app.W.AdeTask.ReviewForwardText(ctx, adewire.BranchArgs{BranchID: br.ID})
-	if err != nil || !strings.Contains(copied.Text, "id 3 change") || !strings.Contains(copied.Text, "You: Dropped the line.") ||
-		!strings.Contains(copied.Text, "comment.reply") || strings.Contains(copied.Text, "id 2 ") {
+	if err != nil || !strings.Contains(copied.Text, "id "+id(3)+" change") || !strings.Contains(copied.Text, "You: Dropped the line.") ||
+		!strings.Contains(copied.Text, "comment.reply") || strings.Contains(copied.Text, "id "+id(2)+" ") {
 		t.Fatalf("ReviewForwardText = %q, %v, want the reopened and edited comments with the reply", copied.Text, err)
 	}
 	if res, err := app.W.AdeTask.ForwardReviewComments(ctx, send); err != nil || res.Count != 2 {
 		t.Fatalf("second send = %+v, %v, want the edited and the reopened comment", res, err)
 	}
 
-	gitReply := flowharness.GitCall[gitrpc.ReviewCommentReplyResult](t, gs, "review.comment.reply",
-		gitrpc.ReviewCommentReplyParams{RepoID: tgt.GitRepoID, Branch: tgt.Branch, ID: "2", Body: "Once is enough."})
+	gitReply := wirestream.GitCall[gitrpc.ReviewCommentReplyResult](t, gs, "review.comment.reply",
+		gitrpc.ReviewCommentReplyParams{RepoID: tgt.GitRepoID, Branch: tgt.Branch, ID: id(2), Body: "Once is enough."})
 	if c := gitReply.Comment; c.State != "open" || c.SentAt != nil || len(c.Replies) != 2 || c.Replies[1].Author != "user" {
 		t.Fatalf("review.comment.reply = %+v, want the comment reopened with the owner's reply", c)
 	}

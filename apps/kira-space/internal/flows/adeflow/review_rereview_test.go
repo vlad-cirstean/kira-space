@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"path/filepath"
@@ -6,10 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
 )
 
 // Backend half of re-review on edit: a reviewed file edited afterwards reports changedSinceReview
@@ -27,8 +28,8 @@ func TestReviewRereviewOnEdit(t *testing.T) {
 
 	const contract = "ade-review-rereview"
 	branchArgs := adewire.BranchArgs{BranchID: br.ID}
-	maskWorking := []flowharness.ContractOption{
-		flowharness.Mask("head", "reviewedAt", "reviewedAtSha"), flowharness.Replace(wt, "<worktree>"),
+	maskWorking := []flowtest.ContractOption{
+		flowtest.Mask("head", "reviewedAt", "reviewedAtSha"), flowtest.Replace(wt, "<worktree>"),
 	}
 	listed, err := app.W.AdeTask.ReviewWorking(ctx, branchArgs)
 	if err != nil || listed.ContentHashes["work.txt"] == "" {
@@ -56,7 +57,7 @@ func TestReviewRereviewOnEdit(t *testing.T) {
 	if again, err := app.W.AdeTask.ReviewWorkingStamp(ctx, stampArgs); err != nil || again != before {
 		t.Fatalf("stamp of untouched files = %+v, %v, want %+v", again, err, before)
 	}
-	app.Contract(t, contract, "AdeTaskService.ReviewWorkingStamp#before", before, flowharness.Mask("stamp"))
+	app.Contract(t, contract, "AdeTaskService.ReviewWorkingStamp#before", before, flowtest.Mask("stamp"))
 
 	// A different size, so mtime granularity cannot hide the edit.
 	writeIn(t, wt, "work.txt", "one\ntwo\n")
@@ -64,7 +65,7 @@ func TestReviewRereviewOnEdit(t *testing.T) {
 	if err != nil || after.Stamp == before.Stamp {
 		t.Fatalf("stamp after edit = %+v, %v, want a new digest", after, err)
 	}
-	app.Contract(t, contract, "AdeTaskService.ReviewWorkingStamp#after", after, flowharness.Mask("stamp"))
+	app.Contract(t, contract, "AdeTaskService.ReviewWorkingStamp#after", after, flowtest.Mask("stamp"))
 	changed, err := app.W.AdeTask.ReviewWorking(ctx, branchArgs)
 	if got := changed.Reviews["work.txt"]; err != nil || got.Kind != "full" || !got.ChangedSinceReview {
 		t.Fatalf("after edit = %+v, %v, want full and changedSinceReview", got, err)
@@ -136,5 +137,5 @@ func TestReviewRereviewOnEdit(t *testing.T) {
 	if got.Kind != "full" || !got.ChangedSinceReview {
 		t.Fatalf("review.files after commit = %+v, want full and changedSinceReview", got)
 	}
-	app.Contract(t, contract, "review.files#changed", files, flowharness.Mask("branchTip", "mergeBase", "reviewedAt", "reviewedAtSha"))
+	app.Contract(t, contract, "review.files#changed", files, flowtest.Mask("branchTip", "mergeBase", "reviewedAt", "reviewedAtSha"))
 }
