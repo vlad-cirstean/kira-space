@@ -23,6 +23,7 @@ pub const IDEMPOTENCY_KEY: &str = "E_IDEMPOTENCY_KEY";
 pub const IDEMPOTENCY_MISMATCH: &str = "E_IDEMPOTENCY_MISMATCH";
 pub const INTERNAL: &str = "E_INTERNAL";
 pub const NOT_FOUND: &str = "E_NOT_FOUND";
+pub const NOT_PORTED: &str = "E_NOT_PORTED";
 pub const PAIRING_DENIED: &str = "E_PAIRING_DENIED";
 pub const PREPARING: &str = "E_PREPARING";
 pub const QUERY: &str = "E_QUERY";
