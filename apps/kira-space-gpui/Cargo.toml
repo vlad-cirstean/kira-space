@@ -44,6 +44,7 @@ kira-runner-client = { path = "crates/kira-runner-client" }
 kira-runner-journal = { path = "crates/kira-runner-journal" }
 kira-service = { path = "crates/kira-service" }
 kira-svc-oplog = { path = "crates/kira-svc-oplog" }
+kira-svc-prompts = { path = "crates/kira-svc-prompts" }
 kira-svc-secrets = { path = "crates/kira-svc-secrets" }
 kira-svc-settings = { path = "crates/kira-svc-settings" }
 kira-svc-store = { path = "crates/kira-svc-store" }
