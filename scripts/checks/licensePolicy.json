@@ -107,6 +107,9 @@
       "boon": {
         "reviewed": "2027-01-01"
       },
+      "bollard": {
+        "reviewed": "2027-01-01"
+      },
       "bytes": {
         "reviewed": "2027-01-01"
       },
@@ -169,6 +172,15 @@
       },
       "hmac": {
         "reviewed": "2026-12-23"
+      },
+      "http-body-util": {
+        "reviewed": "2027-01-01"
+      },
+      "hyper": {
+        "reviewed": "2027-01-01"
+      },
+      "hyper-util": {
+        "reviewed": "2027-01-01"
       },
       "icu_collator": {
         "reviewed": "2026-12-23"
@@ -248,6 +260,15 @@
       "rustix": {
         "reviewed": "2026-12-31"
       },
+      "rustls": {
+        "reviewed": "2027-01-01"
+      },
+      "rustls-native-certs": {
+        "reviewed": "2027-01-01"
+      },
+      "rustls-pki-types": {
+        "reviewed": "2027-01-01"
+      },
       "semver": {
         "reviewed": "2027-01-01"
       },
@@ -296,8 +317,14 @@
       "tokio": {
         "reviewed": "2026-12-31"
       },
+      "tokio-rustls": {
+        "reviewed": "2027-01-01"
+      },
       "tokio-util": {
         "reviewed": "2026-12-31"
+      },
+      "tower-service": {
+        "reviewed": "2027-01-01"
       },
       "tracing": {
         "reviewed": "2026-12-31"

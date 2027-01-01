@@ -18,6 +18,7 @@ kira-assembly = { path = "crates/kira-assembly" }
 kira-backend = { path = "crates/kira-backend" }
 kira-base = { path = "crates/kira-base" }
 kira-process = { path = "crates/kira-process" }
+kira-runner-proto = { path = "crates/kira-runner-proto" }
 kira-connect = { path = "crates/kira-connect" }
 kira-core = { path = "crates/kira-core" }
 kira-css = { path = "crates/kira-css" }
@@ -139,6 +140,10 @@ glob = "0.3"
 granit-parser = "3.1.1"
 boon = "0.6.1"
 notify = { version = "9.0.1", default-features = false, features = ["macos_fsevent"] }
+bollard = { version = "=0.22.0", default-features = false, features = ["http"] }
+hyper = { version = "1.13.1", features = ["client", "http1"] }
+hyper-util = { version = "0.1.22", features = ["client", "client-legacy", "http1", "tokio"] }
+http-body-util = "0.1.5"
 
 [workspace.lints.rust]
 dead_code = "warn"

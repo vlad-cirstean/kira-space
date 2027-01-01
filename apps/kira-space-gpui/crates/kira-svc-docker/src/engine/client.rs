@@ -1,0 +1,229 @@
+//! One connected engine: the library's client and the transport under it, plus raw calls for the
+//! answers its types would refuse.
+
+use std::sync::Arc;
+
+use bollard::{BollardRequest, Docker};
+use bytes::Bytes;
+use http_body_util::combinators::UnsyncBoxBody;
+use http_body_util::{BodyExt as _, Full};
+use hyper::body::Incoming;
+use hyper::header::{CONTENT_TYPE, PROXY_AUTHORIZATION};
+use hyper::{Method, Request, Response, StatusCode};
+use hyper_util::client::legacy::Client as Http;
+use hyper_util::rt::TokioExecutor;
+use kira_service::{Ctx, ServiceError};
+use kira_wire::docker::Endpoint;
+use serde_json::Value;
+
+use super::connector::Connector;
+use super::endpoint::{Env, Resolved, Target};
+use super::error::EngineError;
+use super::{proxy, tls};
+
+type BoxError = Box<dyn std::error::Error + Send + Sync>;
+type Body = UnsyncBoxBody<Bytes, BoxError>;
+
+/// A streamed answer.
+pub type RawBody = Incoming;
+
+/// Above the longest limit a caller sets, so that the caller's is the one that ends a call.
+const LIBRARY_TIMEOUT_SECS: u64 = 600;
+
+/// `text` as one segment of a request path; `keep_slash` for an image reference.
+pub(crate) fn escape(text: &str, keep_slash: bool) -> Result<String, EngineError> {
+    use std::fmt::Write as _;
+    if text.is_empty() || text.split('/').any(|part| part == "." || part == "..") {
+        return Err(ServiceError::contract(format!("invalid name {text:?}")).into());
+    }
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        let plain = byte.is_ascii_alphanumeric()
+            || matches!(byte, b'_' | b'.' | b'-' | b':' | b'@')
+            || (keep_slash && byte == b'/');
+        if plain {
+            out.push(char::from(byte));
+        } else {
+            // Writing to a `String` does not fail.
+            write!(out, "%{byte:02X}").ok();
+        }
+    }
+    Ok(out)
+}
+
+pub struct Client {
+    docker: Docker,
+    http: Http<Connector, Body>,
+    /// Scheme and authority of every request.
+    base: String,
+    /// For a plain request through a proxy; a tunnel carries its own.
+    proxy_auth: Option<hyper::header::HeaderValue>,
+    endpoint: Endpoint,
+}
+
+fn full(bytes: Bytes) -> Body {
+    Full::new(bytes)
+        .map_err(|never| match never {})
+        .boxed_unsync()
+}
+
+impl Client {
+    /// Builds the transport and agrees the API version with the engine. `ctx` runs what a
+    /// connection needs beside it.
+    pub async fn connect(ctx: &Ctx, env: &Env, resolved: Resolved) -> Result<Self, EngineError> {
+        let Resolved { endpoint, target } = resolved;
+        let (base, tls, proxy) = match &target {
+            Target::Tcp { authority } => (
+                format!("http://{authority}"),
+                None,
+                proxy::lookup(env, false, authority)?,
+            ),
+            Target::Tls {
+                authority,
+                files,
+                skip_verify,
+            } => (
+                format!("https://{authority}"),
+                Some(tls::config(files, *skip_verify)?),
+                proxy::lookup(env, true, authority)?,
+            ),
+            Target::Unix(_) | Target::Npipe | Target::Ssh { .. } => {
+                ("http://docker".to_owned(), None, None)
+            }
+        };
+        let proxy_auth = match &target {
+            Target::Tcp { .. } => proxy.as_ref().and_then(|proxy| proxy.auth.clone()),
+            _ => None,
+        };
+        let mut builder = Http::builder(TokioExecutor::new());
+        if matches!(target, Target::Ssh { .. }) {
+            // A pooled connection would keep its ssh child after the call.
+            builder.pool_max_idle_per_host(0);
+        }
+        let http: Http<Connector, Body> = builder.build(Connector {
+            ctx: ctx.clone(),
+            target: Arc::new(target),
+            tls,
+            proxy,
+        });
+        let transport = http.clone();
+        let auth = proxy_auth.clone();
+        let docker = Docker::connect_with_custom_transport(
+            move |request: BollardRequest| {
+                let client = transport.clone();
+                let mut request =
+                    request.map(|body| body.map_err(Into::<BoxError>::into).boxed_unsync());
+                if let Some(auth) = &auth {
+                    request
+                        .headers_mut()
+                        .insert(PROXY_AUTHORIZATION, auth.clone());
+                }
+                async move { client.request(request).await.map_err(Into::into) }
+            },
+            Some(base.clone()),
+            LIBRARY_TIMEOUT_SECS,
+            bollard::API_DEFAULT_VERSION,
+        )?
+        .negotiate_version()
+        .await?;
+        Ok(Self {
+            docker,
+            http,
+            base,
+            proxy_auth,
+            endpoint,
+        })
+    }
+
+    pub fn endpoint(&self) -> &Endpoint {
+        &self.endpoint
+    }
+
+    pub fn docker(&self) -> &Docker {
+        &self.docker
+    }
+
+    pub fn version(&self) -> String {
+        let version = self.docker.client_version();
+        format!("{}.{}", version.major_version, version.minor_version)
+    }
+
+    async fn send(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<&Value>,
+    ) -> Result<Response<Incoming>, EngineError> {
+        let uri = format!("{}/v{}{path}", self.base, self.version());
+        let mut request = Request::builder().method(method).uri(uri);
+        if let Some(auth) = &self.proxy_auth {
+            request = request.header(PROXY_AUTHORIZATION, auth.clone());
+        }
+        let bytes = match body {
+            Some(value) => {
+                request = request.header(CONTENT_TYPE, "application/json");
+                Bytes::from(serde_json::to_vec(value).map_err(EngineError::transport)?)
+            }
+            None => Bytes::new(),
+        };
+        let request = request.body(full(bytes)).map_err(EngineError::transport)?;
+        let response = self
+            .http
+            .request(request)
+            .await
+            .map_err(EngineError::transport)?;
+        let status = response.status();
+        // "Already started" and "already stopped" are no failures.
+        if status.is_success() || status == StatusCode::NOT_MODIFIED {
+            return Ok(response);
+        }
+        let bytes = response
+            .into_body()
+            .collect()
+            .await
+            .map_err(EngineError::transport)?
+            .to_bytes();
+        let message = serde_json::from_slice::<Value>(&bytes)
+            .ok()
+            .and_then(|value| value.get("message")?.as_str().map(str::to_owned))
+            .unwrap_or_else(|| String::from_utf8_lossy(&bytes).trim().to_owned());
+        Err(EngineError::Api {
+            status: status.as_u16(),
+            message,
+        })
+    }
+
+    /// `path` starts after the version, query included.
+    pub async fn raw(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<&Value>,
+    ) -> Result<Bytes, EngineError> {
+        let response = self.send(method, path, body).await?;
+        let collected = response.into_body().collect().await;
+        Ok(collected.map_err(EngineError::transport)?.to_bytes())
+    }
+
+    pub async fn get(&self, path: &str) -> Result<Bytes, EngineError> {
+        self.raw(Method::GET, path, None).await
+    }
+
+    pub async fn get_json(&self, path: &str) -> Result<Value, EngineError> {
+        serde_json::from_slice(&self.get(path).await?).map_err(EngineError::transport)
+    }
+
+    pub async fn stream(&self, path: &str) -> Result<RawBody, EngineError> {
+        Ok(self.send(Method::GET, path, None).await?.into_body())
+    }
+
+    /// The engine's highest API version.
+    pub async fn ping(&self) -> Result<String, EngineError> {
+        let response = self.send(Method::GET, "/_ping", None).await?;
+        let version = response.headers().get("api-version");
+        Ok(version
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default()
+            .to_owned())
+    }
+}

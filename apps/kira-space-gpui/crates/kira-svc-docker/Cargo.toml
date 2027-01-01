@@ -1,0 +1,38 @@
+[package]
+name = "kira-svc-docker"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+base64.workspace = true
+bollard.workspace = true
+bytes.workspace = true
+futures-util.workspace = true
+http-body-util.workspace = true
+hyper.workspace = true
+hyper-util = { workspace = true, features = ["client-proxy"] }
+kira-base.workspace = true
+kira-files.workspace = true
+kira-messages.workspace = true
+kira-process.workspace = true
+kira-runner-proto.workspace = true
+kira-service.workspace = true
+kira-wire.workspace = true
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+rustls-native-certs = "0.8"
+rustls-pki-types = "1.16.0"
+serde.workspace = true
+serde_json = { workspace = true, features = ["preserve_order"] }
+sha2.workspace = true
+tokio = { workspace = true, features = ["fs", "process"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
+tokio-util.workspace = true
+tower-service = "0.3.3"
+url.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.kira]
+layer = "service"
