@@ -3,22 +3,24 @@ package appwire
 import (
 	"context"
 	"log/slog"
-	"sync"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// approvalsDoor puts the block's approvals on the app's queue. It owns a kind from its first Put,
-// so an in-process broker that registers itself keeps its own answers.
-type approvalsDoor struct {
-	w     *Wired
-	mu    sync.Mutex
-	owned map[string]bool
+// approvalsDoor puts the block's approvals on the app's queue.
+type approvalsDoor struct{ w *Wired }
+
+// newApprovalsDoor sends the answers of the block's kinds back to the block.
+func newApprovalsDoor(w *Wired) approvalsDoor {
+	for _, kind := range out.ApprovalKinds {
+		w.Approvals.Register(kind, blockOwner{w})
+	}
+	return approvalsDoor{w}
 }
 
-func (d *approvalsDoor) Put(a door.Approval) {
-	d.own(a.Kind)
+func (d approvalsDoor) Put(a door.Approval) {
 	d.w.Approvals.Put(approvals.Item{
 		ID: a.ID, Kind: a.Kind, CreatedAt: a.CreatedAt, ExpiresAt: a.ExpiresAt, Origin: approvals.Origin(a.Origin),
 		Target: approvals.Target(a.Target), Operation: approvals.Operation(a.Operation), Reason: a.Reason,
@@ -26,20 +28,7 @@ func (d *approvalsDoor) Put(a door.Approval) {
 	})
 }
 
-func (d *approvalsDoor) own(kind string) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if d.owned[kind] {
-		return
-	}
-	if d.owned == nil {
-		d.owned = map[string]bool{}
-	}
-	d.owned[kind] = true
-	d.w.Approvals.Register(kind, blockOwner{d.w})
-}
-
-func (d *approvalsDoor) Remove(r door.ApprovalRef) { d.w.Approvals.Remove(r.ID) }
+func (d approvalsDoor) Remove(r door.ApprovalRef) { d.w.Approvals.Remove(r.ID) }
 
 type blockOwner struct{ w *Wired }
 

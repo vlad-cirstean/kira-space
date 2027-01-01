@@ -2,10 +2,11 @@ package bridge
 
 import (
 	"errors"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
-	"github.com/kirathecat/kira-studio/internal/appevent"
 	"slices"
 	"strings"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
+	"github.com/kirathecat/kira-studio/internal/appevent"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/maskreview"
@@ -18,11 +19,11 @@ import (
 
 const maxConnectionSecretBytes = 64 << 10
 
-// ConnectionConfigService serves connection config files: status, text, secret names (never
-// values), write-only secret edits.
 // ConnectionConfigChangedEvent is an empty object: a window re-fetches the configs.
 type ConnectionConfigChangedEvent struct{}
 
+// ConnectionConfigService serves connection config files: status, text, secret names (never
+// values), write-only secret edits.
 type ConnectionConfigService struct {
 	Deps blockcore.Deps
 	// Files is the connections folder.

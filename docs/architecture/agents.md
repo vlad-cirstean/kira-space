@@ -268,6 +268,7 @@ never a deny.
 - Server-side validation requires that the template parses, every prompt:"required" variable is referenced, every required fragment is included, and it executes against example vars.
 - There is no global prompt source; consumers get a llmprompts.Source (Resolve, Revision) through their options (mcpserver.Options, agentmcp, scriptruns, ADE, dbmcp).
 - Defaults() is the registry-only source, and Store.Resolve stats the file per call and re-reads on mtime or size change.
+- The Go block holds the overrides as last pushed (`appwire/door_texts.go`): on an in-app save, a config sync event, block start, and a change of the file (`configfs.WatchDir`). One lock orders the pushes; revisions are not compared.
 - Gate, reconcile, import, headless suffixes and ADE messages resolve per call, so an edit applies on the next call.
 - dbmcp and agentmcp rebuild their MCP server when Revision() changes.
 - LlmPromptsService (List, Save, Preview) exists in both apps and emits event kira:llmPrompts:changed with {revision}; Save is all-or-nothing with per-id errors returned as an E_BAD_REQUEST payload.

@@ -334,9 +334,12 @@ type Wired struct {
 	authorizer *localauth.Authorizer
 	// prompts is the store of the user's prompt texts, which the block is sent.
 	promptStore *llmprompts.Store
-	dbSource    *oplog.DbSource // database ops of the block
-	blockOps    opsDoor
-	dbTeardown  func()
+	// textsMu orders the pushes of the prompt texts to the block.
+	textsMu         sync.Mutex
+	stopPromptWatch func()
+	dbSource        *oplog.DbSource // database ops of the block
+	blockOps        opsDoor
+	dbTeardown      func()
 
 	reopen           func()
 	appFocused       atomic.Pointer[func() bool]
@@ -606,6 +609,7 @@ func Build(opts Options) (*Wired, error) {
 	w.OnWindowClosing = append(w.OnWindowClosing,
 		func(key string) { bridge.ForgetTabWindow(w.Tabs, key) }, terminalRegistry.ForgetMoves)
 	w.watchRepoConfig(events)
+	w.followPromptTexts(deps.Home)
 	w.sched = &scriptruns.Scheduler{Svc: runs, Clock: opts.Clock}
 	loader, err := scripts.NewLoader(scripts.LoaderOptions{
 		Repo: repositories.CustomScripts, Dir: configfs.ModuleDir(deps.Home, scripts.Folder), Home: deps.Home, App: "Space", SpaceKeys: true,
@@ -829,6 +833,9 @@ func (w *Wired) teardown(db io.Closer) {
 		w.dbTeardown()
 	}
 	w.stopAgentContext()
+	if w.stopPromptWatch != nil {
+		w.stopPromptWatch()
+	}
 	w.RepoConfig.Close()
 	w.OpenedFiles.Close()
 	w.ConfigSync.Stop()
