@@ -13,7 +13,8 @@ pub use kira_backend::codes;
 pub struct ServiceError {
     pub code: String,
     pub message: String,
-    pub details: Option<Json>,
+    /// Boxed: a `Json` grows with the features the build turns on, and every result carries this.
+    pub details: Option<Box<Json>>,
     cause: Option<Box<dyn Error + Send + Sync>>,
 }
 
@@ -28,7 +29,7 @@ impl ServiceError {
     }
 
     pub fn with_details(mut self, details: Json) -> Self {
-        self.details = Some(details);
+        self.details = Some(Box::new(details));
         self
     }
 
@@ -46,7 +47,7 @@ impl ServiceError {
         Self {
             code: error.code,
             message: error.message,
-            details: error.details,
+            details: error.details.map(Box::new),
             cause: None,
         }
     }
@@ -55,7 +56,7 @@ impl ServiceError {
         WireError {
             code: self.code,
             message: self.message,
-            details: self.details,
+            details: self.details.map(|details| *details),
         }
     }
 }
