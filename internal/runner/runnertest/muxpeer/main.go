@@ -1,10 +1,12 @@
-// Command muxpeer is the Go end of the Rust multiplexer's tests: a smux session with the runner's
-// own configuration, driven by line commands on the control stream.
+// Command muxpeer is the Go end of the Rust runner crates' tests: a smux session with the runner's
+// own configuration, driven by line commands on the control stream, or with -journal a read of a
+// folder the Rust journal wrote.
 package main
 
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
@@ -28,14 +30,24 @@ func main() {
 	role := flag.String("role", "server", "smux role: server or client")
 	fault := flag.String("fault", "", "fault on bytes this side writes: cut, truncate or flip")
 	after := flag.Int("after", 0, "bytes written before the fault fires")
+	handshake := flag.Bool("handshake", false, "run the link handshake before the mux")
+	dir := flag.String("journal", "", "journal folder to read instead of a link")
+	segment := flag.Int64("segment", 0, "journal segment size")
+	retain := flag.Int64("retain", 0, "journal output retention")
 	flag.Parse()
-	if err := run(*sock, *role, *fault, *after); err != nil {
+	var err error
+	if *dir != "" {
+		err = readJournal(*dir, *segment, *retain)
+	} else {
+		err = run(*sock, *role, *fault, *after, *handshake)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "muxpeer:", err)
 		os.Exit(1)
 	}
 }
 
-func run(sock, role, fault string, after int) error {
+func run(sock, role, fault string, after int, handshake bool) error {
 	conn, err := net.Dial("unix", sock)
 	if err != nil {
 		return err
@@ -46,6 +58,12 @@ func run(sock, role, fault string, after int) error {
 			"cut": runnertest.KindCut, "truncate": runnertest.KindTruncate, "flip": runnertest.KindFlip,
 		}[fault]
 		link = runnertest.Wrap(link, runnertest.Plan{Kind: kind, OnWrite: true, After: after}, runnertest.NewRand(1))
+	}
+
+	if handshake {
+		if err := greet(link, role); err != nil {
+			return err
+		}
 	}
 
 	var sess *smux.Session
@@ -70,6 +88,17 @@ func run(sock, role, fault string, after int) error {
 	}
 	go accept(sess)
 	return serveControl(sess, control)
+}
+
+// greet runs this side of the handshake.
+func greet(link io.ReadWriteCloser, role string) error {
+	ctx := context.Background()
+	if role == "client" {
+		_, err := proto.ClientHandshake(ctx, link, proto.Hello{Proto: proto.CurrentProto, MinProto: 1, KiraVersion: "muxpeer"})
+		return err
+	}
+	_, err := proto.ServerHandshake(ctx, link, proto.ServerInfo{Proto: proto.CurrentProto, RunnerVersion: "muxpeer"})
+	return err
 }
 
 // accept serves the streams the other side opens. Each starts with one line that says what to do.

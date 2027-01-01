@@ -1,4 +1,5 @@
-//! The folders the Go journal recorded, read back and written again.
+//! The folders the Go journal recorded, read back and written again, and a folder written here that
+//! Go reads.
 
 #[cfg(test)]
 mod common;
@@ -8,11 +9,14 @@ mod cases {
     use std::collections::BTreeMap;
     use std::fs;
     use std::path::{Path, PathBuf};
+    use std::process::Command;
     use std::sync::Arc;
     use std::sync::atomic::Ordering;
 
     use super::common::{DiskFs, no_syncer, read_from};
-    use kira_runner_journal::{Cancel, Error, Kind, RecoverReport, Session, SessionOptions};
+    use kira_runner_journal::{
+        Cancel, Error, Kind, Record, RecoverReport, Session, SessionOptions,
+    };
     use serde::Deserialize;
 
     #[derive(Deserialize)]
@@ -125,14 +129,7 @@ mod cases {
             };
             assert_eq!(got, want);
         }
-        let records: Vec<Entry> = read_from(&session, 1)
-            .into_iter()
-            .map(|record| Entry {
-                kind: record.kind as u8,
-                seq: record.seq,
-                payload: record.payload.iter().map(|b| format!("{b:02x}")).collect(),
-            })
-            .collect();
+        let records = entries(read_from(&session, 1));
         assert_eq!(records, case.records);
         session.close().unwrap();
         let left: Vec<Listed> = files(dir.path())
@@ -208,5 +205,92 @@ mod cases {
             count += 1;
         }
         assert_eq!(count, 5);
+    }
+
+    const SEGMENT: u64 = 256;
+    const RETAIN: u64 = 512;
+
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct GoReport {
+        output_corrupt: bool,
+        events_corrupt: bool,
+        records: Vec<Entry>,
+    }
+
+    fn peer(into: &Path) -> PathBuf {
+        let out = into.join("muxpeer");
+        let status = Command::new("go")
+            .args(["build", "-o"])
+            .arg(&out)
+            .arg("./internal/runner/runnertest/muxpeer")
+            .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../.."))
+            .status()
+            .unwrap();
+        assert!(status.success(), "go build muxpeer");
+        out
+    }
+
+    fn entries(records: Vec<Record>) -> Vec<Entry> {
+        records
+            .into_iter()
+            .map(|record| Entry {
+                kind: record.kind as u8,
+                seq: record.seq,
+                payload: record.payload.iter().map(|b| format!("{b:02x}")).collect(),
+            })
+            .collect()
+    }
+
+    fn retaining() -> SessionOptions {
+        SessionOptions {
+            output_retain: RETAIN,
+            ..no_syncer(SEGMENT)
+        }
+    }
+
+    /// Several segments, retention, both logs and a torn tail on the event log.
+    #[test]
+    fn go_reads_and_extends_a_rust_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("session");
+        let session = Session::open(&folder, retaining()).unwrap();
+        for i in 0..40u8 {
+            session.append(Kind::Output, &[i; 60]).unwrap();
+            if i % 8 == 0 {
+                session.append(Kind::Hook, &[i; 90]).unwrap();
+            }
+        }
+        session.append(Kind::Exit, b"done").unwrap();
+        session.close().unwrap();
+        // The active segment is the one not yet renamed to `<first>-<last>`.
+        let tail = fs::read_dir(folder.join("events"))
+            .unwrap()
+            .map(|file| file.unwrap().path())
+            .find(|path| !path.file_name().unwrap().to_string_lossy().contains('-'))
+            .unwrap();
+        let mut bytes = fs::read(&tail).unwrap();
+        bytes.extend_from_slice(&[200, 1, 2]);
+        fs::write(&tail, bytes).unwrap();
+
+        let output = Command::new(peer(dir.path()))
+            .arg("-journal")
+            .arg(&folder)
+            .args(["-segment", &SEGMENT.to_string()])
+            .args(["-retain", &RETAIN.to_string()])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let report: GoReport = serde_json::from_slice(&output.stdout).unwrap();
+        assert!(!report.output_corrupt && !report.events_corrupt);
+
+        let session = Session::open(&folder, retaining()).unwrap();
+        let mut ours = entries(read_from(&session, 1));
+        let added = ours.pop().unwrap();
+        assert_eq!(report.records, ours);
+        assert!(ours.iter().any(|entry| entry.kind == Kind::Gap as u8));
+        assert_eq!(added.kind, Kind::Line as u8);
+        assert_eq!(added.payload, "66726f6d20676f");
+        session.close().unwrap();
     }
 }

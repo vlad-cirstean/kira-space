@@ -215,7 +215,7 @@ mod cases {
         let mut stalled = side.open().expect("open");
         stalled.write_all(b"stall\n").await.expect("header");
         let writer = tokio::spawn(async move {
-            let _ = stalled.write_all(&vec![0u8; 4 << 20]).await;
+            stalled.write_all(&vec![0u8; 4 << 20]).await.ok();
         });
         tokio::time::sleep(Duration::from_millis(300)).await;
         assert!(
@@ -346,7 +346,7 @@ mod cases {
                 .await
                 .expect("hang after a broken link")
         };
-        let _ = peer.kill().await;
+        peer.kill().await.ok();
         drop(side);
         tokio::time::sleep(Duration::from_millis(500)).await;
         let left = tokio::runtime::Handle::current()

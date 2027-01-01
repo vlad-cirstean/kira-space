@@ -28,8 +28,14 @@ fn socket_path() -> PathBuf {
 
 /// Starts the Go peer in the role opposite to `client` and returns it with the Rust session.
 pub(crate) async fn connect(client: bool, extra: &[&str]) -> (Arc<Session>, Child) {
+    let (conn, child) = dial(client, extra).await;
+    (side(conn, client), child)
+}
+
+/// The Go peer in the role opposite to `client`, and the raw link to it.
+pub(crate) async fn dial(client: bool, extra: &[&str]) -> (UnixStream, Child) {
     let path = socket_path();
-    let _ = std::fs::remove_file(&path);
+    std::fs::remove_file(&path).ok();
     let listener = UnixListener::bind(&path).expect("bind");
     let child = peer(&path)
         .args(["-role", if client { "server" } else { "client" }])
@@ -38,8 +44,8 @@ pub(crate) async fn connect(client: bool, extra: &[&str]) -> (Arc<Session>, Chil
         .spawn()
         .expect("spawn muxpeer");
     let (conn, _) = listener.accept().await.expect("accept");
-    let _ = std::fs::remove_file(&path);
-    (side(conn, client), child)
+    std::fs::remove_file(&path).ok();
+    (conn, child)
 }
 
 /// The client opens the first stream, so the Rust side opens it as client and accepts it
