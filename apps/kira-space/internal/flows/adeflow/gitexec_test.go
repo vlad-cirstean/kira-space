@@ -37,6 +37,8 @@ func TestStateGitBookkeeping(t *testing.T) {
 		if row.Name != "feat/login" || row.Worktree != wt || row.Base != "main" {
 			t.Fatalf("row = %q at %q on %q, want feat/login at %q on main", row.Name, row.Worktree, row.Base, wt)
 		}
+		// The conflict check runs behind the board, which reports "checking" until it ends.
+		testx.WaitUntil(t, waitFor, func() bool { row = f.row(t); return row.ConflictCheck != "checking" })
 		f.app.Contract(t, gitScenario, "AdeTaskService.Board#adopted", []adewire.Branch{row}, adoptMask)
 	})
 
@@ -84,7 +86,10 @@ func TestGitBashChange(t *testing.T) {
 
 	t.Run("a detached folder keeps the row and shows the mismatch", func(t *testing.T) {
 		gitIn(t, wt, "switch", "--detach")
-		testx.WaitUntil(t, waitFor, func() bool { d := f.row(t).Detached; return d != nil && d.Head == "" })
+		testx.WaitUntil(t, waitFor, func() bool {
+			row := f.row(t)
+			return row.Detached != nil && row.Detached.Head == "" && row.ConflictCheck != "checking"
+		})
 		row := f.row(t)
 		if row.Name != "feat/ext" {
 			t.Fatalf("row = %q detached %+v, want feat/ext on a detached commit", row.Name, row.Detached)
