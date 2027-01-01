@@ -175,13 +175,13 @@ impl Registry {
         self.streams.push((name, erased));
     }
 
-    /// Answers the Go program's door call `method`. The app cannot call it.
-    pub fn door<S, A, R, F, Fut>(&mut self, method: Method<A, R>, handler: F)
+    /// Answers the Go program's door call `method`. The app cannot call it. A handler captures
+    /// nothing: its state is the service.
+    pub fn door<S, A, R, Fut>(&mut self, method: Method<A, R>, handler: fn(Arc<S>, Ctx, A) -> Fut)
     where
         S: Service,
         A: DeserializeOwned + Send + 'static,
         R: Serialize + Send + 'static,
-        F: Fn(Arc<S>, Ctx, A) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<R, ServiceError>> + Send + 'static,
     {
         let name = method.name();
@@ -198,11 +198,13 @@ impl Registry {
 
     /// Takes the Go program's notice `channel`. Notices are handled one at a time in the order
     /// sent; none reaches a window.
-    pub fn door_channel<S, A, F, Fut>(&mut self, channel: Method<A, ()>, handler: F)
-    where
+    pub fn door_channel<S, A, Fut>(
+        &mut self,
+        channel: Method<A, ()>,
+        handler: fn(Arc<S>, Ctx, A) -> Fut,
+    ) where
         S: Service,
         A: DeserializeOwned + Send + 'static,
-        F: Fn(Arc<S>, Ctx, A) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<(), ServiceError>> + Send + 'static,
     {
         let Some(service) = self.door_taker::<S>(channel.name()) else {

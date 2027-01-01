@@ -10,6 +10,8 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -20,11 +22,11 @@ import (
 	"log/slog"
 	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"text/tabwriter"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/oldhome"
 	reviewsteps "github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview/migrations"
@@ -32,6 +34,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/filelock"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/kirapaths"
+	"github.com/kirathecat/kira-studio/internal/procgroup"
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
@@ -188,9 +191,14 @@ func upgrade(home string) error {
 // upgradeBy runs a backend's own upgrade command.
 func upgradeBy(program string) func(string) error {
 	return func(home string) error {
-		out, err := exec.Command(program, "upgrade", "--home", home).CombinedOutput()
+		var out bytes.Buffer
+		exit, err := procgroup.RunSession(context.Background(), []string{program, "upgrade", "--home", home},
+			procgroup.Opts{Timeout: 30 * time.Minute, Stdout: &out, Stderr: &out})
+		if err == nil && (exit.Code != 0 || exit.TimedOut) {
+			err = fmt.Errorf("%s upgrade: exit %d", filepath.Base(program), exit.Code)
+		}
 		if err != nil {
-			return fmt.Errorf("%w: %s", err, strings.TrimSpace(string(out)))
+			return fmt.Errorf("%w: %s", err, strings.TrimSpace(out.String()))
 		}
 		return nil
 	}

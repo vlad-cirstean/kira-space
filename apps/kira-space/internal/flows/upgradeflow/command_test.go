@@ -1,3 +1,5 @@
+//go:build rustbackend
+
 package upgradeflow_test
 
 import (
@@ -24,20 +26,17 @@ import (
 )
 
 // `kira-headless upgrade --home` upgrades a home without starting a backend. The Go program has no
-// such command, so these skip on it.
+// such command, so these build with the rustbackend tag. An absolute path in KIRA_TEST_BACKEND
+// names the program to test in place of a build.
 
 var headless = &rig.Program{Name: "kira-headless", Crate: "kira-headless"}
 
 func upgrader(t *testing.T) string {
 	t.Helper()
-	switch v := os.Getenv(wireapp.EnvBackend); {
-	case v == "rust":
-		return headless.Path(t)
-	case filepath.IsAbs(v):
+	if v := os.Getenv(wireapp.EnvBackend); filepath.IsAbs(v) {
 		return v
 	}
-	t.Skip("only kira-headless upgrades a home alone")
-	return ""
+	return headless.Path(t)
 }
 
 // unpacked is the home of tag in a folder of its own.
@@ -54,7 +53,7 @@ func unpacked(t *testing.T, tag string) *oldhome.Home {
 // upgradeCommand is `upgrade --home home`, killing itself after stopAfter when that is set.
 func upgradeCommand(t *testing.T, program, home, stopAfter string, shell ...string) *exec.Cmd {
 	t.Helper()
-	args := append(shell, program, "upgrade", "--home", home)
+	args := append(slices.Clone(shell), program, "upgrade", "--home", home)
 	cmd := exec.Command(args[0], args[1:]...)
 	cmd.Env = os.Environ()
 	cmd.Env = slices.DeleteFunc(cmd.Env, func(e string) bool { return strings.HasPrefix(e, wireapp.EnvOptions+"=") })
@@ -267,8 +266,8 @@ func TestCommandKilled(t *testing.T) {
 	}
 }
 
-// underLimit runs the upgrade where no file can grow past blocks of 512 bytes, which stands in for a
-// full disk. The signal is ignored, so the write fails as it does there.
+// underLimit runs the upgrade where no file can grow past blocks of 512 bytes, which stands in
+// for a full disk. The signal is ignored, so the write fails as it does there.
 func underLimit(t *testing.T, program, home string, blocks int) ran {
 	t.Helper()
 	script := `trap "" XFSZ; ulimit -f ` + strconv.Itoa(blocks) + `; exec "$0" "$@"`

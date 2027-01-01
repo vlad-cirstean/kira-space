@@ -191,7 +191,7 @@ impl Backups {
     }
 
     fn write_manifest(&self, dir: &Path, manifest: &Manifest) -> Result<(), Cause> {
-        let text = serde_json::to_vec_pretty(manifest)?;
+        let text = serde_json::to_vec(manifest)?;
         self.files.write(&dir.join(MANIFEST), &text, &private())?;
         Ok(())
     }
