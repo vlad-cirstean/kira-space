@@ -230,7 +230,7 @@ S1 and S2 are the sessions. Every row is sized for one writer, ports at 3,000 to
 | Phase | S | Scope | Needs | Status |
 |---|---|---|---|---|
 | P1015: Route everything through the doors | S2 | Every call across goes through the doors, by one-line adapters in process. Guard strict, report mode deleted | P1014 | Open |
-| P1016: Go data program | S2 | Program that starts only the block: own small wiring, own data file and schema, doors over the wire, encryption key received at start. The block's own tests pass on it with a stand-in for Rust | P1014, door messages; own files, not P1015's | Open |
+| P1016: Go data program | S2 | Program that starts only the block: own small wiring, own data file and schema, doors over the wire, encryption key received at start. The block's own tests pass on it with a stand-in for Rust | P1014, door messages; own files, not P1015's; its real-block part needs P1015 | Open |
 | P1017: Runner protocol and journal in Rust | S2 | `proto`, `journal`, `transport`, packing: about 3,000 lines | P1014 | Open |
 | P1018: Storage in Rust | S1 | Open, lock, backup, all upgrade steps, schema check, settings, operation log, windows and tabs, encryption and key: about 8,000 lines, a quarter of it generated table names. P1005 files upgrade | P1014 | Open |
 | P1019: Processes and small helpers in Rust | S1 | Starting programs, process groups, login shell, tool lookup, logging, local sockets, tokens, ids, errors, frames, texts: about 3,500 lines | P1014 | Open |
