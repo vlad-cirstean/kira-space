@@ -1666,12 +1666,10 @@ func (s *DockerService) StatsUnsubscribe(args docker.WindowArgs) error {
 	return s.c.Call(context.Background(), "DockerService.StatsUnsubscribe", []any{args}, nil)
 }
 
-func (s *DockerService) Status(args docker.StatusArgs) docker.Status {
+func (s *DockerService) Status(args docker.StatusArgs) (docker.Status, error) {
 	var out docker.Status
-	if err := s.c.Call(context.Background(), "DockerService.Status", []any{args}, &out); err != nil {
-		panic(err)
-	}
-	return out
+	err := s.c.Call(context.Background(), "DockerService.Status", []any{args}, &out)
+	return out, err
 }
 
 func (s *DockerService) Stop(args docker.IDArgs) error {

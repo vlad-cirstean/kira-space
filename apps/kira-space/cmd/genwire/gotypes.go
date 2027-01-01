@@ -540,6 +540,10 @@ func (g *goGen) testMethods(f *goFile, body *strings.Builder, calls []hostcall.M
 	return nil
 }
 
+// addedError names the bound methods without an error whose typed client returns one, because a
+// test calls them while the backend may be gone.
+var addedError = map[string]bool{"DockerService.Status": true}
+
 // method writes m with the signature the bound method has.
 func (g *goGen) method(f *goFile, body *strings.Builder, in goInput, m boundmethods.Method) error {
 	sig, err := g.signature(in.services, m)
@@ -576,6 +580,7 @@ func (g *goGen) method(f *goFile, body *strings.Builder, in goInput, m boundmeth
 	if n > 1 {
 		return fmt.Errorf("%s: %d results are not supported", m.FullName(), n)
 	}
+	hasErr = hasErr || addedError[m.FullName()]
 	call := fmt.Sprintf("s.c.Call(%s, %q, %s, ", ctx, m.FullName(), argList)
 	head := fmt.Sprintf("func (s *%s) %s(%s)", m.Service, m.Name, strings.Join(params, ", "))
 	switch {
