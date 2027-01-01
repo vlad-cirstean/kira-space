@@ -1,0 +1,304 @@
+{
+  "orchestrator": {
+    "instructions": "Kira tracks this task through the state tool and the task folder.\nWrite your handover draft, then state step.finish once: status done, failed or skipped.\nKira follows branch switches, renames, rebases, worktrees made in git.\nRead state.yaml task.note first when it is set.\nBad call: the reply's fix field holds the exact call to send.",
+    "tools": [
+      {
+        "description": "Create a child task. It is created at once; the user can undo it. The brief is the child's first handover. Child tasks cannot create tasks. Outcome: created, denied, timeout or failed. Read children in state.yaml (chain) and their folders; you get a message when a child finishes.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "brief": {
+              "description": "What the child must do, what it needs to know and what to hand back. Markdown, at most 16384 bytes.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "repos": {
+              "description": "Repos of the child, 0 to 10. Each gets a branch slot the child names later.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "base": {
+                    "description": "Ref the child's branch starts from, such as main. Default: the repo's default branch.",
+                    "type": "string"
+                  },
+                  "repo": {
+                    "description": "Repo: nickname, name or code repo id, from state.yaml.",
+                    "type": "string"
+                  }
+                },
+                "required": ["repo"],
+                "type": "object"
+              },
+              "type": ["null", "array"]
+            },
+            "title": {
+              "description": "Child task title, 1 to 200 characters.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "workflow": {
+              "description": "Playbook id or name; recorded, not looked up.",
+              "type": "string"
+            }
+          },
+          "required": ["title", "brief"],
+          "type": "object"
+        },
+        "name": "create_task",
+        "outputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "next": {
+              "type": "string"
+            },
+            "outcome": {
+              "type": "string"
+            },
+            "taskId": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": ["outcome", "title", "next"],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Task state: pick action, its fields in args. Waits end within 10 minutes. Item status: done, pending, waiting, denied, failed or invalid (has fix).\n- operation.cancel: {opId}: stop an operation in state.yaml.\n- steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped.\n- step.enter: {name}: the step you work on now.\n- step.goto: {to, reason?}: move to any step, back or sideways.\n- step.decide: {name, decision, reason?}: accept, sendBack, skip, or divergence (accept off playbook).\n- workflow.pick: {workflow, reason?}: the playbook you follow; not looked up.\n- status.set: {text, reason?}: the task's one status on its card. Max 20 characters, longer fails; empty clears. Words with a fixed meaning: review (work is ready for the user to look at), question (you asked the user and need the answer), approval (the user must allow your next action), blocked (you cannot go on without help), ready to merge (reviewed, the user merges). Else any short text. Change or clear it when it stops being true.\n- note.add: {text}: add a task note the user sees.\n- agent.spawn: {name, prompt, repo?, worktree?, provider?, model?, effort?}: start a named agent; default your worktree, a new repo is added. prompt must stand alone: the agent sees none of this conversation.\n- comment.reply: {id, text, resolve?}: answer one review comment under its id. resolve: true when the change is made or the question is answered; leave it out when the user must decide.\n- message.send: {to, text, branch?}: to orchestrator, user, an agent name of this task, or (orchestrators) parent or child:<id>; an idle agent gets it now, a busy one at its turn end. branch (to user) asks a review.\n- agent.read: {name, limit?}: an agent's state, handover and last message. name: agent, orchestrator, parent or child:<id>.\n- worktree.prepare: {repo?}: give each repo row its worktree and run its prepare script; state.yaml repos[].prepare shows the result.\n- step.finish: {status, name?, reason?}: end your step: done, failed or skipped. name: other step.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "description": "Action name.",
+              "type": "string"
+            },
+            "args": {
+              "additionalProperties": true,
+              "description": "Action fields.",
+              "type": "object"
+            }
+          },
+          "required": ["action"],
+          "type": "object"
+        },
+        "name": "state"
+      }
+    ]
+  },
+  "orchestrator-child": {
+    "instructions": "Kira tracks this task through the state tool and the task folder.\nWrite your handover draft, then state step.finish once: status done, failed or skipped.\nKira follows branch switches, renames, rebases, worktrees made in git.\nRead state.yaml task.note first when it is set.\nBad call: the reply's fix field holds the exact call to send.",
+    "tools": [
+      {
+        "description": "Task state: pick action, its fields in args. Waits end within 10 minutes. Item status: done, pending, waiting, denied, failed or invalid (has fix).\n- operation.cancel: {opId}: stop an operation in state.yaml.\n- steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped.\n- step.enter: {name}: the step you work on now.\n- step.goto: {to, reason?}: move to any step, back or sideways.\n- step.decide: {name, decision, reason?}: accept, sendBack, skip, or divergence (accept off playbook).\n- workflow.pick: {workflow, reason?}: the playbook you follow; not looked up.\n- status.set: {text, reason?}: the task's one status on its card. Max 20 characters, longer fails; empty clears. Words with a fixed meaning: review (work is ready for the user to look at), question (you asked the user and need the answer), approval (the user must allow your next action), blocked (you cannot go on without help), ready to merge (reviewed, the user merges). Else any short text. Change or clear it when it stops being true.\n- note.add: {text}: add a task note the user sees.\n- agent.spawn: {name, prompt, repo?, worktree?, provider?, model?, effort?}: start a named agent; default your worktree, a new repo is added. prompt must stand alone: the agent sees none of this conversation.\n- comment.reply: {id, text, resolve?}: answer one review comment under its id. resolve: true when the change is made or the question is answered; leave it out when the user must decide.\n- message.send: {to, text, branch?}: to orchestrator, user, an agent name of this task, or (orchestrators) parent or child:<id>; an idle agent gets it now, a busy one at its turn end. branch (to user) asks a review.\n- agent.read: {name, limit?}: an agent's state, handover and last message. name: agent, orchestrator, parent or child:<id>.\n- worktree.prepare: {repo?}: give each repo row its worktree and run its prepare script; state.yaml repos[].prepare shows the result.\n- step.finish: {status, name?, reason?}: end your step: done, failed or skipped. name: other step.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "description": "Action name.",
+              "type": "string"
+            },
+            "args": {
+              "additionalProperties": true,
+              "description": "Action fields.",
+              "type": "object"
+            }
+          },
+          "required": ["action"],
+          "type": "object"
+        },
+        "name": "state"
+      }
+    ]
+  },
+  "orchestrator-confirm": {
+    "instructions": "Kira tracks this task through the state tool and the task folder.\nWrite your handover draft, then state step.finish once: status done, failed or skipped.\nKira follows branch switches, renames, rebases, worktrees made in git.\nRead state.yaml task.note first when it is set.\nBad call: the reply's fix field holds the exact call to send.",
+    "tools": [
+      {
+        "description": "Ask the user to approve a new child task; waits for the answer, so ask for what you need in one call. The brief is the child's first handover. Child tasks cannot create tasks. Outcome: created, denied, timeout or failed. Read children in state.yaml (chain) and their folders; you get a message when a child finishes.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "brief": {
+              "description": "What the child must do, what it needs to know and what to hand back. Markdown, at most 16384 bytes.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "repos": {
+              "description": "Repos of the child, 0 to 10. Each gets a branch slot the child names later.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "base": {
+                    "description": "Ref the child's branch starts from, such as main. Default: the repo's default branch.",
+                    "type": "string"
+                  },
+                  "repo": {
+                    "description": "Repo: nickname, name or code repo id, from state.yaml.",
+                    "type": "string"
+                  }
+                },
+                "required": ["repo"],
+                "type": "object"
+              },
+              "type": ["null", "array"]
+            },
+            "title": {
+              "description": "Child task title, 1 to 200 characters.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "workflow": {
+              "description": "Playbook id or name; recorded, not looked up.",
+              "type": "string"
+            }
+          },
+          "required": ["title", "brief"],
+          "type": "object"
+        },
+        "name": "create_task",
+        "outputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "next": {
+              "type": "string"
+            },
+            "outcome": {
+              "type": "string"
+            },
+            "taskId": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": ["outcome", "title", "next"],
+          "type": "object"
+        }
+      },
+      {
+        "description": "Task state: pick action, its fields in args. Waits end within 10 minutes. Item status: done, pending, waiting, denied, failed or invalid (has fix).\n- operation.cancel: {opId}: stop an operation in state.yaml.\n- steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped.\n- step.enter: {name}: the step you work on now.\n- step.goto: {to, reason?}: move to any step, back or sideways.\n- step.decide: {name, decision, reason?}: accept, sendBack, skip, or divergence (accept off playbook).\n- workflow.pick: {workflow, reason?}: the playbook you follow; not looked up.\n- status.set: {text, reason?}: the task's one status on its card. Max 20 characters, longer fails; empty clears. Words with a fixed meaning: review (work is ready for the user to look at), question (you asked the user and need the answer), approval (the user must allow your next action), blocked (you cannot go on without help), ready to merge (reviewed, the user merges). Else any short text. Change or clear it when it stops being true.\n- note.add: {text}: add a task note the user sees.\n- agent.spawn: {name, prompt, repo?, worktree?, provider?, model?, effort?}: start a named agent; default your worktree, a new repo is added. prompt must stand alone: the agent sees none of this conversation.\n- comment.reply: {id, text, resolve?}: answer one review comment under its id. resolve: true when the change is made or the question is answered; leave it out when the user must decide.\n- message.send: {to, text, branch?}: to orchestrator, user, an agent name of this task, or (orchestrators) parent or child:<id>; an idle agent gets it now, a busy one at its turn end. branch (to user) asks a review.\n- agent.read: {name, limit?}: an agent's state, handover and last message. name: agent, orchestrator, parent or child:<id>.\n- worktree.prepare: {repo?}: give each repo row its worktree and run its prepare script; state.yaml repos[].prepare shows the result.\n- step.finish: {status, name?, reason?}: end your step: done, failed or skipped. name: other step.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "description": "Action name.",
+              "type": "string"
+            },
+            "args": {
+              "additionalProperties": true,
+              "description": "Action fields.",
+              "type": "object"
+            }
+          },
+          "required": ["action"],
+          "type": "object"
+        },
+        "name": "state"
+      }
+    ]
+  },
+  "run": {
+    "instructions": "",
+    "tools": [
+      {
+        "description": "Report how this pipeline step ended. Call it exactly once, as the last action.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "reason": {
+              "description": "Why it failed, or what you need. Required for needs_input.",
+              "type": "string"
+            },
+            "status": {
+              "description": "How the step ended. done (ok). failed (not ok). needs_input when the user must decide.",
+              "enum": ["done", "failed", "needs_input"],
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": ["status"],
+          "type": "object"
+        },
+        "name": "finish_step"
+      }
+    ]
+  },
+  "session": {
+    "instructions": "Kira tracks this task through the state tool and the task folder.\nWrite your handover draft, then state step.finish once: status done, failed or skipped.\nKira follows branch switches, renames, rebases, worktrees made in git.\nRead state.yaml task.note first when it is set.\nBad call: the reply's fix field holds the exact call to send.",
+    "tools": [
+      {
+        "description": "Task state: pick action, its fields in args. Waits end within 10 minutes. Item status: done, pending, waiting, denied, failed or invalid (has fix).\n- operation.cancel: {opId}: stop an operation in state.yaml.\n- steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped.\n- note.add: {text}: add a task note the user sees.\n- comment.reply: {id, text, resolve?}: answer one review comment under its id. resolve: true when the change is made or the question is answered; leave it out when the user must decide.\n- message.send: {to, text, branch?}: to orchestrator, user, an agent name of this task, or (orchestrators) parent or child:<id>; an idle agent gets it now, a busy one at its turn end. branch (to user) asks a review.\n- agent.read: {name, limit?}: an agent's state, handover and last message. name: agent, orchestrator, parent or child:<id>.\n- worktree.prepare: {repo?}: give each repo row its worktree and run its prepare script; state.yaml repos[].prepare shows the result.\n- step.finish: {status, name?, reason?}: end your step: done, failed or skipped. name: other step.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "description": "Action name.",
+              "type": "string"
+            },
+            "args": {
+              "additionalProperties": true,
+              "description": "Action fields.",
+              "type": "object"
+            }
+          },
+          "required": ["action"],
+          "type": "object"
+        },
+        "name": "state"
+      }
+    ]
+  },
+  "session-spawn": {
+    "instructions": "Kira tracks this task through the state tool and the task folder.\nWrite your handover draft, then state step.finish once: status done, failed or skipped.\nKira follows branch switches, renames, rebases, worktrees made in git.\nRead state.yaml task.note first when it is set.\nBad call: the reply's fix field holds the exact call to send.",
+    "tools": [
+      {
+        "description": "Task state: pick action, its fields in args. Waits end within 10 minutes. Item status: done, pending, waiting, denied, failed or invalid (has fix).\n- operation.cancel: {opId}: stop an operation in state.yaml.\n- steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped.\n- note.add: {text}: add a task note the user sees.\n- agent.spawn: {name, prompt, repo?, worktree?, provider?, model?, effort?}: start a named agent; default your worktree, a new repo is added. prompt must stand alone: the agent sees none of this conversation.\n- comment.reply: {id, text, resolve?}: answer one review comment under its id. resolve: true when the change is made or the question is answered; leave it out when the user must decide.\n- message.send: {to, text, branch?}: to orchestrator, user, an agent name of this task, or (orchestrators) parent or child:<id>; an idle agent gets it now, a busy one at its turn end. branch (to user) asks a review.\n- agent.read: {name, limit?}: an agent's state, handover and last message. name: agent, orchestrator, parent or child:<id>.\n- worktree.prepare: {repo?}: give each repo row its worktree and run its prepare script; state.yaml repos[].prepare shows the result.\n- step.finish: {status, name?, reason?}: end your step: done, failed or skipped. name: other step.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "description": "Action name.",
+              "type": "string"
+            },
+            "args": {
+              "additionalProperties": true,
+              "description": "Action fields.",
+              "type": "object"
+            }
+          },
+          "required": ["action"],
+          "type": "object"
+        },
+        "name": "state"
+      }
+    ]
+  },
+  "space-run": {
+    "instructions": "Kira tracks this task through the state tool and the task folder.\nWrite your handover draft, then state step.finish once: status done, failed or skipped.\nKira follows branch switches, renames, rebases, worktrees made in git.\nRead state.yaml task.note first when it is set.\nBad call: the reply's fix field holds the exact call to send.",
+    "tools": [
+      {
+        "description": "Task state: pick action, its fields in args. Waits end within 10 minutes. Item status: done, pending, waiting, denied, failed or invalid (has fix).\n- operation.cancel: {opId}: stop an operation in state.yaml.\n- steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped.\n- note.add: {text}: add a task note the user sees.\n- comment.reply: {id, text, resolve?}: answer one review comment under its id. resolve: true when the change is made or the question is answered; leave it out when the user must decide.\n- message.send: {to, text, branch?}: to orchestrator, user, an agent name of this task, or (orchestrators) parent or child:<id>; an idle agent gets it now, a busy one at its turn end. branch (to user) asks a review.\n- agent.read: {name, limit?}: an agent's state, handover and last message. name: agent, orchestrator, parent or child:<id>.\n- worktree.prepare: {repo?}: give each repo row its worktree and run its prepare script; state.yaml repos[].prepare shows the result.\n- step.finish: {status, name?, reason?}: end your step: done, failed or skipped. name: other step.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "description": "Action name.",
+              "type": "string"
+            },
+            "args": {
+              "additionalProperties": true,
+              "description": "Action fields.",
+              "type": "object"
+            }
+          },
+          "required": ["action"],
+          "type": "object"
+        },
+        "name": "state"
+      }
+    ]
+  }
+}

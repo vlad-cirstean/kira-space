@@ -1,0 +1,1899 @@
+[
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": {},
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: action is missing. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish. Fix: Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "action is missing. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": 7 },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: action is missing. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish. Fix: Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "action is missing. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "" },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: action is missing. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish. Fix: Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "action is missing. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "nope" },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: unknown action nope. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish. Fix: Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "unknown action nope. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "waiting.set" },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: waiting.set is no longer a state action. Fix: The orchestrator sets the task status: status.set {text}, max 20 characters. Any other agent tells it with message.send {to: \"orchestrator\", text}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "The orchestrator sets the task status: status.set {text}, max 20 characters. Any other agent tells it with message.send {to: \"orchestrator\", text}.",
+          "id": "call",
+          "message": "waiting.set is no longer a state action.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "branch.switch" },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: branch.switch is no longer a state action. Fix: Run git switch in Bash in your worktree; Kira follows it.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Run git switch in Bash in your worktree; Kira follows it.",
+          "id": "call",
+          "message": "branch.switch is no longer a state action.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "branch.rename" },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: branch.rename is no longer a state action. Fix: Run git branch -m in Bash; Kira follows it.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Run git branch -m in Bash; Kira follows it.",
+          "id": "call",
+          "message": "branch.rename is no longer a state action.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "branch.base" },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: branch.base is no longer a state action. Fix: Rebase in Bash; Kira follows the new base.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Rebase in Bash; Kira follows the new base.",
+          "id": "call",
+          "message": "branch.base is no longer a state action.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "worktree.add" },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: worktree.add is no longer a state action. Fix: Call state worktree.prepare; or run git worktree add in Bash under the task worktree folder.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state worktree.prepare; or run git worktree add in Bash under the task worktree folder.",
+          "id": "call",
+          "message": "worktree.add is no longer a state action.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "worktree.remove" },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: worktree.remove is no longer a state action. Fix: Run git worktree remove in Bash; Kira drops the row once the branch is merged or deleted.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Run git worktree remove in Bash; Kira drops the row once the branch is merged or deleted.",
+          "id": "call",
+          "message": "worktree.remove is no longer a state action.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "repo.declare" },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: repo.declare is no longer a state action. Fix: Call agent.spawn {repo}, or add a worktree of the repo in Bash under the task worktree folder; Kira adds the repo to the task.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call agent.spawn {repo}, or add a worktree of the repo in Bash under the task worktree folder; Kira adds the repo to the task.",
+          "id": "call",
+          "message": "repo.declare is no longer a state action.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "operation.cancel", "opId": "op-1" },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: fields opId are at the top level; they belong under args. Fix: Move them under args. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Move them under args. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "fields opId are at the top level; they belong under args.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "nope", "x": 1 },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: fields x are at the top level; they belong under args. Fix: Move them under args. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Move them under args. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "fields x are at the top level; they belong under args.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "note.add", "b": 2, "z": 1 },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: fields b, z are at the top level; they belong under args. Fix: Move them under args. Call state again with {\"action\": \"note.add\", \"args\": {\"text\": \"Chose option B: fewer migrations.\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Move them under args. Call state again with {\"action\": \"note.add\", \"args\": {\"text\": \"Chose option B: fewer migrations.\"}}.",
+          "id": "call",
+          "message": "fields b, z are at the top level; they belong under args.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "operation.cancel", "args": "{\"opId\": \"op-1\"}" },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: args is a JSON string; it must be an object. Fix: Pass args as an object, not as a string. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pass args as an object, not as a string. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "args is a JSON string; it must be an object.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "operation.cancel", "args": "text" },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: args must be an object. Fix: Pass args as an object. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pass args as an object. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "args must be an object.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "operation.cancel", "args": "null" },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: args is a JSON string; it must be an object. Fix: Pass args as an object, not as a string. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pass args as an object, not as a string. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "args is a JSON string; it must be an object.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "operation.cancel", "args": [1] },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: args must be an object. Fix: Pass args as an object. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pass args as an object. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "args must be an object.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "operation.cancel", "args": 3 },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: args must be an object. Fix: Pass args as an object. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pass args as an object. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "args must be an object.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "nope", "args": 3 },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: args must be an object. Fix: Pass args as an object. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pass args as an object. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "args must be an object.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "operation.cancel", "args": null },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: operation.cancel needs opId. Fix: operation.cancel needs opId. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "operation.cancel needs opId. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "operation.cancel needs opId.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "operation.cancel", "args": {} },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: operation.cancel needs opId. Fix: operation.cancel needs opId. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "operation.cancel needs opId. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "operation.cancel needs opId.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "operation.cancel", "args": { "a": 1, "color": "red", "opId": "op-1" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: operation.cancel has no field a, color. Fix: Use only the fields of operation.cancel. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Use only the fields of operation.cancel. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "operation.cancel has no field a, color.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "operation.cancel", "args": { "opId": 7 } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: opId has the wrong type. Fix: opId has the wrong type. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "opId has the wrong type. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "opId has the wrong type.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "operation.cancel", "args": { "opId": null } },
+    "isError": false,
+    "text": ["1 done\n done: Cancelled the  operation."],
+    "structured": {
+      "items": [{ "id": "", "message": "Cancelled the  operation.", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "operation.cancel", "args": { "opId": " op-1 " } },
+    "isError": false,
+    "text": ["1 done\nop-1 done: Cancelled the  operation."],
+    "structured": {
+      "items": [{ "id": "op-1", "message": "Cancelled the  operation.", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "step.enter", "args": { "name": "Plan" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: step.enter is for the orchestrator. Ask it with message.send. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish. Fix: Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "step.enter is for the orchestrator. Ask it with message.send. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "step.goto", "args": { "to": "Plan" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: step.goto is for the orchestrator. Ask it with message.send. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish. Fix: Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "step.goto is for the orchestrator. Ask it with message.send. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "step.decide", "args": { "decision": "accept", "name": "Plan" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: step.decide is for the orchestrator. Ask it with message.send. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish. Fix: Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "step.decide is for the orchestrator. Ask it with message.send. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "workflow.pick", "args": { "workflow": "f" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: workflow.pick is for the orchestrator. Ask it with message.send. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish. Fix: Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "workflow.pick is for the orchestrator. Ask it with message.send. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "status.set", "args": { "text": "review" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: status.set is for the orchestrator. Ask it with message.send. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish. Fix: Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "status.set is for the orchestrator. Ask it with message.send. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "agent.spawn", "args": { "name": "a", "prompt": "p" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: agent.spawn is for the orchestrator. Ask it with message.send. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish. Fix: Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "agent.spawn is for the orchestrator. Ask it with message.send. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "steps.set", "args": { "steps": "x" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: steps has the wrong type. Fix: steps has the wrong type. Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "steps has the wrong type. Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.",
+          "id": "call",
+          "message": "steps has the wrong type.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "steps.set", "args": { "steps": [1] } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: steps has the wrong type. Fix: steps has the wrong type. Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "steps has the wrong type. Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.",
+          "id": "call",
+          "message": "steps has the wrong type.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "steps.set", "args": { "steps": [null] } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: steps[0].name needs 1 to 80 characters. Fix: Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.",
+          "id": "call",
+          "message": "steps[0].name needs 1 to 80 characters.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "steps.set", "args": { "steps": [{ "b": 1, "item": "x", "name": "A" }] } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: steps[0] has no field b, item; use name, goal, onFail, state, reason, steps. Fix: Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.",
+          "id": "call",
+          "message": "steps[0] has no field b, item; use name, goal, onFail, state, reason, steps.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "steps.set", "args": { "steps": [{ "name": 1 }] } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: steps[0].name must be a string. Fix: Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.",
+          "id": "call",
+          "message": "steps[0].name must be a string.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "steps.set", "args": { "steps": [{ "name": "  " }] } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: steps[0].name needs 1 to 80 characters. Fix: Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.",
+          "id": "call",
+          "message": "steps[0].name needs 1 to 80 characters.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "steps.set", "args": { "steps": [{ "name": "⟪é*81⟫" }] } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: steps[0].name needs 1 to 80 characters. Fix: Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.",
+          "id": "call",
+          "message": "steps[0].name needs 1 to 80 characters.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "steps.set", "args": { "steps": [{ "name": "A" }, { "name": "A" }] } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: name \"A\" is used twice in steps. Fix: Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.",
+          "id": "call",
+          "message": "name \"A\" is used twice in steps.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "steps.set", "args": { "steps": [{ "name": "A", "onFail": "⟪é*81⟫" }] } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: steps[0].onFail has at most 80 characters. Fix: Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.",
+          "id": "call",
+          "message": "steps[0].onFail has at most 80 characters.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "steps.set", "args": { "steps": [{ "goal": "⟪é*501⟫", "name": "A" }] } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: steps[0].goal is 501 characters, at most 500: \"⟪é*501⟫\" Fix: Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.",
+          "id": "call",
+          "message": "steps[0].goal is 501 characters, at most 500: \"⟪é*501⟫\"",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "steps.set", "args": { "steps": [{ "name": "A", "reason": "⟪é*1001⟫" }] } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: steps[0].reason is 1001 characters, at most 1000: \"⟪é*1001⟫\" Fix: Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.",
+          "id": "call",
+          "message": "steps[0].reason is 1001 characters, at most 1000: \"⟪é*1001⟫\"",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "steps.set", "args": { "steps": [{ "name": "A", "state": "failed" }] } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: steps[0].state is one of pending, partial, done, skipped. Fix: Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.",
+          "id": "call",
+          "message": "steps[0].state is one of pending, partial, done, skipped.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "steps.set", "args": { "steps": [{ "name": "A", "steps": [] }] } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: steps[0].steps: substeps have one level only. Fix: Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.",
+          "id": "call",
+          "message": "steps[0].steps: substeps have one level only.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "steps.set", "args": { "steps": [{ "name": "A", "state": "done" }] } },
+    "isError": false,
+    "text": ["1 done\nsteps done: 1 substeps.\n[ ] 1 Plan"],
+    "structured": {
+      "items": [{ "id": "steps", "message": "1 substeps.\n[ ] 1 Plan", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "note.add", "args": { "text": "  " } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: text needs 1 to 1048576 bytes. Fix: Call state again with {\"action\": \"note.add\", \"args\": {\"text\": \"Chose option B: fewer migrations.\"}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"note.add\", \"args\": {\"text\": \"Chose option B: fewer migrations.\"}}.",
+          "id": "call",
+          "message": "text needs 1 to 1048576 bytes.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "note.add", "args": { "text": "n" } },
+    "isError": false,
+    "text": ["1 done\nnote done: Saved."],
+    "structured": {
+      "items": [{ "id": "note", "message": "Saved.", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "message.send", "args": { "text": "x", "to": "" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: to is a recipient; text needs 1 to 32768 bytes. Fix: Call state again with {\"action\": \"message.send\", \"args\": {\"to\": \"orchestrator\", \"text\": \"Blocked on the API key.\"}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"message.send\", \"args\": {\"to\": \"orchestrator\", \"text\": \"Blocked on the API key.\"}}.",
+          "id": "call",
+          "message": "to is a recipient; text needs 1 to 32768 bytes.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "message.send", "args": { "text": "hi", "to": "orchestrator" } },
+    "isError": false,
+    "text": [
+      "1 done\norchestrator done: Sent: an idle session gets it now, a busy one at its turn end."
+    ],
+    "structured": {
+      "items": [
+        {
+          "id": "orchestrator",
+          "message": "Sent: an idle session gets it now, a busy one at its turn end.",
+          "status": "done"
+        }
+      ],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "message.send", "args": { "text": "hi", "to": "user" } },
+    "isError": false,
+    "text": ["1 done\nuser done: Sent."],
+    "structured": {
+      "items": [{ "id": "user", "message": "Sent.", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "agent.read", "args": { "name": "reviewer" } },
+    "isError": false,
+    "text": ["1 done\nreviewer done: reviewer: idle."],
+    "structured": {
+      "items": [{ "id": "reviewer", "message": "reviewer: idle.", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "agent.read", "args": { "limit": 0, "name": "reviewer" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: name is an agent; limit is 1 to 32768 bytes. Fix: Call state again with {\"action\": \"agent.read\", \"args\": {\"name\": \"reviewer\"}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"agent.read\", \"args\": {\"name\": \"reviewer\"}}.",
+          "id": "call",
+          "message": "name is an agent; limit is 1 to 32768 bytes.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "agent.read", "args": { "limit": 40000, "name": "reviewer" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: name is an agent; limit is 1 to 32768 bytes. Fix: Call state again with {\"action\": \"agent.read\", \"args\": {\"name\": \"reviewer\"}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"agent.read\", \"args\": {\"name\": \"reviewer\"}}.",
+          "id": "call",
+          "message": "name is an agent; limit is 1 to 32768 bytes.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "agent.read", "args": { "limit": 1.5, "name": "reviewer" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: limit has the wrong type. Fix: limit has the wrong type. Call state again with {\"action\": \"agent.read\", \"args\": {\"name\": \"reviewer\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "limit has the wrong type. Call state again with {\"action\": \"agent.read\", \"args\": {\"name\": \"reviewer\"}}.",
+          "id": "call",
+          "message": "limit has the wrong type.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "agent.read", "args": { "limit": "3", "name": "reviewer" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: limit has the wrong type. Fix: limit has the wrong type. Call state again with {\"action\": \"agent.read\", \"args\": {\"name\": \"reviewer\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "limit has the wrong type. Call state again with {\"action\": \"agent.read\", \"args\": {\"name\": \"reviewer\"}}.",
+          "id": "call",
+          "message": "limit has the wrong type.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "agent.read", "args": { "limit": null, "name": "" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: name is an agent; limit is 1 to 32768 bytes. Fix: Call state again with {\"action\": \"agent.read\", \"args\": {\"name\": \"reviewer\"}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"agent.read\", \"args\": {\"name\": \"reviewer\"}}.",
+          "id": "call",
+          "message": "name is an agent; limit is 1 to 32768 bytes.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "comment.reply", "args": { "id": "c1", "text": "ok" } },
+    "isError": false,
+    "text": ["1 done\nc1 done: Stays open for the user."],
+    "structured": {
+      "items": [{ "id": "c1", "message": "Stays open for the user.", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "comment.reply", "args": { "id": "c1", "resolve": true, "text": "ok" } },
+    "isError": false,
+    "text": ["1 done\nc1 done: Reply stored; comment resolved."],
+    "structured": {
+      "items": [{ "id": "c1", "message": "Reply stored; comment resolved.", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "comment.reply", "args": { "id": "c1", "resolve": "yes", "text": "ok" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: resolve has the wrong type. Fix: resolve has the wrong type. Call state again with {\"action\": \"comment.reply\", \"args\": {\"id\": \"0190b5c2-comment\", \"text\": \"Renamed to isValid.\", \"resolve\": true}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "resolve has the wrong type. Call state again with {\"action\": \"comment.reply\", \"args\": {\"id\": \"0190b5c2-comment\", \"text\": \"Renamed to isValid.\", \"resolve\": true}}.",
+          "id": "call",
+          "message": "resolve has the wrong type.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "worktree.prepare", "args": {} },
+    "isError": false,
+    "text": [
+      "1 done\napi done: ready at /wt/1\nnext: Run code only where state.yaml repos[].prepare is ready."
+    ],
+    "structured": {
+      "items": [{ "id": "api", "message": "ready at /wt/1", "status": "done" }],
+      "next": "Run code only where state.yaml repos[].prepare is ready.",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "worktree.prepare", "args": { "repo": "api" } },
+    "isError": false,
+    "text": [
+      "1 done\napi done: ready at /wt/1\nnext: Run code only where state.yaml repos[].prepare is ready."
+    ],
+    "structured": {
+      "items": [{ "id": "api", "message": "ready at /wt/1", "status": "done" }],
+      "next": "Run code only where state.yaml repos[].prepare is ready.",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["session"],
+    "tool": "state",
+    "args": { "action": "step.finish", "args": { "status": "bogus" } },
+    "isError": false,
+    "text": [
+      "1 invalid\nstep invalid: status is done, failed or skipped. To ask the user something, say it in your reply. Fix: {\"action\": \"step.finish\", \"args\": {\"status\": \"done\"}}"
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "{\"action\": \"step.finish\", \"args\": {\"status\": \"done\"}}",
+          "id": "step",
+          "message": "status is done, failed or skipped. To ask the user something, say it in your reply.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["space-run"],
+    "tool": "state",
+    "args": { "action": "step.finish", "args": { "status": "bogus" } },
+    "isError": false,
+    "text": [
+      "1 invalid\nstep invalid: status must be one of: done, failed, needs_input Fix: {\"action\": \"step.finish\", \"args\": {\"status\": \"done\"}}"
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "{\"action\": \"step.finish\", \"args\": {\"status\": \"done\"}}",
+          "id": "step",
+          "message": "status must be one of: done, failed, needs_input",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "step.finish", "args": { "name": "⟪é*81⟫", "status": "done" } },
+    "isError": false,
+    "text": [
+      "1 invalid\nstep invalid: name is 81 characters, at most 80: \"⟪é*81⟫\" Fix: {\"action\": \"step.finish\", \"args\": {\"status\": \"done\"}}"
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "{\"action\": \"step.finish\", \"args\": {\"status\": \"done\"}}",
+          "id": "step",
+          "message": "name is 81 characters, at most 80: \"⟪é*81⟫\"",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session"],
+    "tool": "state",
+    "args": { "action": "step.finish", "args": { "status": "needs_input" } },
+    "isError": false,
+    "text": [
+      "1 invalid\nstep invalid: status is done, failed or skipped. To ask the user something, say it in your reply. Fix: {\"action\": \"step.finish\", \"args\": {\"status\": \"done\"}}"
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "{\"action\": \"step.finish\", \"args\": {\"status\": \"done\"}}",
+          "id": "step",
+          "message": "status is done, failed or skipped. To ask the user something, say it in your reply.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["space-run"],
+    "tool": "state",
+    "args": { "action": "step.finish", "args": { "status": "needs_input" } },
+    "isError": false,
+    "text": [
+      "1 invalid\nstep invalid: reason is required when status is \"needs_input\". Fix: {\"action\": \"step.finish\", \"args\": {\"status\": \"done\"}}"
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "{\"action\": \"step.finish\", \"args\": {\"status\": \"done\"}}",
+          "id": "step",
+          "message": "reason is required when status is \"needs_input\".",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session"],
+    "tool": "state",
+    "args": { "action": "step.finish", "args": { "reason": "ok", "status": "done" } },
+    "isError": false,
+    "text": ["1 done\nstep done: [x] 1 Plan"],
+    "structured": {
+      "items": [{ "id": "step", "message": "[x] 1 Plan", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["space-run"],
+    "tool": "state",
+    "args": { "action": "step.finish", "args": { "reason": "ok", "status": "done" } },
+    "isError": false,
+    "text": [
+      "1 done\nstep done: Recorded. Stop now.\n[x] 1 Plan",
+      "Every artifact of this task. Name them in your final message to the user.\n{\"artifacts\":[{\"kind\":\"doc\",\"title\":\"d\",\"ref\":\"d.md\",\"source\":\"agent\"}],\"gaps\":[]}"
+    ],
+    "structured": {
+      "items": [{ "id": "step", "message": "Recorded. Stop now.\n[x] 1 Plan", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["session"],
+    "tool": "state",
+    "args": { "action": "step.finish", "args": { "status": "skipped" } },
+    "isError": false,
+    "text": ["1 done\nstep done: [x] 1 Plan"],
+    "structured": {
+      "items": [{ "id": "step", "message": "[x] 1 Plan", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["space-run"],
+    "tool": "state",
+    "args": { "action": "step.finish", "args": { "status": "skipped" } },
+    "isError": false,
+    "text": [
+      "1 done\nstep done: Skip recorded; the run is still open. Call step.finish again with one of the step statuses to end it.\n[x] 1 Plan"
+    ],
+    "structured": {
+      "items": [
+        {
+          "id": "step",
+          "message": "Skip recorded; the run is still open. Call step.finish again with one of the step statuses to end it.\n[x] 1 Plan",
+          "status": "done"
+        }
+      ],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["session"],
+    "tool": "state",
+    "args": { "action": "step.finish", "args": { "status": "failed" } },
+    "isError": false,
+    "text": ["1 done\nstep done: [x] 1 Plan"],
+    "structured": {
+      "items": [{ "id": "step", "message": "[x] 1 Plan", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["space-run"],
+    "tool": "state",
+    "args": { "action": "step.finish", "args": { "status": "failed" } },
+    "isError": false,
+    "text": [
+      "1 done\nstep done: Recorded. Stop now.\n[x] 1 Plan",
+      "Every artifact of this task. Name them in your final message to the user.\n{\"artifacts\":[{\"kind\":\"doc\",\"title\":\"d\",\"ref\":\"d.md\",\"source\":\"agent\"}],\"gaps\":[]}"
+    ],
+    "structured": {
+      "items": [{ "id": "step", "message": "Recorded. Stop now.\n[x] 1 Plan", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["session"],
+    "tool": "state",
+    "args": { "action": "step.finish", "args": { "reason": "⟪x*1025⟫", "status": "done" } },
+    "isError": false,
+    "text": ["1 done\nstep done: [x] 1 Plan"],
+    "structured": {
+      "items": [{ "id": "step", "message": "[x] 1 Plan", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["space-run"],
+    "tool": "state",
+    "args": { "action": "step.finish", "args": { "reason": "⟪x*1025⟫", "status": "done" } },
+    "isError": false,
+    "text": [
+      "1 invalid\nstep invalid: reason is too long: at most 1024 bytes Fix: {\"action\": \"step.finish\", \"args\": {\"status\": \"done\"}}"
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "{\"action\": \"step.finish\", \"args\": {\"status\": \"done\"}}",
+          "id": "step",
+          "message": "reason is too long: at most 1024 bytes",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "note.add", "args": { "extra": "y", "text": "x" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: note.add has no field extra. Fix: Use only the fields of note.add. Call state again with {\"action\": \"note.add\", \"args\": {\"text\": \"Chose option B: fewer migrations.\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Use only the fields of note.add. Call state again with {\"action\": \"note.add\", \"args\": {\"text\": \"Chose option B: fewer migrations.\"}}.",
+          "id": "call",
+          "message": "note.add has no field extra.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["session", "space-run"],
+    "tool": "state",
+    "args": { "action": "step.goto", "args": { "reason": "⟪é*1001⟫", "to": "A" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: step.goto is for the orchestrator. Ask it with message.send. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish. Fix: Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.\nnext: Fix the call and call state again."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Pick one action. Call state again with {\"action\": \"operation.cancel\", \"args\": {\"opId\": \"op-7\"}}.",
+          "id": "call",
+          "message": "step.goto is for the orchestrator. Ask it with message.send. Actions: operation.cancel, steps.set, note.add, comment.reply, message.send, agent.read, worktree.prepare, step.finish.",
+          "status": "invalid"
+        }
+      ],
+      "next": "Fix the call and call state again.",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": { "action": "step.enter", "args": { "name": "Plan" } },
+    "isError": false,
+    "text": ["1 done\nPlan done: Entered.\n[>] 1 Plan"],
+    "structured": {
+      "items": [{ "id": "Plan", "message": "Entered.\n[>] 1 Plan", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": { "action": "step.enter", "args": { "name": "" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: name needs 1 to 80 characters. Fix: Call state again with {\"action\": \"step.enter\", \"args\": {\"name\": \"Plan\"}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"step.enter\", \"args\": {\"name\": \"Plan\"}}.",
+          "id": "call",
+          "message": "name needs 1 to 80 characters.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": { "action": "step.goto", "args": { "reason": "r", "to": " Plan " } },
+    "isError": false,
+    "text": ["1 done\nPlan done: Moved.\n[>] 1 Plan"],
+    "structured": {
+      "items": [{ "id": "Plan", "message": "Moved.\n[>] 1 Plan", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": { "action": "step.goto", "args": { "to": "⟪é*81⟫" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: to needs 1 to 80 characters. Fix: Call state again with {\"action\": \"step.goto\", \"args\": {\"to\": \"Plan\", \"reason\": \"the design changed\"}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"step.goto\", \"args\": {\"to\": \"Plan\", \"reason\": \"the design changed\"}}.",
+          "id": "call",
+          "message": "to needs 1 to 80 characters.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": { "action": "step.decide", "args": { "decision": "no", "name": "Plan" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: decision is one of accept, sendBack, skip, divergence. Fix: Call state again with {\"action\": \"step.decide\", \"args\": {\"name\": \"Plan\", \"decision\": \"accept\", \"reason\": \"matches the goal\"}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"step.decide\", \"args\": {\"name\": \"Plan\", \"decision\": \"accept\", \"reason\": \"matches the goal\"}}.",
+          "id": "call",
+          "message": "decision is one of accept, sendBack, skip, divergence.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": {
+      "action": "step.decide",
+      "args": { "decision": "accept", "name": "Plan", "reason": "fine" }
+    },
+    "isError": false,
+    "text": ["1 done\nPlan done: Decided.\n[x] 1 Plan"],
+    "structured": {
+      "items": [{ "id": "Plan", "message": "Decided.\n[x] 1 Plan", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": { "action": "workflow.pick", "args": { "workflow": " " } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: workflow needs text. Fix: Call state again with {\"action\": \"workflow.pick\", \"args\": {\"workflow\": \"feature\", \"reason\": \"new endpoint\"}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"workflow.pick\", \"args\": {\"workflow\": \"feature\", \"reason\": \"new endpoint\"}}.",
+          "id": "call",
+          "message": "workflow needs text.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": { "action": "workflow.pick", "args": { "workflow": "⟪é*201⟫" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: workflow is 201 characters, at most 200: \"⟪é*201⟫\" Fix: Call state again with {\"action\": \"workflow.pick\", \"args\": {\"workflow\": \"feature\", \"reason\": \"new endpoint\"}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"workflow.pick\", \"args\": {\"workflow\": \"feature\", \"reason\": \"new endpoint\"}}.",
+          "id": "call",
+          "message": "workflow is 201 characters, at most 200: \"⟪é*201⟫\"",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": { "action": "workflow.pick", "args": { "workflow": "feature" } },
+    "isError": false,
+    "text": ["1 done\nfeature done: Recorded."],
+    "structured": {
+      "items": [{ "id": "feature", "message": "Recorded.", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": { "action": "status.set", "args": { "text": "" } },
+    "isError": false,
+    "text": ["1 done\nstatus done: Status cleared."],
+    "structured": {
+      "items": [{ "id": "status", "message": "Status cleared.", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": { "action": "status.set", "args": { "text": " review " } },
+    "isError": false,
+    "text": ["1 done\nstatus done: Status: review."],
+    "structured": {
+      "items": [{ "id": "status", "message": "Status: review.", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": { "action": "agent.spawn", "args": { "name": "rev", "prompt": " " } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: prompt needs 1 to 32768 bytes. Fix: Call state again with {\"action\": \"agent.spawn\", \"args\": {\"name\": \"reviewer\", \"prompt\": \"Review the diff of api.\", \"repo\": \"api\", \"model\": \"sonnet\"}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"agent.spawn\", \"args\": {\"name\": \"reviewer\", \"prompt\": \"Review the diff of api.\", \"repo\": \"api\", \"model\": \"sonnet\"}}.",
+          "id": "call",
+          "message": "prompt needs 1 to 32768 bytes.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": { "action": "agent.spawn", "args": { "name": "rev", "prompt": "⟪'*13000⟫" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: prompt is too long once quoted for the command line (limit 49152 bytes; each ' and \\ counts 4). Fix: Call state again with {\"action\": \"agent.spawn\", \"args\": {\"name\": \"reviewer\", \"prompt\": \"Review the diff of api.\", \"repo\": \"api\", \"model\": \"sonnet\"}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"agent.spawn\", \"args\": {\"name\": \"reviewer\", \"prompt\": \"Review the diff of api.\", \"repo\": \"api\", \"model\": \"sonnet\"}}.",
+          "id": "call",
+          "message": "prompt is too long once quoted for the command line (limit 49152 bytes; each ' and \\ counts 4).",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": { "action": "agent.spawn", "args": { "name": "rev", "prompt": "⟪x*32769⟫" } },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: prompt needs 1 to 32768 bytes. Fix: Call state again with {\"action\": \"agent.spawn\", \"args\": {\"name\": \"reviewer\", \"prompt\": \"Review the diff of api.\", \"repo\": \"api\", \"model\": \"sonnet\"}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"agent.spawn\", \"args\": {\"name\": \"reviewer\", \"prompt\": \"Review the diff of api.\", \"repo\": \"api\", \"model\": \"sonnet\"}}.",
+          "id": "call",
+          "message": "prompt needs 1 to 32768 bytes.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": {
+      "action": "agent.spawn",
+      "args": { "model": "sonnet", "name": "rev", "prompt": "go" }
+    },
+    "isError": false,
+    "text": [
+      "1 done\nrev done: Started rev (claude sonnet) in /wt/1.\nnext: Reach it with message.send {to: \"rev\", text}."
+    ],
+    "structured": {
+      "items": [
+        { "id": "rev", "message": "Started rev (claude sonnet) in /wt/1.", "status": "done" }
+      ],
+      "next": "Reach it with message.send {to: \"rev\", text}.",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": {
+      "action": "steps.set",
+      "args": { "steps": [{ "name": "A", "steps": [{ "name": "x", "steps": [] }] }] }
+    },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: steps[0].steps[0].steps: substeps have one level only. Fix: Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.",
+          "id": "call",
+          "message": "steps[0].steps[0].steps: substeps have one level only.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": {
+      "action": "steps.set",
+      "args": { "steps": [{ "name": "B", "steps": [{ "name": "x" }, { "name": "x" }] }] }
+    },
+    "isError": false,
+    "text": [
+      "1 invalid\ncall invalid: name \"x\" is used twice in steps[0].steps. Fix: Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}."
+    ],
+    "structured": {
+      "items": [
+        {
+          "fix": "Call state again with {\"action\": \"steps.set\", \"args\": {\"steps\": [{\"name\": \"Plan\", \"state\": \"done\"}]}}.",
+          "id": "call",
+          "message": "name \"x\" is used twice in steps[0].steps.",
+          "status": "invalid"
+        }
+      ],
+      "next": "",
+      "summary": "1 invalid"
+    }
+  },
+  {
+    "grants": ["orchestrator-child"],
+    "tool": "state",
+    "args": { "action": "step.finish", "args": { "status": "done" } },
+    "isError": false,
+    "text": ["1 done\nstep done: [x] 1 Plan"],
+    "structured": {
+      "items": [{ "id": "step", "message": "[x] 1 Plan", "status": "done" }],
+      "next": "",
+      "summary": "1 done"
+    }
+  },
+  {
+    "grants": ["run"],
+    "tool": "finish_step",
+    "args": { "status": "done" },
+    "isError": false,
+    "text": ["Recorded. Stop now."]
+  },
+  {
+    "grants": ["run"],
+    "tool": "finish_step",
+    "args": { "reason": "  ", "status": "needs_input" },
+    "isError": true,
+    "text": ["reason is required when status is \"needs_input\"."]
+  },
+  {
+    "grants": ["run"],
+    "tool": "finish_step",
+    "args": { "reason": "⟪x*1025⟫", "status": "failed" },
+    "isError": true,
+    "text": ["reason is too long: at most 1024 bytes"]
+  },
+  {
+    "grants": ["run"],
+    "tool": "finish_step",
+    "args": { "reason": "q?", "status": "needs_input" },
+    "isError": false,
+    "text": ["Recorded. Stop now."]
+  },
+  {
+    "grants": ["orchestrator"],
+    "tool": "create_task",
+    "args": { "brief": "b", "title": " " },
+    "isError": true,
+    "text": ["title needs 1 to 200 characters."]
+  },
+  {
+    "grants": ["orchestrator"],
+    "tool": "create_task",
+    "args": { "brief": "b", "title": "⟪é*201⟫" },
+    "isError": true,
+    "text": ["title needs 1 to 200 characters."]
+  },
+  {
+    "grants": ["orchestrator"],
+    "tool": "create_task",
+    "args": { "brief": " ", "title": "T" },
+    "isError": true,
+    "text": ["brief is required: what the child task must do."]
+  },
+  {
+    "grants": ["orchestrator"],
+    "tool": "create_task",
+    "args": { "brief": "⟪x*16385⟫", "title": "T" },
+    "isError": true,
+    "text": ["brief is too long: at most 16384 bytes."]
+  },
+  {
+    "grants": ["orchestrator"],
+    "tool": "create_task",
+    "args": {
+      "brief": "b",
+      "repos": [
+        { "repo": "api" },
+        { "repo": "api" },
+        { "repo": "api" },
+        { "repo": "api" },
+        { "repo": "api" },
+        { "repo": "api" },
+        { "repo": "api" },
+        { "repo": "api" },
+        { "repo": "api" },
+        { "repo": "api" },
+        { "repo": "api" }
+      ],
+      "title": "T"
+    },
+    "isError": true,
+    "text": ["repos has at most 10 entries."]
+  },
+  {
+    "grants": ["orchestrator"],
+    "tool": "create_task",
+    "args": { "brief": "b", "repos": [{ "repo": " " }], "title": "T" },
+    "isError": true,
+    "text": ["Every repos entry needs a repo."]
+  },
+  {
+    "grants": ["orchestrator"],
+    "tool": "create_task",
+    "args": { "brief": "b", "title": "T" },
+    "isError": false,
+    "text": ["{\"next\":\"\",\"outcome\":\"created\",\"title\":\"\"}"],
+    "structured": { "next": "", "outcome": "created", "title": "" }
+  }
+]
