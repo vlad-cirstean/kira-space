@@ -43,7 +43,7 @@ type (
 
 // Start settles what a quit left, starts the MCP server when enabled, then watches the config
 // folders. The home and key it carries are the ones New already got.
-func (d lifeDoor) Start(context.Context, door.LifeStart) (door.Empty, error) {
+func (d lifeDoor) Start(_ context.Context, s door.LifeStart) (door.Empty, error) {
 	b := d.b
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -51,6 +51,7 @@ func (d lifeDoor) Start(context.Context, door.LifeStart) (door.Empty, error) {
 		return door.Empty{}, ipcerr.Contract("the block is already started")
 	}
 	b.started = true
+	b.texts.texts.Store(&s.Texts)
 	if err := b.deps.Repos.DbAudit.ReconcileRunning("app exited"); err != nil {
 		slog.Warn("db audit: reconcile", "scope", "startup", "err", err)
 	}
@@ -241,8 +242,10 @@ func (d settingsDoor) Check(ctx context.Context, s door.ExecSettings) (door.Exec
 	return ExecCheck{}.Check(ctx, s)
 }
 
-// Changed does nothing: a block in the core's process reads the core's own prompt store.
-func (textsDoor) Changed(context.Context, door.Texts) (door.Empty, error) { return door.Empty{}, nil }
+func (d textsDoor) Changed(_ context.Context, t door.Texts) (door.Empty, error) {
+	d.b.texts.texts.Store(&t)
+	return door.Empty{}, nil
+}
 
 func (d environmentsDoor) RunEnv(_ context.Context, b door.EnvBinding) (door.RunEnv, error) {
 	env, err := d.b.deps.Environments.RunEnv(b.Binding, b.Shell)

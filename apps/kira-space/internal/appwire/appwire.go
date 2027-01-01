@@ -347,9 +347,11 @@ type Wired struct {
 	// authorizer is the one reveal gate; connections, variables and kept values share its grace
 	// window.
 	authorizer *localauth.Authorizer
-	dbSource   *oplog.DbSource // database ops of the block
-	blockOps   opsDoor
-	dbTeardown func()
+	// prompts is the store of the user's prompt texts, which the block is sent.
+	promptStore *llmprompts.Store
+	dbSource    *oplog.DbSource // database ops of the block
+	blockOps    opsDoor
+	dbTeardown  func()
 
 	reopen           func()
 	appFocused       atomic.Pointer[func() bool]
@@ -414,7 +416,8 @@ func Build(opts Options) (*Wired, error) {
 	mobileHub := mobileweb.NewHub()
 	emitter := appevent.NewTap(opts.Emitter, mobileHub.Publish)
 	promptStore := llmprompts.NewStore(promptsPath(config.KiraSpaceHome()))
-	deps := appcore.Deps{Repos: repositories, Home: config.KiraSpaceHome(), Events: emitter, GitRegistry: git.registry, Prompts: promptStore}
+	deps := appcore.Deps{Repos: repositories, Home: config.KiraSpaceHome(), Events: emitter, GitRegistry: git.registry}
+	w.promptStore = promptStore
 	events := bridge.NewEvents(emitter)
 	w.Emitter, w.Deps, w.Events = emitter, deps, events
 	var promptWindows prompts.Windows = w.Windows
@@ -456,6 +459,7 @@ func Build(opts Options) (*Wired, error) {
 	w.LlmPromptsSvc = &bridge.LlmPromptsService{Bound: &llmprompts.Bound{
 		Store: promptStore,
 		Changed: func(rev uint64) {
+			w.pushPromptTexts()
 			emitter.Emit(bridge.ChannelLlmPromptsChanged, bridge.LlmPromptsChangedEvent{Revision: rev})
 		},
 	}}

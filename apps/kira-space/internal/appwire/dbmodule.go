@@ -96,7 +96,7 @@ func (w *Wired) startBlock(opts Options) {
 	docker.StartRestoreBound(w.Docker.BoundService)
 	// The ops tools read live runs, so the server starts after the run service.
 	w.block.BindScripts(bridge.NewScriptRunControl(w.runs), bridge.NewScriptControl(w.runs))
-	if _, err := w.blockIn.Life.Start(context.Background(), door.LifeStart{}); err != nil {
+	if _, err := w.blockIn.Life.Start(context.Background(), door.LifeStart{Texts: w.promptTexts()}); err != nil {
 		slog.Warn("start the block", "scope", "startup", "err", err)
 	}
 	w.reconcileBlock()

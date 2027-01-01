@@ -83,6 +83,7 @@ type Old struct {
 type Block struct {
 	deps    blockcore.Deps
 	oldDeps appcore.Deps
+	texts   textSource
 	surface Surface
 
 	DbMcpSessions *dbmcp.SessionPool
@@ -235,9 +236,10 @@ func New(o Options) (Surface, error) {
 	deps.DB, deps.StartedAt = o.DB, time.Now().UnixMilli()
 	deps.Environments, deps.MaskRules, deps.MaskReview = envs, maskRulesSvc, maskReviewSvc
 	deps.Connections, deps.ConnectionFiles, deps.Tree, deps.Router = connectionsSvc, connFiles, treeSvc, router
+	deps.Prompts = &b.texts
 	b.oldDeps = deps
 	b.deps = blockcore.Deps{
-		DB: o.DB, Home: o.Home, Repos: own, Out: o.Out, Prompts: deps.Prompts,
+		DB: o.DB, Home: o.Home, Repos: own, Out: o.Out, Prompts: &b.texts,
 		Connections: connectionsSvc, ConnectionFiles: connFiles, Tree: treeSvc, Router: router,
 		Environments: envs, MaskRules: maskRulesSvc, MaskReview: maskReviewSvc,
 	}

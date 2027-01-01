@@ -39,7 +39,11 @@ func (w *Wired) wireConfigSync(git gitWired, repositories *repos.Repos, home str
 			return st.Path, nil
 		},
 		Validate: map[string]configsync.ValidateFunc{},
-		Emit:     func(st configsync.Status) { emitter.Emit(bridge.ChannelConfigSyncChanged, st) },
+		Emit: func(st configsync.Status) {
+			// An apply may have written the prompt overrides.
+			w.pushPromptTexts()
+			emitter.Emit(bridge.ChannelConfigSyncChanged, st)
+		},
 	}
 	if w.RepoConfig != nil {
 		o.Repos = repoSyncFiles{store: w.RepoConfig, repos: repositories}
