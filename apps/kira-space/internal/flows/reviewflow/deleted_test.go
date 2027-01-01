@@ -3,6 +3,7 @@ package reviewflow_test
 import (
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
@@ -11,7 +12,7 @@ import (
 
 // A file the branch deleted lists as deleted, found at the merge base, missing at the tip.
 func TestDeletedFileReads(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo := mainFeature(app)
 	repo.Git("rm", "-q", "a.txt")

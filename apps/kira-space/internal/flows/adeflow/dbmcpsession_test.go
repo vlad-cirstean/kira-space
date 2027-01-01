@@ -49,7 +49,7 @@ func mcpConfigPath(t *testing.T, command string) string {
 
 func TestDbMcpSession(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
-	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithTrackerGrace(time.Second))
 	dbPath := filepath.Join(t.TempDir(), "step.db")
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
@@ -71,8 +71,8 @@ func TestDbMcpSession(t *testing.T) {
 	}
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 
 	if app.W.DbMcp.Status().Running {
 		t.Fatal("Studio MCP server runs without the switch")

@@ -48,11 +48,11 @@ type supFixture struct {
 
 func newSupFixture(t *testing.T, actions []fakeagent.Action, opts ...wireapp.Opt) *supFixture {
 	t.Helper()
-	app := newApp(t, append([]wireapp.Opt{wireapp.WithTrackerGrace(300 * time.Millisecond)}, opts...)...)
+	app := wireapp.New(t, append([]wireapp.Opt{wireapp.WithTrackerGrace(300 * time.Millisecond)}, opts...)...)
 	claude(app, map[string][]fakeagent.Action{"*": actions})
 	f := &supFixture{tlFixture: &tlFixture{app: app}}
-	repo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "api"))
-	rec := importRepo(t, f.app, repo.Dir)
+	repo, _ := f.app.CloneWithMain(filepath.Join(f.app.Work, "api"))
+	rec := f.app.ImportRepo(t, repo.Dir)
 	f.repoID = rec.ID
 	task := createTask(t, f.app, "Supervised", rec.ID)
 	f.task = task

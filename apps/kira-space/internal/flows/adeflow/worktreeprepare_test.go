@@ -39,16 +39,16 @@ type prepFixture struct {
 func newPrepFixture(t *testing.T, live bool, opts ...wireapp.Opt) *prepFixture {
 	t.Helper()
 	f := &prepFixture{orFixture: newORFixture(t, nil, liveActions(t), opts...)}
-	webRepo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "web"))
-	f.web = importRepo(t, f.app, webRepo.Dir).ID
-	libRepo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "lib"))
+	webRepo, _ := f.app.CloneWithMain(filepath.Join(f.app.Work, "web"))
+	f.web = f.app.ImportRepo(t, webRepo.Dir).ID
+	libRepo, _ := f.app.CloneWithMain(filepath.Join(f.app.Work, "lib"))
 	libRepo.Git("checkout", "-q", "-b", "sara/topic", "main")
 	libRepo.Commit("topic", map[string]string{"b.txt": "topic\n"})
 	libRepo.Git("push", "-q", "origin", "sara/topic")
 	libRepo.Git("checkout", "-q", "main")
 	libRepo.Git("branch", "-q", "-D", "sara/topic")
 	libRepo.Git("config", "user.email", "me@example.com")
-	f.lib = importRepo(t, f.app, libRepo.Dir).ID
+	f.lib = f.app.ImportRepo(t, libRepo.Dir).ID
 	if live {
 		f.live(t)
 	}

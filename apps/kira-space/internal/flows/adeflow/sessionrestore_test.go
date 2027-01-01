@@ -40,10 +40,10 @@ type restoreFix struct {
 // are restored agents.
 func newRestoreFix(t *testing.T, opts ...wireapp.Opt) *restoreFix {
 	t.Helper()
-	app := newApp(t, append([]wireapp.Opt{wireapp.WithTrackerGrace(time.Second)}, opts...)...)
+	app := wireapp.New(t, append([]wireapp.Opt{wireapp.WithTrackerGrace(time.Second)}, opts...)...)
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "sleep"}, {Name: "sleep"}, {Name: "sleep"}, {Name: "sleep"}}})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	app.SeedWindows(sessionWindow)
 	f := &restoreFix{app: app, repoID: rec.ID}
 

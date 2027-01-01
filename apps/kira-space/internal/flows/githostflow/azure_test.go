@@ -59,7 +59,7 @@ func newAzRig(t *testing.T) *azRig {
 		Created: day(4), Author: "mallory@example.com", ForkRepo: "api-fork", ForkProject: "Sandbox",
 	})
 
-	app := newApp(t, wireapp.WithAzure(az), wireapp.WithoutGh())
+	app := wireapp.New(t, wireapp.WithAzure(az), wireapp.WithoutGh())
 	dir := app.Work + "/api"
 	bare := app.NewBare("api-remote")
 	seed := app.NewRepo("api-seed")

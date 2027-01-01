@@ -93,7 +93,7 @@ func retryFetch(s *wirestream.GitStream, repoID string) <-chan gitsession.Remote
 }
 
 func TestCredentialRoutes(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	app.SeedWindows("w1", "w2")
 	// A focused target window gets no notification.
 	app.Focus.Blur()

@@ -76,11 +76,11 @@ func grantRows(t *testing.T, app *wireapp.App) int {
 // grant ends with the session.
 func TestAgentMCPSurvivesRestart(t *testing.T) {
 	flag := holdDir(t)
-	app := newApp(t, wireapp.WithRunner(), wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithRunner(), wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: flag("agent")}, {Name: "done"}}})
 	releaseHolds(t, flag, "agent")
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	task := createTask(t, app, "Fix login", rec.ID)
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, board(t, app), task.ID, rec.ID).ID, Name: "feat/api-mcp"})
 	if err != nil {

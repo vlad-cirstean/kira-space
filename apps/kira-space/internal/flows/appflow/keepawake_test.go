@@ -16,8 +16,8 @@ func TestKeepAwakeManualAndAgents(t *testing.T) {
 	app := wireapp.New(t)
 	hold := filepath.Join(t.TempDir(), "hold")
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 
 	mark := app.Events.Mark()
 	if st := app.W.KeepAwake.SetManual(bridge.KeepAwakeSetManualArgs{Enabled: true}); !st.Manual || !st.Supported {

@@ -99,8 +99,8 @@ func TestOpsCheckRefFormat(t *testing.T) {
 func TestOpsMcpChild(t *testing.T) {
 	spawn := stateCall("agent.spawn", map[string]any{"name": "docs-helper", "repo": "docs", "prompt": "go"})
 	f := newSupFixture(t, []fakeagent.Action{{MCP: []fakeagent.MCPCall{spawn}}, {WaitFile: filepath.Join(t.TempDir(), "never")}})
-	docsRepo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "docs"))
-	importRepo(t, f.app, docsRepo.Dir)
+	docsRepo, _ := f.app.CloneWithMain(filepath.Join(f.app.Work, "docs"))
+	f.app.ImportRepo(t, docsRepo.Dir)
 	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
 	if _, err := tools(t, f.app).LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "impl", Worktree: wt, Prompt: "go"}); err != nil {
 		t.Fatalf("agent.spawn impl: %v", err)

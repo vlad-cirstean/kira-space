@@ -24,7 +24,7 @@ var glMask = flowtest.Mask("id", "createdAt", "updatedAt", "taskId")
 func TestGitHubLinksOpenInBrowser(t *testing.T) {
 	az := fakeaz.New()
 	az.SetDefaults("https://dev.azure.com/acme", "Web App")
-	app := newApp(t, wireapp.WithAzure(az))
+	app := wireapp.New(t, wireapp.WithAzure(az))
 	app.Scenario(fakeagent.Scenario{Gh: []fakeagent.GhRule{
 		{Match: "--version", Emit: writeFile(t, filepath.Join(app.Work, "version.txt"), "gh version 2.42.0 (2024-01-08)\n")},
 		{Match: "auth status", Emit: writeFile(t, filepath.Join(app.Work, "auth.txt"), "github.com\n  Logged in to github.com account octocat (keyring)\n")},

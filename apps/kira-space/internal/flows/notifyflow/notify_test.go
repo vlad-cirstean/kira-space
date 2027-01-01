@@ -26,7 +26,7 @@ func agentTab(t *testing.T, app *wireapp.App, id string) (cwd string) {
 	t.Helper()
 	repo := app.NewRepo("proj")
 	repo.Commit("base", map[string]string{"a.txt": "a\n"})
-	importRepo(t, app, repo.Dir)
+	app.ImportRepo(t, repo.Dir)
 	openAgent(t, app, id, repo.Dir)
 	return repo.Dir
 }
@@ -620,7 +620,7 @@ func TestClickFocusesOwningWindow(t *testing.T) {
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: filepath.Join(app.Root, "never")}}})
 	repo := app.NewRepo("proj")
 	repo.Commit("base", map[string]string{"a.txt": "a\n"})
-	importRepo(t, app, repo.Dir)
+	app.ImportRepo(t, repo.Dir)
 	openAgent(t, app, "tab-main", repo.Dir)
 	if _, err := app.W.Terminal.Open(terminal.OpenArgs{
 		TerminalID: "tab-other", WindowKey: other, Cwd: repo.Dir, Cols: 100, Rows: 30, Command: "claude", LaunchKind: terminal.LaunchKindAgent,

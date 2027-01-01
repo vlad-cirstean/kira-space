@@ -111,7 +111,7 @@ func newMailFixture(t *testing.T, opts ...wireapp.Opt) *mailFixture {
 	t.Helper()
 	hold := filepath.Join(t.TempDir(), "hold")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	app := newApp(t, opts...)
+	app := wireapp.New(t, opts...)
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
 	task := createTask(t, app, "Mail")
 	m := &mailFixture{tlFixture: &tlFixture{app: app, task: task, orch: agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleStep}}}

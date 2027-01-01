@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -21,11 +22,11 @@ func TestStartupProbe(t *testing.T) {
 		return
 	}
 	testx.SkipWithoutGit(t)
-	app := newApp(t)
+	app := wireapp.New(t)
 	var ids []string
 	for i := range 5 {
-		repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"+strconv.Itoa(i)))
-		ids = append(ids, importRepo(t, app, repo.Dir).ID)
+		repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"+strconv.Itoa(i)))
+		ids = append(ids, app.ImportRepo(t, repo.Dir).ID)
 	}
 	for i := range 200 {
 		createTask(t, app, "Task "+strconv.Itoa(i), ids[i%len(ids)])

@@ -19,7 +19,7 @@ import (
 // Graph rows ride the gitgraph data plane; every other graph call is a GitService method.
 func TestGitGraphPlane(t *testing.T) {
 	const scenario = "git-graph-plane"
-	app := newApp(t)
+	app := wireapp.New(t)
 	svc := app.W.GitSvc
 	ctx := context.Background()
 	gs := app.OpenGitStreamFor("w1")

@@ -24,7 +24,7 @@ func foreignBranchRepo(t *testing.T, app *wireapp.App) (model.CodeRepo, *rig.Rep
 	repo.Git("checkout", "-q", "-b", "feat/mine", "main")
 	repo.Commit("mine", nil)
 	repo.Checkout("main")
-	return importRepo(t, app, repo.Dir), repo
+	return app.ImportRepo(t, repo.Dir), repo
 }
 
 func setKind(t *testing.T, app *wireapp.App, id, kind string) (adewire.Task, error) {
@@ -46,7 +46,7 @@ func branchKinds(t *testing.T, app *wireapp.App, id string) map[string]string {
 // A foreign branch added to a parked task stays review, so parked -> task never makes it rebase
 // eligible; the user's own branch parks.
 func TestParkedForeignStaysReview(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	rec, _ := foreignBranchRepo(t, app)
 	task := createTask(t, app, "Park")
 	if _, err := setKind(t, app, task.ID, "parked"); err != nil {
@@ -71,7 +71,7 @@ func TestParkedForeignStaysReview(t *testing.T) {
 // Every kind moves to every other; branch kinds follow the table: mine and parked swap, a review
 // row stays review except on review -> task (Make task).
 func TestTaskKindMoves(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	rec, _ := foreignBranchRepo(t, app)
 	task := createTask(t, app, "Kinds")
 	for _, n := range []string{"sara/topic", "feat/mine"} {
@@ -111,7 +111,7 @@ func TestTaskKindMoves(t *testing.T) {
 // A review task takes the writes of a normal task: estimate, shelves, plan day, note, repo rows,
 // orchestrator start and child tasks. Its foreign row stays review and refuses a rename.
 func TestReviewTaskLikeTask(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	rec, repo := foreignBranchRepo(t, app)
 	res, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: rec.ID, Name: "sara/topic"})
 	if err != nil || res.Task.Kind != "review" {

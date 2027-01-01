@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/docker"
@@ -40,7 +41,7 @@ func TestContainerActions(t *testing.T) {
 	if err := svc.Stop(docker.IDArgs{ID: plain}); err != nil {
 		t.Fatal(err)
 	}
-	waitUntil(t, "stopped container to drop out of an all:false list", func() bool {
+	testx.WaitNamed(t, 10*time.Second, "stopped container to drop out of an all:false list", func() bool {
 		running, _ := svc.Containers(docker.ListArgs{All: false})
 		return findContainer(running, plain) == nil
 	})

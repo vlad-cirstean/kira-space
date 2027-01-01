@@ -3,12 +3,13 @@ package harnessflow_test
 import (
 	"database/sql"
 	"fmt"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
@@ -153,7 +154,7 @@ func TestAgentContextReachesEveryLaunch(t *testing.T) {
 		t.Fatal("Save on a stale hash succeeded")
 	}
 
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
 		t.Fatal(err)

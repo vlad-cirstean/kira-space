@@ -28,8 +28,8 @@ func TestHistoryClear(t *testing.T) {
 		if _, err := app.W.Grpc.Call(ctx, call); err != nil {
 			t.Fatal(err)
 		}
-		waitOp(t, app, args.OpID)
-		waitOp(t, app, call.OpID)
+		app.WaitOp(t, args.OpID)
+		app.WaitOp(t, call.OpID)
 	}
 
 	httpLen := func(tab string) int {

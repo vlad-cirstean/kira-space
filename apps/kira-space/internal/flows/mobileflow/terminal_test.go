@@ -182,17 +182,8 @@ func TestPhoneTerminalAttach(t *testing.T) {
 // desktopSaw reports whether the desktop window's terminal stream has carried want.
 func desktopSaw(t *testing.T, app *wireapp.App, terminalID, want string) bool {
 	t.Helper()
-	var sb strings.Builder
-	for _, ev := range app.Events.Since(0, appevent.ChannelTerminal) {
-		var te terminal.Event
-		ev.Decode(t, &te)
-		if te.TerminalID != terminalID {
-			continue
-		}
-		raw, _ := base64.StdEncoding.DecodeString(te.Data)
-		sb.Write(raw)
-	}
-	return strings.Contains(sb.String(), want)
+	text, _, _ := app.TerminalOutput(t, 0, appevent.ChannelTerminal, desktopWindow, terminalID)
+	return strings.Contains(text, want)
 }
 
 // Replay covers only output since phone access was turned on; a banner written while off is not

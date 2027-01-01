@@ -101,7 +101,7 @@ func TestOpenCodeNotFound(t *testing.T) {
 func TestOpenCodeProvider(t *testing.T) {
 	app := wireapp.New(t, wireapp.WithOpenCode(), wireapp.WithTrackerGrace(time.Second))
 	app.SetHermetic(t, true) // the env-word launch is hermetic only; hermetic is off by default
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
 		t.Fatal(err)
@@ -237,7 +237,7 @@ func TestAgentContextOpenCode(t *testing.T) {
 	const marker = "OPENCODE-CONTEXT-MARKER\n"
 	app := wireapp.New(t, wireapp.WithOpenCode(), wireapp.WithTrackerGrace(time.Second))
 	app.Scenario(fakeagent.Scenario{OpenCode: map[string][]fakeagent.Action{"*": {{Name: "done"}}}})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
 		t.Fatal(err)

@@ -140,7 +140,7 @@ func TestDetailsLinks(t *testing.T) {
 // J-LINK-010 (OQ-ADE-1): links differing only by scheme/host case, fragment or trailing slash are
 // one artifact.
 func TestLinkDedupeNormalisesURLs(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Dedupe"})
 	if err != nil {
 		t.Fatal(err)
@@ -180,7 +180,7 @@ type lcRow struct {
 }
 
 func TestLinkCategories(t *testing.T) {
-	app := newApp(t, wireapp.WithGitHost(fakehost.New()), wireapp.WithoutGh())
+	app := wireapp.New(t, wireapp.WithGitHost(fakehost.New()), wireapp.WithoutGh())
 	task := createTask(t, app, "Categories")
 	add := func(text string) {
 		t.Helper()

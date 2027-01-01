@@ -7,6 +7,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
@@ -38,11 +39,11 @@ func laterIDs(b adewire.Board) []string {
 }
 
 func TestShelves(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	svc := app.W.AdeTask
 	repo := app.NewRepo("api")
 	repo.Commit("base", map[string]string{"a.txt": "base\n"})
-	rec := importRepo(t, app, repo.Dir)
+	rec := app.ImportRepo(t, repo.Dir)
 
 	capture := func(title string) adewire.Task {
 		t.Helper()
@@ -147,7 +148,7 @@ func TestShelves(t *testing.T) {
 	revRepo.Commit("topic", map[string]string{"b.txt": "topic\n"})
 	revRepo.Checkout("main")
 	revRepo.Git("config", "user.email", "me@example.com")
-	revRec := importRepo(t, app, revRepo.Dir)
+	revRec := app.ImportRepo(t, revRepo.Dir)
 	res, err := svc.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: revRec.ID, Name: "sara/topic"})
 	if err != nil {
 		t.Fatal(err)

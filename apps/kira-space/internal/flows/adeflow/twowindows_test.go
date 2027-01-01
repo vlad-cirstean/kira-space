@@ -5,13 +5,14 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 // J-ADE-044: two windows edit one task at once, each field through its own call; every field ends
 // at its last write, nothing is lost.
 func TestTwoWindowsEditOneTask(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Shared"})
 	if err != nil {
 		t.Fatal(err)

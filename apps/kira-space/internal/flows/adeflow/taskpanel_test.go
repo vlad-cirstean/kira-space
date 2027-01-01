@@ -44,14 +44,14 @@ func TestTaskPanelOrigins(t *testing.T) {
 		Number: 7, Title: "Fix login", State: "open", HeadRef: "feat/api-work", HeadOwner: "acme", BaseRef: "main", URL: artPRURL,
 	})
 	forge.SetChecksState(7, "FAILURE")
-	app := newApp(t, wireapp.WithGitHost(anyRemoteForge{forge}), wireapp.WithoutGh(), wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithGitHost(anyRemoteForge{forge}), wireapp.WithoutGh(), wireapp.WithTrackerGrace(time.Second))
 	// Call 1 is the first session; 2 its resume.
 	claude(app, map[string][]fakeagent.Action{"*": {
 		{WaitBefore: flag("go1"), WaitFile: flag("hold1")},
 		{WaitBefore: flag("go2"), WaitFile: flag("hold2")},
 	}})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	task := createTask(t, app, "Fix login", rec.ID)
 
 	// A TUI session's handover draft and reported artifact name that session.

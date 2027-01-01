@@ -22,10 +22,10 @@ type baseFx struct {
 // newBaseFx is an app with one imported clone "api" and an agent workflow "flow".
 func newBaseFx(t *testing.T) *baseFx {
 	t.Helper()
-	app := newApp(t)
+	app := wireapp.New(t)
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})
-	repo, bare := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, bare := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	return &baseFx{app: app, repo: repo, bare: bare, repoID: rec.ID}
 }
 

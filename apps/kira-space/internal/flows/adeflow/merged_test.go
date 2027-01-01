@@ -39,10 +39,10 @@ type mergedFx struct {
 func newMergedFx(t *testing.T) *mergedFx {
 	t.Helper()
 	forge := fakehost.New()
-	app := newApp(t, wireapp.WithGitHost(anyRemoteForge{forge}), wireapp.WithoutGh())
+	app := wireapp.New(t, wireapp.WithGitHost(anyRemoteForge{forge}), wireapp.WithoutGh())
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})
-	repo, bare := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, bare := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	f := &baseFx{app: app, repo: repo, bare: bare, repoID: rec.ID}
 	return &mergedFx{baseFx: f, forge: forge, other: bare.Clone(filepath.Join(app.Work, "other"))}
 }

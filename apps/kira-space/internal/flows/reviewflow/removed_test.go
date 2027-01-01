@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
@@ -17,7 +18,7 @@ import (
 // Backend half of the review window's "Removed since review" section: reviewed lines that left the
 // range diff stay listed until dismissed.
 func TestReviewRemovedSinceReview(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo := app.NewRepo("proj")
 	repo.Commit("base", map[string]string{"a.txt": "a1\na2\na3\na4\na5\n", "b.txt": "b1\n"})
@@ -104,7 +105,7 @@ func TestReviewRemovedSinceReview(t *testing.T) {
 // A reviewed file rewritten past the patch cap has no hunks, yet every reviewed line counts as
 // removed; a range error keeps stored blocks.
 func TestReviewRemovedUnparsedDelta(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo := app.NewRepo("proj")
 	lines := func(prefix string) string {

@@ -44,8 +44,8 @@ func TestGitExecGate(t *testing.T) {
 	})
 
 	t.Run("an undeclared repo is declared on first git use", func(t *testing.T) {
-		docsRepo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "docs"))
-		docs := importRepo(t, f.app, docsRepo.Dir)
+		docsRepo, _ := f.app.CloneWithMain(filepath.Join(f.app.Work, "docs"))
+		docs := f.app.ImportRepo(t, docsRepo.Dir)
 		hasRow := func(repoID string) bool {
 			for _, br := range board(t, f.app).Branches {
 				if br.TaskID == f.task.ID && br.CodeRepoID == repoID {

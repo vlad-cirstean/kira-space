@@ -24,11 +24,11 @@ var lastSaidMask = flowtest.Mask("id", "agentSessionId", "terminalId", "taskId",
 func TestSessionLastSaid(t *testing.T) {
 	dir := t.TempDir()
 	hold := filepath.Join(dir, "hold")
-	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 
 	task := createTask(t, app, "Tidy docs", rec.ID)
 	row := branchOf(t, board(t, app), task.ID, rec.ID)

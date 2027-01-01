@@ -8,6 +8,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 )
@@ -19,9 +20,9 @@ const proofChainScenario = "ade-proof-chain"
 var proofChainMask = flowtest.Mask("id", "proofId", "taskId", "sessionId", "createdAt", "updatedAt", "closedAt", "linkedAt")
 
 func TestProofChain(t *testing.T) {
-	app := newApp(t)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	app := wireapp.New(t)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	login := createTask(t, app, "Login form", rec.ID)
 	other := createTask(t, app, "Other", rec.ID)
 	folder := dfFolder(t, app, login.ID)
@@ -78,9 +79,9 @@ func TestProofChain(t *testing.T) {
 
 // J-PRF-020: a task's proof survives an archive/restore: rows and folder stay.
 func TestProofSurvivesArchive(t *testing.T) {
-	app := newApp(t)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	app := wireapp.New(t)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	task := createTask(t, app, "Proofed", rec.ID)
 	folder := dfFolder(t, app, task.ID)
 	writeProof(t, folder, "checks", "Checks", "markdown", "table")

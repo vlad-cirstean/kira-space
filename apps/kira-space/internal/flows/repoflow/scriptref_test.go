@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/repocfg"
@@ -15,7 +16,7 @@ import (
 
 // Contract repo-script-ref: tests/ui/ade-v2-repo-script.spec.ts reads these.
 func TestRepoScriptRefFile(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	r := app.NewRepo("proj")
 	r.Commit("init", map[string]string{"a.txt": "a\n"})
 	rec := importVia(t, app, r.Dir)
@@ -41,7 +42,7 @@ func TestRepoScriptRefFile(t *testing.T) {
 	}
 	// Form decodes the text; the wait on Repos first makes the store serve it.
 	waitRepo(t, app, rec.ID, func(r adewire.Repo) bool { return len(r.Environments) == 2 })
-	served := repoWire(t, app, rec.ID)
+	served := app.AdeRepo(t, rec.ID)
 	if served.Environments[0].DeployedShaScript != "" || served.Environments[1].DeployedShaScript == "" {
 		t.Fatalf("Repos environments = %+v, want one _run and one inline", served.Environments)
 	}

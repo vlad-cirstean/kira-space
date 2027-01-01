@@ -17,7 +17,7 @@ import (
 // A host is added, built, started, edited, stopped and removed through HostsService, and each
 // state change reaches every window. UI half: tests/ui hosts.spec.ts (scenario hosts).
 func TestHostsService(t *testing.T) {
-	app := newApp(t, wireapp.WithHosts(), wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithHosts(), wireapp.WithTrackerGrace(time.Second))
 	svc := app.W.HostsSvc
 
 	if list, err := svc.List(); err != nil || len(list) != 0 {
@@ -125,7 +125,7 @@ func TestHostsService(t *testing.T) {
 // Build makes the image without starting the container; Recreate replaces a running container and
 // reconnects the runner.
 func TestHostsBuildRecreate(t *testing.T) {
-	app := newApp(t, wireapp.WithHosts(), wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithHosts(), wireapp.WithTrackerGrace(time.Second))
 	svc := app.W.HostsSvc
 	added, err := svc.Add(bridge.HostFieldsArgs{Name: "rebuild box", Image: hosts.ImageSpec{Kind: hosts.ImageKiraDev}})
 	if err != nil {
@@ -168,7 +168,7 @@ func TestHostsRemoveRefusals(t *testing.T) {
 // A host whose start failed after the container came up sits in error with the container running;
 // Stop works from there and leaves it stopped. UI half: tests/ui hosts.spec.ts (scenario hosts).
 func TestHostsStopFromError(t *testing.T) {
-	app := newApp(t, wireapp.WithHosts(), wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithHosts(), wireapp.WithTrackerGrace(time.Second))
 	svc := app.W.HostsSvc
 	added, err := svc.Add(bridge.HostFieldsArgs{Name: "broken box", Image: hosts.ImageSpec{Kind: hosts.ImageKiraDev}})
 	if err != nil {

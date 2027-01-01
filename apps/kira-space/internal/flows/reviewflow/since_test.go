@@ -3,6 +3,7 @@ package reviewflow_test
 import (
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
@@ -14,7 +15,7 @@ import (
 // A file marked reviewed, then changed: the since-review view reads the reviewed text left, the
 // branch tip right, and diffs only the new change.
 func TestSinceReviewSides(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo := mainFeature(app)
 	id := openRepo(t, gs, repo.Dir)

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
@@ -24,7 +25,7 @@ func openRepo(t *testing.T, gs *wirestream.GitStream, dir string) string {
 // A reviewer's work on one branch: diff, mark, snapshot, comment, relaunch, clear; review.session.*
 // and review.open are renderer-answered.
 func TestReviewSessionRoundTrip(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo := app.NewRepo("proj")
 	repo.Commit("base", map[string]string{"edit.txt": "one\ntwo\nthree\n"})
@@ -98,7 +99,7 @@ func TestReviewSessionRoundTrip(t *testing.T) {
 
 // A one-line edit in a 200-line file: the diff carries one hunk, not the file.
 func TestReviewDiffLargeFileHunks(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo := app.NewRepo("proj")
 	lines := make([]string, 200)
@@ -135,7 +136,7 @@ func wireErrCode(gs *wirestream.GitStream, method string, params any) string {
 
 // Folder mark: one batch marks every distinct path at one tip; unmark touches only its paths.
 func TestReviewMarkFolder(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo := app.NewRepo("proj")
 	repo.Commit("base", map[string]string{"src/a.txt": "a\n", "src/b.txt": "b\n", "README.md": "r\n"})
@@ -180,7 +181,7 @@ func TestReviewMarkFolder(t *testing.T) {
 
 // Two files, one with two separate hunks: the data next/previous change walks across files.
 func TestReviewNavigationFiles(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo := app.NewRepo("proj")
 	mk := func(changed ...int) string {

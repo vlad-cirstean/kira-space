@@ -8,11 +8,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 )
 
 func TestHeadsAndWorktreeLinks(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	cw := app.W.CodeWorkspace
 
 	a := app.NewRepo("alpha")
@@ -119,7 +120,7 @@ func catFileCount(t *testing.T, root string) int {
 // The quit teardown's close: it ends the processes of open workspaces and forgets their
 // sessions, so a later read starts new ones.
 func TestShutdownClosesSessions(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	cw := app.W.CodeWorkspace
 	r := app.NewRepo("closing")
 	r.Commit("init", map[string]string{"a.txt": "needle\n"})
@@ -142,7 +143,7 @@ func TestShutdownClosesSessions(t *testing.T) {
 }
 
 func TestRemoveRepoClosesSessions(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	cw := app.W.CodeWorkspace
 	r := app.NewRepo("doomed")
 	r.Commit("init", map[string]string{"a.txt": "needle\n"})

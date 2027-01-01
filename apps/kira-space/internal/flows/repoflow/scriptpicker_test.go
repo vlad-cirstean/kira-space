@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
@@ -25,7 +26,7 @@ func unsetEdit(path ...string) configfs.Edit {
 // The edits are what the form emits (tests/ui/repo-script-picker.spec.ts is the producer, so a
 // mismatch fixes this list).
 func TestRepoScriptPicker(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	r := app.NewRepo("proj")
 	r.Commit("init", map[string]string{"a.txt": "a\n"})
 	rec := importVia(t, app, r.Dir)

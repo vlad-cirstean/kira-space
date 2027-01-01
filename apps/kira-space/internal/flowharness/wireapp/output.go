@@ -13,6 +13,7 @@ import (
 // TerminalOutput returns the decoded output and exit of one session, recorded on channel since
 // mark for window.
 func (a *App) TerminalOutput(t testing.TB, mark int, channel, window, id string) (text string, exited bool, code int) {
+	t.Helper()
 	var sb strings.Builder
 	for _, ev := range a.Events.Since(mark, channel) {
 		var te terminal.Event
@@ -21,7 +22,10 @@ func (a *App) TerminalOutput(t testing.TB, mark int, channel, window, id string)
 			continue
 		}
 		if te.Data != "" {
-			raw, _ := base64.StdEncoding.DecodeString(te.Data)
+			raw, err := base64.StdEncoding.DecodeString(te.Data)
+			if err != nil {
+				t.Fatalf("terminal %s data: %v", id, err)
+			}
 			sb.Write(raw)
 		}
 		if te.Exited {

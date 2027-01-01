@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
@@ -14,14 +15,14 @@ import (
 // A repo whose git is busy past the board deadline shows its last good facts with updating set;
 // releasing clears the flag.
 func TestRepoUpdatingWhileGitBusy(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	slow := app.NewRepo("slow")
 	slow.Commit("base", map[string]string{"a.txt": "a\n"})
 	slow.Branch("feat-slow", "")
 	fast := app.NewRepo("fast")
 	fast.Commit("base", map[string]string{"a.txt": "a\n"})
 	fast.Branch("feat-fast", "")
-	slowID, fastID := importRepo(t, app, slow.Dir).ID, importRepo(t, app, fast.Dir).ID
+	slowID, fastID := app.ImportRepo(t, slow.Dir).ID, app.ImportRepo(t, fast.Dir).ID
 	add := func(repoID, name string) {
 		t.Helper()
 		if _, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: repoID, Name: name}); err != nil {

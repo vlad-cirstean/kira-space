@@ -33,7 +33,7 @@ func boundCode(t *testing.T, err error) (string, string) {
 // events, release on close.
 func TestGitServiceBound(t *testing.T) {
 	const scenario = "git-bound"
-	app := newApp(t)
+	app := wireapp.New(t)
 	app.SeedWindows("w1", "w2")
 	svc := app.W.GitSvc
 	ctx := context.Background()
@@ -172,7 +172,7 @@ func TestGitServiceBound(t *testing.T) {
 
 // J-BC-045: a reopened window key releases the old hold; no repo stays held after the last close.
 func TestGitWindowCloseAndReopen(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	repo := app.NewRepo("proj")
 	repo.Commit("base", map[string]string{"f.txt": "1\n"})
 	app.SeedWindows("w1", "w2")

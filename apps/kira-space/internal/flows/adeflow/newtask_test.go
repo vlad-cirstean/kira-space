@@ -3,11 +3,12 @@ package adeflow_test
 import (
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 func TestNewTaskLandsTodayWithoutRepos(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	today := "2026-10-26"
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Plan it", Day: &today})
 	if err != nil {
@@ -36,8 +37,8 @@ func TestNewTaskLandsTodayWithoutRepos(t *testing.T) {
 		t.Fatal("invalid day accepted")
 	}
 
-	repo, _ := cloneWithMain(app, t.TempDir()+"/api")
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(t.TempDir() + "/api")
+	rec := app.ImportRepo(t, repo.Dir)
 	if _, err := app.W.AdeTask.AddTaskRepo(ctx, adewire.AddTaskRepoArgs{TaskID: task.ID, CodeRepoID: rec.ID}); err != nil {
 		t.Fatalf("AddTaskRepo: %v", err)
 	}
@@ -45,7 +46,7 @@ func TestNewTaskLandsTodayWithoutRepos(t *testing.T) {
 }
 
 func TestEstimateSetChangeClear(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Est"})
 	if err != nil {
 		t.Fatal(err)

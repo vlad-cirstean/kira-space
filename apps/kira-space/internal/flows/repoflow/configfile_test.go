@@ -20,26 +20,11 @@ import (
 
 const eventWait = 5 * time.Second
 
-func repoWire(t *testing.T, app *wireapp.App, codeRepoID string) adewire.Repo {
-	t.Helper()
-	res, err := app.W.AdeTask.Repos(ctx)
-	if err != nil {
-		t.Fatalf("Repos: %v", err)
-	}
-	for _, r := range res.Repos {
-		if r.CodeRepoID == codeRepoID {
-			return r
-		}
-	}
-	t.Fatalf("Repos has no %s", codeRepoID)
-	return adewire.Repo{}
-}
-
 func waitRepo(t *testing.T, app *wireapp.App, codeRepoID string, cond func(adewire.Repo) bool) adewire.Repo {
 	t.Helper()
 	var r adewire.Repo
 	waitFor(t, 10*time.Second, func() bool {
-		r = repoWire(t, app, codeRepoID)
+		r = app.AdeRepo(t, codeRepoID)
 		return cond(r)
 	})
 	return r
@@ -50,7 +35,7 @@ func repoText(key string, lines ...string) string {
 }
 
 func TestRepoConfigFile(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	r := app.NewRepo("proj")
 	r.Commit("init", map[string]string{"a.txt": "a\n"})
 	rec := importVia(t, app, r.Dir)
@@ -78,7 +63,7 @@ func TestRepoConfigFile(t *testing.T) {
 	defaults := settings()
 
 	t.Run("a repo without a file gets a template and Save creates the file", func(t *testing.T) {
-		if got := repoWire(t, app, rec.ID); got.File != "" || got.Problem != nil || got.Nickname != "" {
+		if got := app.AdeRepo(t, rec.ID); got.File != "" || got.Problem != nil || got.Nickname != "" {
 			t.Fatalf("fresh repo = %+v, want defaults and no file", got)
 		}
 		tpl, err := svc.File(repocfg.FileArgs{Path: key})
@@ -199,7 +184,7 @@ func TestRepoConfigFile(t *testing.T) {
 			t.Fatalf("duplicate item = %+v, want no repo bound", item)
 		}
 		app.Contract(t, "repo-config-file", "RepoConfigService.List#duplicate", item)
-		if got := repoWire(t, app, rec.ID); got.Nickname != "Elsewhere" || got.Problem != nil {
+		if got := app.AdeRepo(t, rec.ID); got.Nickname != "Elsewhere" || got.Problem != nil {
 			t.Fatalf("Repos = %+v, want the first file to apply", got)
 		}
 		if err := os.Remove(dup); err != nil {
@@ -221,7 +206,7 @@ func TestRepoConfigFile(t *testing.T) {
 
 	t.Run("the files survive a restart, and deleting one resets the repo", func(t *testing.T) {
 		app.Restart()
-		if got := repoWire(t, app, rec.ID); !slices.Equal(got.IntegrationBranches, []string{"develop", "staging"}) {
+		if got := app.AdeRepo(t, rec.ID); !slices.Equal(got.IntegrationBranches, []string{"develop", "staging"}) {
 			t.Fatalf("after restart = %+v, want the file applied", got)
 		}
 		if err := os.Remove(filepath.Join(dir, file)); err != nil {

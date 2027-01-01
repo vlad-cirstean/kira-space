@@ -41,8 +41,8 @@ func importErr(app *wireapp.App, dir string) error {
 // repo import and ADE refresh without a restart.
 func TestGitPathSettingEverywhere(t *testing.T) {
 	app := wireapp.New(t)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	createTask(t, app, "Fix login", rec.ID)
 	gs := app.OpenGitStream()
 	if got := gitStatusOf(gs).Git; got.Kind != "ok" {
@@ -76,7 +76,7 @@ func TestGitPathSettingEverywhere(t *testing.T) {
 		}
 		next := app.NewRepo("extra-" + string(rune('1'+i)))
 		next.Commit("c", map[string]string{"a": "a"})
-		importRepo(t, app, next.Dir)
+		app.ImportRepo(t, next.Dir)
 		if e := refreshErrors(t, app)[0]; e != nil {
 			t.Fatalf("refresh after path %q: %+v", path, e)
 		}

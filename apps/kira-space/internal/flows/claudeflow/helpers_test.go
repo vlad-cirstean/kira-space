@@ -14,8 +14,6 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -160,13 +158,4 @@ func openAgent(t *testing.T, app *wireapp.App, id, cwd string) {
 	}); err != nil {
 		t.Fatalf("Terminal.Open %s: %v", id, err)
 	}
-}
-
-func importRepo(t *testing.T, app *wireapp.App, dir string) model.CodeRepo {
-	t.Helper()
-	rec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: dir})
-	if err != nil {
-		t.Fatalf("ImportRepo %s: %v", dir, err)
-	}
-	return rec
 }

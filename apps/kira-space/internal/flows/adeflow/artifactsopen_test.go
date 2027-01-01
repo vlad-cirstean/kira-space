@@ -1,11 +1,12 @@
 package adeflow_test
 
 import (
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"path/filepath"
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
@@ -73,9 +74,9 @@ func TestArtifactsOpen(t *testing.T) {
 	forge.AddChangeRequest(githost.ChangeRequest{
 		Number: 7, Title: "Fix login", State: "open", HeadRef: aoBranch, HeadOwner: "acme", BaseRef: "main", URL: aoPRURL,
 	})
-	app := newApp(t, wireapp.WithGitHost(forge), wireapp.WithoutGh())
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	app := wireapp.New(t, wireapp.WithGitHost(forge), wireapp.WithoutGh())
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	gitOut(t, repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
 	gitOut(t, repo.Dir, "branch", aoBranch)
 	task := createTask(t, app, "Fix login", rec.ID)

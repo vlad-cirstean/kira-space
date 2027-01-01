@@ -92,12 +92,12 @@ func TestInteractiveSessions(t *testing.T) {
 func TestRestartSession(t *testing.T) {
 	flag := holdDir(t)
 	// A minute-long grace proves Stop bypasses Reconcile's wait.
-	app := newApp(t, wireapp.WithTrackerGrace(time.Minute))
+	app := wireapp.New(t, wireapp.WithTrackerGrace(time.Minute))
 	// Call 1 is the session, call 2 its restart.
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: flag("first")}, {WaitFile: flag("second")}}})
 	releaseHolds(t, flag, "first", "second")
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 
 	_, first := app.StartAgent(t, "Fix login", rec.ID, "feat/api-work")
 	old := waitSession(t, app, first.SessionID, "running")
@@ -131,12 +131,12 @@ func TestRestartSession(t *testing.T) {
 func TestCloseSession(t *testing.T) {
 	flag := holdDir(t)
 	// A minute-long grace proves the close bypasses Reconcile's wait.
-	app := newApp(t, wireapp.WithTrackerGrace(time.Minute))
+	app := wireapp.New(t, wireapp.WithTrackerGrace(time.Minute))
 	// Call 1 is the session, call 2 its resume; both held open.
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: flag("tui")}, {WaitFile: flag("again")}}})
 	releaseHolds(t, flag, "tui", "again")
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 
 	_, launch := app.StartAgent(t, "Add search", rec.ID, "feat/api-search")
 	waitSession(t, app, launch.SessionID, "running")
@@ -168,12 +168,12 @@ func TestCloseSession(t *testing.T) {
 // list.
 func TestRunningSessionsList(t *testing.T) {
 	flag := holdDir(t)
-	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithTrackerGrace(time.Second))
 	// Call 1 finishes at once; calls 2 and 3 are held open.
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}, {WaitFile: flag("tui")}}})
 	releaseHolds(t, flag, "tui")
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 
 	_, finished := app.StartAgent(t, "Fix login", rec.ID, "feat/api-login")
 	waitSession(t, app, finished.SessionID, "stopped")

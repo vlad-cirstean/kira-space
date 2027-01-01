@@ -42,13 +42,13 @@ func TestChangeRequestGlyphStatus(t *testing.T) {
 		cr.UpdatedAt = time.Date(2026, 9, 20, 10, i, 0, 0, time.UTC).UnixMilli()
 		forge.AddChangeRequest(cr)
 	}
-	app := newApp(t, wireapp.WithGitHost(forge), wireapp.WithoutGh(), wireapp.WithTrackerGrace(time.Second))
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	app := wireapp.New(t, wireapp.WithGitHost(forge), wireapp.WithoutGh(), wireapp.WithTrackerGrace(time.Second))
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
 	gitOut(t, repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
 	for _, n := range names {
 		gitOut(t, repo.Dir, "branch", n)
 	}
-	rec := importRepo(t, app, repo.Dir)
+	rec := app.ImportRepo(t, repo.Dir)
 	task := createTask(t, app, "Glyph status", rec.ID)
 	for _, n := range names {
 		if _, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: rec.ID, Name: n, TaskID: task.ID}); err != nil {

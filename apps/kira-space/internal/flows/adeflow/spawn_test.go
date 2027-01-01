@@ -112,8 +112,8 @@ func TestAgentSpawnDefaultTarget(t *testing.T) {
 func TestAgentSpawnDeclaresRepo(t *testing.T) {
 	f := newSupFixture(t, []fakeagent.Action{{WaitFile: t.TempDir() + "/never"}})
 	f.start(t)
-	docsRepo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "docs"))
-	docs := importRepo(t, f.app, docsRepo.Dir)
+	docsRepo, _ := f.app.CloneWithMain(filepath.Join(f.app.Work, "docs"))
+	docs := f.app.ImportRepo(t, docsRepo.Dir)
 	rowsOf := func() []adewire.Branch {
 		var out []adewire.Branch
 		for _, br := range branchesOf(t, f.app, f.task.ID) {

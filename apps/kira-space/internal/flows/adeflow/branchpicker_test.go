@@ -34,11 +34,11 @@ func candidateNamed(list []adewire.CandidateBranch, name string) (adewire.Candid
 
 // Same scenario as tests/ui/ade-v2-branch-picker.spec.ts, asserted on the listing.
 func TestBranchPicker(t *testing.T) {
-	app := newApp(t)
-	repoA, bareA := cloneWithMain(app, filepath.Join(app.Work, "a"))
-	repoB, _ := cloneWithMain(app, filepath.Join(app.Work, "b"))
+	app := wireapp.New(t)
+	repoA, bareA := app.CloneWithMain(filepath.Join(app.Work, "a"))
+	repoB, _ := app.CloneWithMain(filepath.Join(app.Work, "b"))
 	repoA.Git("config", "user.email", "author@example.com")
-	a, b := importRepo(t, app, repoA.Dir), importRepo(t, app, repoB.Dir)
+	a, b := app.ImportRepo(t, repoA.Dir), app.ImportRepo(t, repoB.Dir)
 
 	repoA.Git("checkout", "-q", "-b", "feat/tracked", "main")
 	repoA.Commit("Fix invoice totals", map[string]string{"tracked.txt": "t\n"})

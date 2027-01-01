@@ -394,7 +394,7 @@ func TestWriteSurvivesCancelAndDisconnect(t *testing.T) {
 		t.Run(how, func(t *testing.T) {
 			var r *rig
 			if how == "window close" {
-				app := newApp(t)
+				app := wireapp.New(t)
 				app.SeedWindows("w1", "w2")
 				r = &rig{t: t, app: app, gs: app.OpenGitStreamFor("w1")}
 			} else {

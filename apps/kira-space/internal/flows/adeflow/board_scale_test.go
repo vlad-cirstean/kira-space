@@ -5,13 +5,14 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 // J-ADE-070: 300 tasks: a reordered plan persists across restart, a second read sees it, a 50-task
 // day move through SetPlan lands all or nothing.
 func TestBoardThreeHundredTasks(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	ids := make([]string, 300)
 	for i := range ids {
 		tk, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "T" + strconv.Itoa(i)})

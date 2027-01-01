@@ -5,13 +5,14 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 
 	"github.com/google/uuid"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
@@ -194,7 +195,7 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 		t.Fatal("the view holds the secret value")
 	}
 
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
 		t.Fatal(err)
@@ -379,7 +380,7 @@ func TestAgentSettingsOpenCode(t *testing.T) {
 	secret := "p453-" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	app := wireapp.New(t, wireapp.WithOpenCode(), wireapp.WithTrackerGrace(time.Second), wireapp.WithEnv(fakeagent.EnvRecordEnv, "P453_MARK"))
 	app.Scenario(fakeagent.Scenario{OpenCode: map[string][]fakeagent.Action{"*": {{Name: "done"}}}})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
 		t.Fatal(err)

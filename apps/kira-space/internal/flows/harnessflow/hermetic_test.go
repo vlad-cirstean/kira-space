@@ -38,7 +38,7 @@ func hermeticOpenCode(t *testing.T, on bool) {
 			t.Fatal(err)
 		}
 	}
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
 		t.Fatal(err)

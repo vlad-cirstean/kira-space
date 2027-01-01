@@ -49,7 +49,7 @@ func TestHermeticClaude(t *testing.T) {
 	repo := app.NewRepo("proj")
 	repo.Commit("base", map[string]string{"a.txt": "a\n"})
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})
-	rec := importRepo(t, app, repo.Dir)
+	rec := app.ImportRepo(t, repo.Dir)
 	saveAgentSettings(t, app, hermeticYAML)
 	if _, err := app.W.AgentSettingsSvc.SetSecret(agentcfg.SetSecretArgs{Name: "tok", Value: secret}); err != nil {
 		t.Fatal(err)

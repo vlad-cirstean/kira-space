@@ -18,7 +18,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitreview"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/repocfg"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/configfs"
@@ -31,28 +30,8 @@ var ctx = context.Background()
 
 const waitFor = 20 * time.Second
 
-// newApp is wireapp.New with this process given the app's environment, so git run by the test
-// uses the same home and identity as the app.
-func newApp(t *testing.T, opts ...wireapp.Opt) *wireapp.App {
-	t.Helper()
-	app := wireapp.New(t, opts...)
-	for name, value := range app.Env() {
-		t.Setenv(name, value)
-	}
-	return app
-}
-
 func claude(app *wireapp.App, byRepo map[string][]fakeagent.Action) {
 	app.Scenario(fakeagent.Scenario{Claude: byRepo})
-}
-
-func importRepo(t *testing.T, app *wireapp.App, dir string) model.CodeRepo {
-	t.Helper()
-	rec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: dir})
-	if err != nil {
-		t.Fatalf("ImportRepo %s: %v", dir, err)
-	}
-	return rec
 }
 
 // openReviewTarget opens the branch's review window and returns the target it serves.
@@ -73,7 +52,7 @@ func openReviewTarget(t *testing.T, app *wireapp.App, branchID string) *adewire.
 // linkTask starts an app with a git host and one task, and returns an AddLink call on that task.
 func linkTask(t *testing.T, title string) (*wireapp.App, adewire.Task, func(text string) adewire.LinkResult) {
 	t.Helper()
-	app := newApp(t, wireapp.WithGitHost(fakehost.New()), wireapp.WithoutGh())
+	app := wireapp.New(t, wireapp.WithGitHost(fakehost.New()), wireapp.WithoutGh())
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: title})
 	if err != nil {
 		t.Fatal(err)
@@ -89,7 +68,7 @@ func linkTask(t *testing.T, title string) (*wireapp.App, adewire.Task, func(text
 	return app, task, add
 }
 
-// holdDir returns a path-maker under a temp dir. Call it before newApp: the dir's RemoveAll then
+// holdDir returns a path-maker under a temp dir. Call it before wireapp.New: the dir's RemoveAll then
 // runs after the app stops.
 func holdDir(t *testing.T) func(name string) string {
 	t.Helper()
@@ -98,7 +77,7 @@ func holdDir(t *testing.T) func(name string) string {
 }
 
 // releaseHolds creates the named hold files at cleanup so held fake-agent runs end. Call it after
-// newApp: the release then runs before the app stops.
+// wireapp.New: the release then runs before the app stops.
 func releaseHolds(t *testing.T, flag func(string) string, names ...string) {
 	t.Helper()
 	t.Cleanup(func() {
@@ -240,10 +219,10 @@ type taskFixture struct {
 
 func newTaskFixture(t *testing.T, actions []fakeagent.Action, opts ...wireapp.Opt) *taskFixture {
 	t.Helper()
-	app := newApp(t, append([]wireapp.Opt{wireapp.WithTrackerGrace(time.Second)}, opts...)...)
+	app := wireapp.New(t, append([]wireapp.Opt{wireapp.WithTrackerGrace(time.Second)}, opts...)...)
 	claude(app, map[string][]fakeagent.Action{"*": actions})
-	repo, bare := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, bare := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	task := createTask(t, app, "Fix login", rec.ID)
 	return &taskFixture{app: app, repo: repo, bare: bare, repoID: rec.ID, taskID: task.ID}
 }

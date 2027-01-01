@@ -36,12 +36,12 @@ func TestGitExecHookLoginPath(t *testing.T) {
 	write(fakesh, "#!/bin/sh\nPATH=\""+tools+":$PATH\"; export PATH\nexec /bin/sh -c \"$4\"\n")
 	t.Setenv("SHELL", fakesh)
 
-	app := newApp(t, wireapp.WithLoginShell())
+	app := wireapp.New(t, wireapp.WithLoginShell())
 	if strings.Contains(os.Getenv("PATH"), tools) {
 		t.Fatal("the process PATH already holds the login tools")
 	}
-	repo, bare := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	api := importRepo(t, app, repo.Dir)
+	repo, bare := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	api := app.ImportRepo(t, repo.Dir)
 	task := createTask(t, app, "Fix login", api.ID)
 	f := &gitFixture{app: app, repo: repo, api: api.ID, task: task, sess: grantGit(t, app, "git-session", task.ID, repo.Dir)}
 	path := f.addWorktree(t, "feat/hook", "main")

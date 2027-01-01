@@ -3,7 +3,6 @@ package termflow_test
 import (
 	"encoding/base64"
 	"errors"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -11,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretest"
@@ -33,17 +34,9 @@ const (
 
 // output is every byte the terminal pushed to its window so far.
 func output(t *testing.T, app *wireapp.App, terminalID string) string {
-	var sb strings.Builder
-	for _, ev := range app.Events.Since(0, appevent.ChannelTerminal) {
-		var e terminal.Event
-		ev.Decode(t, &e)
-		if e.TerminalID != terminalID || ev.Window != window {
-			continue
-		}
-		raw, _ := base64.StdEncoding.DecodeString(e.Data)
-		sb.Write(raw)
-	}
-	return sb.String()
+	t.Helper()
+	text, _, _ := app.TerminalOutput(t, 0, appevent.ChannelTerminal, window, terminalID)
+	return text
 }
 
 var escapes = regexp.MustCompile(`\x1b\[[0-9;?]*[a-zA-Z]`)

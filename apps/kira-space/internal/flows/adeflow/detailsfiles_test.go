@@ -46,9 +46,9 @@ func userNoteID(t *testing.T, app *wireapp.App, taskID string) string {
 }
 
 func TestDetailsFiles(t *testing.T) {
-	app := newApp(t)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	app := wireapp.New(t)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	task := createTask(t, app, "Login form", rec.ID)
 	folder := dfFolder(t, app, task.ID)
 
@@ -166,9 +166,9 @@ func TestDetailsFiles(t *testing.T) {
 
 // TestDetailsFirstTry: the paths an agent takes on a first try work, and each error names the fix.
 func TestDetailsFirstTry(t *testing.T) {
-	app := newApp(t)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	app := wireapp.New(t)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	task := createTask(t, app, "Login form", rec.ID)
 	folder := dfFolder(t, app, task.ID)
 

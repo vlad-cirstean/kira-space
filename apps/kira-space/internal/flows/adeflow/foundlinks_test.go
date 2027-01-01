@@ -57,7 +57,7 @@ func mainOf(res adewire.ArtifactsResult, url string) (adewire.Artifact, bool) {
 }
 
 func TestFoundLinks(t *testing.T) {
-	app := newApp(t, wireapp.WithGitHost(fakehost.New()), wireapp.WithoutGh())
+	app := wireapp.New(t, wireapp.WithGitHost(fakehost.New()), wireapp.WithoutGh())
 	task := createTask(t, app, "Found links")
 
 	// 1. D0 is a main link the user filed.

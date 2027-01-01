@@ -17,8 +17,8 @@ func TestAppMetricsCountsAgents(t *testing.T) {
 	app := wireapp.New(t)
 	hold := filepath.Join(t.TempDir(), "hold")
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 
 	mark := app.Events.Mark()
 	app.StartAgent(t, "Fix login", rec.ID, "feat/api-work")

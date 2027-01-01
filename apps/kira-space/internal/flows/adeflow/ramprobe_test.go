@@ -249,10 +249,10 @@ func TestRAMProbeAgents(t *testing.T) {
 	dir := t.TempDir()
 	never := filepath.Join(dir, "never")
 	t.Cleanup(func() { _ = os.WriteFile(never, nil, 0o644) })
-	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{Emit: ramFrames(t, dir, ramFrameMB), WaitFile: never}}})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 
 	board(t, app)
 	probe.checkpoint("boot", nil)

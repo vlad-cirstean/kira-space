@@ -23,7 +23,7 @@ func mainFeature(app *wireapp.App) *hrig.Repo {
 
 // Guards partial marks: ranges shift with lines inserted above them.
 func TestPartialRangesSurviveAnInsertion(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo := app.NewRepo("proj")
 	var body strings.Builder
@@ -46,7 +46,7 @@ func TestPartialRangesSurviveAnInsertion(t *testing.T) {
 
 // Guards demotion: unmarking part of a fully reviewed file leaves the complement reviewed.
 func TestUnmarkingPartOfAFullFileDemotesIt(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo := mainFeature(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -66,7 +66,7 @@ func TestUnmarkingPartOfAFullFileDemotesIt(t *testing.T) {
 // Guards snapshotless files: binary and deleted files mark full, unmark to none; ranged binary
 // marks are refused.
 func TestMarkFilesWithoutLines(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo := mainFeature(app)
 	repo.Commit("add binary", map[string]string{"img.bin": "\x89PNG\x00\x01"})
@@ -100,7 +100,7 @@ func TestMarkFilesWithoutLines(t *testing.T) {
 
 // Guards shared review state: a mark in one window shows in another.
 func TestReviewStateSharedAcrossConnections(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	a, b := app.OpenGitStream(), app.OpenGitStream()
 	repo := mainFeature(app)
 	idA, idB := openRepo(t, a, repo.Dir), openRepo(t, b, repo.Dir)
@@ -113,7 +113,7 @@ func TestReviewStateSharedAcrossConnections(t *testing.T) {
 
 // Guards the review refusals: each E_BAD_REQUEST names the field.
 func TestReviewRefusals(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo := mainFeature(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -131,7 +131,7 @@ func TestReviewRefusals(t *testing.T) {
 
 // Guards the easy regression: an unrelated ref move fires refsChanged, drops no mark.
 func TestRefsChangedKeepsReviewState(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo := mainFeature(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -150,7 +150,7 @@ func TestRefsChangedKeepsReviewState(t *testing.T) {
 // Backend half of the review window's refresh: a commit on the reviewed branch reaches
 // review.files via refsChanged.
 func TestReviewFilesAfterCommit(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo := mainFeature(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -171,7 +171,7 @@ func TestReviewFilesAfterCommit(t *testing.T) {
 // J-REV-001: marks follow the diff, not commits; changed content keeps the mark, reads changed
 // since review.
 func TestReviewMarksAcrossRebase(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, _ := twoFileFeature(app)
 	repo.Commit("feature b", map[string]string{"b.txt": "alpha\nbeta\ngamma\ndelta\n"})

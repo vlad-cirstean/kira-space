@@ -82,11 +82,11 @@ func agentEvents(t *testing.T, app *wireapp.App, terminalID string) []harness.Ev
 // hooks fired while the desktop was down reach it once, and its exit settles the record.
 func TestAgentSurvivesRestart(t *testing.T) {
 	flag := holdDir(t)
-	app := newApp(t, wireapp.WithRunner(), wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithRunner(), wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: flag("agent")}, {Name: "done"}}})
 	releaseHolds(t, flag, "agent")
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	task := createTask(t, app, "Fix login", rec.ID)
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, board(t, app), task.ID, rec.ID).ID, Name: "feat/api-runner"})
 	if err != nil {
@@ -167,7 +167,7 @@ func TestAgentSurvivesRestart(t *testing.T) {
 	}
 	typed("claimed-input")
 	testx.WaitUntil(t, waitFor, func() bool {
-		return strings.Contains(terminalOutput(t, app, sessionWindow, launch.TerminalID), "claimed-input")
+		return strings.Contains(outputSince(t, app, 0, sessionWindow, launch.TerminalID), "claimed-input")
 	})
 
 	// The agent finishing settles the record through the reattached session.
@@ -187,13 +187,13 @@ func TestAgentSurvivesUpdate(t *testing.T) {
 	if err := os.WriteFile(marker, []byte("before-update\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	app := newApp(t, wireapp.WithRunner(), wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithRunner(), wireapp.WithTrackerGrace(time.Second))
 	// The WINCH watcher runs in the agent's process group and logs the PTY size on each redraw.
 	watcher := "( trap 'stty size </dev/tty >> " + winch + "' WINCH; while [ ! -e " + flag("agent") + " ]; do sleep 0.1; done ) >/dev/null 2>&1 </dev/null &"
 	claude(app, map[string][]fakeagent.Action{"*": {{Sh: watcher, Emit: marker, WaitFile: flag("agent")}, {Name: "done"}}})
 	releaseHolds(t, flag, "agent")
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	task := createTask(t, app, "Fix login", rec.ID)
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, board(t, app), task.ID, rec.ID).ID, Name: "feat/api-update"})
 	if err != nil {
@@ -206,7 +206,7 @@ func TestAgentSurvivesUpdate(t *testing.T) {
 	openLaunch(t, app, launch)
 	waitSession(t, app, launch.SessionID, "running")
 	testx.WaitUntil(t, waitFor, func() bool {
-		return strings.Contains(terminalOutput(t, app, sessionWindow, launch.TerminalID), "before-update")
+		return strings.Contains(outputSince(t, app, 0, sessionWindow, launch.TerminalID), "before-update")
 	})
 	resize := func() {
 		t.Helper()

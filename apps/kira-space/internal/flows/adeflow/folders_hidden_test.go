@@ -6,13 +6,14 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 )
 
 func TestHideFolder(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	folder := filepath.Join(app.Work, "folder")
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		t.Fatal(err)

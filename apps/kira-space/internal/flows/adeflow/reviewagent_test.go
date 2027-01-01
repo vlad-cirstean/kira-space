@@ -259,15 +259,6 @@ func TestReviewWindowAgentTransfer(t *testing.T) {
 // outputSince is the terminal output window received for id after mark.
 func outputSince(t *testing.T, app *wireapp.App, mark int, window, id string) string {
 	t.Helper()
-	var sb strings.Builder
-	for _, ev := range app.Events.Since(mark, appevent.ChannelTerminal) {
-		var e terminal.Event
-		ev.Decode(t, &e)
-		if e.TerminalID != id || ev.Window != window {
-			continue
-		}
-		raw, _ := base64.StdEncoding.DecodeString(e.Data)
-		sb.Write(raw)
-	}
-	return sb.String()
+	text, _, _ := app.TerminalOutput(t, mark, appevent.ChannelTerminal, window, id)
+	return text
 }

@@ -6,10 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentusage"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -17,6 +13,10 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentusage"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
@@ -127,7 +127,7 @@ func TestSecondProviderRegistered(t *testing.T) {
 	})
 
 	// 3) The ADE: an interactive session, with no hooks to compose.
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
 		t.Fatal(err)
@@ -222,16 +222,6 @@ func fakeAgent(t *testing.T, app *wireapp.App) testseam.FakeAgentResult {
 	return got
 }
 
-// cloneWithMain returns a clone of a fresh bare remote holding one commit on main.
-func cloneWithMain(app *wireapp.App, dir string) (*rig.Repo, *rig.Bare) {
-	name := filepath.Base(dir)
-	bare := app.NewBare(name + "-remote")
-	seed := app.NewRepo(name + "-seed")
-	seed.Commit("base", map[string]string{"base.txt": "base\n"})
-	bare.PushFrom(seed)
-	return bare.Clone(dir), bare
-}
-
 func branchOf(t *testing.T, app *wireapp.App, taskID, repoID string) adewire.Branch {
 	t.Helper()
 	b, err := app.W.AdeTask.Board(ctx)
@@ -291,7 +281,7 @@ func personaArgs(t *testing.T, app *wireapp.App) string {
 // TestLeanProviderSeams: a provider with only the roles a minimal agent needs.
 func TestLeanProviderSeams(t *testing.T) {
 	app := wireapp.New(t, wireapp.WithProvider(testopts.ProviderFake, testopts.ProviderLean), wireapp.WithTrackerGrace(time.Second))
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
 		t.Fatal(err)
@@ -416,7 +406,7 @@ func TestLeanProviderSeams(t *testing.T) {
 func TestHermeticToggleReachesEveryLaunch(t *testing.T) {
 	app := wireapp.New(t, wireapp.WithProvider(testopts.ProviderFake), wireapp.WithTrackerGrace(time.Second))
 	setProvider(t, app, fakeprovider.ID)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
 		t.Fatal(err)

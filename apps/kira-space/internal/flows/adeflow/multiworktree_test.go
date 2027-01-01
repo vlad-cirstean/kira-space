@@ -6,15 +6,16 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 // Several branches of one repo on a task; contract ade-multi-worktree:
 // tests/ui/ade-v2-multi-worktree.spec.ts.
 func TestMultiWorktree(t *testing.T) {
-	app := newApp(t)
-	repoA, _ := cloneWithMain(app, filepath.Join(app.Work, "a"))
-	a := importRepo(t, app, repoA.Dir)
+	app := wireapp.New(t)
+	repoA, _ := app.CloneWithMain(filepath.Join(app.Work, "a"))
+	a := app.ImportRepo(t, repoA.Dir)
 	gitOut(t, repoA.Dir, "branch", "feat/one")
 	gitOut(t, repoA.Dir, "branch", "feat/two")
 	task := createTask(t, app, "Two branches")

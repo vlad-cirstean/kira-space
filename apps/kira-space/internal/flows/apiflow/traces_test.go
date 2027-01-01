@@ -32,8 +32,8 @@ func TestIncognitoLeavesNoTrace(t *testing.T) {
 	if _, err := app.W.Grpc.Call(ctx, controlCall); err != nil {
 		t.Fatal(err)
 	}
-	waitOp(t, app, control.OpID)
-	waitOp(t, app, controlCall.OpID)
+	app.WaitOp(t, control.OpID)
+	app.WaitOp(t, controlCall.OpID)
 
 	hidden := get(srv.URL + "/status?path=incognito-3a5c71")
 	hidden.TabID, hidden.Incognito = "tab-incognito", true
@@ -79,7 +79,7 @@ func TestIncognitoLeavesNoTrace(t *testing.T) {
 		}
 	}
 
-	db := dbBytes(t, app)
+	db := app.DBBytes(t)
 	for _, marker := range []string{"control-9e8d7c", "control-msg-4b1f"} {
 		if !contains(db, marker) {
 			t.Errorf("database lacks the control marker %q; the scan reads the wrong files", marker)

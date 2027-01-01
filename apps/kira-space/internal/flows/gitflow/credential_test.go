@@ -77,7 +77,7 @@ func refreshOnce(app *wireapp.App) <-chan adewire.RefreshResult {
 }
 
 func TestHTTPRemoteCredentialPrompt(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	seed := app.NewRepo("seed")
 	seed.Commit("base", map[string]string{"a.txt": "a\n"})
 	bare := app.NewBare("remote")

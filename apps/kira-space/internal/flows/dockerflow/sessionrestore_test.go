@@ -3,9 +3,11 @@ package dockerflow
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/docker"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/sessionrestore"
+	"github.com/kirathecat/kira-studio/internal/testx"
 	"github.com/moby/moby/client"
 )
 
@@ -38,7 +40,7 @@ func TestSessionRestoreDocker(t *testing.T) {
 	if res.Docker == nil || len(res.Docker.Items) != 1 || !res.Docker.Items[0].OK {
 		t.Fatalf("restore = %+v", res.Docker)
 	}
-	waitUntil(t, "container running again", func() bool {
+	testx.WaitNamed(t, 10*time.Second, "container running again", func() bool {
 		r, err := e.d.Cli.ContainerInspect(ctx, solo, client.ContainerInspectOptions{})
 		return err == nil && r.Container.State != nil && r.Container.State.Running
 	})

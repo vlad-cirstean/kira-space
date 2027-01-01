@@ -33,7 +33,7 @@ var statusMask = flowtest.Mask("id", "agentSessionId", "terminalId", "taskId", "
 func TestSessionStatusBackgroundAndUnseen(t *testing.T) {
 	dir := t.TempDir()
 	flag := func(n string) string { return filepath.Join(dir, n) }
-	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithTrackerGrace(time.Second))
 	// Call 1 is the interactive session; call 2 a finishing run; call 3 a run held until stopped.
 	claude(app, map[string][]fakeagent.Action{"*": {
 		{WaitFile: flag("tui")}, {Name: "done"}, {WaitFile: flag("run")},
@@ -43,8 +43,8 @@ func TestSessionStatusBackgroundAndUnseen(t *testing.T) {
 			_ = os.WriteFile(flag(n), nil, 0o644)
 		}
 	})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 
 	task := createTask(t, app, "Tidy docs", rec.ID)
 	row := branchOf(t, board(t, app), task.ID, rec.ID)

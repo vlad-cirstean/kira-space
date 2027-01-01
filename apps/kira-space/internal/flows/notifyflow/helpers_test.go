@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentnotify"
@@ -104,15 +103,6 @@ func click(t *testing.T, app *wireapp.App, n note) {
 	app.Os(t, hostcall.OsEvent{Event: hostcall.OsNotificationClick, ID: n.ID})
 }
 
-func importRepo(t *testing.T, app *wireapp.App, dir string) model.CodeRepo {
-	t.Helper()
-	rec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: dir})
-	if err != nil {
-		t.Fatalf("ImportRepo %s: %v", dir, err)
-	}
-	return rec
-}
-
 // openAgent opens a Claude Code terminal tab in window, as the renderer does.
 func openAgent(t *testing.T, app *wireapp.App, id, cwd string) {
 	t.Helper()
@@ -186,20 +176,11 @@ func claude(app *wireapp.App, byRepo map[string][]fakeagent.Action) {
 	app.Scenario(fakeagent.Scenario{Claude: byRepo})
 }
 
-func cloneWithMain(app *wireapp.App, dir string) *rig.Repo {
-	name := filepath.Base(dir)
-	bare := app.NewBare(name + "-remote")
-	seed := app.NewRepo(name + "-seed")
-	seed.Commit("base", map[string]string{"base.txt": "base\n"})
-	bare.PushFrom(seed)
-	return bare.Clone(dir)
-}
-
 // adeTask imports a clone and creates the task "Fix login".
 func adeTask(t *testing.T, app *wireapp.App) (adewire.Task, model.CodeRepo) {
 	t.Helper()
-	repo := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix login", CodeRepoIDs: []string{rec.ID}})
 	if err != nil {
 		t.Fatalf("CreateTask: %v", err)

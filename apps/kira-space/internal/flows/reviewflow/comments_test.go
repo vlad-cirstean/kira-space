@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
@@ -15,7 +16,7 @@ func lr(start, end int) gitreview.LineRange { return gitreview.LineRange{Start: 
 
 // Guards the list order: path, then line, then creation, whatever order comments were added in.
 func TestCommentsOrderedByFileThenLine(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, tip := twoFileFeature(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -42,7 +43,7 @@ func TestCommentsOrderedByFileThenLine(t *testing.T) {
 
 // Guards the export text byte for byte, including a stale anchor note after the branch is amended.
 func TestCommentExportText(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, tip := twoFileFeature(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -74,7 +75,7 @@ func TestCommentExportText(t *testing.T) {
 
 // Guards remove: scoped to its own session, and a second remove of the same id answers false.
 func TestCommentRemoveScopedAndIdempotent(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, tip := twoFileFeature(app)
 	main := repo.Git("rev-parse", "main")
@@ -100,7 +101,7 @@ func TestCommentRemoveScopedAndIdempotent(t *testing.T) {
 
 // Guards clear: comments only; the reviewed mark and the session survive.
 func TestCommentClearKeepsMarks(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, tip := twoFileFeature(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -125,7 +126,7 @@ func TestCommentClearKeepsMarks(t *testing.T) {
 
 // Guards the add refusals: each refusal names the field, nothing is stored.
 func TestCommentAddRefusals(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, tip := twoFileFeature(app)
 	repo.Write("img.bin", "\x89PNG\x00\x01")
@@ -160,7 +161,7 @@ func TestCommentAddRefusals(t *testing.T) {
 
 // Guards shared state: a second window sees and removes the first window's comment.
 func TestCommentsSharedAcrossConnections(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	a, b := app.OpenGitStream(), app.OpenGitStream()
 	repo, tip := twoFileFeature(app)
 	idA, idB := openRepo(t, a, repo.Dir), openRepo(t, b, repo.Dir)
@@ -179,7 +180,7 @@ func TestCommentsSharedAcrossConnections(t *testing.T) {
 
 // Guards the easy regression: an unrelated ref move fires refsChanged and drops no comment.
 func TestRefsChangedKeepsComments(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, tip := twoFileFeature(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -195,7 +196,7 @@ func TestRefsChangedKeepsComments(t *testing.T) {
 // A landed commit moves the tip: refsChanged fires and the next list answers at the new tip with
 // the comment re-anchored. Contract git-review-refresh: tests/ui/ade-v2-review.spec.ts.
 func TestCommentRefresh(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, tip := twoFileFeature(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -221,7 +222,7 @@ func TestCommentRefresh(t *testing.T) {
 // Guards kind, state and export markers: questions list as open, setState addresses them, Copy for
 // AI marks both.
 func TestCommentKindStateExport(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, tip := twoFileFeature(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -269,7 +270,7 @@ func TestCommentKindStateExport(t *testing.T) {
 
 // The owner's reply reopens the comment, clears its sent state and is exported with its author.
 func TestCommentOwnerReply(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, tip := twoFileFeature(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -294,7 +295,7 @@ func TestCommentOwnerReply(t *testing.T) {
 
 // Contract git-review-edit; UI half: tests/ui/ade-v2-review.spec.ts.
 func TestCommentEdit(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, tip := twoFileFeature(app)
 	id := openRepo(t, gs, repo.Dir)

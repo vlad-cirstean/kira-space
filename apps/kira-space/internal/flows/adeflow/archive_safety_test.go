@@ -18,9 +18,9 @@ import (
 
 // J-ADE-041, J-ADE-003; Contract ade-archive-safety: tests/ui/ade-v2-archive.spec.ts reads it.
 func TestArchiveSafetyDirtyUnmergedLocked(t *testing.T) {
-	app := newApp(t)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "a"))
-	rec := importRepo(t, app, repo.Dir)
+	app := wireapp.New(t)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "a"))
+	rec := app.ImportRepo(t, repo.Dir)
 	for _, n := range []string{"feat/clean", "feat/dirty", "feat/locked"} {
 		gitOut(t, repo.Dir, "branch", n)
 	}
@@ -206,9 +206,9 @@ func TestRestoreBranchCheckedOutElsewhere(t *testing.T) {
 // J-BC-027: 2,000 archived tasks list once, newest first, with title and Jira key; oldest
 // restores.
 func TestArchivedHistoryAtScale(t *testing.T) {
-	app := newApp(t)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "a"))
-	rec := importRepo(t, app, repo.Dir)
+	app := wireapp.New(t)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "a"))
+	rec := app.ImportRepo(t, repo.Dir)
 	live := createTask(t, app, "Template", rec.ID)
 	const total = 2000
 	ids := make([]string, total)

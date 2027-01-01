@@ -10,6 +10,7 @@ import (
 	"time"
 
 	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 
@@ -39,7 +40,7 @@ func boundHead(t *testing.T, svc *api.GitService, window, id string) string {
 // credential prompts match a stream.
 func TestGitServiceBoundWrites(t *testing.T) {
 	const scenario = "git-bound-writes"
-	app := newApp(t)
+	app := wireapp.New(t)
 	svc := app.W.GitSvc
 	ctx := context.Background()
 	mask := flowtest.Mask("sha", "parents", "timestamp", "authorTimeSeconds", "committerDate", "objectId", "id", "createdAt", "baseSha", "indexSha", "oldSha", "newSha", "old", "new")

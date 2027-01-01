@@ -33,8 +33,8 @@ func TestAgentMailbox(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	f := newTLFixtureWith(t, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
-	repo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "api"))
-	rec := importRepo(t, f.app, repo.Dir)
+	repo, _ := f.app.CloneWithMain(filepath.Join(f.app.Work, "api"))
+	rec := f.app.ImportRepo(t, repo.Dir)
 	task := createTask(t, f.app, "Mail work", rec.ID)
 	f.task, f.orch = task, agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleOrchestrator}
 	row := branchOf(t, board(t, f.app), task.ID, rec.ID)
@@ -96,7 +96,7 @@ func TestAgentMailbox(t *testing.T) {
 func TestOrchestratorMailFold(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
 	task := createTask(t, app, "Mail fold")
 	f := &tlFixture{app: app, task: task}

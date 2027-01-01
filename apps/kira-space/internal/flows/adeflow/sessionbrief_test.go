@@ -106,11 +106,11 @@ func wantLines(t *testing.T, label, text string, want ...string) {
 
 func TestSessionBrief(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "never")
-	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	var mu sync.Mutex
 	var opened []briefSession
 	answerLaunches(t, app, func(l adewire.Launch) error {
@@ -261,11 +261,11 @@ func openCodeInstructions(t *testing.T, app *wireapp.App, stem string) []string 
 // written per launch and removed with it.
 func TestSessionBriefOpenCode(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "never")
-	app := newApp(t, wireapp.WithOpenCode(), wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithOpenCode(), wireapp.WithTrackerGrace(time.Second))
 	app.Scenario(fakeagent.Scenario{OpenCode: map[string][]fakeagent.Action{"*": {{WaitFile: hold}}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	cur, err := app.W.AgentContextSvc.Get()
 	if err != nil {
 		t.Fatal(err)

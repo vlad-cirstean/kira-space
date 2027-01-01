@@ -62,11 +62,11 @@ func TestTaskArtifacts(t *testing.T) {
 	forge.AddChangeRequest(githost.ChangeRequest{
 		Number: 7, Title: "Fix login", State: "open", HeadRef: artBranch, HeadOwner: "acme", BaseRef: "main", URL: artPRURL,
 	})
-	app := newApp(t, wireapp.WithGitHost(anyRemoteForge{forge}), wireapp.WithoutGh(), wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithGitHost(anyRemoteForge{forge}), wireapp.WithoutGh(), wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold1}, {WaitFile: hold2}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold1, nil, 0o644); _ = os.WriteFile(hold2, nil, 0o644) })
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	task := createTask(t, app, "Fix login", rec.ID)
 
 	hostURL := artIssue

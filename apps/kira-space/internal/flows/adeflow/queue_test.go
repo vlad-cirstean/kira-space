@@ -4,13 +4,14 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 func TestQueueMergeTree(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	repo := app.NewRepo("api")
 	repo.Commit("base", map[string]string{"shared.txt": "base\n", "other.txt": "base\n"})
 	for _, b := range []struct{ name, file, body string }{
@@ -20,7 +21,7 @@ func TestQueueMergeTree(t *testing.T) {
 		repo.Commit("change "+b.file+" on "+b.name, map[string]string{b.file: b.body})
 	}
 	repo.Checkout("main")
-	rec := importRepo(t, app, repo.Dir)
+	rec := app.ImportRepo(t, repo.Dir)
 
 	tasks := map[string]adewire.Task{}
 	branches := map[string]adewire.Branch{}
@@ -117,7 +118,7 @@ func TestQueueMergeTree(t *testing.T) {
 
 // TestSetPlanStale: window B reorders, then window A's write on the old rev is refused whole.
 func TestSetPlanStale(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	var ids []string
 	for _, title := range []string{"one", "two", "three"} {
 		tk, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: title})

@@ -172,7 +172,7 @@ func TestApiConfigFiles(t *testing.T) {
 	if got := lastRequest(srv).Header.Get("Authorization"); got != "Bearer "+configFilesSecret {
 		t.Errorf("server Authorization = %q, want the secret", got)
 	}
-	op := waitOp(t, app, args.OpID)
+	op := app.WaitOp(t, args.OpID)
 	if op.Command == nil || strings.Contains(*op.Command, configFilesSecret) {
 		t.Errorf("op command = %v, want the masked form", op.Command)
 	}
@@ -183,7 +183,7 @@ func TestApiConfigFiles(t *testing.T) {
 	if contains([]byte(readFile()), configFilesSecret) {
 		t.Error("the secret value reached the file")
 	}
-	if contains(dbBytes(t, app), configFilesSecret) {
+	if contains(app.DBBytes(t), configFilesSecret) {
 		t.Error("the secret value reached the database in the clear")
 	}
 

@@ -38,11 +38,11 @@ type passiveFixture struct {
 // newPassiveFixture is an imported clone "api" whose origin reads as a forge and pushes to a bare.
 func newPassiveFixture(t *testing.T, forge *fakehost.Forge) *passiveFixture {
 	t.Helper()
-	app := newApp(t, wireapp.WithGitHost(forge), wireapp.WithoutGh(), wireapp.WithTrackerGrace(time.Second))
-	repo, bare := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	app := wireapp.New(t, wireapp.WithGitHost(forge), wireapp.WithoutGh(), wireapp.WithTrackerGrace(time.Second))
+	repo, bare := app.CloneWithMain(filepath.Join(app.Work, "api"))
 	gitOut(t, repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
 	gitOut(t, repo.Dir, "remote", "set-url", "--push", "origin", bare.Dir)
-	return &passiveFixture{app: app, repo: repo, bare: bare, rec: importRepo(t, app, repo.Dir).ID}
+	return &passiveFixture{app: app, repo: repo, bare: bare, rec: app.ImportRepo(t, repo.Dir).ID}
 }
 
 // open reads the board the way the window does, which opens the repos of its tasks and starts

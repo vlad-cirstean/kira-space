@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/repocfg"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
@@ -12,7 +13,7 @@ import (
 // TestRepoConfigForm: the form edits a repo file as node edits (comments and key order stay); one
 // script form drops its exclusive partner.
 func TestRepoConfigForm(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	r := app.NewRepo("proj")
 	r.Commit("init", map[string]string{"a.txt": "a\n"})
 	rec := importVia(t, app, r.Dir)

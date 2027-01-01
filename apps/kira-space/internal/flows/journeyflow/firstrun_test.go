@@ -42,8 +42,8 @@ func TestFirstRunJourney(t *testing.T) {
 	if res, err := app.W.WindowsSvc.Ensure(windowsvc.EnsureArgs{WindowKey: window}); err != nil || res.Mode != "git" {
 		t.Fatalf("first Ensure = %+v, %v, want mode git", res, err)
 	}
-	repo, bare := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, bare := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 
 	gs := app.OpenGitStream()
 	var open gitrpc.RepoOpenResult
@@ -80,8 +80,8 @@ func TestFirstRunJourney(t *testing.T) {
 	}
 
 	// A task on two repos.
-	second, _ := cloneWithMain(app, filepath.Join(app.Work, "web"))
-	rec2 := importRepo(t, app, second.Dir)
+	second, _ := app.CloneWithMain(filepath.Join(app.Work, "web"))
+	rec2 := app.ImportRepo(t, second.Dir)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix login", CodeRepoIDs: []string{rec.ID}})
 	if err != nil {
 		t.Fatal(err)

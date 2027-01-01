@@ -19,8 +19,8 @@ func TestQuitConfirm(t *testing.T) {
 	main := app.FirstWindow()
 	hold := filepath.Join(t.TempDir(), "hold")
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}, {Name: "done"}}})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	app.StartAgent(t, "Fix login", rec.ID, "feat/api-quit")
 	script, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
 		Name: "ask", Kind: scripts.KindSmart, Command: "Say hi", Color: "blue",

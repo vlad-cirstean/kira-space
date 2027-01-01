@@ -27,12 +27,12 @@ func newGate(t *testing.T) *gate {
 func gatedApp(t *testing.T, n int) (*wireapp.App, *gate, []string) {
 	t.Helper()
 	g := newGate(t)
-	app := newApp(t, wireapp.WithGitGate(g.dir))
+	app := wireapp.New(t, wireapp.WithGitGate(g.dir))
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})
 	var repoIDs []string
 	for i := range n {
-		r, _ := cloneWithMain(app, filepath.Join(app.Work, fmt.Sprintf("r%d", i)))
-		repoIDs = append(repoIDs, importRepo(t, app, r.Dir).ID)
+		r, _ := app.CloneWithMain(filepath.Join(app.Work, fmt.Sprintf("r%d", i)))
+		repoIDs = append(repoIDs, app.ImportRepo(t, r.Dir).ID)
 	}
 	return app, g, repoIDs
 }
@@ -89,7 +89,7 @@ func TestParallelWorktreeCreate(t *testing.T) {
 // Converting a review task creates the worktrees of different repos together, one repo's in order.
 func TestSameRepoSerial(t *testing.T) {
 	g := newGate(t)
-	app := newApp(t, wireapp.WithGitGate(g.dir))
+	app := wireapp.New(t, wireapp.WithGitGate(g.dir))
 	var recs []string
 	topic := func(dir, branch string) {
 		repo := app.NewRepo(dir)
@@ -100,7 +100,7 @@ func TestSameRepoSerial(t *testing.T) {
 			repo.Checkout("main")
 		}
 		repo.Git("config", "user.email", "me@example.com")
-		recs = append(recs, importRepo(t, app, repo.Dir).ID)
+		recs = append(recs, app.ImportRepo(t, repo.Dir).ID)
 	}
 	topic("a", "sara/one,sara/two")
 	topic("b", "sara/three")

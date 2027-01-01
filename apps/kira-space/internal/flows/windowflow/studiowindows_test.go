@@ -36,18 +36,9 @@ func openTerm(t *testing.T, app *wireapp.App, window, id string) {
 
 // termOut is the decoded output and exit state one window saw since mark.
 func termOut(t *testing.T, app *wireapp.App, mark int, window, id string) (string, bool) {
-	var sb strings.Builder
-	exited := false
-	for _, ev := range app.Events.Since(mark, appevent.ChannelTerminal) {
-		te := termEvent(t, ev)
-		if te.TerminalID != id || ev.Window != window {
-			continue
-		}
-		raw, _ := base64.StdEncoding.DecodeString(te.Data)
-		sb.Write(raw)
-		exited = exited || te.Exited
-	}
-	return sb.String(), exited
+	t.Helper()
+	text, exited, _ := app.TerminalOutput(t, mark, appevent.ChannelTerminal, window, id)
+	return text, exited
 }
 
 func TestStudioWindows(t *testing.T) {

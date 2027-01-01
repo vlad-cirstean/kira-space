@@ -12,6 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/grpcclient"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 func TestUnaryMetadataAndStatus(t *testing.T) {
@@ -74,7 +75,7 @@ func TestUnaryMetadataAndStatus(t *testing.T) {
 		args bridge.GrpcCallArgs
 		code string
 	}{{args, "OK"}, {fail, "NotFound"}} {
-		op := waitOp(t, app, c.args.OpID)
+		op := app.WaitOp(t, c.args.OpID)
 		if op.Status != "ok" || op.Command == nil || !strings.HasSuffix(*op.Command, "→ "+c.code) {
 			t.Errorf("op %s = %s %v, want ok ending in %s", c.args.OpID, op.Status, op.Command, c.code)
 		}
@@ -177,7 +178,7 @@ func TestServerStreamAndCancel(t *testing.T) {
 			}
 			return n
 		}
-		waitUntil(t, "3 messages", func() bool { return received() >= 3 })
+		testx.WaitNamed(t, 10*time.Second, "3 messages", func() bool { return received() >= 3 })
 		if err := app.W.Ops.Cancel(bridge.OpsCancelArgs{OpID: args.OpID}); err != nil {
 			t.Fatal(err)
 		}
@@ -202,7 +203,7 @@ func TestServerStreamAndCancel(t *testing.T) {
 		if len(rows) != 1 || rows[0].CodeName != "Canceled" || rows[0].MessageCount != partial.MessageCount {
 			t.Errorf("history = %+v, want one Canceled row with %d messages", rows, partial.MessageCount)
 		}
-		if op := waitOp(t, app, args.OpID); op.Status != "cancelled" {
+		if op := app.WaitOp(t, args.OpID); op.Status != "cancelled" {
 			t.Errorf("op status = %s, want cancelled", op.Status)
 		}
 		events := callEvents(t, app, mark)
@@ -241,7 +242,7 @@ func TestClientAndBidiRefused(t *testing.T) {
 		if e := ipcErr(t, err); e.Code != grpcclient.CodeBadRequest {
 			t.Errorf("%s streaming=%v error = %s %q, want %s", tc.method, tc.streaming, e.Code, e.Message, grpcclient.CodeBadRequest)
 		}
-		if op := waitOp(t, app, args.OpID); op.Status != "error" {
+		if op := app.WaitOp(t, args.OpID); op.Status != "error" {
 			t.Errorf("%s op status = %s, want error", tc.method, op.Status)
 		}
 	}
@@ -399,14 +400,14 @@ func TestSecretsInTargetAndMetadata(t *testing.T) {
 	}
 
 	for _, id := range []string{stream.OpID, fail.OpID} {
-		op := waitOp(t, app, id)
+		op := app.WaitOp(t, id)
 		if op.Command == nil || !strings.Contains(*op.Command, "{{host}}") {
 			t.Errorf("op command = %v, want {{host}}", op.Command)
 			continue
 		}
 		mustNotContain(t, "op command", *op.Command, srv.Addr)
 	}
-	db := string(dbBytes(t, app))
+	db := string(app.DBBytes(t))
 	if !strings.Contains(db, "{{host}}") {
 		t.Error("database lacks the stored history target; the scan reads the wrong files")
 	}
@@ -486,7 +487,7 @@ func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
 	}
 	reached := func(n int) func() {
 		return func() {
-			waitUntil(t, "the call to reach the server", func() bool { return len(srv.Calls()) >= n && srv.InFlight() > 0 })
+			testx.WaitNamed(t, 10*time.Second, "the call to reach the server", func() bool { return len(srv.Calls()) >= n && srv.InFlight() > 0 })
 		}
 	}
 
@@ -497,8 +498,8 @@ func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
 		if e := ipcErr(t, err); e.Code != grpcclient.CodeCancelled {
 			t.Errorf("error = %s %q, want %s", e.Code, e.Message, grpcclient.CodeCancelled)
 		}
-		waitUntil(t, "the server to see the call end", func() bool { return srv.InFlight() == 0 })
-		if op := waitOp(t, app, args.OpID); op.Status != "cancelled" {
+		testx.WaitNamed(t, 10*time.Second, "the server to see the call end", func() bool { return srv.InFlight() == 0 })
+		if op := app.WaitOp(t, args.OpID); op.Status != "cancelled" {
 			t.Errorf("op status = %s, want cancelled", op.Status)
 		}
 	})
@@ -515,11 +516,11 @@ func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
 		if took := time.Since(start); took < 200*time.Millisecond || took > 3*time.Second {
 			t.Errorf("took %s, want about 250ms", took.Round(time.Millisecond))
 		}
-		waitUntil(t, "the server to see the call end", func() bool { return srv.InFlight() == 0 })
+		testx.WaitNamed(t, 10*time.Second, "the server to see the call end", func() bool { return srv.InFlight() == 0 })
 		if err := app.W.Ops.Cancel(bridge.OpsCancelArgs{OpID: args.OpID}); err != nil {
 			t.Logf("Cancel after the deadline: %v", err)
 		}
-		if op := waitOp(t, app, args.OpID); op.Status != "error" {
+		if op := app.WaitOp(t, args.OpID); op.Status != "error" {
 			t.Errorf("op status = %s, want error", op.Status)
 		}
 	})
@@ -529,12 +530,12 @@ func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
 		args.TimeoutMs = 0
 		before := len(srv.Calls())
 		err := cancelAfter(args, func() {
-			waitUntil(t, "the call to reach the server", func() bool { return len(srv.Calls()) > before && srv.InFlight() > 0 })
+			testx.WaitNamed(t, 10*time.Second, "the call to reach the server", func() bool { return len(srv.Calls()) > before && srv.InFlight() > 0 })
 		})
 		if e := ipcErr(t, err); e.Code != grpcclient.CodeCancelled {
 			t.Errorf("error = %s %q, want %s", e.Code, e.Message, grpcclient.CodeCancelled)
 		}
-		waitUntil(t, "the server to see the call end", func() bool { return srv.InFlight() == 0 })
+		testx.WaitNamed(t, 10*time.Second, "the server to see the call end", func() bool { return srv.InFlight() == 0 })
 	})
 
 	t.Run("cancel during the connect wait", func(t *testing.T) {

@@ -24,10 +24,10 @@ var detailsListMask = flowtest.Mask("id", "startedAt", "finishedAt", "proofId", 
 func TestDetailsList(t *testing.T) {
 	dir := t.TempDir()
 	hold := filepath.Join(dir, "hold")
-	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 
 	task := createTask(t, app, "Login form", rec.ID)

@@ -47,7 +47,7 @@ func newHostLinkFixture(t *testing.T, authFail bool, extraHosts ...string) *host
 	// A sandbox may rewrite git@github.com: to https via GIT_CONFIG_* and set its own ssh command.
 	t.Setenv("GIT_CONFIG_COUNT", "0")
 	script := filepath.Join(t.TempDir(), "ssh-standin.sh")
-	app := newApp(t, wireapp.WithEnv("GIT_SSH_COMMAND", script))
+	app := wireapp.New(t, wireapp.WithEnv("GIT_SSH_COMMAND", script))
 	hub := filepath.Join(app.Work, "hub")
 	base := rig.BareRemote(t, filepath.Join(hub, "acme", "api.git"))
 
@@ -114,7 +114,7 @@ func newHostLinkFixture(t *testing.T, authFail bool, extraHosts ...string) *host
 			{Match: "/pulls?", Emit: write("empty.json", "[]")},
 		},
 	})
-	rec := importRepo(t, app, clone.Dir)
+	rec := app.ImportRepo(t, clone.Dir)
 	return &hostLinkFixture{app: app, repoID: rec.ID, forkTip: forkTip, xTip: xTip, clone: clone, authFail: authFail}
 }
 
@@ -157,10 +157,10 @@ type hostFixture struct {
 
 func newHostFixture(t *testing.T, actions []fakeagent.Action, prepare string) *hostFixture {
 	t.Helper()
-	app := newApp(t, wireapp.WithHosts(), wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithHosts(), wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": actions})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	if prepare != "" {
 		setPrepare(t, app, rec.ID, prepare)
 	}
@@ -209,9 +209,9 @@ type rbFx struct {
 // that moved on.
 func newRbFx(t *testing.T, opts ...wireapp.Opt) (*rbFx, adewire.Task, adewire.Branch) {
 	t.Helper()
-	app := newApp(t, opts...)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	f := &rbFx{app: app, repo: repo, repoID: importRepo(t, app, repo.Dir).ID}
+	app := wireapp.New(t, opts...)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	f := &rbFx{app: app, repo: repo, repoID: app.ImportRepo(t, repo.Dir).ID}
 	repo.Git("checkout", "-q", "-b", "feat/a", "main")
 	repo.Commit("work a", map[string]string{"a.txt": "a\n"})
 	repo.Git("push", "-q", "origin", "feat/a")
@@ -278,10 +278,10 @@ type orFixture struct {
 // the tests stand in for by calling create_task with the orchestrator grant.
 func newORFixture(t *testing.T, tasks, api []fakeagent.Action, opts ...wireapp.Opt) *orFixture {
 	t.Helper()
-	app := newApp(t, opts...)
+	app := wireapp.New(t, opts...)
 	claude(app, map[string][]fakeagent.Action{"tasks": tasks, "api": api})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	orch, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Ship login"})
 	if err != nil {
 		t.Fatalf("CreateTask: %v", err)

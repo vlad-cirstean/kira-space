@@ -7,18 +7,19 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 func TestReviewConvert(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	repo := app.NewRepo("api")
 	repo.Commit("base", map[string]string{"a.txt": "base\n"})
 	repo.Git("checkout", "-q", "-b", "sara/topic", "main")
 	repo.Commit("topic", map[string]string{"b.txt": "topic\n"})
 	repo.Checkout("main")
 	repo.Git("config", "user.email", "me@example.com")
-	rec := importRepo(t, app, repo.Dir)
+	rec := app.ImportRepo(t, repo.Dir)
 
 	res, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: rec.ID, Name: "sara/topic"})
 	if err != nil {

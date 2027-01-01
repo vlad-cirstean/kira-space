@@ -25,7 +25,7 @@ func TestGitServiceBoundReview(t *testing.T) {
 		Number: 7, Title: "Fix login", State: "open", HeadRef: "feat", HeadOwner: "acme", BaseRef: "main",
 		URL: "https://forge.test/acme/r/-/merge_requests/7",
 	})
-	app := newApp(t, wireapp.WithGitHost(forge), wireapp.WithoutGh())
+	app := wireapp.New(t, wireapp.WithGitHost(forge), wireapp.WithoutGh())
 	svc := app.W.GitSvc
 	ctx := context.Background()
 	mask := flowtest.Mask("sha", "parents", "timestamp", "authorTimeSeconds", "committerDate", "objectId", "id", "at", "createdAt", "anchorSha", "baseSha", "headSha", "localHeadSha", "syncedAt", "updatedAt")

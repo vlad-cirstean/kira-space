@@ -5,13 +5,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 func TestImportViaFolderPicker(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	r := app.NewRepo("proj")
 	r.Commit("init", map[string]string{"a.txt": "a\n"})
 
@@ -74,7 +75,7 @@ func TestImportViaFolderPicker(t *testing.T) {
 }
 
 func TestImportEdgeCases(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	r := app.NewRepo("main-repo")
 	r.Commit("init", map[string]string{"a.txt": "a\n"})
 	rec := importVia(t, app, r.Dir)
@@ -135,7 +136,7 @@ func TestImportEdgeCases(t *testing.T) {
 
 // TestPaletteHueNames covers the stored identity names: lime and sky are new, olive stays storable.
 func TestPaletteHueNames(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	r := app.NewRepo("proj")
 	r.Commit("init", map[string]string{"a.txt": "a\n"})
 	rec := importVia(t, app, r.Dir)

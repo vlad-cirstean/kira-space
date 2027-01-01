@@ -118,9 +118,9 @@ func TestRepoScriptPrepareRunScriptDir(t *testing.T) {
 }
 
 func TestRepoScriptDeployedShaRun(t *testing.T) {
-	app := newApp(t)
-	repo, _ := cloneWithMain(app, app.Work+"/envs")
-	rec := importRepo(t, app, repo.Dir)
+	app := wireapp.New(t)
+	repo, _ := app.CloneWithMain(app.Work + "/envs")
+	rec := app.ImportRepo(t, repo.Dir)
 	repo.Git("checkout", "-q", "-b", "feat")
 	repo.Commit("feat 1", map[string]string{"f.txt": "1\n"})
 	repo.Git("checkout", "-q", "main")

@@ -46,24 +46,12 @@ type rig struct {
 	gitID  string
 }
 
-// newApp is wireapp.New with the app's environment also set in the test process, so the test's own
-// git commands read the app's git config and not the machine's: commit ids stay those of the
-// contracts.
-func newApp(t *testing.T, opts ...wireapp.Opt) *wireapp.App {
-	t.Helper()
-	app := wireapp.New(t, opts...)
-	for name, value := range app.Env() {
-		t.Setenv(name, value)
-	}
-	return app
-}
-
 // newRig boots an app with forge registered after GitHub and an ADE task branch with merge request
 // 7.
 func newRig(t *testing.T, forge *fakehost.Forge, opts ...wireapp.Opt) *rig {
 	t.Helper()
 	forge.AddChangeRequest(forgeCR)
-	app := newApp(t, append(opts, wireapp.WithGitHost(forge), wireapp.WithoutGh())...)
+	app := wireapp.New(t, append(opts, wireapp.WithGitHost(forge), wireapp.WithoutGh())...)
 	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{
 		"*": {{Name: "done", Sh: "printf 'a\\nb\\n' > a.txt && git add -A && git commit -q -m add-a"}},
 	}})
@@ -258,7 +246,7 @@ func TestSecondGitHostRegistered(t *testing.T) {
 // A repo whose origin is github.com resolves to GitHub even with forge registered.
 func TestOriginPicksTheProvider(t *testing.T) {
 	forge := fakehost.New()
-	app := newApp(t, wireapp.WithGitHost(forge), wireapp.WithoutGh())
+	app := wireapp.New(t, wireapp.WithGitHost(forge), wireapp.WithoutGh())
 	gs := app.OpenGitStream()
 	repo := app.NewRepo("gh")
 	repo.Commit("first", map[string]string{"a.txt": "a\n"})

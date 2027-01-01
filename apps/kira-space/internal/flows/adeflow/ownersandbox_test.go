@@ -136,8 +136,8 @@ func TestSandboxedWorktreeCommit(t *testing.T) {
 // addSecondRepo puts a second repo on the supervised task and returns its root.
 func addSecondRepo(t *testing.T, f *supFixture) string {
 	t.Helper()
-	repo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "web"))
-	rec := importRepo(t, f.app, repo.Dir)
+	repo, _ := f.app.CloneWithMain(filepath.Join(f.app.Work, "web"))
+	rec := f.app.ImportRepo(t, repo.Dir)
 	if _, err := f.app.W.AdeTask.AddTaskRepo(ctx, adewire.AddTaskRepoArgs{TaskID: f.task.ID, CodeRepoID: rec.ID}); err != nil {
 		t.Fatalf("AddTaskRepo: %v", err)
 	}

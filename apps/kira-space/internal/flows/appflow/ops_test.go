@@ -53,7 +53,7 @@ func kinds(rows []oplog.Record) []string {
 
 func TestOpsLogAndCancel(t *testing.T) {
 	app := wireapp.New(t)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
 	gs := app.OpenGitStream()
 	id := openRepo(t, gs, repo.Dir)
 
@@ -156,7 +156,7 @@ func TestOpsLogAndCancel(t *testing.T) {
 // Backend half of the Operations panel contract; UI half: tests/ui/operations.spec.ts.
 func TestOpsEveryGitSpawn(t *testing.T) {
 	app := wireapp.New(t)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
 	gs := app.OpenGitStream()
 	mark := app.Events.Mark()
 	id := openRepo(t, gs, repo.Dir)

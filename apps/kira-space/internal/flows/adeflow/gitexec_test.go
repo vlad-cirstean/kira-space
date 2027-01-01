@@ -7,6 +7,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -17,9 +18,9 @@ var adoptMask = flowtest.Mask("id", "taskId", "branchId", "codeRepoId", "worktre
 
 func newGitFixture(t *testing.T) *gitFixture {
 	t.Helper()
-	app := newApp(t)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	api := importRepo(t, app, repo.Dir)
+	app := wireapp.New(t)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	api := app.ImportRepo(t, repo.Dir)
 	task := createTask(t, app, "Fix login", api.ID)
 	return &gitFixture{app: app, repo: repo, api: api.ID, task: task, sess: grantGit(t, app, "git-session", task.ID, repo.Dir)}
 }

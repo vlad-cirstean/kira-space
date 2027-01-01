@@ -33,7 +33,7 @@ func newTLFixture(t *testing.T) *tlFixture { return newTLFixtureWith(t, nil) }
 // newTLFixtureWith boots the app with the fake agent's per-key actions.
 func newTLFixtureWith(t *testing.T, actions map[string][]fakeagent.Action) *tlFixture {
 	t.Helper()
-	app := newApp(t)
+	app := wireapp.New(t)
 	if actions != nil {
 		claude(app, actions)
 	}

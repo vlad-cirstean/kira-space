@@ -21,11 +21,11 @@ func gone(t *testing.T, path string) {
 
 // Same scenario as tests/ui/ade-v2-task-branches.spec.ts, asserted on the board.
 func TestTaskReposAndBranches(t *testing.T) {
-	app := newApp(t)
-	repoA, _ := cloneWithMain(app, filepath.Join(app.Work, "a"))
-	repoB, _ := cloneWithMain(app, filepath.Join(app.Work, "b"))
-	repoC, _ := cloneWithMain(app, filepath.Join(app.Work, "c"))
-	a, b, c := importRepo(t, app, repoA.Dir), importRepo(t, app, repoB.Dir), importRepo(t, app, repoC.Dir)
+	app := wireapp.New(t)
+	repoA, _ := app.CloneWithMain(filepath.Join(app.Work, "a"))
+	repoB, _ := app.CloneWithMain(filepath.Join(app.Work, "b"))
+	repoC, _ := app.CloneWithMain(filepath.Join(app.Work, "c"))
+	a, b, c := app.ImportRepo(t, repoA.Dir), app.ImportRepo(t, repoB.Dir), app.ImportRepo(t, repoC.Dir)
 	gitOut(t, repoA.Dir, "branch", "feat/a-existing")
 	gitOut(t, repoA.Dir, "branch", "feat/a-other")
 	gitOut(t, repoB.Dir, "branch", "feat/b-one")
@@ -186,14 +186,14 @@ func TestTaskReposAndBranches(t *testing.T) {
 
 func TestTaskBranchEditRefusals(t *testing.T) {
 	t.Run("a review task", func(t *testing.T) {
-		app := newApp(t)
+		app := wireapp.New(t)
 		repo := app.NewRepo("api")
 		repo.Commit("base", map[string]string{"a.txt": "base\n"})
 		repo.Git("checkout", "-q", "-b", "sara/topic", "main")
 		repo.Commit("topic", map[string]string{"b.txt": "topic\n"})
 		repo.Checkout("main")
 		repo.Git("config", "user.email", "me@example.com")
-		rec := importRepo(t, app, repo.Dir)
+		rec := app.ImportRepo(t, repo.Dir)
 		res, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: rec.ID, Name: "sara/topic"})
 		if err != nil || res.Task.Kind != "review" {
 			t.Fatalf("review attach = %+v, %v", res.Task, err)
@@ -205,14 +205,14 @@ func TestTaskBranchEditRefusals(t *testing.T) {
 	})
 
 	t.Run("a review branch on a normal task leaves", func(t *testing.T) {
-		app := newApp(t)
+		app := wireapp.New(t)
 		repo := app.NewRepo("api")
 		repo.Commit("base", map[string]string{"a.txt": "base\n"})
 		repo.Git("checkout", "-q", "-b", "sara/topic", "main")
 		repo.Commit("topic", map[string]string{"b.txt": "topic\n"})
 		repo.Checkout("main")
 		repo.Git("config", "user.email", "me@example.com")
-		rec := importRepo(t, app, repo.Dir)
+		rec := app.ImportRepo(t, repo.Dir)
 		task := createTask(t, app, "Mine")
 		row, err := app.W.AdeTask.AddTaskRepo(ctx, adewire.AddTaskRepoArgs{TaskID: task.ID, CodeRepoID: rec.ID})
 		if err != nil {
@@ -228,9 +228,9 @@ func TestTaskBranchEditRefusals(t *testing.T) {
 	})
 
 	t.Run("an invalid new name", func(t *testing.T) {
-		app := newApp(t)
-		repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-		rec := importRepo(t, app, repo.Dir)
+		app := wireapp.New(t)
+		repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+		rec := app.ImportRepo(t, repo.Dir)
 		task := createTask(t, app, "Mine", rec.ID)
 		row := branchOf(t, board(t, app), task.ID, rec.ID)
 		for _, name := range []string{"main", "bad name", "-x", "a..b", "HEAD", strings.Repeat("a", 256)} {
@@ -246,10 +246,10 @@ func TestTaskBranchEditRefusals(t *testing.T) {
 	t.Run("a running session", func(t *testing.T) {
 		dir := t.TempDir()
 		flag := filepath.Join(dir, "hold")
-		app := newApp(t, wireapp.WithTrackerGrace(time.Second))
+		app := wireapp.New(t, wireapp.WithTrackerGrace(time.Second))
 		claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: flag}}})
-		repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-		rec := importRepo(t, app, repo.Dir)
+		repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+		rec := app.ImportRepo(t, repo.Dir)
 		task := createTask(t, app, "Fix login", rec.ID)
 		launch := app.LaunchAgentOn(t, task.ID, rec.ID, "feat/api-work")
 		openLaunch(t, app, launch)

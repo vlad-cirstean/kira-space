@@ -8,6 +8,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
@@ -27,9 +28,9 @@ func states(hs []adewire.Handover) string {
 }
 
 func TestUnifiedNotes(t *testing.T) {
-	app := newApp(t)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	app := wireapp.New(t)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 
 	first := "Check the error states."
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{
@@ -162,9 +163,9 @@ func noteBody(n int) string {
 
 // J-RUN-026: a maximum-size note survives a restart byte for byte; one byte more is refused.
 func TestNoteOneMiBByteEqualAfterRestart(t *testing.T) {
-	app := newApp(t)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	app := wireapp.New(t)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	task := createTask(t, app, "Big note", rec.ID)
 
 	big := noteBody(1 << 20)

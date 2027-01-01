@@ -20,11 +20,11 @@ import (
 func TestAdHocSession(t *testing.T) {
 	dir := t.TempDir()
 	hold := filepath.Join(dir, "hold")
-	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}, {Name: "sleep"}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	task := createTask(t, app, "Fix login", rec.ID)
 	row := branchOf(t, board(t, app), task.ID, rec.ID)
 
@@ -126,12 +126,12 @@ func TestAdHocSession(t *testing.T) {
 func TestOneOrchestratorPerTask(t *testing.T) {
 	dir := t.TempDir()
 	hold := filepath.Join(dir, "hold")
-	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}, {Name: "sleep"}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	api, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	web, _ := cloneWithMain(app, filepath.Join(app.Work, "web"))
-	apiRec, webRec := importRepo(t, app, api.Dir), importRepo(t, app, web.Dir)
+	api, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	web, _ := app.CloneWithMain(filepath.Join(app.Work, "web"))
+	apiRec, webRec := app.ImportRepo(t, api.Dir), app.ImportRepo(t, web.Dir)
 	task := createTask(t, app, "Two repos", apiRec.ID, webRec.ID)
 	var rows []adewire.Branch
 	for _, rec := range []model.CodeRepo{apiRec, webRec} {

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/proof"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
@@ -74,9 +75,9 @@ func TestDetailsAutoUpdateAgentProofEdit(t *testing.T) {
 // a link, note or handover write pushes only its own task, no refs; Contract
 // ade-details-autoupdate (#scopedPush).
 func TestDetailsScopedPushes(t *testing.T) {
-	app := newApp(t)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	app := wireapp.New(t)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	task := createTask(t, app, "Fix login", rec.ID)
 	opts := duMask(task.ID)
 

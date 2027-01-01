@@ -23,14 +23,14 @@ var startMask = flowtest.Mask("sessionId", "terminalId", "command", "cwd")
 func startFixture(t *testing.T, repos int) (*wireapp.App, adewire.Task, []adewire.Branch, string) {
 	t.Helper()
 	hold := filepath.Join(t.TempDir(), "hold")
-	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}, {Name: "sleep"}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	var repoIDs []string
 	var dirs []string
 	for _, name := range []string{"api", "web"}[:repos] {
-		repo, _ := cloneWithMain(app, filepath.Join(app.Work, name))
-		repoIDs = append(repoIDs, importRepo(t, app, repo.Dir).ID)
+		repo, _ := app.CloneWithMain(filepath.Join(app.Work, name))
+		repoIDs = append(repoIDs, app.ImportRepo(t, repo.Dir).ID)
 		dirs = append(dirs, repo.Dir)
 	}
 	task := createTask(t, app, "Fix login", repoIDs...)
@@ -154,7 +154,7 @@ func TestStartTaskWorktree(t *testing.T) {
 // Take over of a stopped branchless orchestrator resumes in the recorded folder.
 func TestStartTaskTakeOver(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
-	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}, {Name: "sleep"}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	task := createTask(t, app, "Loose end")

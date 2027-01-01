@@ -1,20 +1,15 @@
 package grpcflow
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
-	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/grpcclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
@@ -89,37 +84,6 @@ func findMethod(t *testing.T, s grpcclient.Schema, name string) (grpcclient.Meth
 	return grpcclient.Method{}, false
 }
 
-func waitOp(t *testing.T, app *wireapp.App, opID string) oplog.Record {
-	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		recs, err := app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 200})
-		if err != nil {
-			t.Fatalf("Ops.Recent: %v", err)
-		}
-		for _, r := range recs {
-			if r.ID == opID && r.Status != "running" {
-				return r
-			}
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("op %s did not finish", opID)
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-}
-
-func waitUntil(t *testing.T, what string, cond func() bool) {
-	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
-	for !cond() {
-		if time.Now().After(deadline) {
-			t.Fatalf("timed out waiting for %s", what)
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-}
-
 // callEvents decodes every kira:grpc:call event recorded after mark.
 func callEvents(t *testing.T, app *wireapp.App, mark int) []bridge.GrpcCallEvent {
 	t.Helper()
@@ -151,31 +115,6 @@ func pairValue(pairs []grpcclient.MetaPair, name string) string {
 		}
 	}
 	return ""
-}
-
-func dbBytes(t *testing.T, app *wireapp.App) []byte {
-	t.Helper()
-	var all []byte
-	err := filepath.WalkDir(app.SpaceHome, func(p string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		if bytes.HasPrefix([]byte(filepath.Base(p)), []byte("kira.db")) {
-			b, rerr := os.ReadFile(p)
-			if rerr != nil {
-				return rerr
-			}
-			all = append(all, b...)
-		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(all) == 0 {
-		t.Fatalf("no kira.db files under %s", app.SpaceHome)
-	}
-	return all
 }
 
 func secretVars(t *testing.T, app *wireapp.App, vars map[string]string) (collectionID, envID string) {

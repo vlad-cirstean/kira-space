@@ -44,7 +44,7 @@ func TestClaudeSettingsUntouched(t *testing.T) {
 	})
 
 	t.Run("ade_session_start", func(t *testing.T) {
-		rec := importRepo(t, app, repo.Dir)
+		rec := app.ImportRepo(t, repo.Dir)
 		task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix login", CodeRepoIDs: []string{rec.ID}})
 		if err != nil {
 			t.Fatal(err)

@@ -22,16 +22,6 @@ type (
 	bareRepo = rig.Bare
 )
 
-// cloneWithMain returns a clone of a fresh bare remote holding one commit on main.
-func cloneWithMain(app *wireapp.App, dir string) (*repo, *bareRepo) {
-	name := filepath.Base(dir)
-	bare := app.NewBare(name + "-remote")
-	seed := app.NewRepo(name + "-seed")
-	seed.Commit("base", map[string]string{"base.txt": "base\n"})
-	bare.PushFrom(seed)
-	return bare.Clone(dir), bare
-}
-
 // gitOut runs git in dir with the harness environment and returns trimmed stdout.
 func gitOut(t *testing.T, dir string, args ...string) string {
 	t.Helper()
@@ -123,11 +113,11 @@ type brFixture struct {
 // newBRFixture registers api and web and makes a task on both (or api alone).
 func newBRFixture(t *testing.T, actions []fakeagent.Action, both bool, opts ...wireapp.Opt) *brFixture {
 	t.Helper()
-	app := newApp(t, append([]wireapp.Opt{wireapp.WithTrackerGrace(time.Second)}, opts...)...)
+	app := wireapp.New(t, append([]wireapp.Opt{wireapp.WithTrackerGrace(time.Second)}, opts...)...)
 	claude(app, map[string][]fakeagent.Action{"*": actions})
-	apiRepo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	webRepo, _ := cloneWithMain(app, filepath.Join(app.Work, "web"))
-	api, web := importRepo(t, app, apiRepo.Dir), importRepo(t, app, webRepo.Dir)
+	apiRepo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	webRepo, _ := app.CloneWithMain(filepath.Join(app.Work, "web"))
+	api, web := app.ImportRepo(t, apiRepo.Dir), app.ImportRepo(t, webRepo.Dir)
 	taskRepos := []string{api.ID}
 	if both {
 		taskRepos = append(taskRepos, web.ID)

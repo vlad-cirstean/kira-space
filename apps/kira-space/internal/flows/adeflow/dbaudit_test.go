@@ -61,7 +61,7 @@ var errCodeRe = regexp.MustCompile(`^(E_[A-Z_]+): `)
 
 func TestDbAuditTrail(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
-	app := newApp(t, wireapp.WithTrackerGrace(time.Second), wireapp.WithDbMcpLimits("big"))
+	app := wireapp.New(t, wireapp.WithTrackerGrace(time.Second), wireapp.WithDbMcpLimits("big"))
 	dbPath := filepath.Join(t.TempDir(), "audit.db")
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
@@ -86,8 +86,8 @@ func TestDbAuditTrail(t *testing.T) {
 	}
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	rec := app.ImportRepo(t, repo.Dir)
 	task := createTask(t, app, "Audit me", rec.ID)
 	launch := app.LaunchAgentOn(t, task.ID, rec.ID, "feat/audit")
 	cfgRaw, err := os.ReadFile(mcpConfigPath(t, launch.Command))

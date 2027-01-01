@@ -7,12 +7,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/codeworkspace"
 )
 
 func TestBrowseReadDiff(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	r := app.NewRepo("browse")
 	r.Commit("init", map[string]string{
 		".gitignore":       "build/\n*.log\n",
@@ -184,7 +185,7 @@ func TestBrowseReadDiff(t *testing.T) {
 // Closing a workspace twice, or one never opened, is harmless; an empty id is refused; a read after
 // close reopens it.
 func TestCloseWorkspace(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	r := app.NewRepo("close")
 	r.Commit("init", map[string]string{"d0/f0.txt": "x\n"})
 	rec := importVia(t, app, r.Dir)

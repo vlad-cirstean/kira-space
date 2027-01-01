@@ -4,16 +4,12 @@ import (
 	"context"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
@@ -23,25 +19,6 @@ const waitFor = 20 * time.Second
 
 func claude(app *wireapp.App, actions ...fakeagent.Action) {
 	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": actions}})
-}
-
-func importRepo(t *testing.T, app *wireapp.App, dir string) model.CodeRepo {
-	t.Helper()
-	rec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: dir})
-	if err != nil {
-		t.Fatalf("ImportRepo %s: %v", dir, err)
-	}
-	return rec
-}
-
-// cloneWithMain returns a clone at dir of a fresh bare remote with one commit on main.
-func cloneWithMain(app *wireapp.App, dir string) (*rig.Repo, *rig.Bare) {
-	name := filepath.Base(dir)
-	bare := app.NewBare(name + "-remote")
-	seed := app.NewRepo(name + "-seed")
-	seed.Commit("base", map[string]string{"base.txt": "base\n"})
-	bare.PushFrom(seed)
-	return bare.Clone(dir), bare
 }
 
 // archivedHistory is the archived tasks, read apart from the board.

@@ -69,7 +69,7 @@ func killOnCleanup(t *testing.T, child int) {
 
 // A probe that hits its deadline must not leave a SIGTERM-ignoring group member behind.
 func TestGhProbeTimeoutKillsGroup(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	pids := filepath.Join(app.Work, "version.pids")
 	app.Scenario(fakeagent.Scenario{Gh: []fakeagent.GhRule{
 		{Match: "--version", SpawnChild: true, ChildIgnoresTerm: true, Hang: true, PidFile: pids},
@@ -86,7 +86,7 @@ func TestGhProbeTimeoutKillsGroup(t *testing.T) {
 
 // gh exits 0 but a forked process keeps its stdout open: the probe still reads the version.
 func TestGhProbeSurvivesHeldPipe(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	pids := filepath.Join(app.Work, "version.pids")
 	app.Scenario(fakeagent.Scenario{Gh: []fakeagent.GhRule{
 		{Match: "--version", Emit: writeGhFile(t, app, "gh-version.txt", "gh version 2.42.0 (2024-01-08)\n"), SpawnChild: true, ChildHoldsStdout: true, PidFile: pids},

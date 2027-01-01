@@ -16,6 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/docker"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
+	"github.com/kirathecat/kira-studio/internal/testx"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
 )
@@ -100,7 +101,7 @@ func hasOpenOurs(e restoreEnv, st docker.RestoreState) bool {
 func (e restoreEnv) waitState(t *testing.T, what string, pred func(docker.RestoreState) bool) docker.RestoreState {
 	t.Helper()
 	var st docker.RestoreState
-	waitUntil(t, what, func() bool {
+	testx.WaitNamed(t, 10*time.Second, what, func() bool {
 		st = e.state(t)
 		return pred(st)
 	})
@@ -117,7 +118,7 @@ func (e restoreEnv) inSnapshot(id string) bool {
 
 func (e restoreEnv) waitSnapshot(t *testing.T, ids ...string) {
 	t.Helper()
-	waitUntil(t, "containers in the restore snapshot", func() bool {
+	testx.WaitNamed(t, 10*time.Second, "containers in the restore snapshot", func() bool {
 		for _, id := range ids {
 			if !e.inSnapshot(id) {
 				return false
@@ -135,7 +136,7 @@ func (e restoreEnv) kill(t *testing.T, ids ...string) {
 		}
 		// Kill returns once the signal is sent; a tick still seeing the container running swallows
 		// the boot change.
-		waitUntil(t, "killed container to stop", func() bool {
+		testx.WaitNamed(t, 10*time.Second, "killed container to stop", func() bool {
 			res, err := e.d.Cli.ContainerInspect(context.Background(), id, client.ContainerInspectOptions{})
 			return err == nil && res.Container.State != nil && !res.Container.State.Running
 		})
@@ -301,7 +302,7 @@ func TestRestoreIgnoresUserStop(t *testing.T) {
 	solo := sleeper(e.d, "solo", nil)
 	e.waitSnapshot(t, solo)
 	e.kill(t, solo)
-	waitUntil(t, "stopped container to leave the snapshot after grace", func() bool { return !e.inSnapshot(solo) })
+	testx.WaitNamed(t, 10*time.Second, "stopped container to leave the snapshot after grace", func() bool { return !e.inSnapshot(solo) })
 	e.gen.Bump()
 	if got := e.ours(e.state(t)); len(got) != 0 {
 		t.Fatalf("items = %+v, want none for a deliberate stop", got)

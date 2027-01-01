@@ -20,9 +20,9 @@ import (
 func TestADETaskEveryFailure(t *testing.T) {
 	forge := fakehost.New()
 	app := wireapp.New(t, wireapp.WithGitHost(forge), wireapp.WithoutGh(), wireapp.WithTrackerGrace(time.Second))
-	apiRepo, apiBare := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	webRepo, webBare := cloneWithMain(app, filepath.Join(app.Work, "web"))
-	api, web := importRepo(t, app, apiRepo.Dir), importRepo(t, app, webRepo.Dir)
+	apiRepo, apiBare := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	webRepo, webBare := app.CloneWithMain(filepath.Join(app.Work, "web"))
+	api, web := app.ImportRepo(t, apiRepo.Dir), app.ImportRepo(t, webRepo.Dir)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Ship it", CodeRepoIDs: []string{api.ID, web.ID}})
 	if err != nil {
 		t.Fatal(err)

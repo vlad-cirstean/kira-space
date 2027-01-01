@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 
@@ -384,7 +385,7 @@ func TestPullStrategiesDirtyTree(t *testing.T) {
 // J-REM-014: deleting a credentialed remote branch: cancelling leaves refs alone, the right
 // answer deletes it.
 func TestDeleteRemoteBranchCredentialCancel(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	seed := app.NewRepo("seed")
 	seed.Commit("base", map[string]string{"a.txt": "a\n"})
 	seed.Branch("tmp", "")

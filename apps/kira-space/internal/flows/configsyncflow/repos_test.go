@@ -9,7 +9,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/api"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configsync"
@@ -45,21 +44,6 @@ func importRepoAt(t *testing.T, app *wireapp.App, r *rig.Repo) (id, repoID strin
 		t.Fatalf("ImportRepo: %v", err)
 	}
 	return rec.ID, rec.RepoID
-}
-
-func repoWire(t *testing.T, app *wireapp.App, codeRepoID string) adewire.Repo {
-	t.Helper()
-	res, err := app.W.AdeTask.Repos(ctx)
-	if err != nil {
-		t.Fatalf("Repos: %v", err)
-	}
-	for _, r := range res.Repos {
-		if r.CodeRepoID == codeRepoID {
-			return r
-		}
-	}
-	t.Fatalf("Repos has no %s", codeRepoID)
-	return adewire.Repo{}
 }
 
 func rowOf(p configsync.Preview, id string) (configsync.Row, bool) {
@@ -119,7 +103,7 @@ func TestConfigSyncRepos(t *testing.T) {
 
 	aLocal := "# local notes\npath: " + aPath + "\nnickname: Alpha\ngraph:\n  page_size: 150\nworktree:\n  base_path: " + filepath.Join(app.Work, "trees") + "\n"
 	write(t, filepath.Join(reposDir, "a.yaml"), aLocal)
-	testx.WaitUntil(t, wait, func() bool { return repoWire(t, app, aID).Nickname == "Alpha" })
+	testx.WaitUntil(t, wait, func() bool { return app.AdeRepo(t, aID).Nickname == "Alpha" })
 
 	shared := app.NewRepo("shared")
 	shared.Commit("init", map[string]string{
@@ -205,10 +189,10 @@ func TestConfigSyncRepos(t *testing.T) {
 	if !strings.Contains(read(t, filepath.Join(res.Backup, "repos", "a.yaml")), "# local notes") {
 		t.Fatal("backup does not hold the replaced file")
 	}
-	if cfg := repoWire(t, app, aID); cfg.PrepareScript != "bun install" {
+	if cfg := app.AdeRepo(t, aID); cfg.PrepareScript != "bun install" {
 		t.Fatalf("repo config = %+v, want the shared prepare script", cfg)
 	}
-	if got := repoWire(t, app, aID); len(got.Environments) != 1 || got.Environments[0].Name != "staging" || got.PrepareScript != "bun install" {
+	if got := app.AdeRepo(t, aID); len(got.Environments) != 1 || got.Environments[0].Name != "staging" || got.PrepareScript != "bun install" {
 		t.Fatalf("board repo = %+v, want the shared environment", got)
 	}
 	if files := reposFiles(t, app); len(files) != 1 {
@@ -238,7 +222,7 @@ func TestConfigSyncRepos(t *testing.T) {
 
 	// Conflict: local and shared both change the prepare script; the default keeps mine.
 	write(t, filepath.Join(reposDir, "a.yaml"), strings.Replace(text, "prepare_script: bun install", "prepare_script: make deps", 1))
-	testx.WaitUntil(t, wait, func() bool { return repoWire(t, app, aID).PrepareScript == "make deps" })
+	testx.WaitUntil(t, wait, func() bool { return app.AdeRepo(t, aID).PrepareScript == "make deps" })
 	shared.Commit("new prepare", map[string]string{"repos/acme-app.yaml": strings.Replace(acmeShared, "bun install", "bun ci", 1)})
 	pv = fetchPreview(t, svc)
 	conflictID := "repos/acme-app.yaml#worktree/prepare@a.yaml"

@@ -24,7 +24,7 @@ func playbookText(t *testing.T, app *wireapp.App, file string) adewire.PlaybookT
 }
 
 func TestPlaybookImportMarkdown(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	svc := app.W.AdeTask
 	src := filepath.Join(t.TempDir(), "Ship Checklist.md")
 	text := "Intro without a title.\n\n```\n## not a phase\n```\n\n## Plan\n\n### a hint\n\n## Ship\n\nDone when: shipped.\n"
@@ -56,7 +56,7 @@ func TestPlaybookImportMarkdown(t *testing.T) {
 }
 
 func TestPlaybookNewEditConflict(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	svc := app.W.AdeTask
 	first, err := svc.NewPlaybook(ctx, adewire.NewPlaybookArgs{Name: "Release check"})
 	if err != nil || first.FileName != "release-check.md" || first.Playbook == nil || first.Playbook.Name != "Release check" {
@@ -94,7 +94,7 @@ func TestPlaybookNewEditConflict(t *testing.T) {
 // The list shows each playbook with its phases, a non-text file with its error, and skips
 // README.md.
 func TestPlaybookListing(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	dir := app.ConfigDir("workflows")
 	files := map[string][]byte{
 		"alpha.md":  []byte("# Alpha\n\n## One\n\n## Two\n"),

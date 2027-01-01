@@ -35,7 +35,7 @@ func failure(t *testing.T, err error) map[string]any {
 }
 
 func TestEditFile(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	r := app.NewRepo("edit")
 	r.Commit("init", map[string]string{"src/main.go": "package main\n", "README.md": "# hi\n"})
 	outside := filepath.Join(app.Work, "outside.txt")

@@ -16,18 +16,6 @@ import (
 
 var ctx = context.Background()
 
-// newApp is wireapp.New with the app's environment also set in the test process, so the test's own
-// git commands read the app's git config and not the machine's: commit ids stay those of the
-// contracts.
-func newApp(t *testing.T, opts ...wireapp.Opt) *wireapp.App {
-	t.Helper()
-	app := wireapp.New(t, opts...)
-	for name, value := range app.Env() {
-		t.Setenv(name, value)
-	}
-	return app
-}
-
 // importVia imports dir as the ADE Repositories page does: scripted folder picker, then ImportRepo.
 func importVia(t *testing.T, app *wireapp.App, dir string) model.CodeRepo {
 	t.Helper()

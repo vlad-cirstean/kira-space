@@ -2,7 +2,6 @@ package adeflow_test
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"io/fs"
 	"net/http"
@@ -29,7 +28,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
-	"github.com/kirathecat/kira-studio/internal/appevent"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -380,10 +378,10 @@ type gateFixture struct {
 
 func newGateFixture(t *testing.T) *gateFixture {
 	t.Helper()
-	app := newApp(t)
-	repo, bare := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	webRepo, _ := cloneWithMain(app, filepath.Join(app.Work, "web"))
-	api, web := importRepo(t, app, repo.Dir), importRepo(t, app, webRepo.Dir)
+	app := wireapp.New(t)
+	repo, bare := app.CloneWithMain(filepath.Join(app.Work, "api"))
+	webRepo, _ := app.CloneWithMain(filepath.Join(app.Work, "web"))
+	api, web := app.ImportRepo(t, repo.Dir), app.ImportRepo(t, webRepo.Dir)
 	task := createTask(t, app, "Fix login", api.ID)
 	f := &gitFixture{app: app, repo: repo, api: api.ID, task: task}
 	f.sess = grantGit(t, app, "git-session", task.ID, repo.Dir)
@@ -597,12 +595,12 @@ type autoFixture struct {
 
 func newAutoFixture(t *testing.T, opts ...wireapp.Opt) *autoFixture {
 	t.Helper()
-	app := newApp(t, opts...)
+	app := wireapp.New(t, opts...)
 	f := &autoFixture{app: app}
 	byName := map[string]string{}
 	for _, name := range []string{"api", "web", "docs"} {
-		repo, _ := cloneWithMain(app, filepath.Join(app.Work, name))
-		byName[name] = importRepo(t, app, repo.Dir).ID
+		repo, _ := app.CloneWithMain(filepath.Join(app.Work, name))
+		byName[name] = app.ImportRepo(t, repo.Dir).ID
 	}
 	f.api, f.web, f.docs = byName["api"], byName["web"], byName["docs"]
 	task := createTask(t, app, "Fix login", f.api, f.web)
@@ -666,21 +664,6 @@ func (f *autoFixture) start(t *testing.T, args scriptruns.RunArgs) scriptruns.St
 		t.Fatalf("Start: %v", err)
 	}
 	return started
-}
-
-func terminalOutput(t *testing.T, app *wireapp.App, window, terminalID string) string {
-	t.Helper()
-	var sb strings.Builder
-	for _, ev := range app.Events.Since(0, appevent.ChannelTerminal) {
-		var e terminal.Event
-		ev.Decode(t, &e)
-		if e.TerminalID != terminalID || ev.Window != window {
-			continue
-		}
-		raw, _ := base64.StdEncoding.DecodeString(e.Data)
-		sb.Write(raw)
-	}
-	return sb.String()
 }
 
 const secretValue = "p513-saved-token"

@@ -30,7 +30,7 @@ type syncRig struct {
 
 func newSyncRig(t *testing.T, forge *fakehost.Forge, opts ...wireapp.Opt) *syncRig {
 	t.Helper()
-	app := newApp(t, append(opts, wireapp.WithGitHost(forge), wireapp.WithoutGh())...)
+	app := wireapp.New(t, append(opts, wireapp.WithGitHost(forge), wireapp.WithoutGh())...)
 	dir := app.Work + "/r"
 	bare := app.NewBare("r-remote")
 	seed := app.NewRepo("r-seed")

@@ -72,7 +72,7 @@ func rangedShas(t *testing.T, gs *wirestream.GitStream, id string, rng m) []stri
 
 // Guards the base resolver's four outcomes over the wire.
 func TestResolveBaseFourOutcomes(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, _ := reviewTopology(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -101,7 +101,7 @@ func TestResolveBaseFourOutcomes(t *testing.T) {
 // Guards the reason attached to each resolution and the candidate list staying the natural one
 // under an override.
 func TestResolveBaseReasonsAndCandidates(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, _ := reviewTopology(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -124,7 +124,7 @@ func TestResolveBaseReasonsAndCandidates(t *testing.T) {
 
 // Guards the repo's stored base candidates feeding the resolver when the request names none.
 func TestResolveBaseUsesStoredCandidates(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, _ := reviewTopology(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -142,7 +142,7 @@ func TestResolveBaseUsesStoredCandidates(t *testing.T) {
 
 // Guards the ranged walk against git log: same commits, same order.
 func TestRangedWalkMatchesGitLog(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, base := reviewTopology(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -158,7 +158,7 @@ func TestRangedWalkMatchesGitLog(t *testing.T) {
 
 // Guards isolation: a full review round trip leaves the graph walk and its cache untouched.
 func TestRangedWalkLeavesTheGraphAlone(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, base := reviewTopology(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -188,7 +188,7 @@ func TestRangedWalkLeavesTheGraphAlone(t *testing.T) {
 // Guards ranged paging: page size is fixed at walk creation, exhaustion shows only after a read
 // hits EOF.
 func TestRangedLoadMoreAndStatus(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo := app.NewRepo("proj")
 	base := repo.Commit("base commit", map[string]string{"base.txt": "base\n"})
@@ -218,7 +218,7 @@ func TestRangedLoadMoreAndStatus(t *testing.T) {
 // Guards the reset: a branch move under a live review walk re-walks instead of replaying a stale
 // store.
 func TestReviewWalkResetsAfterRefsChange(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, base := reviewTopology(app)
 	id := openRepo(t, gs, repo.Dir)
@@ -239,7 +239,7 @@ func TestReviewWalkResetsAfterRefsChange(t *testing.T) {
 
 // Guards walk independence: two windows reviewing different ranges never see each other's counters.
 func TestTwoConnectionsReviewIndependently(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	a, b := app.OpenGitStream(), app.OpenGitStream()
 	repo, base := reviewTopology(app)
 	id := openRepo(t, a, repo.Dir)
@@ -266,7 +266,7 @@ func TestTwoConnectionsReviewIndependently(t *testing.T) {
 
 // Guards the range validation on graph.status.
 func TestRangedRefusals(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	repo, _ := reviewTopology(app)
 	id := openRepo(t, gs, repo.Dir)

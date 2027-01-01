@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
@@ -16,12 +17,12 @@ import (
 )
 
 func TestFolderImportAndFacts(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 	folder := filepath.Join(app.Work, "folder")
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	remote, _ := cloneWithMain(app, filepath.Join(folder, "withremote"))
+	remote, _ := app.CloneWithMain(filepath.Join(folder, "withremote"))
 	rig.NewRepo(t, filepath.Join(folder, "noremote")).Commit("base", map[string]string{"a.txt": "a\n"})
 	remote.LinkedWorktree("side")
 
@@ -88,9 +89,9 @@ func TestFolderImportAndFacts(t *testing.T) {
 
 // Default settings: git.gitPath is empty, so every call must resolve git through Discovery.
 func TestRefreshDefaultSettings(t *testing.T) {
-	app := newApp(t)
+	app := wireapp.New(t)
 
-	withRemote, bare := cloneWithMain(app, filepath.Join(app.Work, "tracked"))
+	withRemote, bare := app.CloneWithMain(filepath.Join(app.Work, "tracked"))
 	withRemote.Git("checkout", "-q", "-b", "feat")
 	withRemote.Commit("feat 1", map[string]string{"f.txt": "1\n"})
 	withRemote.Git("push", "-q", "-u", "origin", "feat")
@@ -109,12 +110,12 @@ func TestRefreshDefaultSettings(t *testing.T) {
 	bad.Branch("feat", "")
 	bad.BadRemote()
 
-	wtHost, _ := cloneWithMain(app, filepath.Join(app.Work, "wthost"))
+	wtHost, _ := app.CloneWithMain(filepath.Join(app.Work, "wthost"))
 	wtRoot := wtHost.LinkedWorktree("wt-feat")
 
 	recs := map[string]string{}
 	for name, dir := range map[string]string{"tracked": withRemote.Dir, "noremote": noRemote.Dir, "badremote": bad.Dir, "wtroot": wtRoot.Dir} {
-		recs[name] = importRepo(t, app, dir).ID
+		recs[name] = app.ImportRepo(t, dir).ID
 	}
 	branch := map[string]string{"tracked": "feat", "noremote": "feat", "badremote": "feat", "wtroot": "wt-feat"}
 	for name, id := range recs {
@@ -179,8 +180,8 @@ func TestRefreshDefaultSettings(t *testing.T) {
 }
 
 func TestTaskBranches(t *testing.T) {
-	app := newApp(t)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "proj"))
+	app := wireapp.New(t)
+	repo, _ := app.CloneWithMain(filepath.Join(app.Work, "proj"))
 	repo.Branch("local-topic", "")
 	repo.Git("checkout", "-q", "-b", "remote-topic")
 	repo.Commit("remote only", map[string]string{"r.txt": "r\n"})
@@ -188,7 +189,7 @@ func TestTaskBranches(t *testing.T) {
 	repo.Checkout("main")
 	repo.Git("branch", "-q", "-D", "remote-topic")
 	repo.Git("fetch", "-q")
-	rec := importRepo(t, app, repo.Dir)
+	rec := app.ImportRepo(t, repo.Dir)
 
 	cands, err := app.W.AdeTask.CandidateBranches(ctx, adewire.CandidateBranchesArgs{})
 	if err != nil {

@@ -5,9 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
-	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -63,26 +60,6 @@ func savedGet() model.SavedRequest {
 	return model.SavedRequest{Method: "GET", BodyMode: "none", CodeLanguage: "json"}
 }
 
-func waitOp(t *testing.T, app *wireapp.App, opID string) oplog.Record {
-	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		recs, err := app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 500})
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, r := range recs {
-			if r.ID == opID && r.Status != "running" {
-				return r
-			}
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("op %s did not finish", opID)
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-}
-
 // waitOpUpdate waits for the op-log update event closing opID; incognito ops fire it too.
 func waitOpUpdate(t *testing.T, app *wireapp.App, opID string) {
 	t.Helper()
@@ -91,31 +68,6 @@ func waitOpUpdate(t *testing.T, app *wireapp.App, opID string) {
 		e.Decode(t, &rec)
 		return rec.ID == opID && rec.Status != "running"
 	}, 10*time.Second)
-}
-
-func dbBytes(t *testing.T, app *wireapp.App) []byte {
-	t.Helper()
-	var all []byte
-	err := filepath.WalkDir(app.SpaceHome, func(p string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		if strings.HasPrefix(filepath.Base(p), "kira.db") {
-			b, rerr := os.ReadFile(p)
-			if rerr != nil {
-				return rerr
-			}
-			all = append(all, b...)
-		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(all) == 0 {
-		t.Fatalf("no kira.db files under %s", app.SpaceHome)
-	}
-	return all
 }
 
 // formDoc is the part of a decoded form value, an environment or collection file, the checks read.
