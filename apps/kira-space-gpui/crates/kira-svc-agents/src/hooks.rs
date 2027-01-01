@@ -9,6 +9,11 @@ use kira_wire::harness::EventKind;
 use crate::error::AgentError;
 use crate::provider::{HookCodec, HookEvent};
 
+/// What the shim or plugin of every provider reads: where it posts, with which token, as whom.
+pub const SOCKET_ENV: &str = "KIRA_AGENT_HOOK_SOCKET";
+pub const TOKEN_ENV: &str = "KIRA_AGENT_HOOK_TOKEN";
+pub const TERMINAL_ENV: &str = "KIRA_TERMINAL_ID";
+
 /// A provider with a session-event listener; without the role its sessions report no activity.
 pub trait HookHost: HookCodec {
     /// The largest event body the endpoint takes.
@@ -17,6 +22,15 @@ pub trait HookHost: HookCodec {
     fn files(&self, paths: &HookPaths) -> Result<Vec<HookFile>, AgentError>;
     /// The name in [`HookPaths::dir`] of the file the status shows.
     fn settings_file(&self) -> &'static str;
+    /// Whether running agents read the files after the app is gone, so they stay in a folder that
+    /// outlives it.
+    fn outlives_app(&self) -> bool {
+        false
+    }
+    /// Whether [`HookHost::compose`] takes [`HookLaunch::config`] into account.
+    fn merges_config(&self) -> bool {
+        false
+    }
     /// One launch with its hooks.
     fn compose(&self, launch: &HookLaunch, paths: &HookPaths) -> Result<Composed, AgentError>;
     /// Whether the file `name` of [`HookPaths::dir`] belongs to one terminal that is not in `keep`.
