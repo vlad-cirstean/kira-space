@@ -138,6 +138,9 @@ func TestReviewCommentThreads(t *testing.T) {
 	item := func(n int) map[string]any {
 		t.Helper()
 		res := replies[n-1]
+		if res.IsError {
+			t.Fatalf("comment.reply %d: MCP error %q", n, wireapp.ToolText(res))
+		}
 		var out map[string]any
 		if err := wireapp.DecodeResult(res, &out); err != nil {
 			t.Fatalf("comment.reply %d: %v", n, err)
