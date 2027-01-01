@@ -355,6 +355,8 @@ Measured on one machine, 2026-12-31: 12 GB free, Rust build folder 12 GB, Go bui
 - Data move: the history of an unsaved request goes when its tab closes, not at the next launch.
 - Shipping settings into a container refuses links that lead out of its folders and never copies Kira's database or key
   files. Go allowed both.
+- Config sync: a pull keeps hand formatting of `settings.yaml`; a local settings file with YAML aliases is shown as a
+  problem, not merged; a sync journal with an unknown module or an outside path is refused.
 
 ## Risks
 
