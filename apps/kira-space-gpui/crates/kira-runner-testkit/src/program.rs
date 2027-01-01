@@ -19,6 +19,9 @@ use crate::gobuild;
 /// The variable naming the tree the Go programs are built from.
 pub const REFERENCE_DIR: &str = gobuild::REFERENCE_DIR;
 
+/// Picks the runner the suite runs: `go`, the default, or `rust`.
+pub const SUITE_ENV: &str = "KIRA_RUNNER_SUITE";
+
 /// The options file `suitepeer` reads from its state dir.
 const OPTIONS_FILE: &str = "suite.json";
 const STDERR_CAP: usize = 64 << 10;
@@ -56,8 +59,36 @@ impl Kind {
     }
 }
 
-/// The program of `kind`, built once per test process beside the test binary.
+/// This package's program that stands in for `kind` when the suite runs on Rust. The multiplexer
+/// peer stays Go.
+fn rust_program(kind: Kind) -> Option<&'static str> {
+    match kind {
+        Kind::Released => Some("suite-runner"),
+        Kind::SuitePeer => Some("suitepeer"),
+        Kind::MuxPeer => None,
+    }
+}
+
+/// Whether [`SUITE_ENV`] asks for the Rust programs.
+fn on_rust() -> io::Result<bool> {
+    match std::env::var(SUITE_ENV).as_deref() {
+        Err(std::env::VarError::NotPresent) | Ok("" | "go") => Ok(false),
+        Ok("rust") => Ok(true),
+        _ => Err(io::Error::other(format!("{SUITE_ENV}: want go or rust"))),
+    }
+}
+
+/// The program of `kind`. A Go one is built once per test process beside the test binary; a Rust
+/// one is this package's binary, which cargo built for its tests.
 pub async fn runner(kind: Kind) -> io::Result<PathBuf> {
+    if let Some(program) = rust_program(kind)
+        && on_rust()?
+    {
+        let variable = format!("CARGO_BIN_EXE_{program}");
+        return std::env::var_os(&variable)
+            .map(PathBuf::from)
+            .ok_or_else(|| io::Error::other(format!("{variable} is not set: no such program")));
+    }
     let (name, package, cell) = kind.build();
     cell.get_or_try_init(|| async move {
         let exe = std::env::current_exe()?;
