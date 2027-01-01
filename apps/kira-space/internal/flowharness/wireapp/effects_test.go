@@ -28,6 +28,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentsvc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/docker"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/filehandlers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/localauth"
@@ -342,7 +343,8 @@ func TestEffectGitGate(t *testing.T) {
 func TestEffectBootProbe(t *testing.T) {
 	boots := &wireapp.BootGen{}
 	boots.Bump()
-	wireapp.New(t, wireapp.WithDockerOptions(testopts.Docker{}, boots))
+	app := wireapp.New(t, wireapp.WithDockerOptions(testopts.Docker{}, boots))
+	must[docker.RestoreState](t)(app.W.Docker.RestoreState())
 	// The backend probes a boot only on an engine that answers.
 	if exec.Command("docker", "info").Run() != nil {
 		return
