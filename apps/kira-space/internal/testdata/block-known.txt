@@ -98,4 +98,3 @@ environments -> internal/scripts: P1015
 environments -> localauth: P1015
 maskreview -> internal/prompts: P1015
 prepared -> internal/prompts: P1015
-storage/repos/history.go -> tabs: P1015

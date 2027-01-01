@@ -3,6 +3,7 @@ package repos
 import (
 	"database/sql"
 	"fmt"
+	"slices"
 
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/kiraschema"
@@ -75,13 +76,24 @@ func (h historyTable[T]) Adopt(db *sql.DB, d sqlb.Dialect, tabID, itemID string)
 	return int(n), nil
 }
 
-// SweepOrphans deletes a scratch tab's history once its tab is gone — run once at launch.
-func (h historyTable[T]) SweepOrphans(db *sql.DB, d sqlb.Dialect) error {
-	live := d.Select(kiraschema.Tabs.ID).From(kiraschema.Tabs.Table)
-	del := d.DeleteFrom(h.cols.Table)
-	del.Where(del.IsNull(h.cols.ItemID), del.NotIn(h.cols.TabID, live))
-	if _, err := sqlb.Exec(db, del); err != nil {
-		return fmt.Errorf("repos/%s: sweep orphans: %w", h.scope, err)
+// idBatch bounds the ids one statement binds.
+const idBatch = 500
+
+// ScratchTabIDs are the tabs holding history of a request never saved.
+func (h historyTable[T]) ScratchTabIDs(db *sql.DB, d sqlb.Dialect) ([]string, error) {
+	sb := d.Select("DISTINCT " + h.cols.TabID).From(h.cols.Table)
+	sb.Where(sb.IsNull(h.cols.ItemID))
+	return queryIDs(db, sb, h.scope)
+}
+
+// DeleteScratch deletes the unsaved history of tabIDs.
+func (h historyTable[T]) DeleteScratch(db *sql.DB, d sqlb.Dialect, tabIDs []string) error {
+	for batch := range slices.Chunk(tabIDs, idBatch) {
+		del := d.DeleteFrom(h.cols.Table)
+		del.Where(del.IsNull(h.cols.ItemID), del.In(h.cols.TabID, anyArgs(batch)...))
+		if _, err := sqlb.Exec(db, del); err != nil {
+			return fmt.Errorf("repos/%s: delete scratch history: %w", h.scope, err)
+		}
 	}
 	return nil
 }

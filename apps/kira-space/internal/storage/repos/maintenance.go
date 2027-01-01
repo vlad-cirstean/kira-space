@@ -14,7 +14,7 @@ type Maintenance struct {
 	DB *sql.DB
 }
 
-// Run once at startup beside the two SweepOrphans calls: quit is when a write must not go wrong.
+// Run once at startup after the history reconcile: quit is when a write must not go wrong.
 func (m *Maintenance) Reclaim() error {
 	var autoVacuum int
 	if err := m.DB.QueryRow(`PRAGMA auto_vacuum`).Scan(&autoVacuum); err != nil {

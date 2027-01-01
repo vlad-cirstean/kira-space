@@ -300,9 +300,7 @@ func TestGrpcHistorySweepOrphans(t *testing.T) {
 	}
 	seedLiveTab(t, r.DB, "live-tab")
 
-	if err := r.SweepOrphans(); err != nil {
-		t.Fatalf("SweepOrphans: %v", err)
-	}
+	sweepScratch(t, r, "live-tab")
 
 	live, err := r.List("tab:live-tab")
 	if err != nil || len(live) != 1 {

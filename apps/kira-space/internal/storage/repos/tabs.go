@@ -195,3 +195,9 @@ func (r *TabsRepo) Move(src, dst string, moves []appstorage.TabMove[model.TabRec
 	}
 	return nil
 }
+
+// IDs lists every tab of every window.
+func (r *TabsRepo) IDs() ([]string, error) {
+	t := kiraschema.Tabs
+	return queryIDs(r.DB, r.Dialect.Select(t.ID).From(t.Table), "tabs")
+}

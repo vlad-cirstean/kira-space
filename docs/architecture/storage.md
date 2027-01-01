@@ -272,7 +272,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - scope_key is the single axis List/trim/Clear key on (the saved request item_id, else 'tab:'+tab_id), implemented as a GENERATED ALWAYS AS (COALESCE(item_id, 'tab:' || tab_id)) VIRTUAL column, to avoid two writers (Record and Adopt) needing to agree and to keep the index usable without per-call-shape SQL.
 - api_response_history.item_id cascades on delete (the DSN sets _foreign_keys=1 on every connection), so deleting a saved request, or its folder or collection, removes its history in one statement.
 - api_response_history.tab_id is deliberately not a foreign key into tabs, because TabsRepo.Save deletes and re-inserts a window's whole tab set on a 1-second debounce firing on every URL keystroke, so ON DELETE CASCADE would erase scratch-tab history.
-- Scratch-tab response history is swept once per launch by ResponseHistoryRepo.SweepOrphans (called from apps/kira-space/internal/appwire/wire.go beside oplog's startup prune), deleting rows with item_id NULL whose tab_id is not in tabs.
+- Scratch-tab history of both kinds is swept once per launch: `appwire` hands the live tab and task ids to the block's `Life.Reconcile`, which deletes rows with item_id NULL whose tab_id is not among them.
 - Orphan sweeping runs only at launch, not on tab close, deliberately: residue is bounded by the global byte budget, and a call on closeTab could fail silently during a quit.
 - Save as… adopts a scratch tab's history onto the new saved request via ResponseHistoryRepo.Adopt (UPDATE api_response_history SET item_id = ? WHERE item_id IS NULL AND tab_id = ?); scope_key follows because it is generated.
 - There is no reverse of Adopt: deleting a saved request cascades its history away and does not orphan it back to the tab, since deletion is already an explicit destructive action.
@@ -295,7 +295,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - api_grpc_history uses the same four storage bounds as api_response_history: per-message truncation at 64 KiB (half HTTP's single-payload cap), a 100-stored-message-per-entry elision with a true message_count kept, a 30-per-scope trim, and a global byte budget of 32 MiB (a quarter of HTTP's 128 MiB).
 - The 100-message count cap exists because a streaming call's messages have no natural single-payload bound to truncate to, so a count cap does the job a byte cap did for HTTP (D11).
 - The gRPC history 32 MiB budget (a quarter of HTTP's) reflects gRPC being a newer, narrower-audience protocol, not that a gRPC call matters less.
-- Adopt/SweepOrphans and the generated scope_key for gRPC history are ports of ResponseHistoryRepo's mechanism, unchanged in shape.
+- Adopt, the scratch sweep and the generated scope_key for gRPC history are ports of ResponseHistoryRepo's mechanism, unchanged in shape.
 - gRPC's response pane has three segments (Messages, Metadata, History) and deliberately has no Raw pane (P11 decision resolving P9 OQ-9).
 - No Raw pane for gRPC because its raw view would be HTTP/2 DATA frames of length-prefixed protobuf, a transport debugging tool, while the Messages segment (protojson, exactly what was sent and received) is already the faithful view.
 - S3 connections reuse the connections columns like SQS fields mode: host/port unused, database holds the AWS region, username holds the AWS named profile.

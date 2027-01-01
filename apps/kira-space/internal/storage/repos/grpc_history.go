@@ -138,7 +138,7 @@ func scanGrpcHistoryEntry(row rowScanner) (model.GrpcCallHistoryEntry, error) {
 	return e, nil
 }
 
-// grpcHistoryTable is the historyTable[T] instance that List/Delete/Adopt/SweepOrphans delegate to.
+// grpcHistoryTable is the historyTable[T] instance that List, Delete, Adopt and the scratch sweep delegate to.
 var grpcHistoryTable = historyTable[model.GrpcCallHistoryEntry]{
 	scope: "grpc_history", cols: grpcHistoryColumns,
 	columns: grpcHistoryEntryColumns, scan: scanGrpcHistoryEntry,
@@ -206,7 +206,12 @@ func (r *GrpcHistoryRepo) Adopt(tabID, itemID string) (int, error) {
 	return grpcHistoryTable.Adopt(r.DB, r.Dialect, tabID, itemID)
 }
 
-// SweepOrphans deletes a scratch tab's history once its tab is gone, at launch.
-func (r *GrpcHistoryRepo) SweepOrphans() error {
-	return grpcHistoryTable.SweepOrphans(r.DB, r.Dialect)
+// ScratchTabIDs are the tabs holding history of a request never saved.
+func (r *GrpcHistoryRepo) ScratchTabIDs() ([]string, error) {
+	return grpcHistoryTable.ScratchTabIDs(r.DB, r.Dialect)
+}
+
+// DeleteScratch deletes the unsaved history of tabIDs.
+func (r *GrpcHistoryRepo) DeleteScratch(tabIDs []string) error {
+	return grpcHistoryTable.DeleteScratch(r.DB, r.Dialect, tabIDs)
 }

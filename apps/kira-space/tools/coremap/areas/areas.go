@@ -24,7 +24,7 @@ var BlockAreas = []string{"studio", "api", "agentapi", "mcpexec"}
 // table is the one assignment of packages to areas. A package takes the longest matching
 // prefix. "@" stands for apps/kira-space/internal/. A package that matches nothing is an error.
 var table = map[string]string{
-	"studio":   "@adapterhost @adapters @connections @connfiles @datagrip @enginecache @mask @maskreview @maskrules @page @queryplan @tableref @tree @preconnect",
+	"studio":   "@adapterhost @adapters @connections @connfiles @datagrip @enginecache @mask @maskreview @maskrules @page @queryplan @tableref @tree @preconnect @block @blockcore @reveal",
 	"api":      "@httpclient @grpcclient @apifiles @postman @environments",
 	"agentapi": "@agentapi @apiaccess @keptvars",
 	"mcpexec":  "@dbmcp @execcmd @execrules @dbaudit @prepared @clisetup",
@@ -91,7 +91,8 @@ var repoFiles = map[string]string{
 		"adetaskevent taskfiles trackeditems instant detailscache adesessions_plans adetask_plans",
 	"api": "collections environments grpc_history history response_history variablerows variables " +
 		"history_bytes_index secret_scope",
-	"studio":  "connections filter_history maskkeys maskreview maskrules metadata_cache saved_queries saved_queries_plans",
+	"studio": "block connections filter_history maskkeys maskreview maskrules metadata_cache " +
+		"saved_queries saved_queries_plans",
 	"mcpexec": "dbaudit",
 	"githost": "githostchangerequests githostchangerequests_plans",
 	"docker":  "docker_restore",

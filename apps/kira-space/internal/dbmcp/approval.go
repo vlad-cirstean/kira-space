@@ -718,3 +718,8 @@ type ApprovalScript struct {
 	Params      []ApprovalValue
 	Env         []ApprovalValue
 }
+
+// Answer resolves the approval ref with the user's choice; NotFound when it already resolved.
+func (b *ApprovalBroker) Answer(ref string, approve bool, options json.RawMessage) error {
+	return brokerOwner{b}.Answer(ref, approvals.Answer{Approve: approve, Options: options})
+}

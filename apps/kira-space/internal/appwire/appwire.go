@@ -22,6 +22,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentusage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/block"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/buildinfo"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
@@ -29,7 +31,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/configsync"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbaudit"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
@@ -48,6 +49,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mobileterm"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mobileweb"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/openedfiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/prepared"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
@@ -91,6 +93,8 @@ type Options struct {
 	// Authorizer is shared by connections and variables, so a reveal grace is too; nil builds one.
 	// one.
 	Authorizer *localauth.Authorizer
+	// Block builds the Go block over the core's doors; nil builds it in this process.
+	Block func(blockcore.Out) (block.Surface, error)
 	// Cipher seals secret values; nil uses the keychain.
 	Cipher *secrets.Cipher
 	// DB is closed last, after Repos.
@@ -337,8 +341,15 @@ type Wired struct {
 	OnWindowClosing []func(string)
 
 	proofShell *registryShell
-	dbAudit    *dbaudit.Recorder
 	execGit    *dbmcp.LateGit // bound to the task board once it exists
+	block      *block.Block
+	blockIn    block.In
+	// authorizer is the one reveal gate; connections, variables and kept values share its grace
+	// window.
+	authorizer *localauth.Authorizer
+	dbSource   *oplog.DbSource // database ops of the in-process router
+	dbOps      dbOpsDoor
+	blockOps   opsDoor
 	dbTeardown func()
 
 	reopen           func()
@@ -441,8 +452,6 @@ func Build(opts Options) (*Wired, error) {
 	credentialRelay.Prompts = w.Prompts
 	w.PromptsSvc = &bridge.PromptsService{Bound: &prompts.Bound{R: w.Prompts}}
 	w.Approvals = approvals.New(w.Prompts)
-	w.Prepared = prepared.New(w.Prompts)
-	w.PreparedSvc = &bridge.PreparedService{Store: w.Prepared}
 	w.ApprovalsSvc = &bridge.ApprovalsService{Service: &approvals.Service{Q: w.Approvals}}
 	w.detachApprovals = events.AttachApprovals(w.Approvals)
 	w.LlmPromptsSvc = &bridge.LlmPromptsService{Bound: &llmprompts.Bound{
@@ -452,8 +461,7 @@ func Build(opts Options) (*Wired, error) {
 		},
 	}}
 	w.detachOpLog = events.AttachOpLog(git.opLog)
-	dbm, err := w.wireAdapters(&deps, opts, git.opLog)
-	if err != nil {
+	if err := w.wireBlock(&deps, opts); err != nil {
 		// No Wired goes out to tear down, and the probe's shell would outlive the process.
 		w.stopUserEnv()
 		return nil, err
@@ -584,7 +592,7 @@ func Build(opts Options) (*Wired, error) {
 		bridge.KeepAwakeRecompute(w.KeepAwake)
 		bridge.CaptureApply(w.Capture, m.Capture)
 	}
-	proofSvc, dbMcpSessions := w.wireDbServices(dbm, opts)
+	proofSvc := w.wireDbServices(opts)
 	// Archive closes a task's review and Files windows through the registry.
 	w.AdeBoard = wireAdeTask(repositories, events, git, adeTracker, adeCloseTerminal(terminalRegistry),
 		func(key string) bool {
@@ -593,7 +601,7 @@ func Build(opts Options) (*Wired, error) {
 				return w.AdeTask.CloseWindow(key)
 			}
 			return w.Windows.Close(key)
-		}, credentialRelay, w.KeepAwake, w.AgentNotify, w.AgentUsage, opts.TaskRequestWait, opts.TaskNow, opts.CRWatch, runs, w.Agents, w.Prompts, w.Approvals, w.RepoConfig, proofSvc, dbMcpSessions, w.runnerMCP(), w.adeHosts(), func() { w.ConfigSync.RefreshAsync() }, sandbox)
+		}, credentialRelay, w.KeepAwake, w.AgentNotify, w.AgentUsage, opts.TaskRequestWait, opts.TaskNow, opts.CRWatch, runs, w.Agents, w.Prompts, w.Approvals, w.RepoConfig, proofSvc, w.DbMcpSessions, w.runnerMCP(), w.adeHosts(), func() { w.ConfigSync.RefreshAsync() }, sandbox)
 	runs.ADE = w.AdeBoard
 	// StartAdopted empties the queue, so the ids are read first.
 	adoptedRuns := runs.AdoptedIDs()

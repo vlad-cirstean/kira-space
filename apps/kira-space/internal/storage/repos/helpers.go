@@ -1,6 +1,8 @@
 package repos
 
 import (
+	"fmt"
+
 	"github.com/huandu/go-sqlbuilder"
 
 	"github.com/kirathecat/kira-studio/internal/sqlb"
@@ -34,4 +36,34 @@ func nullableString(s string) any {
 		return nil
 	}
 	return s
+}
+
+// anyArgs turns ids into the arguments of an IN list.
+func anyArgs(ids []string) []any {
+	out := make([]any, len(ids))
+	for i, id := range ids {
+		out[i] = id
+	}
+	return out
+}
+
+// queryIDs reads a one-column query of ids.
+func queryIDs(q sqlb.Querier, sb sqlbuilder.Builder, scope string) ([]string, error) {
+	rows, err := sqlb.Query(q, sb)
+	if err != nil {
+		return nil, fmt.Errorf("repos/%s: query ids: %w", scope, err)
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("repos/%s: scan id: %w", scope, err)
+		}
+		out = append(out, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("repos/%s: ids: %w", scope, err)
+	}
+	return out, nil
 }

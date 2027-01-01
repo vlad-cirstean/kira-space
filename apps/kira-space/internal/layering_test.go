@@ -14,6 +14,7 @@ var packagesExemptFromBridgeCheck = map[string]bool{
 	"internal":                       true,
 	"internal/bridge":                true,
 	"internal/appwire":               true,
+	"internal/block":                 true, // the Go block's composition root
 	"internal/appboot":               true,
 	"internal/bridge/channeltypes":   true,
 	"internal/flowharness":           true,

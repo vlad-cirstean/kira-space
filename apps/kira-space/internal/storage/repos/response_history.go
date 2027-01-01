@@ -219,7 +219,12 @@ func (r *ResponseHistoryRepo) Adopt(tabID, itemID string) (int, error) {
 	return responseHistoryTable.Adopt(r.DB, r.Dialect, tabID, itemID)
 }
 
-// SweepOrphans deletes a gone scratch tab's history at launch; tabs is the liveness oracle.
-func (r *ResponseHistoryRepo) SweepOrphans() error {
-	return responseHistoryTable.SweepOrphans(r.DB, r.Dialect)
+// ScratchTabIDs are the tabs holding history of a request never saved.
+func (r *ResponseHistoryRepo) ScratchTabIDs() ([]string, error) {
+	return responseHistoryTable.ScratchTabIDs(r.DB, r.Dialect)
+}
+
+// DeleteScratch deletes the unsaved history of tabIDs.
+func (r *ResponseHistoryRepo) DeleteScratch(tabIDs []string) error {
+	return responseHistoryTable.DeleteScratch(r.DB, r.Dialect, tabIDs)
 }

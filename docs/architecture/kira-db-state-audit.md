@@ -137,8 +137,8 @@ Findings, each with its cut id (details in Proposed cuts):
 | `api_items` | `*` | projection | R6 / W4: `collections.go:listItems`, `GetItem`, `LoadTree`, `apifiles/project.go:loadItemRows` +2 | `repos/collections.go`, `apifiles` | Last valid parse of requests and folders. |
 | `api_variables` | `*` | projection | R2 / W1: `collections.go:LoadTree`, `environments/project.go:forget` | `repos/variables.go` | Variable parse; secret values live in `secret_values`. |
 | `api_variable_history` | `*` | stay | R2 / W2: `variables.go:history`, `revealHistory` | `repos/variables.go` | Local value history, never on disk. |
-| `api_response_history` | `*` | stay | R3 / W3: `response_history.go:List`, `Get`, `SweepOrphans` | `repos/response_history.go` | Past responses; capped by age and bytes. |
-| `api_grpc_history` | `*` | stay | R3 / W3: `grpc_history.go:List`, `Get`, `SweepOrphans` | `repos/grpc_history.go` | Past gRPC calls; capped by age and bytes. |
+| `api_response_history` | `*` | stay | R3 / W3: `response_history.go:List`, `Get`, `ScratchTabIDs`, `DeleteScratch` | `repos/response_history.go` | Past responses; capped by age and bytes. |
+| `api_grpc_history` | `*` | stay | R3 / W3: `grpc_history.go:List`, `Get`, `ScratchTabIDs`, `DeleteScratch` | `repos/grpc_history.go` | Past gRPC calls; capped by age and bytes. |
 
 ### Scripts and runs
 
@@ -177,7 +177,7 @@ Findings, each with its cut id (details in Proposed cuts):
 | Table | Column | Class | Readers | Owner | Requirement |
 |---|---|---|---|---|---|
 | `windows` | `*` | stay | R5 / W6: `appstorage/window.go:List`, `Exists`, `GetMode`, `EnsureExists` +1 | `internal/appstorage`, `repos/adereview.go` | Window registry and bounds. |
-| `tabs` | `*` | stay | R3 / W3: `tabs.go:List`, `Move`, `history.go:SweepOrphans` | `repos/tabs.go` | Open tabs and their state. |
+| `tabs` | `*` | stay | R3 / W3: `tabs.go:List`, `Move`, `IDs` | `repos/tabs.go` | Open tabs and their state. |
 | `ui_layout` | `*` | stay | R1 / W1: `layout.go:GetAll`, `Set` | `repos/layout.go` | Panel sizes. |
 | `settings` | `*` | stay | R1 / W1: `settings.go:GetAll`, `Set` | `repos/settings.go`, `internal/appsettings` | User settings leaves. |
 | `op_log` | `*` | stay | R2 / W4: `oplog.go:recentQuery`, `pruneCountQuery` | `repos/oplog.go`, `oplog` | Operations panel history; `repeat_count` reaches the Operations panel. |

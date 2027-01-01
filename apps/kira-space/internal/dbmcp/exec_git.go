@@ -7,8 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 )
 
 // GitPlan is a git call resolved before running: the repo the rules judge and its folder.
@@ -153,4 +154,10 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 	}
 	text, cut := capUTF8(out.Stdout, execOutputMax)
 	return jsonResult(execOutput{ExitCode: out.ExitCode, Stdout: text, Stderr: out.Stderr, Truncated: cut || out.Truncated, Kira: out.Notes})
+}
+
+// Ready reports that an implementation is bound.
+func (l *LateGit) Ready() bool {
+	_, err := l.get()
+	return err == nil
 }

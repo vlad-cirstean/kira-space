@@ -3,6 +3,7 @@ package repos_test
 import (
 	"database/sql"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -285,7 +286,7 @@ func TestResponseHistoryCascadeAndSweepOrphans(t *testing.T) {
 	itemID := seedApiItem(t, db, "http")
 
 	seedLiveTab(t, db, "live-tab")
-	// "closed-tab" is deliberately never seeded into `tabs` — SweepOrphans' liveness oracle.
+	// "closed-tab" is not among the live tabs the sweep is given.
 
 	if err := r.Record(rec(itemID, "tab-for-item", 200, "kept-by-cascade-test")); err != nil {
 		t.Fatalf("Record item-scoped: %v", err)
@@ -305,10 +306,8 @@ func TestResponseHistoryCascadeAndSweepOrphans(t *testing.T) {
 		t.Fatalf("List(item.ID) after delete = %d entries, err %v, want 0", len(entries), err)
 	}
 
-	// SweepOrphans removes the closed tab's history and leaves the live tab's alone.
-	if err := r.SweepOrphans(); err != nil {
-		t.Fatalf("SweepOrphans: %v", err)
-	}
+	// The sweep removes the closed tab's history and leaves the live tab's alone.
+	sweepScratch(t, r, "live-tab")
 	if entries, err := r.List("tab:closed-tab"); err != nil || len(entries) != 0 {
 		t.Fatalf("List(tab:closed-tab) after sweep = %d entries, err %v, want 0", len(entries), err)
 	}
@@ -385,5 +384,23 @@ func TestResponseHistoryRecordStripsWireBeforePersisting(t *testing.T) {
 	}
 	if snap.Response.Wire != nil {
 		t.Fatalf("decoded Response.Wire = %+v, want nil", snap.Response.Wire)
+	}
+}
+
+type scratchHistory interface {
+	ScratchTabIDs() ([]string, error)
+	DeleteScratch(tabIDs []string) error
+}
+
+// sweepScratch deletes the scratch history of every tab but live.
+func sweepScratch(t *testing.T, r scratchHistory, live ...string) {
+	t.Helper()
+	ids, err := r.ScratchTabIDs()
+	if err != nil {
+		t.Fatalf("ScratchTabIDs: %v", err)
+	}
+	gone := slices.DeleteFunc(ids, func(id string) bool { return slices.Contains(live, id) })
+	if err := r.DeleteScratch(gone); err != nil {
+		t.Fatalf("DeleteScratch: %v", err)
 	}
 }

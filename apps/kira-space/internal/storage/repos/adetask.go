@@ -1689,3 +1689,9 @@ func (r *AdeTaskRepo) ArchiveTask(taskID string, now int64) error {
 	}
 	return nil
 }
+
+// IDs lists every task, archived ones included.
+func (r *AdeTaskRepo) IDs() ([]string, error) {
+	t := kiraschema.AdeTasks
+	return queryIDs(r.DB, r.Dialect.Select(t.ID).From(t.Table), "ade tasks")
+}

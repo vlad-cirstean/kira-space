@@ -3,6 +3,7 @@ package repos
 import (
 	"database/sql"
 	"fmt"
+	"slices"
 
 	"github.com/huandu/go-sqlbuilder"
 
@@ -207,6 +208,25 @@ func (r *DbAuditRepo) ReconcileRunning(msg string) error {
 		Where(approvals.Equal(a.Kind, model.DbAuditKindApproval), approvals.Equal(a.Status, model.DbAuditPending))
 	if _, err := sqlb.Exec(r.DB, approvals); err != nil {
 		return fmt.Errorf("repos: reconcile db audit approvals: %w", err)
+	}
+	return nil
+}
+
+// TaskIDs are the tasks with an audit trail.
+func (r *DbAuditRepo) TaskIDs() ([]string, error) {
+	t := kiraschema.AdeDbAudit
+	return queryIDs(r.DB, r.Dialect.Select("DISTINCT "+t.TaskID).From(t.Table), "dbaudit")
+}
+
+// DeleteTasks drops the audit trail of taskIDs.
+func (r *DbAuditRepo) DeleteTasks(taskIDs []string) error {
+	t := kiraschema.AdeDbAudit
+	for batch := range slices.Chunk(taskIDs, idBatch) {
+		del := r.Dialect.DeleteFrom(t.Table)
+		del.Where(del.In(t.TaskID, anyArgs(batch)...))
+		if _, err := sqlb.Exec(r.DB, del); err != nil {
+			return fmt.Errorf("repos: delete db audit of tasks: %w", err)
+		}
 	}
 	return nil
 }
