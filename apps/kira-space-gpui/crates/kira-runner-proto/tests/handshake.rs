@@ -9,6 +9,7 @@ mod cases {
 
     use kira_runner_proto::message::{Error, Hello, HelloAck, HostInfo, Message};
     use kira_runner_proto::mux::{Config, Session, accept_control, open_control};
+    use kira_runner_proto::transport::ByteStream;
     use kira_runner_proto::{
         HANDSHAKE_TIMEOUT, HandshakeError, ServerInfo, client_handshake, read_frame,
         server_handshake, write_frame,
@@ -106,6 +107,8 @@ mod cases {
             }
         }
     }
+
+    impl ByteStream for Script {}
 
     impl AsyncRead for Script {
         fn poll_read(

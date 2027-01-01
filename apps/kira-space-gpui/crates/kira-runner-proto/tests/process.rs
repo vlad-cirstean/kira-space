@@ -9,8 +9,10 @@ mod cases {
     use std::time::{Duration, Instant};
 
     use kira_process::{Env, own_env};
+    use kira_runner_proto::message::Hello;
+    use kira_runner_proto::mux::{Command, Config, HEADER, Header, Session};
     use kira_runner_proto::transport::{Link, ProcessLink, STDERR_CAP, Transport};
-    use kira_runner_proto::{Service, relay};
+    use kira_runner_proto::{MAGIC, Service, client_handshake, relay};
     use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
     use tokio::task::JoinHandle;
     use tokio::time::timeout;
@@ -79,6 +81,71 @@ mod cases {
         assert_eq!(missing.name(), "kira-runner");
         let failed = missing.dial(&CancellationToken::new()).await;
         assert_eq!(failed.err().unwrap().kind(), io::ErrorKind::NotFound);
+    }
+
+    /// A link to a shell that runs `before`, waits, then keeps all its input in `into`: what was
+    /// sent is still in the pipe when the link's end begins.
+    fn slow_reader(before: &str, into: &Path) -> ProcessLink {
+        let script = format!("{before} sleep 0.3; cat > \"$0\"");
+        let mut argv = words(&["sh", "-c", &script]);
+        argv.push(into.into());
+        ProcessLink {
+            argv,
+            ..ProcessLink::default()
+        }
+    }
+
+    /// The data of the mux frames in `wire`.
+    fn pushed(mut wire: &[u8]) -> Vec<u8> {
+        let mut data = Vec::new();
+        while let Some((head, rest)) = wire.split_first_chunk::<HEADER>() {
+            let header = Header::decode(*head).unwrap();
+            let length = match header.command {
+                Command::Upd => 8,
+                _ => usize::from(header.length),
+            };
+            if header.command == Command::Psh {
+                data.extend_from_slice(&rest[..length]);
+            }
+            wire = &rest[length..];
+        }
+        data
+    }
+
+    #[tokio::test]
+    async fn a_session_end_lets_the_process_read_all_that_was_sent() {
+        let dir = tempfile::tempdir().unwrap();
+        let kept = dir.path().join("input");
+        let (open, _driver) = dial(&slow_reader("", &kept)).await;
+        let (session, driver) = Session::client(open, Config::default());
+        let running = tokio::spawn(driver);
+        let mut stream = session.open().unwrap();
+        let data: Vec<u8> = (0..32 << 10).map(|at| at as u8).collect();
+        timeout(LIMIT, stream.write_all(&data))
+            .await
+            .unwrap()
+            .unwrap();
+        timeout(LIMIT, stream.flush()).await.unwrap().unwrap();
+        drop(session);
+        timeout(LIMIT, running).await.unwrap().unwrap();
+        assert_eq!(pushed(&std::fs::read(kept).unwrap()), data);
+    }
+
+    #[tokio::test]
+    async fn a_failed_handshake_lets_the_process_read_the_hello() {
+        let dir = tempfile::tempdir().unwrap();
+        let kept = dir.path().join("input");
+        // A whole frame of an unknown type.
+        let link = slow_reader("printf '\\001\\177';", &kept);
+        let (open, _driver) = dial(&link).await;
+        let hello = Hello {
+            proto: 1,
+            min_proto: 1,
+            ..Hello::default()
+        };
+        let refused = timeout(LIMIT, client_handshake(open, hello)).await.unwrap();
+        assert!(refused.is_err());
+        assert!(std::fs::read(kept).unwrap().starts_with(MAGIC));
     }
 
     fn git_env() -> Env {

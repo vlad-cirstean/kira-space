@@ -6,6 +6,7 @@ mod common;
 #[cfg(test)]
 mod cases {
     use kira_runner_proto::message::Hello;
+    use kira_runner_proto::transport::ByteStream;
     use kira_runner_proto::{CURRENT_PROTO, ServerInfo, client_handshake, server_handshake};
     use std::io;
     use std::pin::Pin;
@@ -425,6 +426,8 @@ mod cases {
 
     /// A link whose every use panics, as a fault inside a session task would.
     struct Panics;
+
+    impl ByteStream for Panics {}
 
     impl AsyncRead for Panics {
         fn poll_read(

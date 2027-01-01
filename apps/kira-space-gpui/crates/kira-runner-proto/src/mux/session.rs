@@ -14,6 +14,7 @@ use super::frame::{self, Command, HEADER, Header, UPD_LEN};
 use super::state::{ACCEPT_BACKLOG, Shared, Slot};
 use super::stream::Stream;
 use crate::Driver;
+use crate::transport::ByteStream;
 
 /// Bytes of data frames gathered into one transport write.
 const BATCH: usize = 64 << 10;
@@ -40,43 +41,39 @@ impl Default for Config {
     }
 }
 
-/// A multiplexed link. Its [`Driver`] moves the bytes. Dropping the session ends its streams and
-/// the driver; dropping the driver ends the session.
+/// A multiplexed link. Its [`Driver`] moves the bytes. Dropping the session ends its streams, and
+/// the driver then closes the link, so run it to its end: dropping it ends the session and drops
+/// the link without that.
 pub struct Session {
     shared: Arc<Shared>,
 }
 
 impl Session {
     /// The client's first stream id is 3, the server's is 2.
-    pub fn client<T>(link: T, config: Config) -> (Session, Driver)
-    where
-        T: AsyncRead + AsyncWrite + Send + 'static,
-    {
+    pub fn client<T: ByteStream>(link: T, config: Config) -> (Session, Driver) {
         Session::start(link, config, 1)
     }
 
-    pub fn server<T>(link: T, config: Config) -> (Session, Driver)
-    where
-        T: AsyncRead + AsyncWrite + Send + 'static,
-    {
+    pub fn server<T: ByteStream>(link: T, config: Config) -> (Session, Driver) {
         Session::start(link, config, 0)
     }
 
-    fn start<T>(link: T, config: Config, first_id: u32) -> (Session, Driver)
-    where
-        T: AsyncRead + AsyncWrite + Send + 'static,
-    {
+    fn start<T: ByteStream>(link: T, config: Config, first_id: u32) -> (Session, Driver) {
         let shared = Arc::new(Shared::new(config, first_id));
-        let (read, write) = tokio::io::split(link);
-        let receiving = until_closed(shared.clone(), receive(shared.clone(), read));
-        let sending = until_closed(shared.clone(), send(shared.clone(), write));
-        let pinging = until_closed(shared.clone(), keepalive(shared.clone()));
+        let (mut read, mut write) = tokio::io::split(link);
+        let running = shared.clone();
         // A panic unwinds past `until_closed`, and a caller may drop the driver: without this
         // every stream would then wait forever.
         let guard = CloseOnDrop(shared.clone());
         let driver = Box::pin(async move {
             let _guard = guard;
-            tokio::join!(receiving, sending, pinging);
+            tokio::join!(
+                until_closed(running.clone(), receive(running.clone(), &mut read)),
+                until_closed(running.clone(), send(running.clone(), &mut write)),
+                until_closed(running.clone(), keepalive(running.clone())),
+            );
+            // What was written reaches the peer: a process link drains before it is killed.
+            Box::new(read.unsplit(write)).close().await;
         });
         (Session { shared }, driver)
     }

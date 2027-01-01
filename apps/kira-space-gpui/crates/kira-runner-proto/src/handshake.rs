@@ -9,6 +9,7 @@ use tokio::time::timeout;
 
 use crate::frame::{ProtoError, read_frame, write_frame};
 use crate::message::{self, Hello, HelloAck, HelloReject, HostInfo, Message};
+use crate::transport::ByteStream;
 
 /// Opens every link, before any frame.
 pub const MAGIC: &[u8; 8] = b"KIRARUN1";
@@ -94,8 +95,22 @@ impl Hello {
     }
 }
 
-/// The desktop side. The link comes back on success and is dropped on any failure.
-pub async fn client_handshake<L>(mut link: L, hello: Hello) -> Result<(HelloAck, L), HandshakeError>
+/// The desktop side. The link comes back on success and is closed on any failure, for which its
+/// driver must be running.
+pub async fn client_handshake<L: ByteStream>(
+    mut link: L,
+    hello: Hello,
+) -> Result<(HelloAck, L), HandshakeError> {
+    match offer(&mut link, hello).await {
+        Ok(ack) => Ok((ack, link)),
+        Err(error) => {
+            Box::new(link).close().await;
+            Err(error)
+        }
+    }
+}
+
+async fn offer<L>(link: &mut L, hello: Hello) -> Result<HelloAck, HandshakeError>
 where
     L: AsyncRead + AsyncWrite + Unpin,
 {
@@ -105,10 +120,9 @@ where
             hello.min_proto, hello.proto
         )));
     }
-    let ack = timeout(HANDSHAKE_TIMEOUT, greet(&mut link, hello))
+    timeout(HANDSHAKE_TIMEOUT, greet(link, hello))
         .await
-        .map_err(|_| HandshakeError::Timeout)??;
-    Ok((ack, link))
+        .map_err(|_| HandshakeError::Timeout)?
 }
 
 async fn greet<L>(link: &mut L, hello: Hello) -> Result<HelloAck, HandshakeError>

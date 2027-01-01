@@ -7,7 +7,7 @@ use std::io;
 use std::path::PathBuf;
 use std::pin::Pin;
 
-use tokio::io::{AsyncRead, AsyncWrite};
+use tokio::io::{AsyncRead, AsyncWrite, DuplexStream};
 use tokio::net::UnixStream;
 use tokio_util::sync::CancellationToken;
 
@@ -18,7 +18,8 @@ pub use process::{LinkStderr, ProcessLink, STDERR_CAP};
 /// Ends a link in order.
 pub type Closing = Pin<Box<dyn Future<Output = ()> + Send>>;
 
-/// A byte stream to a daemon.
+/// A byte stream between the desktop and a daemon. A mux session that ends, and a failed client
+/// handshake, close it.
 pub trait ByteStream: AsyncRead + AsyncWrite + Send + Unpin + 'static {
     /// Ends the link and waits for what it holds. Dropping it ends it without waiting.
     fn close(self: Box<Self>) -> Closing {
@@ -28,7 +29,16 @@ pub trait ByteStream: AsyncRead + AsyncWrite + Send + Unpin + 'static {
 
 impl ByteStream for UnixStream {}
 
+/// An in-memory link.
+impl ByteStream for DuplexStream {}
+
 pub type Link = Box<dyn ByteStream>;
+
+impl ByteStream for Link {
+    fn close(self: Box<Self>) -> Closing {
+        ByteStream::close(*self)
+    }
+}
 
 /// An open link and the work behind it, which the caller runs for as long as the link.
 pub struct Dialed {
