@@ -430,7 +430,8 @@ func (g *goGen) apiFile(in goInput, hash string) (string, error) {
 	fmt.Fprintf(&body, "const SchemaHash = %q\n\n", hash)
 	f.use("context", "context")
 	body.WriteString("// Caller sends one bound call and decodes its result into result, unless that is nil.\n")
-	body.WriteString("type Caller interface {\nCall(ctx context.Context, method string, args []any, result any) error\n}\n\n")
+	body.WriteString("type Caller interface {\nCall(ctx context.Context, method string, args []any, result any) error\n")
+	body.WriteString("// Broke ends the test for a failed call whose method has no error to report it.\nBroke(err error)\n}\n\n")
 	body.WriteString("// Services has the backend's bound services, named as the fields of appwire.Wired.\n")
 	body.WriteString("type Services struct {\n")
 	for _, s := range services {
@@ -587,14 +588,15 @@ func (g *goGen) method(f *goFile, body *strings.Builder, in goInput, m boundmeth
 	case n == 0 && hasErr:
 		fmt.Fprintf(body, "%s error {\nreturn %snil)\n}\n\n", head, call)
 	case n == 0:
-		// A signature without an error cannot report one: a failed call fails the test by panic.
-		fmt.Fprintf(body, "%s {\nif err := %snil); err != nil {\npanic(err)\n}\n}\n\n", head, call)
+		// A signature without an error cannot report one: the caller ends the test. No panic, which
+		// would end the whole package's run.
+		fmt.Fprintf(body, "%s {\nif err := %snil); err != nil {\ns.c.Broke(err)\n}\n}\n\n", head, call)
 	case hasErr:
 		res := f.expr(results.At(0).Type())
 		fmt.Fprintf(body, "%s (%s, error) {\nvar out %s\nerr := %s&out)\nreturn out, err\n}\n\n", head, res, res, call)
 	default:
 		res := f.expr(results.At(0).Type())
-		fmt.Fprintf(body, "%s %s {\nvar out %s\nif err := %s&out); err != nil {\npanic(err)\n}\nreturn out\n}\n\n", head, res, res, call)
+		fmt.Fprintf(body, "%s %s {\nvar out %s\nif err := %s&out); err != nil {\ns.c.Broke(err)\n}\nreturn out\n}\n\n", head, res, res, call)
 	}
 	return nil
 }

@@ -66,6 +66,8 @@ const SchemaHash = "c21112928587a25059ca3437482e3c388c7ba0856bbccdfe656536cf55bc
 // Caller sends one bound call and decodes its result into result, unless that is nil.
 type Caller interface {
 	Call(ctx context.Context, method string, args []any, result any) error
+	// Broke ends the test for a failed call whose method has no error to report it.
+	Broke(err error)
 }
 
 // Services has the backend's bound services, named as the fields of appwire.Wired.
@@ -739,7 +741,7 @@ func (s *AdeTaskService) TaskFilesFind(ctx context.Context, args bridge.AdeTaskF
 func (s *AdeTaskService) TaskFilesLaunchers() bridge.AdeTaskLaunchers {
 	var out bridge.AdeTaskLaunchers
 	if err := s.c.Call(context.Background(), "AdeTaskService.TaskFilesLaunchers", nil, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -833,7 +835,7 @@ func (s *AgentPortService) Backups(ctx context.Context, args agentport.BackupsAr
 
 func (s *AgentPortService) Cancel(args agentport.CancelArgs) {
 	if err := s.c.Call(context.Background(), "AgentPortService.Cancel", []any{args}, nil); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 }
 
@@ -864,7 +866,7 @@ func (s *AgentPortService) ImportPreview(ctx context.Context, args agentport.Imp
 func (s *AgentPortService) List(ctx context.Context) []agentport.PortProvider {
 	var out []agentport.PortProvider
 	if err := s.c.Call(ctx, "AgentPortService.List", nil, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -1107,7 +1109,7 @@ func (s *CodeWorkspaceService) SetRepoHidden(args bridge.CodeWorkspaceSetHiddenA
 
 func (s *CodeWorkspaceService) Shutdown() {
 	if err := s.c.Call(context.Background(), "CodeWorkspaceService.Shutdown", nil, nil); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 }
 
@@ -1372,7 +1374,7 @@ func (s *ConnectionsService) Reorder(args bridge.ConnectionsReorderArgs) ([]mode
 func (s *ConnectionsService) Reveal(args bridge.ConnectionsRevealArgs) connections.RevealResult {
 	var out connections.RevealResult
 	if err := s.c.Call(context.Background(), "ConnectionsService.Reveal", []any{args}, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -1392,7 +1394,7 @@ func (s *ConnectionsService) States() ([]model.ConnectionState, error) {
 func (s *ConnectionsService) Test(args bridge.ConnectionsIDArgs) connections.TestResult {
 	var out connections.TestResult
 	if err := s.c.Call(context.Background(), "ConnectionsService.Test", []any{args}, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -1506,7 +1508,7 @@ func (s *DbMcpService) ExecTools(ctx context.Context, args bridge.ExecToolsArgs)
 func (s *DbMcpService) InstallAgent(ctx context.Context) bridge.DbMcpInstallResult {
 	var out bridge.DbMcpInstallResult
 	if err := s.c.Call(ctx, "DbMcpService.InstallAgent", nil, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -1520,7 +1522,7 @@ func (s *DbMcpService) PendingResponse(args bridge.DbMcpApprovalArgs) (bridge.Db
 func (s *DbMcpService) Regenerate() bridge.DbMcpStatus {
 	var out bridge.DbMcpStatus
 	if err := s.c.Call(context.Background(), "DbMcpService.Regenerate", nil, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -1534,7 +1536,7 @@ func (s *DbMcpService) SetEnabled(args bridge.DbMcpSetEnabledArgs) (bridge.DbMcp
 func (s *DbMcpService) Status() bridge.DbMcpStatus {
 	var out bridge.DbMcpStatus
 	if err := s.c.Call(context.Background(), "DbMcpService.Status", nil, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -1810,7 +1812,7 @@ type GitCredentialService struct{ c Caller }
 func (s *GitCredentialService) Pending() []bridge.GitCredentialPrompt {
 	var out []bridge.GitCredentialPrompt
 	if err := s.c.Call(context.Background(), "GitCredentialService.Pending", nil, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -1831,7 +1833,7 @@ func (s *GitHostService) OpenChangeRequestURL(args bridge.OpenChangeRequestURLAr
 func (s *GitHostService) Providers() githost.Providers {
 	var out githost.Providers
 	if err := s.c.Call(context.Background(), "GitHostService.Providers", nil, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -2319,7 +2321,7 @@ type KeepAwakeService struct{ c Caller }
 func (s *KeepAwakeService) SetManual(args bridge.KeepAwakeSetManualArgs) bridge.KeepAwakeStatus {
 	var out bridge.KeepAwakeStatus
 	if err := s.c.Call(context.Background(), "KeepAwakeService.SetManual", []any{args}, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -2327,7 +2329,7 @@ func (s *KeepAwakeService) SetManual(args bridge.KeepAwakeSetManualArgs) bridge.
 func (s *KeepAwakeService) Status() bridge.KeepAwakeStatus {
 	var out bridge.KeepAwakeStatus
 	if err := s.c.Call(context.Background(), "KeepAwakeService.Status", nil, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -2395,7 +2397,7 @@ type LifecycleService struct{ c Caller }
 
 func (s *LifecycleService) CancelQuit() {
 	if err := s.c.Call(context.Background(), "LifecycleService.CancelQuit", nil, nil); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 }
 
@@ -2409,7 +2411,7 @@ func (s *LifecycleService) ConfirmQuit(args bridge.LifecycleConfirmQuitArgs) err
 
 func (s *LifecycleService) Flushed(args bridge.LifecycleFlushedArgs) {
 	if err := s.c.Call(context.Background(), "LifecycleService.Flushed", []any{args}, nil); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 }
 
@@ -2425,7 +2427,7 @@ func (s *LifecycleService) SetUnsaved(args bridge.LifecycleSetUnsavedArgs) error
 
 func (s *LifecycleService) WindowFlushed(args bridge.LifecycleWindowFlushedArgs) {
 	if err := s.c.Call(context.Background(), "LifecycleService.WindowFlushed", []any{args}, nil); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 }
 
@@ -2538,7 +2540,7 @@ func (s *MobileAccessService) LaunchOpened(args bridge.MobileLaunchOpenedArgs) e
 func (s *MobileAccessService) PendingPairing() bridge.MobilePairingSnapshot {
 	var out bridge.MobilePairingSnapshot
 	if err := s.c.Call(context.Background(), "MobileAccessService.PendingPairing", nil, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -2576,7 +2578,7 @@ func (s *MobileAccessService) SetPort(args bridge.MobileSetPortArgs) (bridge.Mob
 func (s *MobileAccessService) Status() bridge.MobileStatus {
 	var out bridge.MobileStatus
 	if err := s.c.Call(context.Background(), "MobileAccessService.Status", nil, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -2584,7 +2586,7 @@ func (s *MobileAccessService) Status() bridge.MobileStatus {
 func (s *MobileAccessService) TerminalHolds() []mobileterm.Hold {
 	var out []mobileterm.Hold
 	if err := s.c.Call(context.Background(), "MobileAccessService.TerminalHolds", nil, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -3071,7 +3073,7 @@ type TabsService struct{ c Caller }
 func (s *TabsService) Capabilities() bridge.TabCaps {
 	var out bridge.TabCaps
 	if err := s.c.Call(context.Background(), "TabsService.Capabilities", nil, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -3122,7 +3124,7 @@ func (s *TerminalService) Adopt(args terminal.AdoptArgs) (terminal.AdoptResult, 
 func (s *TerminalService) AgentSessions() bridge.AgentSessionsEvent {
 	var out bridge.AgentSessionsEvent
 	if err := s.c.Call(context.Background(), "TerminalService.AgentSessions", nil, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -3140,7 +3142,7 @@ func (s *TerminalService) Close(args terminal.CloseArgs) error {
 func (s *TerminalService) DefaultCwd() terminal.DefaultCwdResult {
 	var out terminal.DefaultCwdResult
 	if err := s.c.Call(context.Background(), "TerminalService.DefaultCwd", nil, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -3262,7 +3264,7 @@ func (s *VariablesService) List(args bridge.VariablesScopeArgs) ([]model.Variabl
 func (s *VariablesService) Reveal(args bridge.VariablesRevealArgs) environments.RevealResult {
 	var out environments.RevealResult
 	if err := s.c.Call(context.Background(), "VariablesService.Reveal", []any{args}, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }
@@ -3270,7 +3272,7 @@ func (s *VariablesService) Reveal(args bridge.VariablesRevealArgs) environments.
 func (s *VariablesService) RevealHistory(args bridge.VariablesRevealHistoryArgs) environments.RevealResult {
 	var out environments.RevealResult
 	if err := s.c.Call(context.Background(), "VariablesService.RevealHistory", []any{args}, &out); err != nil {
-		panic(err)
+		s.c.Broke(err)
 	}
 	return out
 }

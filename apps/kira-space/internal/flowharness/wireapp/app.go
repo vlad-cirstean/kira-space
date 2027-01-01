@@ -209,6 +209,12 @@ func (a *App) Call(ctx context.Context, method string, args []any, result any) e
 	return err
 }
 
+// Broke implements api.Caller.
+func (a *App) Broke(err error) {
+	a.t.Helper()
+	a.t.Fatal(err)
+}
+
 // Pid is the process id of the running backend, 0 without one.
 func (a *App) Pid() int {
 	p := a.current()
