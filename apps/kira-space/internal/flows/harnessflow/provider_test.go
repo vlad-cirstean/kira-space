@@ -2,9 +2,14 @@ package harnessflow_test
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentusage"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -13,19 +18,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/appsettings"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/appsettings"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeprovider"
-	"github.com/kirathecat/kira-studio/internal/harness"
+	coreharness "github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/shell"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
@@ -37,7 +41,7 @@ const (
 	window  = "w-main"
 )
 
-func setProvider(t *testing.T, app *flowharness.App, id string) {
+func setProvider(t *testing.T, app *wireapp.App, id string) {
 	t.Helper()
 	patch := model.SettingsPatch{Agent: &model.AgentPatch{AgentPatch: appsettings.AgentPatch{Provider: &id}}}
 	if _, err := app.W.Settings.Set(bridge.SettingsSetArgs{Patch: patch}); err != nil {
@@ -45,7 +49,7 @@ func setProvider(t *testing.T, app *flowharness.App, id string) {
 	}
 }
 
-func claudeCalls(t *testing.T, app *flowharness.App) int {
+func claudeCalls(t *testing.T, app *wireapp.App) int {
 	t.Helper()
 	files, err := filepath.Glob(filepath.Join(app.FakeDir, "*.args"))
 	if err != nil {
@@ -71,10 +75,9 @@ func wantGone(t *testing.T, err error) {
 // TestSecondProviderRegistered: a second provider chosen via agent.provider runs a smart script and
 // the ADE unchanged; stored conversations keep theirs.
 func TestSecondProviderRegistered(t *testing.T) {
-	fake := fakeprovider.New()
-	app := flowharness.New(t, flowharness.WithProvider(fake), flowharness.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithProvider(testopts.ProviderFake), wireapp.WithTrackerGrace(time.Second))
 	app.SetHermetic(t, true) // the fake's --hermetic flag is judged below; hermetic is off by default
-	usage := app.W.AgentUsage.Get()
+	usage := agentUsage(t, app)
 
 	setProvider(t, app, fakeprovider.ID)
 	info, err := app.W.AgentSvc.Info()
@@ -112,14 +115,16 @@ func TestSecondProviderRegistered(t *testing.T) {
 	if smart.Provider != "fake" || smart.SessionID == "" || smart.Outcome == nil {
 		t.Fatalf("smart run = %+v, want a done run of the fake", smart)
 	}
-	head := fake.Headless()
+	head := fakeAgent(t, app).Headless
 	if len(head) != 1 || head[0].Model != "deep" || !strings.Contains(head[0].Prompt, "Say hi") {
 		t.Fatalf("fake headless calls = %+v, want one at model deep", head)
 	}
 
-	if _, err := app.DB().Exec(`UPDATE script_runs SET resume_id = session_id WHERE id = ?`, smart.ID); err != nil {
-		t.Fatal(err)
-	}
+	app.RestartAfter(func(db *sql.DB) {
+		if _, err := db.Exec(`UPDATE script_runs SET resume_id = session_id WHERE id = ?`, smart.ID); err != nil {
+			t.Fatal(err)
+		}
+	})
 
 	// 3) The ADE: an interactive session, with no hooks to compose.
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
@@ -127,7 +132,6 @@ func TestSecondProviderRegistered(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: window})
 	tk := task(t, app, repoRec.ID, "flow")
 	step := app.LaunchAgentOn(t, tk.ID, repoRec.ID, "feat/api-work")
 	if !strings.HasPrefix(step.Command, fakeagent.Persona+" --session ") || strings.Contains(step.Command, "--settings") {
@@ -142,7 +146,7 @@ func TestSecondProviderRegistered(t *testing.T) {
 		b, _ := os.ReadFile(filepath.Join(app.FakeDir, fakeagent.Persona+"-1.args"))
 		return strings.HasPrefix(string(b), "--session\n")
 	})
-	if got := app.W.AgentUsage.Get(); !reflect.DeepEqual(got, usage) {
+	if got := agentUsage(t, app); !reflect.DeepEqual(got, usage) {
 		t.Fatalf("usage = %+v, want %+v: the fake feeds none", got, usage)
 	}
 	if n := claudeCalls(t, app); n != 0 {
@@ -168,7 +172,7 @@ func TestSecondProviderRegistered(t *testing.T) {
 		t.Fatalf("ResumeCommand = %+v, %v, want the fake's", resume, err)
 	}
 	// A resumed smart run keeps its provider: the fake renders the grant config.
-	renders := fake.MCPConfigs()
+	renders := fakeAgent(t, app).MCPConfigs
 	resumed, err := app.W.ScriptRuns.Resume(scriptruns.IDArgs{ID: smart.ID})
 	if err != nil {
 		t.Fatalf("Resume: %v", err)
@@ -177,8 +181,8 @@ func TestSecondProviderRegistered(t *testing.T) {
 		r, _ := app.W.ScriptRuns.Get(scriptruns.IDArgs{ID: resumed.RunID})
 		return r.State == "done"
 	})
-	if h := fake.Headless(); h[len(h)-1].Resume != smart.SessionID || fake.MCPConfigs() != renders+1 {
-		t.Fatalf("headless = %+v, renders = %d (was %d), want the resume on the fake, rendered by it", h, fake.MCPConfigs(), renders)
+	if got := fakeAgent(t, app); got.Headless[len(got.Headless)-1].Resume != smart.SessionID || got.MCPConfigs != renders+1 {
+		t.Fatalf("headless = %+v, renders = %d (was %d), want the resume on the fake, rendered by it", got.Headless, got.MCPConfigs, renders)
 	}
 
 	// 5) An unknown id falls back to claude; a gone stored provider is reported.
@@ -199,8 +203,27 @@ func TestSecondProviderRegistered(t *testing.T) {
 	wantGone(t, err)
 }
 
+func agentUsage(t *testing.T, app *wireapp.App) agentusage.Snapshot {
+	t.Helper()
+	snap, err := app.W.AgentUsageSvc.Get()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return snap
+}
+
+// fakeAgent is what the running backend's fake provider was asked; it starts empty with each one.
+func fakeAgent(t *testing.T, app *wireapp.App) testseam.FakeAgentResult {
+	t.Helper()
+	got, err := app.Test.FakeAgent(context.Background())
+	if err != nil {
+		t.Fatalf("FakeAgent: %v", err)
+	}
+	return got
+}
+
 // cloneWithMain returns a clone of a fresh bare remote holding one commit on main.
-func cloneWithMain(app *flowharness.App, dir string) (*flowharness.Repo, *flowharness.Bare) {
+func cloneWithMain(app *wireapp.App, dir string) (*rig.Repo, *rig.Bare) {
 	name := filepath.Base(dir)
 	bare := app.NewBare(name + "-remote")
 	seed := app.NewRepo(name + "-seed")
@@ -209,7 +232,7 @@ func cloneWithMain(app *flowharness.App, dir string) (*flowharness.Repo, *flowha
 	return bare.Clone(dir), bare
 }
 
-func branchOf(t *testing.T, app *flowharness.App, taskID, repoID string) adewire.Branch {
+func branchOf(t *testing.T, app *wireapp.App, taskID, repoID string) adewire.Branch {
 	t.Helper()
 	b, err := app.W.AdeTask.Board(ctx)
 	if err != nil {
@@ -224,7 +247,7 @@ func branchOf(t *testing.T, app *flowharness.App, taskID, repoID string) adewire
 	return adewire.Branch{}
 }
 
-func sessionByID(t *testing.T, app *flowharness.App, id string) adewire.Session {
+func sessionByID(t *testing.T, app *wireapp.App, id string) adewire.Session {
 	t.Helper()
 	res, err := app.W.AdeTask.Sessions(ctx)
 	if err != nil {
@@ -238,7 +261,7 @@ func sessionByID(t *testing.T, app *flowharness.App, id string) adewire.Session 
 	return adewire.Session{}
 }
 
-func task(t *testing.T, app *flowharness.App, repoID, name string) adewire.Task {
+func task(t *testing.T, app *wireapp.App, repoID, name string) adewire.Task {
 	t.Helper()
 	tk, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Task " + name, CodeRepoIDs: []string{repoID}})
 	if err != nil {
@@ -247,7 +270,7 @@ func task(t *testing.T, app *flowharness.App, repoID, name string) adewire.Task 
 	return tk
 }
 
-func personaArgs(t *testing.T, app *flowharness.App) string {
+func personaArgs(t *testing.T, app *wireapp.App) string {
 	t.Helper()
 	files, _ := filepath.Glob(filepath.Join(app.FakeDir, fakeagent.Persona+"-*.args"))
 	var best string
@@ -267,15 +290,12 @@ func personaArgs(t *testing.T, app *flowharness.App) string {
 
 // TestLeanProviderSeams: a provider with only the roles a minimal agent needs.
 func TestLeanProviderSeams(t *testing.T) {
-	lean := fakeprovider.NewLean()
-	full := fakeprovider.New()
-	app := flowharness.New(t, flowharness.WithProvider(full, lean), flowharness.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithProvider(testopts.ProviderFake, testopts.ProviderLean), wireapp.WithTrackerGrace(time.Second))
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: window})
 	setProvider(t, app, fakeprovider.LeanID)
 
 	// Env-carried config: the command line has none, the agent process has it.
@@ -358,9 +378,11 @@ func TestLeanProviderSeams(t *testing.T) {
 		smart, _ = app.W.ScriptRuns.Get(scriptruns.IDArgs{ID: started.RunID})
 		return smart.State == "done"
 	})
-	if _, err := app.DB().Exec(`UPDATE script_runs SET provider = ? WHERE id = ?`, fakeprovider.LeanID, smart.ID); err != nil {
-		t.Fatal(err)
-	}
+	app.RestartAfter(func(db *sql.DB) {
+		if _, err := db.Exec(`UPDATE script_runs SET provider = ? WHERE id = ?`, fakeprovider.LeanID, smart.ID); err != nil {
+			t.Fatal(err)
+		}
+	})
 	resume, err := app.W.ScriptRuns.ResumeCommand(scriptruns.ResumeCommandArgs{RunID: smart.ID})
 	if err != nil || resume.Token == "" || resume.Command != fakeagent.Persona+" lean --resume "+smart.SessionID || strings.Contains(resume.Command, "lean-config") {
 		t.Fatalf("ResumeCommand = %+v, %v, want a tokened command with no env in it", resume, err)
@@ -380,7 +402,11 @@ func TestLeanProviderSeams(t *testing.T) {
 
 	// Missing optional roles, headless: a smart script is blocked.
 	setProvider(t, app, fakeprovider.LeanID)
-	refusal := (&harness.MissingRole{Agent: lean.Label(), Role: "smart scripts"}).Error()
+	lean, err := app.W.AgentSvc.InfoFor(fakeprovider.LeanID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	refusal := (&coreharness.MissingRole{Agent: lean.Label, Role: "smart scripts"}).Error()
 	if pv, err := app.W.ScriptRuns.Preview(args); err != nil || pv.Blocker != refusal {
 		t.Fatalf("smart Preview blocker = %q, %v, want %q", pv.Blocker, err, refusal)
 	}
@@ -388,8 +414,7 @@ func TestLeanProviderSeams(t *testing.T) {
 
 // Earlier launches keep what they got.
 func TestHermeticToggleReachesEveryLaunch(t *testing.T) {
-	fake := fakeprovider.New()
-	app := flowharness.New(t, flowharness.WithProvider(fake), flowharness.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithProvider(testopts.ProviderFake), wireapp.WithTrackerGrace(time.Second))
 	setProvider(t, app, fakeprovider.ID)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
@@ -422,7 +447,7 @@ func TestHermeticToggleReachesEveryLaunch(t *testing.T) {
 		if got := strings.HasSuffix(sansFolderDenies(step.Command), " --hermetic"); got != on {
 			t.Fatalf("round %d interactive command %q: hermetic flag = %v, want %v", round, step.Command, got, on)
 		}
-		head := fake.Headless()
+		head := fakeAgent(t, app).Headless
 		if len(head) != round+1 {
 			t.Fatalf("round %d: fake headless calls = %d, want %d", round, len(head), round+1)
 		}
@@ -432,7 +457,7 @@ func TestHermeticToggleReachesEveryLaunch(t *testing.T) {
 			}
 		}
 	}
-	head := fake.Headless()
+	head := fakeAgent(t, app).Headless
 	for i, want := range []bool{false, true, false} {
 		if head[i].Hermetic != want {
 			t.Fatalf("headless call %d hermetic = %v, want %v", i, head[i].Hermetic, want)
@@ -451,7 +476,7 @@ func sansFolderDenies(cmd string) string {
 }
 
 // freshBranch names the branch of a new task in the repo, so a launch is the only session on it.
-func freshBranch(t *testing.T, app *flowharness.App, repoID, name string) adewire.Branch {
+func freshBranch(t *testing.T, app *wireapp.App, repoID, name string) adewire.Branch {
 	t.Helper()
 	tk := task(t, app, repoID, name)
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, app, tk.ID, repoID).ID, Name: name})

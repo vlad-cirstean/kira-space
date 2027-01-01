@@ -7,11 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/shell"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -28,7 +27,7 @@ func TestHermeticOpenCode(t *testing.T) {
 }
 
 func hermeticOpenCode(t *testing.T, on bool) {
-	app := flowharness.New(t, flowharness.WithOpenCode(), flowharness.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithOpenCode(), wireapp.WithTrackerGrace(time.Second))
 	app.SetHermetic(t, on)
 	for _, f := range []string{".config/opencode/opencode.json", ".config/git/config"} {
 		p := filepath.Join(app.Home, f)
@@ -44,7 +43,6 @@ func hermeticOpenCode(t *testing.T, on bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: window})
 
 	start := func(name string) adewire.Launch {
 		t.Helper()

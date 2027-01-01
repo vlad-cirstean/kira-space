@@ -4,22 +4,21 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretest"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentcfg"
-	"github.com/kirathecat/kira-studio/internal/agentport"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentcfg"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentport"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
-	"github.com/kirathecat/kira-studio/internal/harness/claude"
-	"github.com/kirathecat/kira-studio/internal/harness/opencode"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
 // portLiterals are unique credential values seeded into native files; none may land in plaintext
@@ -59,7 +58,7 @@ func (l portLiterals) seed(t *testing.T, fixture, path string) []byte {
 
 // scan fails when any literal sits in a Kira-kept file under root, except seeded native files and
 // the fake agent's recordings.
-func (l portLiterals) scan(t *testing.T, app *flowharness.App, skip ...string) {
+func (l portLiterals) scan(t *testing.T, app *wireapp.App, skip ...string) {
 	t.Helper()
 	_ = filepath.WalkDir(app.Root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
@@ -168,9 +167,8 @@ func selectAll(prev agentport.ImportPreview, skip ...string) agentport.ImportApp
 // TestAgentPortClaude: Import reads Claude's user files into Kira's stores; Export renders them
 // back with a diff.
 func TestAgentPortClaude(t *testing.T) {
-	defer claude.SetMCPListTTL(0)()
 	lit := newPortLiterals("JIRA", "APIKEY", "OAUTH", "GH", "NOTES")
-	app := flowharness.New(t)
+	app := wireapp.New(t, wireapp.WithMCPListTTL(0))
 	svc, settings := app.W.AgentPortSvc, app.W.AgentSettingsSvc
 	settingsJSON := filepath.Join(app.Home, ".claude", "settings.json")
 	claudeJSON := filepath.Join(app.Home, ".claude.json")
@@ -248,9 +246,9 @@ func TestAgentPortClaude(t *testing.T) {
 			t.Errorf("settings.yaml = %s, want %q", yaml, want)
 		}
 	}
-	vals, _, err := app.W.AgentSecrets.Store.Open(secrets.ScopeAgentCredential, agentcfg.SecretOwner)
-	if err != nil || vals["gh-authorization"] != lit["GH"] || vals["notes-api_key"] != lit["NOTES"] || vals["env-jira_token"] != lit["JIRA"] {
-		t.Fatalf("saved secrets = %v, %v, want the seeded values", vals, err)
+	vals := wiretest.AgentSecrets(t, app)
+	if vals["gh-authorization"] != lit["GH"] || vals["notes-api_key"] != lit["NOTES"] || vals["env-jira_token"] != lit["JIRA"] {
+		t.Fatalf("saved secrets = %v, %v, want the seeded values", vals, slices.Sorted(maps.Keys(vals)))
 	}
 	if cv, _ := app.W.AgentContextSvc.Get(); cv.Text != "Be brief.\n\nUse tabs.\n" {
 		t.Fatalf("context.md = %q, want the append", cv.Text)
@@ -415,11 +413,11 @@ claude:
 
 // TestAgentPortOpenCode: the same for OpenCode's JSONC config and AGENTS.md.
 func TestAgentPortOpenCode(t *testing.T) {
-	defer opencode.SetMCPListTTL(0)()
 	lit := newPortLiterals("OCTOKEN", "OCHDR", "OCKEY")
-	app := flowharness.New(t, flowharness.WithOpenCode())
+	app := wireapp.New(t, wireapp.WithOpenCode(), wireapp.WithMCPListTTL(0))
 	xdg := filepath.Join(app.Home, "xdg")
-	t.Setenv("XDG_CONFIG_HOME", xdg)
+	app.Setenv("XDG_CONFIG_HOME", xdg)
+	app.Restart()
 	dir := filepath.Join(xdg, "opencode")
 	cfg := filepath.Join(dir, "opencode.jsonc")
 	agents := filepath.Join(dir, "AGENTS.md")
@@ -458,7 +456,7 @@ func TestAgentPortOpenCode(t *testing.T) {
 	if got, _ := os.ReadFile(cfg); !bytes.Equal(got, seedCfg) {
 		t.Fatal("import changed opencode.jsonc")
 	}
-	vals, _, _ := app.W.AgentSecrets.Store.Open(secrets.ScopeAgentCredential, agentcfg.SecretOwner)
+	vals := wiretest.AgentSecrets(t, app)
 	if vals["local1-token"] != lit["OCTOKEN"] || vals["remote1-authorization"] != lit["OCHDR"] {
 		t.Fatalf("saved secrets = %v, want the seeded values", vals)
 	}

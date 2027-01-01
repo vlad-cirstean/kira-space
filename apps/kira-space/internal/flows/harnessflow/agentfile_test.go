@@ -6,15 +6,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentcfg"
-	"github.com/kirathecat/kira-studio/internal/agentctx"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentcfg"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentctx"
 )
 
 // The byte cap the agent file pane mirrors: exactly the cap is valid, one byte more is a Problem
 // and agents keep the last good file. Multi-byte text makes bytes and characters differ.
 func TestAgentFileSizeCap(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 
 	cases := []struct {
 		name string

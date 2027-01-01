@@ -1,23 +1,24 @@
 package harnessflow_test
 
 import (
+	"database/sql"
+	"fmt"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentctx"
-	"github.com/kirathecat/kira-studio/internal/agentsandbox/sandboxtest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentctx"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeprovider"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/shell"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -25,12 +26,23 @@ const contextFlag = "--append-system-prompt-file"
 
 type recorder struct {
 	t    *testing.T
-	app  *flowharness.App
+	app  *wireapp.App
 	seen map[string]bool
 }
 
-func newRecorder(t *testing.T, app *flowharness.App) *recorder {
+func newRecorder(t *testing.T, app *wireapp.App) *recorder {
 	return &recorder{t: t, app: app, seen: map[string]bool{}}
+}
+
+// argAfter is the argument following flag in a recorded argv, one argument a line.
+func argAfter(args, flag string) string {
+	lines := strings.Split(args, "\n")
+	for i, a := range lines {
+		if a == flag && i+1 < len(lines) {
+			return lines[i+1]
+		}
+	}
+	return ""
 }
 
 // next waits for an unseen call and returns its argv and recorded context file bytes.
@@ -61,7 +73,7 @@ func (r *recorder) nextStem() string {
 	return stem
 }
 
-func saveContext(t *testing.T, app *flowharness.App, text string) {
+func saveContext(t *testing.T, app *wireapp.App, text string) {
 	t.Helper()
 	cur, err := app.W.AgentContextSvc.Get()
 	if err != nil {
@@ -72,7 +84,7 @@ func saveContext(t *testing.T, app *flowharness.App, text string) {
 	}
 }
 
-func smartRun(t *testing.T, app *flowharness.App, name, model string) scriptruns.Run {
+func smartRun(t *testing.T, app *wireapp.App, name, model string) scriptruns.Run {
 	t.Helper()
 	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
 		Name: name, Kind: scripts.KindSmart, Command: "Say hi", Color: "blue", Smart: &scripts.Smart{Model: model, NoCostCap: true},
@@ -97,7 +109,7 @@ func smartRun(t *testing.T, app *flowharness.App, name, model string) scriptruns
 	return run
 }
 
-func openAgent(t *testing.T, app *flowharness.App, l adewire.Launch) {
+func openAgent(t *testing.T, app *wireapp.App, l adewire.Launch) {
 	t.Helper()
 	if _, err := app.W.Terminal.Open(terminal.OpenArgs{
 		TerminalID: l.TerminalID, Cwd: l.Cwd, Cols: 100, Rows: 30, WindowKey: window,
@@ -111,10 +123,8 @@ func openAgent(t *testing.T, app *flowharness.App, l adewire.Launch) {
 // providers; frontend half ade-agent-context.spec.ts.
 func TestAgentContextReachesEveryLaunch(t *testing.T) {
 	const marker1, marker2 = "CONTEXT-MARKER-ONE\n", "CONTEXT-MARKER-TWO\n"
-	fake := fakeprovider.New()
-	sbx := &sandboxtest.Fake{Dir: t.TempDir()}
 	hold := filepath.Join(t.TempDir(), "hold")
-	app := flowharness.New(t, flowharness.WithProvider(fake), flowharness.WithTrackerGrace(time.Second), flowharness.WithSandbox(sbx))
+	app := wireapp.New(t, wireapp.WithProvider(testopts.ProviderFake), wireapp.WithTrackerGrace(time.Second))
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": {{WaitFile: hold, Name: "done"}, {Name: "done"}}}})
 	rec := newRecorder(t, app)
@@ -122,15 +132,16 @@ func TestAgentContextReachesEveryLaunch(t *testing.T) {
 	if v, err := app.W.AgentContextSvc.Get(); err != nil || v.Exists || v.MaxBytes != agentctx.MaxBytes || len(v.KeepsOnResume) != 1 || v.KeepsOnResume[0] != "Claude Code" {
 		t.Fatalf("Get = %+v, %v, want no file, the cap and Claude keeping context on resume", v, err)
 	}
-	if path, err := app.W.AgentContext.ContextFile(); path != "" || err != nil {
-		t.Fatalf("ContextFile with no file = %q, %v", path, err)
-	}
 	if err := os.WriteFile(hold, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	smartRun(t, app, "plain", "sonnet")
 	if args, ctx := rec.next(); strings.Contains(args, contextFlag) || ctx != "" {
 		t.Fatalf("a launch with no context got %q, %q", args, ctx)
+	}
+	// No context file writes no snapshot.
+	if files, err := filepath.Glob(filepath.Join(app.SpaceHome, "agent-context", "*", "AGENTS.md")); len(files) != 0 || err != nil {
+		t.Fatalf("ContextFile with no file = %q, %v", files, err)
 	}
 	if err := os.Remove(hold); err != nil {
 		t.Fatal(err)
@@ -142,7 +153,6 @@ func TestAgentContextReachesEveryLaunch(t *testing.T) {
 		t.Fatal("Save on a stale hash succeeded")
 	}
 
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: window})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
@@ -182,13 +192,14 @@ func TestAgentContextReachesEveryLaunch(t *testing.T) {
 	}
 
 	// Claude headless: a smart script and Continue in terminal.
-	snap, err := app.W.AgentContext.ContextFile()
-	if err != nil || snap == "" {
-		t.Fatalf("ContextFile = %q, %v", snap, err)
-	}
 	smart := smartRun(t, app, "ask", "sonnet")
-	if args, ctxText := rec.next(); !strings.Contains(args, contextFlag) || ctxText != marker2 {
+	args, ctxText := rec.next()
+	if !strings.Contains(args, contextFlag) || ctxText != marker2 {
 		t.Fatalf("smart script got %q, %q, want the marker", args, ctxText)
+	}
+	snap := argAfter(args, contextFlag)
+	if snap == "" {
+		t.Fatalf("ContextFile = %q, %v", snap, args)
 	}
 	resume, err := app.W.ScriptRuns.ResumeCommand(scriptruns.ResumeCommandArgs{RunID: smart.ID})
 	if err != nil || !strings.Contains(resume.Command, "'"+contextFlag+"' '"+snap+"'") {
@@ -209,7 +220,7 @@ func TestAgentContextReachesEveryLaunch(t *testing.T) {
 		t.Fatalf("fake interactive got %q, %q, want the marker", args, ctxText)
 	}
 	smartRun(t, app, "ask-fake", "fast")
-	if h := fake.Headless(); len(h) == 0 || string(h[len(h)-1].Context) != marker2 {
+	if h := fakeAgent(t, app).Headless; len(h) == 0 || string(h[len(h)-1].Context) != marker2 {
 		t.Fatalf("fake headless calls = %+v, want the marker", h)
 	}
 	setProvider(t, app, "claude")
@@ -229,23 +240,26 @@ func TestAgentContextReachesEveryLaunch(t *testing.T) {
 		if err != nil || v.Problem == nil || v.Problem.Line != 2 || !v.LastGood || v.Editable {
 			t.Fatalf("Get on a broken file (restarted %v) = %+v, %v, want line 2, last good, read-only", restarted, v, err)
 		}
-		if p, err := app.W.AgentContext.ContextFile(); err != nil {
-			t.Fatal(err)
-		} else if got, _ := os.ReadFile(p); string(got) != marker2 {
+		smartRun(t, app, fmt.Sprintf("broken-%v", restarted), "sonnet")
+		args, ctxText := rec.next()
+		if got, _ := os.ReadFile(argAfter(args, contextFlag)); string(got) != marker2 || ctxText != marker2 {
 			t.Fatalf("last good text = %q, want %q", got, marker2)
 		}
 		if !restarted {
 			var js string
-			if err := app.DB().QueryRow(`SELECT value_json FROM config_last_valid WHERE folder = ? AND file = ?`, agentctx.Folder, agentctx.File).Scan(&js); err != nil || !strings.Contains(js, "CONTEXT-MARKER-TWO") {
-				t.Fatalf("projection row = %q, %v", js, err)
-			}
+			app.ReadDB(func(db *sql.DB) {
+				if err := db.QueryRow(`SELECT value_json FROM config_last_valid WHERE folder = ? AND file = ?`, agentctx.Folder, agentctx.File).Scan(&js); err != nil || !strings.Contains(js, "CONTEXT-MARKER-TWO") {
+					t.Fatalf("projection row = %q, %v", js, err)
+				}
+			})
 		}
 	}
 
 	if err := os.WriteFile(cfgPath, []byte(" \n\t\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if p, err := app.W.AgentContext.ContextFile(); p != "" || err != nil {
-		t.Fatalf("ContextFile of a blank file = %q, %v", p, err)
+	smartRun(t, app, "blank", "sonnet")
+	if args, ctxText := rec.next(); strings.Contains(args, contextFlag) || ctxText != "" {
+		t.Fatalf("ContextFile of a blank file = %q, %v", args, ctxText)
 	}
 }

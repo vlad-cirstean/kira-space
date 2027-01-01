@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretest"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -14,15 +16,12 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/tailscale/hujson"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentcfg"
-	"github.com/kirathecat/kira-studio/internal/agentport"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentcfg"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentport"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
-	"github.com/kirathecat/kira-studio/internal/harness/claude"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/internal/secrets"
+	"github.com/tailscale/hujson"
 )
 
 // journeyLiterals are shape-free credential values: only location (env, headers) and name classify
@@ -120,7 +119,7 @@ func backupBytes(t *testing.T, real string, b agentport.Backup) []byte {
 	return []byte(readFile(t, filepath.Join(filepath.Dir(real), b.File)))
 }
 
-func backupsOf(t *testing.T, app *flowharness.App, provider, role string) []agentport.Backup {
+func backupsOf(t *testing.T, app *wireapp.App, provider, role string) []agentport.Backup {
 	t.Helper()
 	all, err := app.W.AgentPortSvc.Backups(ctx, agentport.BackupsArgs{Provider: provider})
 	if err != nil {
@@ -135,7 +134,7 @@ func backupsOf(t *testing.T, app *flowharness.App, provider, role string) []agen
 	return out
 }
 
-func countBackups(t *testing.T, app *flowharness.App, provider string) int {
+func countBackups(t *testing.T, app *wireapp.App, provider string) int {
 	t.Helper()
 	all, err := app.W.AgentPortSvc.Backups(ctx, agentport.BackupsArgs{Provider: provider})
 	if err != nil {
@@ -147,9 +146,8 @@ func countBackups(t *testing.T, app *flowharness.App, provider string) int {
 // TestAgentPortClaudeJourney: import a user Claude config, preview masked, apply, export after
 // edits, undo through a backup.
 func TestAgentPortClaudeJourney(t *testing.T) {
-	defer claude.SetMCPListTTL(0)()
 	lit := journeyLiterals("JIRA", "APIKEY", "OAUTH", "GH", "NOTES", "TEAM")
-	app := flowharness.New(t, flowharness.WithOpenCode())
+	app := wireapp.New(t, wireapp.WithOpenCode(), wireapp.WithMCPListTTL(0))
 	svc := app.W.AgentPortSvc
 	dotfiles := filepath.Join(app.Home, "dotfiles", "settings.json")
 	settingsJSON := filepath.Join(app.Home, ".claude", "settings.json")
@@ -221,10 +219,10 @@ func TestAgentPortClaudeJourney(t *testing.T) {
 			t.Errorf("settings.yaml lacks %q:\n%s", want, yaml)
 		}
 	}
-	vals, _, err := app.W.AgentSecrets.Store.Open(secrets.ScopeAgentCredential, agentcfg.SecretOwner)
-	if err != nil || vals["env-jira_token"] != lit["JIRA"] || vals["gh-authorization"] != "Bearer "+lit["GH"] && vals["gh-authorization"] != lit["GH"] ||
+	vals := wiretest.AgentSecrets(t, app)
+	if vals["env-jira_token"] != lit["JIRA"] || vals["gh-authorization"] != "Bearer "+lit["GH"] && vals["gh-authorization"] != lit["GH"] ||
 		vals["notes-api_key"] != lit["NOTES"] || vals["hdr-x-team"] != lit["TEAM"] {
-		t.Fatalf("sealed secrets = %v, %v, want each seeded literal in its slot", vals, err)
+		t.Fatalf("sealed secrets = %v, %v, want each seeded literal in its slot", vals, slices.Sorted(maps.Keys(vals)))
 	}
 	for path, seed := range map[string][]byte{dotfiles: seedSettings, claudeJSON: seedClaude, claudeMD: seedMD} {
 		if got, _ := os.ReadFile(path); !bytes.Equal(got, seed) {
@@ -503,8 +501,7 @@ func TestAgentPortClaudeJourney(t *testing.T) {
 // TestAgentPortExportProbes: padding 0 survives import and export; an export with no CLAUDE.md
 // takes no backup and does not fail.
 func TestAgentPortExportProbes(t *testing.T) {
-	defer claude.SetMCPListTTL(0)()
-	app := flowharness.New(t)
+	app := wireapp.New(t, wireapp.WithMCPListTTL(0))
 	svc := app.W.AgentPortSvc
 	settingsJSON := filepath.Join(app.Home, ".claude", "settings.json")
 	if err := os.MkdirAll(filepath.Dir(settingsJSON), 0o755); err != nil {

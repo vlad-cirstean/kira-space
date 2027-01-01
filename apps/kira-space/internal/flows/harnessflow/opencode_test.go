@@ -11,29 +11,27 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentctx"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentctx"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/harness/opencode"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/shell"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
 const ocSession = "ses_fake01"
 
-func fakeRead(t *testing.T, app *flowharness.App, name string) string {
+func fakeRead(t *testing.T, app *wireapp.App, name string) string {
 	t.Helper()
 	b, _ := os.ReadFile(filepath.Join(app.FakeDir, name))
 	return string(b)
 }
 
-func waitFake(t *testing.T, app *flowharness.App, name string) string {
+func waitFake(t *testing.T, app *wireapp.App, name string) string {
 	t.Helper()
 	var s string
 	testx.WaitUntil(t, waitFor, func() bool { s = fakeRead(t, app, name); return s != "" })
@@ -57,7 +55,7 @@ func envLines(t *testing.T, raw string) map[string]string {
 	return out
 }
 
-func openTUI(t *testing.T, app *flowharness.App, l adewire.Launch) {
+func openTUI(t *testing.T, app *wireapp.App, l adewire.Launch) {
 	t.Helper()
 	if _, err := app.W.Terminal.Open(terminal.OpenArgs{
 		TerminalID: l.TerminalID, Cwd: l.Cwd, Cols: 100, Rows: 30, WindowKey: window,
@@ -88,7 +86,7 @@ func hookPost(t *testing.T, sock, token, terminalID, body string) int {
 
 // With no opencode CLI installed the provider is still listed, as not found.
 func TestOpenCodeNotFound(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	list, err := app.W.AgentSvc.List()
 	if err != nil {
 		t.Fatal(err)
@@ -101,14 +99,13 @@ func TestOpenCodeNotFound(t *testing.T) {
 
 // OpenCode registers beside claude, chosen per launch or default, and refuses what it cannot do.
 func TestOpenCodeProvider(t *testing.T) {
-	app := flowharness.New(t, flowharness.WithOpenCode(), flowharness.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithOpenCode(), wireapp.WithTrackerGrace(time.Second))
 	app.SetHermetic(t, true) // the env-word launch is hermetic only; hermetic is off by default
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: window})
 
 	// (a) Both providers are listed, opencode found.
 	list, err := app.W.AgentSvc.List()
@@ -207,7 +204,11 @@ func TestOpenCodeProvider(t *testing.T) {
 	}
 	setProvider(t, app, "opencode")
 	pv, err := app.W.ScriptRuns.Preview(scriptruns.RunArgs{ScriptID: rec.ID})
-	if want := i18n.T("backend.core.agent.noCostCap.body", map[string]string{"agent": opencode.New().Label()}); err != nil || pv.Blocker != want {
+	oc, err := app.W.AgentSvc.InfoFor("opencode")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := i18n.T("backend.core.agent.noCostCap.body", map[string]string{"agent": oc.Label}); err != nil || pv.Blocker != want {
 		t.Fatalf("Preview blocker = %q, %v, want %q", pv.Blocker, err, want)
 	}
 	// A script with no cost cap passes; Claude keeps enforcing a set cap.
@@ -231,14 +232,13 @@ func TestOpenCodeProvider(t *testing.T) {
 // smart scripts; the hook plugin rides OPENCODE_CONFIG_DIR.
 func TestAgentContextOpenCode(t *testing.T) {
 	const marker = "OPENCODE-CONTEXT-MARKER\n"
-	app := flowharness.New(t, flowharness.WithOpenCode(), flowharness.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithOpenCode(), wireapp.WithTrackerGrace(time.Second))
 	app.Scenario(fakeagent.Scenario{OpenCode: map[string][]fakeagent.Action{"*": {{Name: "done"}}}})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: window})
 	cur, err := app.W.AgentContextSvc.Get()
 	if err != nil {
 		t.Fatal(err)

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -13,17 +14,14 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentcfg"
-	"github.com/kirathecat/kira-studio/internal/agentsandbox/sandboxtest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentcfg"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeprovider"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/shell"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -56,7 +54,7 @@ func appFiles(t *testing.T, root string) []string {
 	return out
 }
 
-func saveSettings(t *testing.T, app *flowharness.App, text string) agentcfg.View {
+func saveSettings(t *testing.T, app *wireapp.App, text string) agentcfg.View {
 	t.Helper()
 	cur, err := app.W.AgentSettingsSvc.Get()
 	if err != nil {
@@ -139,11 +137,9 @@ func columnsHolding(t *testing.T, db *sql.DB, needle string) []string {
 // isolated smart script, and no plaintext secret lands anywhere kept.
 func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 	secret := "p453-" + strings.ReplaceAll(uuid.NewString(), "-", "")
-	t.Setenv(fakeagent.EnvRecordEnv, "P453_MARK")
-	fake := fakeprovider.New()
-	sbx := &sandboxtest.Fake{Dir: t.TempDir()}
 	hold := filepath.Join(t.TempDir(), "hold")
-	app := flowharness.New(t, flowharness.WithProvider(fake), flowharness.WithTrackerGrace(time.Second), flowharness.WithSandbox(sbx))
+	app := wireapp.New(t, wireapp.WithProvider(testopts.ProviderFake), wireapp.WithTrackerGrace(time.Second),
+		wireapp.WithEnv(fakeagent.EnvRecordEnv, "P453_MARK"))
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	emit := filepath.Join(app.FakeDir, "emit.txt")
 	if err := os.WriteFile(emit, []byte("token="+secret+"\n"), 0o644); err != nil {
@@ -198,7 +194,6 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 		t.Fatal("the view holds the secret value")
 	}
 
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: window})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
@@ -311,17 +306,21 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 	}
 
 	// No plaintext secret in the database, sealed store or app homes.
-	if hits := columnsHolding(t, app.DB(), secret); len(hits) != 0 {
-		t.Fatalf("kira.db holds the secret in %v", hits)
-	}
-	var js string
-	if err := app.DB().QueryRow(`SELECT value_json FROM config_last_valid WHERE folder = 'agent' AND file = 'settings.yaml'`).Scan(&js); err != nil || !strings.Contains(js, "${secret:gh-token}") {
-		t.Fatalf("projection row = %q, %v, want the reference", js, err)
-	}
+	app.ReadDB(func(db *sql.DB) {
+		if hits := columnsHolding(t, db, secret); len(hits) != 0 {
+			t.Fatalf("kira.db holds the secret in %v", hits)
+		}
+		var js string
+		if err := db.QueryRow(`SELECT value_json FROM config_last_valid WHERE folder = 'agent' AND file = 'settings.yaml'`).Scan(&js); err != nil || !strings.Contains(js, "${secret:gh-token}") {
+			t.Fatalf("projection row = %q, %v, want the reference", js, err)
+		}
+	})
 	_, _ = svc.SetSecret(agentcfg.SetSecretArgs{Name: "gh-token", Value: secret})
-	if hits := columnsHolding(t, app.DB(), secret); len(hits) != 0 {
-		t.Fatalf("kira.db holds the secret in %v", hits)
-	}
+	app.ReadDB(func(db *sql.DB) {
+		if hits := columnsHolding(t, db, secret); len(hits) != 0 {
+			t.Fatalf("kira.db holds the secret in %v", hits)
+		}
+	})
 	_ = filepath.WalkDir(app.Root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || strings.HasPrefix(p, app.FakeDir) || strings.HasPrefix(p, app.Work) || strings.Contains(filepath.Base(p), "-app.") {
 			return nil // a live session's own 0600 file; its release is asserted above
@@ -378,15 +377,13 @@ func contentDoc(t *testing.T, content string) map[string]json.RawMessage {
 // MCP servers with resolved secrets use a private OPENCODE_CONFIG file that goes with the launch.
 func TestAgentSettingsOpenCode(t *testing.T) {
 	secret := "p453-" + strings.ReplaceAll(uuid.NewString(), "-", "")
-	t.Setenv(fakeagent.EnvRecordEnv, "P453_MARK")
-	app := flowharness.New(t, flowharness.WithOpenCode(), flowharness.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithOpenCode(), wireapp.WithTrackerGrace(time.Second), wireapp.WithEnv(fakeagent.EnvRecordEnv, "P453_MARK"))
 	app.Scenario(fakeagent.Scenario{OpenCode: map[string][]fakeagent.Action{"*": {{Name: "done"}}}})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: window})
 	svc := app.W.AgentSettingsSvc
 	saveSettings(t, app, openCodeSettingsYAML)
 	if _, err := svc.SetSecret(agentcfg.SetSecretArgs{Name: "gh-token", Value: secret}); err != nil {
