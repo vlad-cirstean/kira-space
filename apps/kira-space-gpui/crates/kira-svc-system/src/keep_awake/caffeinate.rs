@@ -60,16 +60,23 @@ impl Caffeinate {
 
 impl Driver for Caffeinate {
     fn acquire(&mut self, lost: Lost) -> BoxFuture<'_, io::Result<()>> {
+        self.release();
         let mut argv: Vec<OsString> = vec![self.program().into_os_string()];
         argv.extend(arguments(std::process::id()).map(OsString::from));
         let token = CancellationToken::new();
         self.child = Some(token.clone());
         let (started, start) = oneshot::channel::<io::Result<()>>();
+        // A dropped call leaves nothing held, so its child must end with it.
+        let abandoned = token.clone().drop_guard();
         (self.spawn)(Box::pin(watch(argv, token, started, lost)));
-        Box::pin(async {
-            start
+        Box::pin(async move {
+            let taken = start
                 .await
-                .unwrap_or_else(|_| Err(io::Error::other("keepawake: caffeinate was not started")))
+                .unwrap_or_else(|_| Err(io::Error::other("keepawake: caffeinate was not started")));
+            if taken.is_ok() {
+                abandoned.disarm();
+            }
+            taken
         })
     }
 
@@ -113,7 +120,6 @@ async fn watch(
             kill: Kill::Now,
             on_start: Some(Box::new(move |_| {
                 if let Some(started) = lock(&on_start).take() {
-                    // A caller that is gone dropped the driver too, which ends the child.
                     started.send(Ok(())).ok();
                 }
                 Box::new(())

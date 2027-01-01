@@ -211,6 +211,19 @@ async fn release_ends_the_child_and_an_old_child_reports_nothing() {
 }
 
 #[tokio::test]
+async fn an_abandoned_take_ends_its_child() {
+    let dir = tempfile::tempdir().expect("dir");
+    let (program, _) = script(&dir, "exec sleep 300");
+    let (spawn, handles) = spawner();
+    let mut driver = Caffeinate::with_program(spawn, program);
+
+    drop(driver.acquire(Box::new(|_| {})));
+    let handle = lock(&handles).remove(0);
+    let ended = tokio::time::timeout(std::time::Duration::from_secs(5), handle).await;
+    ended.expect("the child lives on").expect("watch");
+}
+
+#[tokio::test]
 async fn a_child_that_exits_by_itself_is_a_loss() {
     let dir = tempfile::tempdir().expect("dir");
     let (program, _) = script(&dir, "exit 3");

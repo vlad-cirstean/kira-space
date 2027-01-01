@@ -10,15 +10,17 @@ int kira_auth_available(void) {
     }
 }
 
-// 0 granted, 1 the person said no, 2 the system cannot ask, 3 timed out.
-int kira_auth_evaluate(const char *reason, double limitSeconds) {
+// 0 granted, 1 refused, 2 the system cannot ask, 3 timed out. `failed` gets the LAError code.
+int kira_auth_evaluate(const char *reason, double limitSeconds, long *failed) {
     @autoreleasepool {
         LAContext *context = [[LAContext alloc] init];
         NSError *unavailable = nil;
         if (![context canEvaluatePolicy:LAPolicyDeviceOwnerAuthentication error:&unavailable]) {
+            *failed = (long)unavailable.code;
             return 2;
         }
-        __block int result = 2;
+        __block int result = 1;
+        __block long code = 0;
         dispatch_semaphore_t answered = dispatch_semaphore_create(0);
         [context evaluatePolicy:LAPolicyDeviceOwnerAuthentication
                 localizedReason:[NSString stringWithUTF8String:reason]
@@ -26,16 +28,16 @@ int kira_auth_evaluate(const char *reason, double limitSeconds) {
             if (success) {
                 result = 0;
             } else {
+                code = (long)error.code;
+                // Any other failure is a refusal, so that no confirmation replaces the sheet.
                 switch (error.code) {
-                    case LAErrorUserCancel:
-                    case LAErrorUserFallback:
-                    case LAErrorSystemCancel:
-                    case LAErrorAppCancel:
-                    case LAErrorAuthenticationFailed:
-                        result = 1;
+                    case LAErrorPasscodeNotSet:
+                    case LAErrorBiometryNotAvailable:
+                    case LAErrorBiometryNotEnrolled:
+                        result = 2;
                         break;
                     default:
-                        result = 2;
+                        result = 1;
                 }
             }
             dispatch_semaphore_signal(answered);
@@ -46,6 +48,7 @@ int kira_auth_evaluate(const char *reason, double limitSeconds) {
             [context invalidate];
             return 3;
         }
+        *failed = code;
         return result;
     }
 }
