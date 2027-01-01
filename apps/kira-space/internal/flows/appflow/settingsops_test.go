@@ -27,6 +27,10 @@ func TestSettingsCarryDatabaseSections(t *testing.T) {
 	if n := len(app.Events.Since(mark, bridge.ChannelSettingsChanged)); n != 1 {
 		t.Fatalf("settings:changed events = %d, want 1", n)
 	}
+	// The save reaches the running page cache, not only the next start.
+	if got := app.DataStream(t).CacheBudget(); got != 128<<20 {
+		t.Fatalf("cache budget = %d, want %d", got, 128<<20)
+	}
 	app.Restart()
 	again, err := app.W.Settings.GetAll()
 	if err != nil {

@@ -286,6 +286,19 @@ func (s *DataStream) MutateOp(opID, connID, path string, ops []model.MutationRow
 	return int(mr.AffectedRows()), nil
 }
 
+// CacheBudget sends cache:stats and returns the page cache's byte budget.
+func (s *DataStream) CacheBudget() int {
+	s.t.Helper()
+	f, err := s.send("cache:stats", struct{}{})
+	if err != nil {
+		s.t.Fatalf("cache:stats: %v", err)
+	}
+	var stats wire.CacheStats
+	tab := payloadTab(s.t, f)
+	stats.Init(tab.Bytes, tab.Pos)
+	return int(stats.L2BudgetBytes())
+}
+
 func (s *DataStream) Invalidate(connID, path, scope string) error {
 	s.t.Helper()
 	_, err := s.send("data:invalidate", adapterhost.InvalidateRequestWire{ConnectionID: connID, Path: path, Scope: scope})
