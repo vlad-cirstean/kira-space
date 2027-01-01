@@ -20,13 +20,13 @@ func (t *Test) Counts(context.Context) (testseam.CountsResult, error) {
 }
 
 func (t *Test) SyncApiFiles(context.Context) error {
-	t.w().ApiFiles.Sync()
-	t.w().EnvFiles.Sync()
+	t.w().Block.ApiFiles.Sync()
+	t.w().Block.EnvFiles.Sync()
 	return nil
 }
 
 func (t *Test) seeder() apifilestest.Seeder {
-	return apifilestest.Seeder{Store: t.w().ApiFiles, Env: t.w().EnvFiles}
+	return apifilestest.Seeder{Store: t.w().Block.ApiFiles, Env: t.w().Block.EnvFiles}
 }
 
 func seedVars(in []testseam.SeedVariable) []apifilestest.Var {

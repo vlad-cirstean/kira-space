@@ -24,7 +24,6 @@ import (
 	_ "github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/sqs"        // registers the engine
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
@@ -58,18 +57,11 @@ type Options struct {
 	Port int
 	// Out are the block's calls into the core, the emitter included.
 	Out blockcore.Out
-	Old Old
-}
-
-// Old is what packages of the block still take from a core in the same process.
-type Old struct {
-	Deps appcore.Deps
 }
 
 // Block is a block of this process. Test support reaches limits, caps and grants through it.
 type Block struct {
 	deps    blockcore.Deps
-	oldDeps appcore.Deps
 	texts   textSource
 	surface Surface
 
@@ -121,17 +113,15 @@ type Surface struct {
 	Local *Block
 }
 
-// Deps is the core's Deps with the block's services filled in.
-func (b *Block) Deps() appcore.Deps { return b.oldDeps }
-
 // Router is the block's engine router.
 func (b *Block) Router() *adapterhost.Router { return b.deps.Router }
+
+// MaskReview is the column review behind the MCP gate.
+func (b *Block) MaskReview() *maskreview.Service { return b.deps.MaskReview }
 
 // New builds the block; nothing listens or watches until Life.Start. Only a settings read and a
 // folder's static setup fail.
 func New(o Options) (Surface, error) {
-	old := o.Old
-	deps := old.Deps
 	emitter := o.Out.Events
 	own := repos.NewBlockRepos(o.DB, o.Cipher)
 
@@ -214,11 +204,6 @@ func New(o Options) (Surface, error) {
 		}
 	})
 
-	deps.DB, deps.StartedAt = o.DB, time.Now().UnixMilli()
-	deps.Environments, deps.MaskRules, deps.MaskReview = envs, maskRulesSvc, maskReviewSvc
-	deps.Connections, deps.ConnectionFiles, deps.Tree, deps.Router = connectionsSvc, connFiles, treeSvc, router
-	deps.Prompts = &b.texts
-	b.oldDeps = deps
 	b.deps = blockcore.Deps{
 		DB: o.DB, Home: o.Home, Repos: own, Out: o.Out, Prompts: &b.texts,
 		Connections: connectionsSvc, ConnectionFiles: connFiles, Tree: treeSvc, Router: router,

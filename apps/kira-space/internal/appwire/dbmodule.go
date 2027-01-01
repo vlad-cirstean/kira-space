@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/block"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
@@ -25,7 +24,7 @@ import (
 
 // wireBlock builds the Go block and takes what the rest of the app reads from it; only its build
 // fails.
-func (w *Wired) wireBlock(deps *appcore.Deps, opts Options) error {
+func (w *Wired) wireBlock(opts Options) error {
 	w.authorizer = opts.Authorizer
 	if w.authorizer == nil {
 		w.authorizer = localauth.New(time.Now, localauth.Evaluate, localauth.Available)
@@ -36,7 +35,7 @@ func (w *Wired) wireBlock(deps *appcore.Deps, opts Options) error {
 	w.dbSource.Start()
 	build := opts.Block
 	if build == nil {
-		build = w.inProcessBlock(*deps, opts)
+		build = w.inProcessBlock(opts)
 	}
 	surface, err := build(w.blockOut(opts))
 	if err != nil {
@@ -46,30 +45,23 @@ func (w *Wired) wireBlock(deps *appcore.Deps, opts Options) error {
 	if local == nil {
 		return errors.New("appwire: a block outside this process is not supported")
 	}
-	w.block, w.blockIn = local, surface.In
-	*deps = local.Deps()
-
-	w.Router = local.Router()
+	w.Block, w.blockIn, w.Engine = local, surface.In, surface.Engine
 
 	w.Connections, w.MaskRules, w.ConnectionConfig = local.Connections, local.MaskRules, local.ConnectionConfig
-	w.ConnectionFiles = deps.ConnectionFiles
 	w.Tree, w.Console, w.Filters, w.Queries, w.Schema = local.Tree, local.Console, local.Filters, local.Queries, local.Schema
 	w.Http, w.Grpc, w.DataGrip = local.Http, local.Grpc, local.DataGrip
 	w.Collections, w.Variables, w.VariablesEdit = local.Collections, local.Variables, local.VariablesEdit
 	w.Environments, w.ApiConfig = local.Environments, local.ApiConfig
-	w.ApiFiles, w.EnvFiles = local.ApiFiles, local.EnvFiles
 	w.ResponseHistory, w.GrpcHistory = local.ResponseHistory, local.GrpcHistory
-	w.DbMcp = local.DbMcp
-	w.Kept, w.KeptVars, w.Prepared, w.PreparedSvc = local.Kept, local.KeptVars, local.Prepared, local.PreparedSvc
+	w.DbMcp, w.KeptVars, w.PreparedSvc = local.DbMcp, local.KeptVars, local.PreparedSvc
 	return nil
 }
 
-// inProcessBlock builds the block over the core's own database and objects.
-func (w *Wired) inProcessBlock(deps appcore.Deps, opts Options) func(blockcore.Out) (block.Surface, error) {
+// inProcessBlock builds the block over the core's own database.
+func (w *Wired) inProcessBlock(opts Options) func(blockcore.Out) (block.Surface, error) {
 	return func(out blockcore.Out) (block.Surface, error) {
 		return block.New(block.Options{
 			DB: opts.DB.DB, Cipher: opts.Cipher, Home: config.KiraSpaceHome(), Port: opts.DbMcpPort, Out: out,
-			Old: block.Old{Deps: deps},
 		})
 	}
 }

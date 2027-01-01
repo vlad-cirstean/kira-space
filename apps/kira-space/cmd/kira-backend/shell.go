@@ -100,7 +100,7 @@ func bind(boot *appboot.Boot, wired *appwire.Wired, server *sidecar.Server, test
 	return sidecar.Handlers{
 		Bindings: bindings,
 		Streams: map[string]func(sidecar.Stream){
-			bridge.StreamName: func(conn sidecar.Stream) { bridge.ServeEngineStream(wired.Router, conn, true) },
+			bridge.StreamName: func(conn sidecar.Stream) { wired.Engine(conn, true) },
 			bridge.GitGraphStreamName: func(conn sidecar.Stream) {
 				bridge.ServeGitGraph(server.Context(), wired.GitWindows, conn, true)
 			},

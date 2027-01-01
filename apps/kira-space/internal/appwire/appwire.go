@@ -15,12 +15,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentnotify"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentusage"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/block"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
@@ -30,8 +28,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/codeworkspace"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/configsync"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
@@ -41,7 +37,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	hostspkg "github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hostplace"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/lannet"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/livework"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
@@ -49,7 +44,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mobileweb"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/openedfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/prepared"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/sessionrestore"
@@ -267,7 +261,6 @@ type Wired struct {
 	PromptsSvc      *bridge.PromptsService
 	ApprovalsSvc    *bridge.ApprovalsService
 	Approvals       *approvals.Queue
-	Prepared        *prepared.Store
 	PreparedSvc     *bridge.PreparedService
 	LlmPromptsSvc   *bridge.LlmPromptsService
 	Update          *bridge.UpdateService
@@ -298,36 +291,32 @@ type Wired struct {
 	AgentSecrets  *agentcfg.SecretStore
 
 	// Database module: the services over the one database.
-	Router           *adapterhost.Router
+	// Block is the database tools and the API client, and Engine serves a renderer's data stream.
+	Block            *block.Block
+	Engine           func(conn bridge.StreamSession, strict bool)
 	App              *bridge.AppService
 	Connections      *bridge.ConnectionsService
 	MaskRules        *bridge.MaskRulesService
 	ConnectionConfig *bridge.ConnectionConfigService
-	// ConnectionFiles is the connections folder behind Connections, Filters, Schema and MaskRules.
-	ConnectionFiles *connfiles.Loader
-	Tree            *bridge.TreeService
-	Console         *bridge.ConsoleService
-	Filters         *bridge.FiltersService
-	Queries         *bridge.QueriesService
-	Schema          *bridge.SchemaService
-	Http            *bridge.HttpService
-	Grpc            *bridge.GrpcService
-	Collections     *bridge.CollectionsService
-	Variables       *bridge.VariablesService
-	ApiConfig       *bridge.ApiConfigService
-	VariablesEdit   *bridge.VariablesEditService
-	Environments    *bridge.EnvironmentsService
-	ApiFiles        *apifiles.Store
-	EnvFiles        *environments.Store
-	ResponseHistory *bridge.ResponseHistoryService
-	GrpcHistory     *bridge.GrpcHistoryService
-	DataGrip        *bridge.DataGripService
-	DbMcp           *bridge.DbMcpService
-	// Kept is the in-memory kept variable store.
-	Kept     *keptvars.Store
-	KeptVars *bridge.KeptVarsService
-	Docker   *bridge.DockerService
-	Proof    *bridge.ProofService
+	Tree             *bridge.TreeService
+	Console          *bridge.ConsoleService
+	Filters          *bridge.FiltersService
+	Queries          *bridge.QueriesService
+	Schema           *bridge.SchemaService
+	Http             *bridge.HttpService
+	Grpc             *bridge.GrpcService
+	Collections      *bridge.CollectionsService
+	Variables        *bridge.VariablesService
+	ApiConfig        *bridge.ApiConfigService
+	VariablesEdit    *bridge.VariablesEditService
+	Environments     *bridge.EnvironmentsService
+	ResponseHistory  *bridge.ResponseHistoryService
+	GrpcHistory      *bridge.GrpcHistoryService
+	DataGrip         *bridge.DataGripService
+	DbMcp            *bridge.DbMcpService
+	KeptVars         *bridge.KeptVarsService
+	Docker           *bridge.DockerService
+	Proof            *bridge.ProofService
 	// ProofStore backs Proof and the DB MCP proof tools.
 	ProofStore *proof.Service
 	// ReviewAgents moves the orchestrator terminal in and out of review windows.
@@ -339,7 +328,6 @@ type Wired struct {
 
 	proofShell *registryShell
 	execGit    *lateGit // bound to the task board once it exists
-	block      *block.Block
 	blockIn    block.In
 	// authorizer is the one reveal gate; connections, variables and kept values share its grace
 	// window.
@@ -413,7 +401,10 @@ func Build(opts Options) (*Wired, error) {
 	mobileHub := mobileweb.NewHub()
 	emitter := appevent.NewTap(opts.Emitter, mobileHub.Publish)
 	promptStore := llmprompts.NewStore(promptsPath(config.KiraSpaceHome()))
-	deps := appcore.Deps{Repos: repositories, Home: config.KiraSpaceHome(), Events: emitter, GitRegistry: git.registry}
+	deps := appcore.Deps{
+		Prompts: promptStore, Repos: repositories, DB: opts.DB.DB, Home: config.KiraSpaceHome(),
+		StartedAt: time.Now().UnixMilli(), Events: emitter, GitRegistry: git.registry,
+	}
 	w.promptStore = promptStore
 	events := bridge.NewEvents(emitter)
 	w.Emitter, w.Deps, w.Events = emitter, deps, events
@@ -461,12 +452,11 @@ func Build(opts Options) (*Wired, error) {
 		},
 	}}
 	w.detachOpLog = events.AttachOpLog(git.opLog)
-	if err := w.wireBlock(&deps, opts); err != nil {
+	if err := w.wireBlock(opts); err != nil {
 		// No Wired goes out to tear down, and the probe's shell would outlive the process.
 		w.stopUserEnv()
 		return nil, err
 	}
-	w.Deps = deps
 
 	updateChecker := opts.UpdateChecker
 	if updateChecker == nil {
@@ -697,7 +687,7 @@ func Build(opts Options) (*Wired, error) {
 
 	w.Files = &bridge.FilesService{Dialogs: opts.Dialogs}
 	w.CustomScripts.Scripts = &scripts.Service{Loader: loader}
-	w.Ops = &bridge.OpsService{Log: git.opLog, Canceller: w.Router}
+	w.Ops = &bridge.OpsService{Log: git.opLog, Canceller: blockCancel{w.blockIn.Ops}}
 	w.wireWork(terminalRegistry, runs)
 	w.wireHostsSvc(repositories)
 	w.Quitter.SetGate(prompts.QuitGate{R: w.Prompts, LiveFn: func() int { return w.Work.Known().Total() + w.CloseFlush.Unsaved() }})

@@ -262,20 +262,20 @@ func (t *Test) RunnerStopping(context.Context) error {
 
 func (t *Test) Operations(_ context.Context, a testseam.OperationsArgs) (testseam.OperationsResult, error) {
 	var out testseam.OperationsResult
-	for _, op := range t.w().Router.RunningOps() {
+	for _, op := range t.w().Block.Router().RunningOps() {
 		out.Running = append(out.Running, testseam.Operation{
 			OpID: op.OpID, Kind: op.Kind, Source: op.Source, StartedAt: op.StartedAt, ConnectionID: op.ConnectionID,
 		})
 	}
 	slices.SortFunc(out.Running, func(a, b testseam.Operation) int { return strings.Compare(a.OpID, b.OpID) })
 	if a.ConnectionID != "" {
-		out.ReadLaneOpen = t.w().Router.ReadLaneOpen(a.ConnectionID)
+		out.ReadLaneOpen = t.w().Block.Router().ReadLaneOpen(a.ConnectionID)
 	}
 	return out, nil
 }
 
 func (t *Test) CancelOperation(ctx context.Context, a testseam.CancelOperationArgs) (testseam.CancelOperationResult, error) {
-	found, err := t.w().Router.Cancel(ctx, a.OpID)
+	found, err := t.w().Block.Router().Cancel(ctx, a.OpID)
 	return testseam.CancelOperationResult{Found: found}, ipcerr.Wrap(err)
 }
 
@@ -290,7 +290,7 @@ func (t *Test) StartOperation(_ context.Context, a testseam.StartOperationArgs) 
 }
 
 func (t *Test) ExecuteWithoutOpID(ctx context.Context, a testseam.ExecuteWithoutOpIDArgs) error {
-	_, err := t.w().Router.Execute(ctx, adapterhost.ExecuteRequestWire{
+	_, err := t.w().Block.Router().Execute(ctx, adapterhost.ExecuteRequestWire{
 		ConnectionID: a.ConnectionID, Statements: a.Statements,
 	})
 	return ipcerr.Wrap(err)
@@ -329,7 +329,7 @@ func (t *Test) SetHeldCaps(_ context.Context, a testseam.SetHeldCapsArgs) error 
 }
 
 func (t *Test) KeepVariable(_ context.Context, a testseam.KeepVariableArgs) (keptvars.Meta, error) {
-	meta, err := t.w().Kept.Put(keptvars.Put{
+	meta, err := t.w().Block.Kept.Put(keptvars.Put{
 		Scope: a.Scope, Name: a.Name, Value: a.Value, Secret: a.Secret, Source: a.Source, Origin: a.Origin,
 		TTL: time.Duration(a.TTLMs) * time.Millisecond,
 	})
@@ -337,7 +337,7 @@ func (t *Test) KeepVariable(_ context.Context, a testseam.KeepVariableArgs) (kep
 }
 
 func (t *Test) WaitMaskReview(ctx context.Context, a testseam.WaitMaskReviewArgs) (testseam.WaitMaskReviewResult, error) {
-	review := t.w().Deps.MaskReview
+	review := t.w().Block.MaskReview()
 	if err := await(ctx, review.Wait); err != nil {
 		return testseam.WaitMaskReviewResult{}, err
 	}
