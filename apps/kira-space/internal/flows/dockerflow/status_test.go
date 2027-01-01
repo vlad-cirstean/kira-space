@@ -23,7 +23,12 @@ func TestStatusClasses(t *testing.T) {
 		t.Helper()
 		app.Setenv("DOCKER_HOST", host)
 		app.Restart()
-		return app.W.Docker.Status(docker.StatusArgs{Refresh: true})
+		// Called by name: the generated client panics on an error, which would end the package.
+		var st docker.Status
+		if err := app.Call(context.Background(), "DockerService.Status", []any{docker.StatusArgs{Refresh: true}}, &st); err != nil {
+			t.Fatal(err)
+		}
+		return st
 	}
 
 	t.Run("daemon-down", func(t *testing.T) {
