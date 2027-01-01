@@ -3,14 +3,20 @@ package bridge
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"os"
+	"slices"
+	"sync"
 
 	"golang.org/x/sync/errgroup"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/clisetup"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
+	"github.com/kirathecat/kira-studio/internal/ids"
+	"github.com/kirathecat/kira-studio/internal/kiratime"
 )
 
 // ExecToolsArgs is ExecTools' argument; it takes none.
@@ -72,59 +78,107 @@ func effectNames(es []execcmd.Effect) []string {
 	return out
 }
 
-// ExecRecorder records each exec run as an exec op row, so the panel lists it with a Stop.
-type ExecRecorder struct {
-	Log *oplog.Log
+// Op row statuses, the words the core's log stores.
+const (
+	opOK        = "ok"
+	opError     = "error"
+	opCancelled = "cancelled"
+)
+
+// ExecRuns records each exec run as a row of the core's operation log, and keeps the running ones:
+// the operations tool lists them and the panel's Stop reaches them.
+type ExecRuns struct {
+	Ops out.Ops
+
+	mu      sync.Mutex
+	running []execRun // newest first
 }
 
-// Record implements execcmd.Recorder.
-func (r ExecRecorder) Record(ctx context.Context, note execcmd.OpNote, fn func(context.Context) error) error {
+type execRun struct {
+	op     dbmcp.ExecOp
+	taskID string
+	cancel context.CancelCauseFunc
+}
+
+// Record implements execcmd.Recorder. A failed log call is logged and the command still runs.
+func (r *ExecRuns) Record(ctx context.Context, note execcmd.OpNote, fn func(context.Context) error) error {
 	source := note.Source
 	if source == "" {
 		source = "MCP exec"
 	}
-	octx := oplog.WithOrigin(ctx, oplog.Origin{Module: oplog.ModuleExec, Trigger: oplog.TriggerMCP, Label: source, TaskID: note.TaskID})
-	op := r.Log.Start(octx, oplog.Meta{Category: oplog.CategoryExec, Kind: note.Binary, Subject: note.Target, Source: source})
-	op.SetCommand(note.Command)
-	runCtx, cancel := context.WithCancelCause(octx)
+	id := ids.NewID()
+	runCtx, cancel := context.WithCancelCause(dbmcp.WithOpID(ctx, id))
 	defer cancel(nil)
 	if note.Cap.Limit > 0 {
 		var stop context.CancelFunc
 		runCtx, stop = context.WithTimeoutCause(runCtx, note.Cap.Limit, execcmd.ErrTimeCap)
 		defer stop()
 	}
-	op.SetCancel(func() bool { cancel(execcmd.ErrStopped); return true })
-	err := fn(oplog.WithOp(runCtx, op))
+	// Listed before the row exists, so an early Stop finds it.
+	r.add(execRun{
+		op:     dbmcp.ExecOp{ID: id, Kind: note.Binary, Source: source, StartedAt: kiratime.NowISO()},
+		taskID: note.TaskID, cancel: cancel,
+	})
+	defer r.remove(id)
+	// The row outlives a call the agent gave up on.
+	logCtx := context.WithoutCancel(ctx)
+	if _, err := r.Ops.Start(logCtx, door.OpStart{ID: id, Kind: note.Binary, Target: note.Target, Command: note.Command, Source: source, TaskID: note.TaskID}); err != nil {
+		slog.Warn("db mcp: log an exec run", "scope", "dbmcp", "err", err)
+	}
+	err := fn(runCtx)
+	end := door.OpFinish{ID: id, Status: opOK}
 	switch cause := context.Cause(runCtx); {
 	case err == nil:
-		op.Finish(oplog.StatusOK, "")
 	case errors.Is(cause, execcmd.ErrStopped):
-		op.Finish(oplog.StatusCancelled, "Stopped by user")
+		end.Status, end.Error = opCancelled, "Stopped by user"
 	case errors.Is(cause, execcmd.ErrTimeCap):
-		op.Finish(oplog.StatusError, "Stopped after "+note.Cap.String())
+		end.Status, end.Error = opError, "Stopped after "+note.Cap.String()
 	case ctx.Err() != nil:
-		op.Finish(oplog.StatusCancelled, "Agent call ended")
+		end.Status, end.Error = opCancelled, "Agent call ended"
 	default:
-		op.Finish(oplog.StatusError, err.Error())
+		end.Status, end.Error = opError, err.Error()
+	}
+	r.remove(id)
+	if _, ferr := r.Ops.Finish(logCtx, end); ferr != nil {
+		slog.Warn("db mcp: finish an exec row", "scope", "dbmcp", "err", ferr)
 	}
 	return err
 }
 
-// ExecOps lists and stops exec rows of the op log for the operations tool.
-type ExecOps struct {
-	Log *oplog.Log
+func (r *ExecRuns) add(run execRun) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.running = slices.Insert(r.running, 0, run)
+}
+
+func (r *ExecRuns) remove(id string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.running = slices.DeleteFunc(r.running, func(run execRun) bool { return run.op.ID == id })
 }
 
 // RunningExec implements dbmcp.ExecOpsControl.
-func (e ExecOps) RunningExec(taskID string) []dbmcp.ExecOp {
+func (r *ExecRuns) RunningExec(taskID string) []dbmcp.ExecOp {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	var out []dbmcp.ExecOp
-	for _, r := range e.Log.CancellableRunning(taskID) {
-		if r.Category == oplog.CategoryExec {
-			out = append(out, dbmcp.ExecOp{ID: r.ID, Kind: r.Kind, Source: r.Source, StartedAt: r.StartedAt})
+	for _, run := range r.running {
+		if run.taskID == taskID {
+			out = append(out, run.op)
 		}
 	}
 	return out
 }
 
-// StopExec implements dbmcp.ExecOpsControl.
-func (e ExecOps) StopExec(id string) bool { return e.Log.Cancel(id) }
+// StopExec implements dbmcp.ExecOpsControl. It only ends the run's context, so it may be called
+// from inside the core's log.
+func (r *ExecRuns) StopExec(id string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	i := slices.IndexFunc(r.running, func(run execRun) bool { return run.op.ID == id })
+	if i < 0 {
+		return false
+	}
+	r.running[i].cancel(execcmd.ErrStopped)
+	return true
+}

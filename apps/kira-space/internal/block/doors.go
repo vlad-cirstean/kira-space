@@ -223,7 +223,7 @@ func (d approvalsDoor) Answer(_ context.Context, a door.ApprovalAnswer) (door.Em
 }
 
 func (d opsDoor) Cancel(ctx context.Context, ref door.OpRef) (door.OpCancelled, error) {
-	if (bridge.ExecOps{Log: d.b.DbMcp.OpLog}).StopExec(ref.OpID) {
+	if d.b.DbMcp.Execs.StopExec(ref.OpID) {
 		return door.OpCancelled{Known: true}, nil
 	}
 	known, err := d.b.Router().Cancel(ctx, ref.OpID)

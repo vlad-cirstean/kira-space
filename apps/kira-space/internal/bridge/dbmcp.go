@@ -13,7 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mcpauth"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -39,8 +38,8 @@ type DbMcpService struct {
 	// ExecTimeCapScale, when set, multiplies exec's time caps if above zero (flow tests). Read in
 	// each exec call.
 	ExecTimeCapScale func() float64
-	// OpLog lists exec runs in the Operations panel; nil leaves exec unregistered.
-	OpLog *oplog.Log
+	// Execs records exec runs in the core's operation log; nil leaves exec unregistered.
+	Execs *ExecRuns
 	// Git runs git for task sessions; nil leaves git out.
 	Git dbmcp.GitExec
 	// Runs backs the script-run half of the operations tools.
@@ -125,7 +124,7 @@ func (s *DbMcpService) serverConfig(port int) dbmcp.Config {
 		Query:            s.Deps.Router,
 		Approvals:        s.Approvals,
 		Ops:              s.Deps.Router,
-		ExecOps:          ExecOps{Log: s.OpLog},
+		ExecOps:          s.execOps(),
 		Runs:             s.Runs,
 		Scripts:          s.Scripts,
 		API:              s.API,
@@ -141,6 +140,14 @@ func (s *DbMcpService) serverConfig(port int) dbmcp.Config {
 		Limits:           s.Limits,
 		Port:             port,
 	}
+}
+
+// execOps keeps a nil ExecRuns from reading as a set interface.
+func (s *DbMcpService) execOps() dbmcp.ExecOpsControl {
+	if s.Execs == nil {
+		return nil
+	}
+	return s.Execs
 }
 
 // NewDbMcpSessions returns the pool for db_mcp steps; a package func, as a bound method would
@@ -309,14 +316,14 @@ func (s *DbMcpService) execTimeCapScale() float64 {
 }
 
 func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
-	if s.ExecEnv == nil || s.Deps.Router == nil || s.OpLog == nil {
+	if s.ExecEnv == nil || s.Deps.Router == nil || s.Execs == nil {
 		return nil
 	}
 	cfg := &dbmcp.ExecConfig{
 		Enabled: s.execTool, Unknown: s.execUnknown, Review: s.execReview, Env: s.ExecEnv, DockerContexts: s.execDockerContexts,
 		TimeCapScale: s.execTimeCapScale,
 		Rules:        func() (execrules.Set, error) { return ExecRuleSet(s.Deps.Repos.Settings) },
-		Recorder:     ExecRecorder{Log: s.OpLog},
+		Recorder:     s.Execs,
 	}
 	cfg.Git = s.Git
 	return cfg

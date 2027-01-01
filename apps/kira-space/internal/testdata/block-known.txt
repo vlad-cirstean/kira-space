@@ -4,7 +4,6 @@ bridge/dbmcp.go -> appcore: P1015
 bridge/dbmcp.go -> bridge/events.go#ChannelSettingsChanged: P1015
 bridge/dbmcp.go -> internal/docker: P1015
 bridge/dbmcp.go -> internal/harness: P1015
-bridge/dbmcp.go -> oplog: P1015
 bridge/dbmcp.go -> storage/model/dbsettings.go#DbMcpPatch: P1015
 bridge/dbmcp.go -> storage/model/dbsettings.go#ExecReview: P1015
 bridge/dbmcp.go -> storage/model/dbsettings.go#ExecTool: P1015
@@ -29,7 +28,6 @@ bridge/dbmcp_api.go -> storage/model/settings.go#Api: P1015
 bridge/dbmcp_api.go -> storage/model/settings.go#DbMcp: P1015
 bridge/dbmcp_api.go -> storage/repos/settings.go#GetAll: P1015
 bridge/dbmcp_api.go -> storage/repos/settings.go#SettingsRepo: P1015
-bridge/dbmcp_exec.go -> oplog: P1015
 bridge/http.go -> storage/model/dbsettings.go#ApiSettings: P1015
 bridge/http.go -> storage/model/dbsettings.go#DisableCookieJar: P1015
 bridge/http.go -> storage/model/dbsettings.go#FollowRedirects: P1015

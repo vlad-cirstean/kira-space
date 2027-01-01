@@ -38,7 +38,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/maskreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/maskrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/preconnect"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/prepared"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -69,7 +68,6 @@ type Options struct {
 type Old struct {
 	Deps      appcore.Deps
 	Approvals *approvals.Queue
-	OpLog     *oplog.Log
 	Installer harness.MCPInstaller
 	UserEnv   *loginshell.UserEnv
 	// DockerContexts lists the docker contexts exec may name; nil until docker is built.
@@ -311,7 +309,7 @@ func (b *Block) buildAgentTools(o Options, envSecrets *environments.Secrets) {
 	svc.ExecEnv = execcmd.EnvOf(old.UserEnv)
 	svc.Git = dbmcp.GitOver(o.Out.Git)
 	svc.Scripts, svc.Runs = dbmcp.ScriptsOver(o.Out.Scripts)
-	svc.OpLog = old.OpLog
+	svc.Execs = &bridge.ExecRuns{Ops: o.Out.Ops}
 	svc.Kept = b.Kept
 	svc.ExecDockerContexts = old.DockerContexts
 	b.DbMcp = svc
