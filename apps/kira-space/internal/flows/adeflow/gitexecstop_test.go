@@ -8,6 +8,7 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -57,8 +58,8 @@ func TestGitExecStop(t *testing.T) {
 		t.Fatal(err)
 	}
 	res := await(t, ch)
-	if !res.IsError || !strings.HasPrefix(resultText(res), "exec stopped by user") {
-		t.Fatalf("stopped push = error %v %q", res.IsError, resultText(res))
+	if !res.IsError || !strings.HasPrefix(wireapp.ToolText(res), "exec stopped by user") {
+		t.Fatalf("stopped push = error %v %q", res.IsError, wireapp.ToolText(res))
 	}
 	testx.WaitUntil(t, waitFor, func() bool {
 		return syscall.Kill(hookPid, 0) == syscall.ESRCH && syscall.Kill(-hookPid, 0) == syscall.ESRCH

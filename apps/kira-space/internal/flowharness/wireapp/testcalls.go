@@ -2,6 +2,7 @@ package wireapp
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -67,16 +68,60 @@ func (a *App) DbTools(grant testseam.Grant) *mcp.ClientSession {
 	return a.tools(grant)
 }
 
+// DbToolsWithin is DbTools as an agent's own client that gives up on a request after limit.
+func (a *App) DbToolsWithin(grant testseam.Grant, limit time.Duration) *mcp.ClientSession {
+	a.t.Helper()
+	return a.connect(grant, limit)
+}
+
 func (a *App) tools(grant testseam.Grant) *mcp.ClientSession {
 	a.t.Helper()
-	client := mcp.NewClient(&mcp.Implementation{Name: "flow-session", Version: "1"}, nil)
 	// No client timeout: it would cut the event stream, and a held call ends with its own context.
+	return a.connect(grant, 0)
+}
+
+func (a *App) connect(grant testseam.Grant, limit time.Duration) *mcp.ClientSession {
+	a.t.Helper()
+	client := mcp.NewClient(&mcp.Implementation{Name: "flow-session", Version: "1"}, nil)
 	session, err := client.Connect(context.Background(), &mcp.StreamableClientTransport{
-		Endpoint: grant.URL, HTTPClient: &http.Client{Transport: bearer(grant.Token)},
+		Endpoint: grant.URL, HTTPClient: &http.Client{Transport: bearer(grant.Token), Timeout: limit},
 	}, nil)
 	if err != nil {
 		a.t.Fatalf("connect %s: %v", grant.URL, err)
 	}
 	a.t.Cleanup(func() { _ = session.Close() })
 	return session
+}
+
+// CallTool calls one MCP tool and decodes its structured reply into out.
+func CallTool(ctx context.Context, s *mcp.ClientSession, name string, args, out any) error {
+	res, err := s.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
+	if err != nil {
+		return err
+	}
+	return DecodeResult(res, out)
+}
+
+// DecodeResult reads a tool's structured reply into out; a reply marked as an error is an error with
+// its text.
+func DecodeResult(res *mcp.CallToolResult, out any) error {
+	if res.IsError {
+		return errors.New(ToolText(res))
+	}
+	raw, err := json.Marshal(res.StructuredContent)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(raw, out)
+}
+
+// ToolText is the text content of a tool's reply.
+func ToolText(res *mcp.CallToolResult) string {
+	var b strings.Builder
+	for _, c := range res.Content {
+		if tc, ok := c.(*mcp.TextContent); ok {
+			b.WriteString(tc.Text)
+		}
+	}
+	return b.String()
 }

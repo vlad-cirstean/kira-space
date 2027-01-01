@@ -100,7 +100,7 @@ func TestDbAuditTrail(t *testing.T) {
 	}
 	openLaunch(t, app, launch)
 	waitSession(t, app, launch.SessionID, "running")
-	sess := dialSession(t, e.grant())
+	sess := app.DbToolsWithin(e.grant(), dbCallLimit)
 	defer sess.Close()
 	args := func(sqlText, mode string, extra map[string]any) map[string]any {
 		a := map[string]any{"connectionId": conn.ID, "sql": sqlText, "path": "", "mode": mode}
@@ -114,12 +114,12 @@ func TestDbAuditTrail(t *testing.T) {
 	await(t, callTool(sess, "list", map[string]any{"what": []string{"connections"}}))
 	read := await(t, callTool(sess, "run_query", args("SELECT * FROM people WHERE email = 'bob@example.com'", "read", nil)))
 	if read.IsError {
-		t.Fatalf("read = %s", resultText(read))
+		t.Fatalf("read = %s", wireapp.ToolText(read))
 	}
 	bad := await(t, callTool(sess, "run_query", args("SELECT * FROM missing WHERE name = 'carol'", "read", nil)))
-	m := errCodeRe.FindStringSubmatch(resultText(bad))
+	m := errCodeRe.FindStringSubmatch(wireapp.ToolText(bad))
 	if !bad.IsError || m == nil {
-		t.Fatalf("syntax error = %q, want an E_ code", resultText(bad))
+		t.Fatalf("syntax error = %q, want an E_ code", wireapp.ToolText(bad))
 	}
 	badCode := m[1]
 
@@ -128,20 +128,20 @@ func TestDbAuditTrail(t *testing.T) {
 	ch := callTool(sess, "run_query", args(insert, "write", nil))
 	answerItem(t, app, pendingItem(t, app), true)
 	if res := await(t, ch); res.IsError {
-		t.Fatalf("approved write = %s", resultText(res))
+		t.Fatalf("approved write = %s", wireapp.ToolText(res))
 	}
 	ch = callTool(sess, "run_query", args(insert, "write", nil))
 	answerItem(t, app, pendingItem(t, app), false)
 	if res := await(t, ch); !res.IsError {
-		t.Fatalf("denied write = %s, want a refusal", resultText(res))
+		t.Fatalf("denied write = %s, want a refusal", wireapp.ToolText(res))
 	}
 
 	// 6-7. A limit refusal, then the exemption request, denied.
 	big := "SELECT * FROM people /* big */ WHERE email = 'bob@example.com'"
 	refusal := await(t, callTool(sess, "run_query", args(big, "read", nil)))
-	id := regexp.MustCompile(`exm_[0-9a-z]{12}`).FindString(resultText(refusal))
+	id := regexp.MustCompile(`exm_[0-9a-z]{12}`).FindString(wireapp.ToolText(refusal))
 	if !refusal.IsError || id == "" {
-		t.Fatalf("limit refusal = %q", resultText(refusal))
+		t.Fatalf("limit refusal = %q", wireapp.ToolText(refusal))
 	}
 	ch = callTool(sess, "run_query", args(big, "read", map[string]any{"exemption": map[string]any{"id": id, "reason": "quarterly report needs the full table"}}))
 	item := pendingItem(t, app)
@@ -150,7 +150,7 @@ func TestDbAuditTrail(t *testing.T) {
 	}
 	answerItem(t, app, item, false)
 	if res := await(t, ch); !res.IsError {
-		t.Fatalf("denied exemption = %s, want a refusal", resultText(res))
+		t.Fatalf("denied exemption = %s, want a refusal", wireapp.ToolText(res))
 	}
 
 	got := dbAudit(t, app, task.ID)
@@ -222,10 +222,10 @@ func TestDbAuditTrail(t *testing.T) {
 	if url == nil || err != nil || !hok {
 		t.Fatalf("external server: %v %v %v", url, hok, err)
 	}
-	ext := dialSession(t, testseam.Grant{URL: url[1], Token: helper})
+	ext := app.DbToolsWithin(testseam.Grant{URL: url[1], Token: helper}, dbCallLimit)
 	defer ext.Close()
 	if res := await(t, callTool(ext, "run_query", args("SELECT 1", "read", nil))); res.IsError {
-		t.Fatalf("external read = %s", resultText(res))
+		t.Fatalf("external read = %s", wireapp.ToolText(res))
 	}
 	if n := len(dbAudit(t, app, task.ID).Entries); n != 7 {
 		t.Fatalf("entries after an external call = %d, want 7", n)

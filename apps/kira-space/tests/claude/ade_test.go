@@ -1,7 +1,6 @@
 package claude
 
 import (
-	"encoding/json"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
@@ -312,16 +311,8 @@ func (a *realApp) agentTools(t *testing.T, g testseam.AgentGrantArgs) *mcp.Clien
 // callTool runs one agent tool and decodes its structured result.
 func callTool(t *testing.T, s *mcp.ClientSession, name string, args, out any) {
 	t.Helper()
-	res, err := s.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
-	if err != nil {
+	if err := wireapp.CallTool(ctx, s, name, args, out); err != nil {
 		t.Fatalf("%s: %v", name, err)
-	}
-	raw, err := json.Marshal(res.StructuredContent)
-	if err != nil || res.IsError {
-		t.Fatalf("%s refused: %s (%v)", name, raw, err)
-	}
-	if err := json.Unmarshal(raw, out); err != nil {
-		t.Fatalf("%s result %s: %v", name, raw, err)
 	}
 }
 
