@@ -12,6 +12,7 @@ pub mod palette;
 pub mod path;
 pub mod random;
 pub mod sync;
+pub mod text;
 pub mod time;
 pub mod token;
 pub mod uvarint;
