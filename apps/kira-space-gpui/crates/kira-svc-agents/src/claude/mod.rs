@@ -91,7 +91,7 @@ impl Claude {
         self.locate(cancel, &bin).await?;
         let own = self.lookup.environ();
         let (shell, login) = shell::resolve(
-            lookup::var(&own, "SHELL"),
+            kira_process::env_value(&own, "SHELL"),
             kira_process::locate::is_executable,
         );
         let argv = shell::argv(&shell, login, &args::headless_script(&spec)?);

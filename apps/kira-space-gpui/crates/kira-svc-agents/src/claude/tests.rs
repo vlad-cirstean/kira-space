@@ -3,11 +3,11 @@ use std::ffi::OsString;
 use std::fs;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::Arc;
 
 use kira_process::run::Env;
 use kira_process::shell::quote;
+use kira_process::tool;
 use kira_wire::harness::UserServer;
 use tokio_util::sync::CancellationToken;
 
@@ -438,7 +438,9 @@ async fn command_round_trips_through_shell() {
             .installer()
             .command("kira-studio", URL, Path::new(helper));
         let text = format!("claude() {{ for a; do printf '%s\\n' \"$a\"; done; }}\n{copied}");
-        let out = Command::new("sh").args(["-c", &text]).output().expect("sh");
+        let sh = Path::new("/bin/sh");
+        let out = tool::run_io(&cancel, sh, &["-c", &text], None, None, &[]).await;
+        assert!(out.result.is_ok(), "{:?}", out.result);
         assert_eq!(String::from_utf8_lossy(&out.stdout), run, "{helper}");
     }
 }

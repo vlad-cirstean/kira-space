@@ -10,7 +10,7 @@ use std::time::Duration;
 use futures_util::future::BoxFuture;
 use kira_base::sync::lock;
 use kira_process::locate::{Located, is_executable, locate};
-use kira_process::run::{self, Env, Group, Kill, Options, Sink, Stdin};
+use kira_process::run::{self, Env, Group, Kill, Options, Sink, Stdin, env_value};
 use kira_process::shell;
 use tokio_util::sync::CancellationToken;
 
@@ -28,17 +28,9 @@ pub fn process_environ() -> Environ {
     Arc::new(kira_process::own_env)
 }
 
-/// The value of `name` in `env`; a later entry wins.
-pub fn var<'a>(env: &'a Env, name: &str) -> Option<&'a OsStr> {
-    env.iter()
-        .rev()
-        .find(|(key, _)| key == name)
-        .map(|(_, value)| value.as_os_str())
-}
-
 /// The user's home folder; `None` when unknown.
 pub fn home(env: &Env) -> Option<PathBuf> {
-    var(env, "HOME")
+    env_value(env, "HOME")
         .filter(|home| !home.is_empty())
         .map(PathBuf::from)
 }
@@ -135,7 +127,11 @@ impl Lookup {
 
     /// `PATH`, then the candidates; without the login shell.
     pub fn find(&self, spec: &CliSpec<'_>) -> Located {
-        locate(spec.name, var(&self.environ(), "PATH"), &spec.candidates)
+        locate(
+            spec.name,
+            env_value(&self.environ(), "PATH"),
+            &spec.candidates,
+        )
     }
 
     /// The CLI as a launch finds it. An absolute `bin` is tried alone.
@@ -152,7 +148,7 @@ impl Lookup {
             };
         }
         let env = self.environ();
-        let path = var(&env, "PATH");
+        let path = env_value(&env, "PATH");
         let mut found = locate(spec.name, path, &spec.candidates);
         if found.path.is_some() {
             return found;
@@ -160,7 +156,7 @@ impl Lookup {
         let key = Key {
             name: spec.name.to_owned(),
             path: path.map(OsStr::to_os_string),
-            shell: var(&env, "SHELL").map(OsStr::to_os_string),
+            shell: env_value(&env, "SHELL").map(OsStr::to_os_string),
             candidates: spec.candidates.clone(),
         };
         let kept = lock(&self.kept).get(&key).cloned();
@@ -172,7 +168,7 @@ impl Lookup {
             }
             lock(&self.kept).remove(&key);
         }
-        let Some(shell) = var(&env, "SHELL")
+        let Some(shell) = env_value(&env, "SHELL")
             .map(PathBuf::from)
             .filter(|shell| shell.is_absolute() && is_executable(shell))
         else {

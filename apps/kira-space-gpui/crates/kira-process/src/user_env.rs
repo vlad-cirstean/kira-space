@@ -13,7 +13,7 @@ use tokio::sync::OnceCell;
 use tokio_util::sync::CancellationToken;
 
 use crate::locate::is_executable;
-use crate::run::{Env, Group, Kill, Options, Sink, Stdin, own_env, run};
+use crate::run::{Env, Group, Kill, Options, Sink, Stdin, env_value, own_env, run};
 use crate::shell::{DEFAULT_SHELL, argv, resolve};
 
 const MARKER: &str = "__KIRA_ENV_PROBE__";
@@ -227,7 +227,7 @@ impl UserEnv {
 
     async fn resolve(&self) -> Env {
         let shell = user_shell(&self.base);
-        let home = value(&self.base, "HOME").filter(|home| !home.is_empty());
+        let home = env_value(&self.base, "HOME").filter(|home| !home.is_empty());
         let dir = home.map_or_else(|| PathBuf::from("/"), PathBuf::from);
         match probe_shell(&self.stop, &shell, &self.base, Some(&dir), &NAMES).await {
             Ok(probed) => merge(&self.base, &probed, &shell),
@@ -252,7 +252,7 @@ fn usable(shell: &Path) -> bool {
 /// `SHELL` of `base` when absolute and executable, else the passwd shell of the own uid, else
 /// [`DEFAULT_SHELL`].
 fn user_shell(base: &Env) -> PathBuf {
-    if let Some(shell) = value(base, "SHELL").map(PathBuf::from)
+    if let Some(shell) = env_value(base, "SHELL").map(PathBuf::from)
         && usable(&shell)
     {
         return shell;
@@ -273,16 +273,8 @@ fn passwd_shell(uid: u32) -> Option<PathBuf> {
     })
 }
 
-/// The last entry of `name`, as the child would see it.
-fn value<'a>(env: &'a Env, name: &str) -> Option<&'a OsStr> {
-    env.iter()
-        .rev()
-        .find(|(key, _)| key == name)
-        .map(|(_, value)| value.as_os_str())
-}
-
 fn has(env: &Env, name: &str) -> bool {
-    value(env, name).is_some()
+    env_value(env, name).is_some()
 }
 
 /// Drops every entry of `name` for the one given.
@@ -296,7 +288,7 @@ fn replace(env: &mut Env, name: &str, value: OsString) {
 fn merge(base: &Env, probed: &HashMap<String, OsString>, shell: &Path) -> Env {
     let mut out = base.clone();
     if let Some(login) = probed.get("PATH").filter(|path| !path.is_empty()) {
-        let rest = value(base, "PATH").unwrap_or_default();
+        let rest = env_value(base, "PATH").unwrap_or_default();
         let mut seen = HashSet::new();
         let entries: Vec<&[u8]> = [login.as_bytes(), rest.as_bytes()]
             .into_iter()
@@ -407,7 +399,7 @@ mod tests {
     }
 
     fn path_of(env: &Env) -> String {
-        value(env, "PATH")
+        env_value(env, "PATH")
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned()
@@ -477,7 +469,7 @@ mod tests {
             () = started(ready) => {}
         }
         let env = user.env().await;
-        assert_eq!(value(&env, "GOPATH"), Some(OsStr::new("/probed")));
+        assert_eq!(env_value(&env, "GOPATH"), Some(OsStr::new("/probed")));
     }
 
     #[tokio::test]

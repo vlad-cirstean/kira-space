@@ -20,5 +20,7 @@ pub mod tool;
 pub mod user_env;
 
 pub use detach::start_detached;
-pub use run::{Env, Exit, Group, Kill, OnStart, Options, Sink, Stdin, own_env, run, signal_group};
+pub use run::{
+    Env, Exit, Group, Kill, OnStart, Options, Sink, Stdin, env_value, own_env, run, signal_group,
+};
 pub use rustix::process::{Pid, Signal};

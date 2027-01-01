@@ -4,7 +4,7 @@
 #[cfg(test)]
 mod tests;
 
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io;
 use std::ops::ControlFlow;
@@ -30,6 +30,14 @@ pub type Env = Vec<(OsString, OsString)>;
 /// This process's environment.
 pub fn own_env() -> Env {
     std::env::vars_os().collect()
+}
+
+/// The value of `name` in `env`, as the child would see it.
+pub fn env_value<'a>(env: &'a Env, name: &str) -> Option<&'a OsStr> {
+    env.iter()
+        .rev()
+        .find(|(key, _)| key == name)
+        .map(|(_, value)| value.as_os_str())
 }
 
 pub enum Group {
