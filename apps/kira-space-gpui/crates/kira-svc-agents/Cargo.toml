@@ -1,0 +1,28 @@
+[package]
+name = "kira-svc-agents"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+futures-util.workspace = true
+kira-base.workspace = true
+kira-messages.workspace = true
+kira-process.workspace = true
+kira-wire.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["sync", "time"] }
+tokio-util.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "test-util", "time"] }
+
+[lints]
+workspace = true
+
+[package.metadata.kira]
+layer = "service"

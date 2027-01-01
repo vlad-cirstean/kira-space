@@ -4983,6 +4983,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-svc-agentcfg"
+version = "0.0.0"
+dependencies = [
+ "tempfile",
+]
+
+[[package]]
+name = "kira-svc-agents"
+version = "0.0.0"
+dependencies = [
+ "futures-util",
+ "kira-base",
+ "kira-messages",
+ "kira-process",
+ "kira-wire",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
 name = "kira-svc-approvals"
 version = "0.0.0"
 dependencies = [

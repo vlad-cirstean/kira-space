@@ -314,7 +314,11 @@ export const FAMILIES: readonly Family[] = [
       name: n('truncate|ellipsi[sz]e|shorten|clip'),
       notIn: /(?:^|\/)internal\/harness\/hooks\.go$/,
     },
-    lib: { go: /harness\.TruncateMessage\(/ },
+    rs: {
+      name: n('truncate_(?:message|to)\\b'),
+      notIn: /(?:^|\/)crates\/kira-svc-agents\/src\/cut\.rs$/,
+    },
+    lib: { go: /harness\.TruncateMessage\(/, rs: /\bcut::truncate_(?:message|to)\(|\bcut_to\(/ },
     ts: { name: n('truncate|ellipsi[sz]e|shorten|clip'), body: /…|'\.\.\.'|"\.\.\."/ },
   },
   {
@@ -757,12 +761,28 @@ export const FAMILIES: readonly Family[] = [
     lib: { go: /ptyfile\./ },
   },
   {
+    // An agent CLI named as a program: the providers own how one is found and run.
+    id: 'agent-cli',
+    rs: {
+      body: /(?:\b(?:Command::new|PathLocator::new|arg|locate|which)\(\s*&?|\b(?:argv|args)\s*(?:=\s*)?(?:vec!)?\s*\[\s*)(?:OsString::from\()?"(?:claude|opencode)"/,
+      notIn: /(?:^|\/)crates\/kira-svc-agents\/|(?:^|\/)tests(?:\.rs$|\/)/,
+    },
+    lib: { rs: /\bkira_svc_agents::/ },
+  },
+  {
     id: 'sandbox-denies',
     go: {
       body: /"(?:Edit|Bash)\([^"]*"\s*\+|filepath\.Base\(\w+\) == "bin"/,
       notIn: /(?:^|\/)internal\/harness\/sandbox\.go$/,
     },
-    lib: { go: /harness\.(?:SandboxDenies|InstallPrefix)\(/ },
+    rs: {
+      body: /format!\(\s*"(?:Edit|Read)\(\/|file_name\(\)[^;{}]*==\s*"bin"/,
+      notIn: /(?:^|\/)crates\/kira-svc-agents\/src\/sandbox\.rs$/,
+    },
+    lib: {
+      go: /harness\.(?:SandboxDenies|InstallPrefix)\(/,
+      rs: /\bsandbox::(?:sandbox_denies|install_prefix)\(/,
+    },
   },
   {
     id: 'owner-sandbox',
