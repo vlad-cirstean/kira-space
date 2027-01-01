@@ -18,6 +18,29 @@ const events = `{"Action":"pass","Package":"x/pkg","Test":"TestDone"}
 {"Action":"fail","Package":"x/dead"}
 `
 
+func TestEmptyFindsWhatProvedNothing(t *testing.T) {
+	run, err := readEvents(strings.NewReader(events), io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	declared := map[string]bool{"pkg.TestDone": true, "pkg.TestKnown": true, "pkg.TestLost": true}
+	found := run.checkPasses(map[string]string{"pkg.TestKnown": "needs no backend"}, declared)
+	want := map[string]string{
+		"pkg.TestDone":  "passes against",
+		"pkg.TestKnown": "does not pass",
+		"pkg.TestLost":  "did not finish",
+		"dead":          "no failing test",
+	}
+	if got := slices.Sorted(maps.Keys(found)); !slices.Equal(got, slices.Sorted(maps.Keys(want))) {
+		t.Fatalf("findings for %v: %v", got, found)
+	}
+	for key, text := range want {
+		if !strings.Contains(strings.Join(found[key], "\n"), text) {
+			t.Errorf("%s: got %q, want %q", key, found[key], text)
+		}
+	}
+}
+
 func TestPendingFindsEveryMismatch(t *testing.T) {
 	run, err := readEvents(strings.NewReader(events), io.Discard)
 	if err != nil {

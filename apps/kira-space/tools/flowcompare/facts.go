@@ -279,9 +279,14 @@ func (p *pkgIndex) record(f *facts, call *ast.CallExpr) {
 		recordContract(f, call, on, name)
 	case isHarnessWait(sel):
 		f.unnamed++
-	case on == "testx" && strings.HasPrefix(name, "Skip"), on == "flowharness" && name == "Complete":
+	case on == "testx" && strings.HasPrefix(name, "Skip"), name == "Complete" && isHarness(on):
 		f.skips++
 	}
+}
+
+// isHarness reports the packages whose Complete skips a test outside the complete suite.
+func isHarness(on string) bool {
+	return on == "flowtest" || on == "flowharness" || on == "wireapp"
 }
 
 func (p *pkgIndex) recordOnT(f *facts, call *ast.CallExpr, name string) {

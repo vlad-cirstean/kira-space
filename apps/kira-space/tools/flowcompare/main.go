@@ -111,11 +111,15 @@ func checkEmpty(root string, packages []string, w io.Writer) error {
 	if err != nil {
 		return err
 	}
+	declared, err := declaredTests(root, packages)
+	if err != nil {
+		return err
+	}
 	res, err := runTests(root, "empty", packages, nil, w)
 	if err != nil {
 		return err
 	}
-	return report(w, res.checkPasses(exempt), "against the empty backend")
+	return report(w, res.checkPasses(exempt, declared), "against the empty backend")
 }
 
 func checkPendingList(root string, packages []string, w io.Writer) error {

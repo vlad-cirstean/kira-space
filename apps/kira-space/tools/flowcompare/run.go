@@ -18,6 +18,9 @@ import (
 // testEvent is the part of `go test -json` output the checks read.
 type testEvent struct{ Action, Package, Test, Output string }
 
+// testTimeout is per package: the largest one must fit, and go test's own ten minutes would cut it.
+const testTimeout = "30m"
+
 const (
 	passed  = "pass"
 	failed  = "fail"
@@ -71,7 +74,7 @@ func runTests(root, backend string, packages, flags []string, log io.Writer) (te
 		return testRun{}, err
 	}
 	// -p 1: two backends at once would want the same port.
-	args := append([]string{"test", "-json", "-count=1", "-p", "1"}, flags...)
+	args := append([]string{"test", "-json", "-count=1", "-p", "1", "-timeout", testTimeout}, flags...)
 	out, err := toolout.Read(root, append(os.Environ(), "KIRA_TEST_BACKEND="+backend), "go",
 		append(args, packages...)...)
 	// Tests are meant to fail here, so a non-zero exit is a normal end.

@@ -44,6 +44,12 @@ func TestHelperCall(t *testing.T) {
 
 func TestSkip(t *testing.T) { t.Skip("later") }
 
+func TestCompleteFlowtest(t *testing.T) { flowtest.Complete(t) }
+
+func TestCompleteHarness(t *testing.T) { flowharness.Complete(t) }
+
+func TestCompleteWire(t *testing.T) { wireapp.Complete(t) }
+
 func TestWait(t *testing.T) {
 	app := newApp(t)
 	waitRow(t, app, 30*time.Second)

@@ -21,12 +21,9 @@ var pendingReason = regexp.MustCompile(`^P\d+ \S`)
 // skip on the Go backend as well.
 func (r testRun) checkPending(listed map[string]string, declared, goSkips map[string]bool) findings {
 	out := findings{}
-	broken := maps.Clone(r.broken)
 	for key, result := range r.results {
-		pkg, _, _ := strings.Cut(key, ".")
 		switch {
 		case result == failed:
-			delete(broken, pkg)
 			if listed[key] == "" {
 				out.add(key, "fails and is not listed")
 			}
@@ -36,7 +33,7 @@ func (r testRun) checkPending(listed map[string]string, declared, goSkips map[st
 			out.add(key, "skips here and not on the Go backend")
 		}
 	}
-	for pkg := range broken {
+	for _, pkg := range r.unexplained() {
 		out.add(pkg, "the package failed with no failing test")
 	}
 	for key := range declared {
@@ -54,6 +51,18 @@ func (r testRun) checkPending(listed map[string]string, declared, goSkips map[st
 		}
 	}
 	return out
+}
+
+// unexplained lists the packages that failed with no failing test: one that broke off.
+func (r testRun) unexplained() []string {
+	broken := maps.Clone(r.broken)
+	for key, result := range r.results {
+		if result == failed {
+			pkg, _, _ := strings.Cut(key, ".")
+			delete(broken, pkg)
+		}
+	}
+	return slices.Collect(maps.Keys(broken))
 }
 
 // declaredTests names every test of the packages as "package.Test".

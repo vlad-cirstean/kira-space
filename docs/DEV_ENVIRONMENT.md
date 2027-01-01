@@ -382,7 +382,8 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
   chapter branched off `main`. Syntax only, no build. Excuse a change in
   `flows/compare-exempt.txt` (`package.Test: reason`).
 - `bun run flows:compare empty <package>...`: runs the tests with `KIRA_TEST_BACKEND=empty`; each
-  pass fails unless `flows/empty-exempt.txt` lists it.
+  pass fails unless `flows/empty-exempt.txt` lists it, and so does a test that did not finish or a
+  package that failed with no failing test. Each package gets 30 minutes.
 - `bun run flows:compare pending <package>...`: runs the tests with `KIRA_TEST_BACKEND=rust` against
   `flows/pending-rust.txt` (`package.Test: Pnn what is missing`). Fails on an unlisted failure, a
   listed pass or unknown name, a skip the Go backend does not make, and a package that ran no test.

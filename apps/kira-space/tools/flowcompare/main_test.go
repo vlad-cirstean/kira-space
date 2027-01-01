@@ -17,14 +17,17 @@ func TestCompareFindsEveryLoss(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"pkg.TestGone":       "test is gone",
-		"pkg.TestMessage":    `assertion gone: "n = %d, want one"`,
-		"pkg.TestContract":   `contract value gone: "scen Service.Other"`,
-		"pkg.TestSubtest":    `subtest gone: "second"`,
-		"pkg.TestUnnamed":    "fewer unnamed checks",
-		"pkg.TestHelperCall": "fewer unnamed checks",
-		"pkg.TestSkip":       "new skip",
-		"pkg.TestWait":       "a wait of 5s is longer now",
+		"pkg.TestGone":             "test is gone",
+		"pkg.TestMessage":          `assertion gone: "n = %d, want one"`,
+		"pkg.TestContract":         `contract value gone: "scen Service.Other"`,
+		"pkg.TestSubtest":          `subtest gone: "second"`,
+		"pkg.TestUnnamed":          "fewer unnamed checks",
+		"pkg.TestHelperCall":       "fewer unnamed checks",
+		"pkg.TestSkip":             "new skip",
+		"pkg.TestCompleteFlowtest": "new skip",
+		"pkg.TestCompleteHarness":  "new skip",
+		"pkg.TestCompleteWire":     "new skip",
+		"pkg.TestWait":             "a wait of 5s is longer now",
 	}
 	if got := slices.Sorted(maps.Keys(found)); !slices.Equal(got, slices.Sorted(maps.Keys(want))) {
 		t.Fatalf("findings for %v: %v", got, found)

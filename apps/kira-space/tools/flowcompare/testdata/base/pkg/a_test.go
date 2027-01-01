@@ -48,6 +48,12 @@ func TestHelperCall(t *testing.T) {
 
 func TestSkip(t *testing.T) {}
 
+func TestCompleteFlowtest(t *testing.T) {}
+
+func TestCompleteHarness(t *testing.T) {}
+
+func TestCompleteWire(t *testing.T) {}
+
 func TestWait(t *testing.T) {
 	app := newApp(t)
 	waitRow(t, app, 5*time.Second)
