@@ -3,6 +3,7 @@
 use std::marker::PhantomData;
 
 use boon::{Compiler, ErrorKind, SchemaIndex, Schemas, ValidationError};
+use kira_base::json::go_text;
 use serde::de::DeserializeOwned;
 use serde_json::Value as Json;
 
@@ -13,7 +14,6 @@ use crate::problem::Message;
 use crate::refcheck::RefChecker;
 use crate::skip::{Skip, Skipped};
 use crate::walk::{Locator, walk};
-use crate::yaml::format_number;
 
 /// Parses and validates one file.
 pub trait Decode<T>: Send + Sync {
@@ -256,7 +256,7 @@ fn problems(error: &ValidationError<'_, '_>, at: &Locator, out: &mut Vec<Problem
             );
         }
         ErrorKind::Enum { want } => {
-            let allowed = want.iter().map(go_json).collect::<Vec<_>>().join(", ");
+            let allowed = want.iter().map(go_text).collect::<Vec<_>>().join(", ");
             add(
                 &pointer,
                 &pointer,
@@ -328,31 +328,6 @@ fn limit(number: &serde_json::Number) -> String {
     }
     let text = format!("{:.4}", number.as_f64().unwrap_or(0.0));
     text.trim_end_matches('0').trim_end_matches('.').to_owned()
-}
-
-/// `value` as Go's `json.Marshal` writes it.
-pub(crate) fn go_json(value: &Json) -> String {
-    match value {
-        Json::Number(number) if number.is_f64() => format_number(number.as_f64().unwrap_or(0.0)),
-        Json::Array(items) => {
-            let items: Vec<_> = items.iter().map(go_json).collect();
-            format!("[{}]", items.join(","))
-        }
-        Json::Object(map) => {
-            let mut entries: Vec<_> = map.iter().collect();
-            entries.sort_by(|a, b| a.0.cmp(b.0));
-            let entries: Vec<_> = entries
-                .into_iter()
-                .map(|(k, v)| format!("{}:{}", go_json(&Json::String(k.clone())), go_json(v)))
-                .collect();
-            format!("{{{}}}", entries.join(","))
-        }
-        _ => value
-            .to_string()
-            .replace('&', "\\u0026")
-            .replace('<', "\\u003c")
-            .replace('>', "\\u003e"),
-    }
 }
 
 #[cfg(test)]

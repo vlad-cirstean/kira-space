@@ -2,10 +2,9 @@
 
 use std::fmt;
 
+use kira_base::json::go_number;
 use serde::Serialize;
 use serde::de::{Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
-
-use super::scalar;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Value {
@@ -47,7 +46,7 @@ impl Value {
 
     fn number(number: &serde_json::Number) -> Self {
         match number.as_f64() {
-            Some(float) if number.is_f64() => Self::Number(scalar::format_json(float)),
+            Some(float) if number.is_f64() => Self::Number(go_number(float)),
             _ => Self::Number(number.to_string()),
         }
     }
@@ -124,7 +123,7 @@ impl<'de> Deserialize<'de> for Value {
             }
 
             fn visit_f64<E>(self, number: f64) -> Result<Value, E> {
-                Ok(Value::Number(scalar::format_json(number)))
+                Ok(Value::Number(go_number(number)))
             }
 
             fn visit_str<E>(self, text: &str) -> Result<Value, E> {

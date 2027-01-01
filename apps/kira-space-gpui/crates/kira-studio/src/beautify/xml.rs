@@ -1,12 +1,13 @@
 //! XML and HTML reindented from exact source slices. The tokenizer reads markup as `htmlparser2`
 //! does in XML mode, lenient enough for pasted HTML; no XML crate of the workspace accepts that.
 
+use kira_base::json::spaces;
 use std::collections::HashMap;
 
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::studio;
 
-use super::{Mode, bounded, indent, reason, shown_offset};
+use super::{Mode, bounded, reason, shown_offset};
 use crate::sql::Reason;
 
 /// Deeper than any real document.
@@ -700,7 +701,7 @@ fn render(nodes: &[Node], mode: Mode, depth: usize, first: &mut bool, out: &mut 
             if !*first {
                 out("\n");
             }
-            indent(depth, &mut |spaces| out(spaces));
+            spaces(depth, &mut |piece| out(piece));
         }
         *first = false;
         out(piece);

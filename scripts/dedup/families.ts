@@ -153,7 +153,7 @@ export const FAMILIES: readonly Family[] = [
     id: 'json-pretty',
     // Printing parsed JSON rounds numbers to `f64`; `beautify` keeps each as typed.
     rs: { body: /\bto_(?:string|vec|writer)_pretty\b/ },
-    lib: { rs: /\bbeautify::(?:indent|pretty)_json\b/ },
+    lib: { rs: /\b(?:beautify::(?:indent|pretty)_json|json::indent)\b/ },
   },
   {
     id: 'path-glob',

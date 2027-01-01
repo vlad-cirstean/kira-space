@@ -2,6 +2,7 @@
 
 use std::sync::LazyLock;
 
+use kira_base::json::float_text;
 use regex::Regex;
 
 /// The type a plain scalar resolves to.
@@ -133,27 +134,5 @@ fn is_timestamp(text: &str) -> bool {
 
 /// Go's `strconv.FormatFloat(f, 'g', -1, 64)` for a finite number.
 pub(crate) fn format_general(value: f64) -> String {
-    format_float(value, -4, 6)
-}
-
-/// Go's `encoding/json` number format for a finite number.
-pub(crate) fn format_json(value: f64) -> String {
-    let magnitude = value.abs();
-    if magnitude != 0.0 && !(1e-6..1e21).contains(&magnitude) {
-        let text = format_float(value, 0, 0);
-        return text.replace("e-0", "e-");
-    }
-    format!("{value}")
-}
-
-/// `%e` when the decimal exponent is below `low` or at least `high`, else `%f`, both shortest.
-fn format_float(value: f64, low: i32, high: i32) -> String {
-    let scientific = format!("{value:e}");
-    let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
-    let exponent: i32 = exponent.parse().unwrap_or(0);
-    if exponent < low || exponent >= high {
-        let sign = if exponent < 0 { '-' } else { '+' };
-        return format!("{mantissa}e{sign}{:02}", exponent.unsigned_abs());
-    }
-    format!("{value}")
+    float_text(value, -4, 6)
 }

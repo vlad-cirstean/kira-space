@@ -8,6 +8,7 @@ mod tests;
 mod xml;
 
 pub use json::{indent_json, json, pretty_json, scan_json};
+pub use kira_base::json::Mode;
 pub use xml::{is_xml, xml};
 
 use kira_i18n::message::Message;
@@ -17,17 +18,6 @@ use crate::sql::Reason;
 
 /// The longest output, about where the web's engine refuses to build a string.
 const MAX_OUTPUT: usize = 1 << 29;
-
-/// Two spaces per level, in pieces.
-fn indent(depth: usize, out: &mut impl FnMut(&str)) {
-    const SPACES: &str = "                                                                ";
-    let mut left = depth * 2;
-    while left > 0 {
-        let take = left.min(SPACES.len());
-        out(&SPACES[..take]);
-        left -= take;
-    }
-}
 
 /// `print` run twice: sized, then written, so output past `MAX_OUTPUT` is refused unallocated.
 fn bounded(print: impl Fn(&mut dyn FnMut(&str))) -> Result<String, Reason> {
@@ -39,12 +29,6 @@ fn bounded(print: impl Fn(&mut dyn FnMut(&str))) -> Result<String, Reason> {
     let mut out = String::with_capacity(len);
     print(&mut |piece| out.push_str(piece));
     Ok(out)
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mode {
-    Indented,
-    Compact,
 }
 
 /// The offset shown to a person, in UTF-16 units as the web counts.

@@ -8,7 +8,6 @@ mod value;
 
 pub use edit::{EditError, edit_yaml};
 pub use render::RenderOptions;
-pub(crate) use scalar::format_json as format_number;
 pub use tree::{Kind, Node, Style, SyntaxError};
 pub(crate) use value::Value;
 

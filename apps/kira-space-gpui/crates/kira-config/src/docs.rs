@@ -1,12 +1,12 @@
 //! The `AGENTS.md` of a config folder, generated from the schema so it cannot drift from it.
 
+use kira_base::json::go_text;
 use std::collections::HashSet;
 
 use serde_json::Value as Json;
 
 use crate::MAX_FILE_BYTES;
 use crate::refcheck::RefChecker;
-use crate::schema::go_json;
 
 pub const DOCS_FILE: &str = "AGENTS.md";
 
@@ -151,11 +151,11 @@ fn option_of(schema: &Json, path: &str, required: bool) -> DocOption {
         kind: kind_of(schema),
         description: text("description"),
         range: range_of(schema),
-        default: schema.get("default").map_or_else(String::new, go_json),
+        default: schema.get("default").map_or_else(String::new, go_text),
         allowed: schema
             .get("enum")
             .and_then(Json::as_array)
-            .map(|values| values.iter().map(go_json).collect())
+            .map(|values| values.iter().map(go_text).collect())
             .unwrap_or_default(),
         reference: marked("x-kira-ref"),
         secret: marked("x-kira-secret"),
@@ -186,7 +186,7 @@ fn range_of(schema: &Json) -> String {
     ];
     let mut parts: Vec<String> = BOUNDS
         .iter()
-        .filter_map(|key| Some(format!("{key} {}", go_json(schema.get(*key)?))))
+        .filter_map(|key| Some(format!("{key} {}", go_text(schema.get(*key)?))))
         .collect();
     if let Some(pattern) = schema.get("pattern").and_then(Json::as_str) {
         parts.push(format!("pattern `{pattern}`"));
