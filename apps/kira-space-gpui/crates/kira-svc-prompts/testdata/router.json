@@ -1,0 +1,3732 @@
+[
+  {
+    "op": "open",
+    "kind": "schedule",
+    "ref": "q1",
+    "title": "Run one",
+    "at": 10,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": ""
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:schedule",
+        "title": "Run one",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "schedule",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "window",
+    "window": "a",
+    "order": 1,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "a"
+      }
+    ],
+    "shown": [],
+    "cleared": []
+  },
+  {
+    "op": "window",
+    "window": "z",
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      }
+    ],
+    "shown": [],
+    "cleared": []
+  },
+  {
+    "op": "reroute",
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      }
+    ],
+    "shown": [],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "approval",
+    "ref": "2",
+    "origin": "a",
+    "title": "Second",
+    "at": 25,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:approval",
+        "title": "Second",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "approval",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "approval",
+    "ref": "1",
+    "origin": "gone",
+    "title": "First",
+    "at": 20,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:approval",
+        "title": "2 things await your approval",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "approval",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "approval",
+    "ref": "1",
+    "title": "Ignored",
+    "at": 5,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      }
+    ],
+    "shown": [],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "git-credential",
+    "ref": "r",
+    "title": "Git",
+    "at": 30,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:git-credential",
+        "title": "Git",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "git-credential",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "git-credential",
+    "ref": "s",
+    "title": "Git two",
+    "at": 30,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:git-credential",
+        "title": "2 Git credential requests wait",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "git-credential",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "handover",
+    "ref": "h",
+    "title": "Hand",
+    "at": 31,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:handover",
+        "title": "Hand",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "handover",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "handover",
+    "ref": "i",
+    "title": "Hand two",
+    "at": 31,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:handover",
+        "title": "2 tasks are ready to move on",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "handover",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "mobile-pairing",
+    "ref": "p",
+    "title": "Phone",
+    "at": 32,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:mobile-pairing",
+        "title": "Phone",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "mobile-pairing",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "mobile-pairing",
+    "ref": "q",
+    "title": "Phone two",
+    "at": 32,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:mobile-pairing",
+        "title": "2 phones ask for access",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "mobile-pairing",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "update",
+    "ref": "1.0",
+    "title": "Update",
+    "at": 33,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:update",
+        "title": "Update",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "update",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "update",
+    "ref": "1.1",
+    "title": "Update two",
+    "at": 33,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:update",
+        "title": "2 updates are available",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "update",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "masking",
+    "ref": "c1",
+    "title": "Mask",
+    "at": 34,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:masking",
+        "title": "Mask",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "masking",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "masking",
+    "ref": "c2",
+    "title": "Mask two",
+    "at": 34,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:masking",
+        "title": "2 connections need a masking review",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "masking",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "mcp-held",
+    "ref": "c1",
+    "title": "Held",
+    "at": 35,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c1",
+        "kind": "mcp-held",
+        "ref": "c1",
+        "origin": "",
+        "title": "Held",
+        "createdAt": 35,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:mcp-held",
+        "title": "Held",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "mcp-held",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "mcp-held",
+    "ref": "c2",
+    "title": "Held two",
+    "at": 35,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c1",
+        "kind": "mcp-held",
+        "ref": "c1",
+        "origin": "",
+        "title": "Held",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c2",
+        "kind": "mcp-held",
+        "ref": "c2",
+        "origin": "",
+        "title": "Held two",
+        "createdAt": 35,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:mcp-held",
+        "title": "2 connections have MCP access turned off",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "mcp-held",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "prepared",
+    "ref": "i1",
+    "title": "Prepared",
+    "at": 36,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c1",
+        "kind": "mcp-held",
+        "ref": "c1",
+        "origin": "",
+        "title": "Held",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c2",
+        "kind": "mcp-held",
+        "ref": "c2",
+        "origin": "",
+        "title": "Held two",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i1",
+        "kind": "prepared",
+        "ref": "i1",
+        "origin": "",
+        "title": "Prepared",
+        "createdAt": 36,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:prepared",
+        "title": "Prepared",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "prepared",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "prepared",
+    "ref": "i2",
+    "title": "Prepared two",
+    "at": 36,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c1",
+        "kind": "mcp-held",
+        "ref": "c1",
+        "origin": "",
+        "title": "Held",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c2",
+        "kind": "mcp-held",
+        "ref": "c2",
+        "origin": "",
+        "title": "Held two",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i1",
+        "kind": "prepared",
+        "ref": "i1",
+        "origin": "",
+        "title": "Prepared",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i2",
+        "kind": "prepared",
+        "ref": "i2",
+        "origin": "",
+        "title": "Prepared two",
+        "createdAt": 36,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:prepared",
+        "title": "2 items were prepared for you",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "prepared",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "schedule",
+    "ref": "q2",
+    "title": "Run two",
+    "at": 37,
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:1",
+        "kind": "approval",
+        "ref": "1",
+        "origin": "gone",
+        "title": "First",
+        "createdAt": 20,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c1",
+        "kind": "mcp-held",
+        "ref": "c1",
+        "origin": "",
+        "title": "Held",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c2",
+        "kind": "mcp-held",
+        "ref": "c2",
+        "origin": "",
+        "title": "Held two",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i1",
+        "kind": "prepared",
+        "ref": "i1",
+        "origin": "",
+        "title": "Prepared",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i2",
+        "kind": "prepared",
+        "ref": "i2",
+        "origin": "",
+        "title": "Prepared two",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "schedule:q2",
+        "kind": "schedule",
+        "ref": "q2",
+        "origin": "",
+        "title": "Run two",
+        "createdAt": 37,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:schedule",
+        "title": "2 scripts wait for confirmation",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "schedule",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "close",
+    "kind": "approval",
+    "ref": "1",
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c1",
+        "kind": "mcp-held",
+        "ref": "c1",
+        "origin": "",
+        "title": "Held",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c2",
+        "kind": "mcp-held",
+        "ref": "c2",
+        "origin": "",
+        "title": "Held two",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i1",
+        "kind": "prepared",
+        "ref": "i1",
+        "origin": "",
+        "title": "Prepared",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i2",
+        "kind": "prepared",
+        "ref": "i2",
+        "origin": "",
+        "title": "Prepared two",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "schedule:q2",
+        "kind": "schedule",
+        "ref": "q2",
+        "origin": "",
+        "title": "Run two",
+        "createdAt": 37,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:approval",
+        "title": "Second",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "approval",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "close",
+    "kind": "approval",
+    "ref": "9",
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c1",
+        "kind": "mcp-held",
+        "ref": "c1",
+        "origin": "",
+        "title": "Held",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c2",
+        "kind": "mcp-held",
+        "ref": "c2",
+        "origin": "",
+        "title": "Held two",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i1",
+        "kind": "prepared",
+        "ref": "i1",
+        "origin": "",
+        "title": "Prepared",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i2",
+        "kind": "prepared",
+        "ref": "i2",
+        "origin": "",
+        "title": "Prepared two",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "schedule:q2",
+        "kind": "schedule",
+        "ref": "q2",
+        "origin": "",
+        "title": "Run two",
+        "createdAt": 37,
+        "target": "z"
+      }
+    ],
+    "shown": [],
+    "cleared": []
+  },
+  {
+    "op": "claim",
+    "kind": "schedule",
+    "ref": "q1",
+    "window": "a",
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "a"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "a"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c1",
+        "kind": "mcp-held",
+        "ref": "c1",
+        "origin": "",
+        "title": "Held",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c2",
+        "kind": "mcp-held",
+        "ref": "c2",
+        "origin": "",
+        "title": "Held two",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i1",
+        "kind": "prepared",
+        "ref": "i1",
+        "origin": "",
+        "title": "Prepared",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i2",
+        "kind": "prepared",
+        "ref": "i2",
+        "origin": "",
+        "title": "Prepared two",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "schedule:q2",
+        "kind": "schedule",
+        "ref": "q2",
+        "origin": "",
+        "title": "Run two",
+        "createdAt": 37,
+        "target": "z"
+      }
+    ],
+    "shown": [],
+    "cleared": []
+  },
+  {
+    "op": "drop",
+    "window": "a",
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c1",
+        "kind": "mcp-held",
+        "ref": "c1",
+        "origin": "",
+        "title": "Held",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c2",
+        "kind": "mcp-held",
+        "ref": "c2",
+        "origin": "",
+        "title": "Held two",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i1",
+        "kind": "prepared",
+        "ref": "i1",
+        "origin": "",
+        "title": "Prepared",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i2",
+        "kind": "prepared",
+        "ref": "i2",
+        "origin": "",
+        "title": "Prepared two",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "schedule:q2",
+        "kind": "schedule",
+        "ref": "q2",
+        "origin": "",
+        "title": "Run two",
+        "createdAt": 37,
+        "target": "z"
+      }
+    ],
+    "shown": [],
+    "cleared": []
+  },
+  {
+    "op": "reroute",
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "approval:2",
+        "kind": "approval",
+        "ref": "2",
+        "origin": "a",
+        "title": "Second",
+        "createdAt": 25,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c1",
+        "kind": "mcp-held",
+        "ref": "c1",
+        "origin": "",
+        "title": "Held",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c2",
+        "kind": "mcp-held",
+        "ref": "c2",
+        "origin": "",
+        "title": "Held two",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i1",
+        "kind": "prepared",
+        "ref": "i1",
+        "origin": "",
+        "title": "Prepared",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i2",
+        "kind": "prepared",
+        "ref": "i2",
+        "origin": "",
+        "title": "Prepared two",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "schedule:q2",
+        "kind": "schedule",
+        "ref": "q2",
+        "origin": "",
+        "title": "Run two",
+        "createdAt": 37,
+        "target": "z"
+      }
+    ],
+    "shown": [],
+    "cleared": []
+  },
+  {
+    "op": "close",
+    "kind": "approval",
+    "ref": "2",
+    "list": [
+      {
+        "id": "schedule:q1",
+        "kind": "schedule",
+        "ref": "q1",
+        "origin": "",
+        "title": "Run one",
+        "createdAt": 10,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c1",
+        "kind": "mcp-held",
+        "ref": "c1",
+        "origin": "",
+        "title": "Held",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c2",
+        "kind": "mcp-held",
+        "ref": "c2",
+        "origin": "",
+        "title": "Held two",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i1",
+        "kind": "prepared",
+        "ref": "i1",
+        "origin": "",
+        "title": "Prepared",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i2",
+        "kind": "prepared",
+        "ref": "i2",
+        "origin": "",
+        "title": "Prepared two",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "schedule:q2",
+        "kind": "schedule",
+        "ref": "q2",
+        "origin": "",
+        "title": "Run two",
+        "createdAt": 37,
+        "target": "z"
+      }
+    ],
+    "shown": [],
+    "cleared": ["prompt:approval"]
+  },
+  {
+    "op": "close",
+    "kind": "schedule",
+    "ref": "q1",
+    "list": [
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c1",
+        "kind": "mcp-held",
+        "ref": "c1",
+        "origin": "",
+        "title": "Held",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c2",
+        "kind": "mcp-held",
+        "ref": "c2",
+        "origin": "",
+        "title": "Held two",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i1",
+        "kind": "prepared",
+        "ref": "i1",
+        "origin": "",
+        "title": "Prepared",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i2",
+        "kind": "prepared",
+        "ref": "i2",
+        "origin": "",
+        "title": "Prepared two",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "schedule:q2",
+        "kind": "schedule",
+        "ref": "q2",
+        "origin": "",
+        "title": "Run two",
+        "createdAt": 37,
+        "target": "z"
+      }
+    ],
+    "shown": [
+      {
+        "id": "prompt:schedule",
+        "title": "Run two",
+        "body": "Open Kira Space to answer.",
+        "thread": "kira-prompts",
+        "data": {
+          "kind": "schedule",
+          "source": "prompt"
+        }
+      }
+    ],
+    "cleared": []
+  },
+  {
+    "op": "focus",
+    "window": "z",
+    "list": [
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c1",
+        "kind": "mcp-held",
+        "ref": "c1",
+        "origin": "",
+        "title": "Held",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c2",
+        "kind": "mcp-held",
+        "ref": "c2",
+        "origin": "",
+        "title": "Held two",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i1",
+        "kind": "prepared",
+        "ref": "i1",
+        "origin": "",
+        "title": "Prepared",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i2",
+        "kind": "prepared",
+        "ref": "i2",
+        "origin": "",
+        "title": "Prepared two",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "schedule:q2",
+        "kind": "schedule",
+        "ref": "q2",
+        "origin": "",
+        "title": "Run two",
+        "createdAt": 37,
+        "target": "z"
+      }
+    ],
+    "shown": [],
+    "cleared": []
+  },
+  {
+    "op": "open",
+    "kind": "quit",
+    "ref": "app",
+    "title": "Quit",
+    "at": 40,
+    "list": [
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c1",
+        "kind": "mcp-held",
+        "ref": "c1",
+        "origin": "",
+        "title": "Held",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c2",
+        "kind": "mcp-held",
+        "ref": "c2",
+        "origin": "",
+        "title": "Held two",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i1",
+        "kind": "prepared",
+        "ref": "i1",
+        "origin": "",
+        "title": "Prepared",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i2",
+        "kind": "prepared",
+        "ref": "i2",
+        "origin": "",
+        "title": "Prepared two",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "schedule:q2",
+        "kind": "schedule",
+        "ref": "q2",
+        "origin": "",
+        "title": "Run two",
+        "createdAt": 37,
+        "target": "z"
+      },
+      {
+        "id": "quit:app",
+        "kind": "quit",
+        "ref": "app",
+        "origin": "",
+        "title": "Quit",
+        "createdAt": 40,
+        "target": "z"
+      }
+    ],
+    "shown": [],
+    "cleared": []
+  },
+  {
+    "op": "close",
+    "kind": "quit",
+    "ref": "app",
+    "list": [
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c1",
+        "kind": "mcp-held",
+        "ref": "c1",
+        "origin": "",
+        "title": "Held",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c2",
+        "kind": "mcp-held",
+        "ref": "c2",
+        "origin": "",
+        "title": "Held two",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i1",
+        "kind": "prepared",
+        "ref": "i1",
+        "origin": "",
+        "title": "Prepared",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i2",
+        "kind": "prepared",
+        "ref": "i2",
+        "origin": "",
+        "title": "Prepared two",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "schedule:q2",
+        "kind": "schedule",
+        "ref": "q2",
+        "origin": "",
+        "title": "Run two",
+        "createdAt": 37,
+        "target": "z"
+      }
+    ],
+    "shown": [],
+    "cleared": []
+  },
+  {
+    "op": "close",
+    "kind": "schedule",
+    "ref": "q2",
+    "list": [
+      {
+        "id": "git-credential:r",
+        "kind": "git-credential",
+        "ref": "r",
+        "origin": "",
+        "title": "Git",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "git-credential:s",
+        "kind": "git-credential",
+        "ref": "s",
+        "origin": "",
+        "title": "Git two",
+        "createdAt": 30,
+        "target": "z"
+      },
+      {
+        "id": "handover:h",
+        "kind": "handover",
+        "ref": "h",
+        "origin": "",
+        "title": "Hand",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "handover:i",
+        "kind": "handover",
+        "ref": "i",
+        "origin": "",
+        "title": "Hand two",
+        "createdAt": 31,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:p",
+        "kind": "mobile-pairing",
+        "ref": "p",
+        "origin": "",
+        "title": "Phone",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "mobile-pairing:q",
+        "kind": "mobile-pairing",
+        "ref": "q",
+        "origin": "",
+        "title": "Phone two",
+        "createdAt": 32,
+        "target": "z"
+      },
+      {
+        "id": "update:1.0",
+        "kind": "update",
+        "ref": "1.0",
+        "origin": "",
+        "title": "Update",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "update:1.1",
+        "kind": "update",
+        "ref": "1.1",
+        "origin": "",
+        "title": "Update two",
+        "createdAt": 33,
+        "target": "z"
+      },
+      {
+        "id": "masking:c1",
+        "kind": "masking",
+        "ref": "c1",
+        "origin": "",
+        "title": "Mask",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "masking:c2",
+        "kind": "masking",
+        "ref": "c2",
+        "origin": "",
+        "title": "Mask two",
+        "createdAt": 34,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c1",
+        "kind": "mcp-held",
+        "ref": "c1",
+        "origin": "",
+        "title": "Held",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "mcp-held:c2",
+        "kind": "mcp-held",
+        "ref": "c2",
+        "origin": "",
+        "title": "Held two",
+        "createdAt": 35,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i1",
+        "kind": "prepared",
+        "ref": "i1",
+        "origin": "",
+        "title": "Prepared",
+        "createdAt": 36,
+        "target": "z"
+      },
+      {
+        "id": "prepared:i2",
+        "kind": "prepared",
+        "ref": "i2",
+        "origin": "",
+        "title": "Prepared two",
+        "createdAt": 36,
+        "target": "z"
+      }
+    ],
+    "shown": [],
+    "cleared": ["prompt:schedule"]
+  }
+]

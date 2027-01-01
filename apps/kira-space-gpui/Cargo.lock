@@ -4957,6 +4957,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-svc-prompts"
+version = "0.0.0"
+dependencies = [
+ "kira-backend",
+ "kira-base",
+ "kira-messages",
+ "kira-service",
+ "kira-svc-settings",
+ "kira-svc-store",
+ "kira-wire",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "kira-svc-secrets"
 version = "0.0.0"
 dependencies = [

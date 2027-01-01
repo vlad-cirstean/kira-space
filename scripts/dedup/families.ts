@@ -243,6 +243,15 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // Two host calls at once can swap a note and its clear: one lane makes them.
+    id: 'desktop-note',
+    rs: {
+      body: /\bnotify_(?:show|clear)\s*\(/,
+      notIn:
+        /^(?!(?:.*\/)?crates\/kira-(?:assembly|service|svc-[^/]+)\/src\/)|(?:^|\/)crates\/kira-svc-prompts\/src\/note\.rs$/,
+    },
+  },
+  {
     id: 'polling',
     go: { name: n('poll|interval|ticker'), body: /time\.NewTicker\(/ },
     ts: { name: n('poll|interval|ticker'), body: /setInterval\(/ },

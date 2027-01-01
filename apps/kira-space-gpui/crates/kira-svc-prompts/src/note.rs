@@ -1,0 +1,87 @@
+//! The one lane of desktop notes. Each host call runs on a thread of its own, so two calls at
+//! once could swap a show and its clear: one task makes them in turn.
+
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use kira_base::sync::lock;
+use kira_service::{Ctx, ServiceError};
+use kira_wire::hostcall::{Notification, NotifyClearArgs};
+use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
+
+/// A hanging call holds the ones after it no longer than this.
+const LIMIT: Duration = Duration::from_secs(10);
+
+enum Order {
+    Show(Notification),
+    Clear(String),
+}
+
+/// `show` and `clear` only queue an order and never block, so a caller may hold its lock. Orders
+/// queued before [`Notes::run`] are sent once it runs.
+pub struct Notes {
+    orders: UnboundedSender<Order>,
+    queued: Mutex<Option<UnboundedReceiver<Order>>>,
+}
+
+impl Notes {
+    pub fn new() -> Arc<Self> {
+        let (orders, queued) = mpsc::unbounded_channel();
+        Arc::new(Self {
+            orders,
+            queued: Mutex::new(Some(queued)),
+        })
+    }
+
+    pub fn show(&self, note: Notification) {
+        // It fails only when the lane has ended with the backend.
+        self.orders.send(Order::Show(note)).ok();
+    }
+
+    pub fn clear(&self, id: impl Into<String>) {
+        self.orders.send(Order::Clear(id.into())).ok();
+    }
+
+    /// Starts the lane, once, on the context of the service that owns it.
+    pub fn run(&self, ctx: &Ctx) {
+        let Some(mut orders) = lock(&self.queued).take() else {
+            return;
+        };
+        let lane = ctx.clone();
+        ctx.spawn_essential("desktop notes", async move {
+            loop {
+                let order = tokio::select! {
+                    () = lane.cancelled() => return Ok(()),
+                    order = orders.recv() => order,
+                };
+                let Some(order) = order else { return Ok(()) };
+                send(&lane, order).await;
+            }
+        });
+    }
+}
+
+async fn send(ctx: &Ctx, order: Order) {
+    let call = async {
+        match order {
+            Order::Show(note) => {
+                ctx.host()
+                    .call("notify.show", move |host| host.notify_show(note))
+                    .await
+            }
+            Order::Clear(id) => {
+                ctx.host()
+                    .call("notify.clear", move |host| {
+                        host.notify_clear(NotifyClearArgs { id })
+                    })
+                    .await
+            }
+        }
+    };
+    let failed = match tokio::time::timeout(LIMIT, call).await {
+        Ok(Ok(_)) => return,
+        Ok(Err(ServiceError { code, .. })) => code,
+        Err(_) => "timed out".to_owned(),
+    };
+    tracing::debug!(scope = "prompt", code = failed, "desktop note not sent");
+}

@@ -1,10 +1,10 @@
 # Test ledger, area approve. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
 internal/notify.TestConcurrentSubscribeAndEmit: P1024 drop only a Go data-race run, no assertion; Rust rejects the race at compile time
-internal/notify.TestOrderedEmitter_ConcurrentNextSeqNeverRepeats: P1024 port
-internal/notify.TestOrderedEmitter_DropsStaleEmit: P1024 port
-internal/notify.TestReentrantSubscribeDoesNotDeadlock: P1024 port
-internal/prompts.TestConcurrentOpenCloseReroute: P1024 port
-internal/prompts.TestNotificationSuppression: P1024 port
-internal/prompts.TestNotificationsCoalescePerKind: P1024 port
-internal/prompts.TestRevealKind: P1024 port
-internal/prompts.TestTargetRouting: P1024 port
+internal/notify.TestOrderedEmitter_ConcurrentNextSeqNeverRepeats: P1024 ported kira-svc-prompts concurrent_open_close_reroute
+internal/notify.TestOrderedEmitter_DropsStaleEmit: P1024 ported kira-svc-prompts concurrent_open_close_reroute
+internal/notify.TestReentrantSubscribeDoesNotDeadlock: P1024 drop no Rust subject: nothing subscribes, events go to the one queue
+internal/prompts.TestConcurrentOpenCloseReroute: P1024 ported kira-svc-prompts concurrent_open_close_reroute
+internal/prompts.TestNotificationSuppression: P1024 ported kira-svc-prompts notification_suppression
+internal/prompts.TestNotificationsCoalescePerKind: P1024 ported kira-svc-prompts one_note_per_kind
+internal/prompts.TestRevealKind: P1024 ported kira-svc-prompts reveal_kind
+internal/prompts.TestTargetRouting: P1024 ported kira-svc-prompts target_routing
