@@ -1,8 +1,10 @@
 //! Sessions on a full or slow disk.
 
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+use kira_runner_daemon::config::Config;
 use kira_runner_daemon::sink::HookSink as _;
 use kira_runner_journal::Kind;
 use kira_runner_proto::message::{MODE_PIPE, MODE_PTY};
@@ -13,14 +15,21 @@ use tempfile::tempdir;
 use crate::bed::{Bed, SlowSync, assert_dense, is, output, replay, sh, until, within};
 use crate::harness::test;
 
+/// A daemon whose journals are on a disk the test can fill.
+fn on_chaos(state: &Path, change: impl FnOnce(&mut Config)) -> (Bed, ChaosFs) {
+    let disk = ChaosFs::new(1);
+    let bed = Bed::new(state, |config| {
+        config.journal.fs = Arc::new(disk.clone());
+        change(config);
+    });
+    (bed, disk)
+}
+
 #[test]
 fn create_on_full_disk_keeps_manager_responsive() {
     test(async || {
         let temp = tempdir().expect("temp dir");
-        let disk = ChaosFs::new(1);
-        let bed = Bed::new(temp.path(), |config| {
-            config.journal.fs = Arc::new(disk.clone());
-        });
+        let (bed, disk) = on_chaos(temp.path(), |_| {});
         disk.fill_after(0);
         let spawn = || {
             let (manager, spec) = (bed.manager.clone(), sh("stuck", MODE_PTY, "sleep 30"));
@@ -43,10 +52,7 @@ fn create_on_full_disk_keeps_manager_responsive() {
 fn close_with_live_session_on_full_disk() {
     test(async || {
         let temp = tempdir().expect("temp dir");
-        let disk = ChaosFs::new(1);
-        let bed = Bed::new(temp.path(), |config| {
-            config.journal.fs = Arc::new(disk.clone());
-        });
+        let (bed, disk) = on_chaos(temp.path(), |_| {});
         let script = "while :; do echo line; sleep 0.05; done";
         let session = bed.start(sh("live", MODE_PTY, script)).await;
         disk.fill_after(0);
@@ -59,9 +65,7 @@ fn close_with_live_session_on_full_disk() {
 fn hook_queued_on_full_disk_lands_before_exit() {
     test(async || {
         let temp = tempdir().expect("temp dir");
-        let disk = ChaosFs::new(1);
-        let bed = Bed::new(temp.path(), |config| {
-            config.journal.fs = Arc::new(disk.clone());
+        let (bed, disk) = on_chaos(temp.path(), |config| {
             config.journal.retry_initial = Duration::from_millis(2);
             config.journal.retry_max = Duration::from_millis(10);
         });
