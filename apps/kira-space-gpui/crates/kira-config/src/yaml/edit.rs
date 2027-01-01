@@ -83,26 +83,103 @@ impl Doc {
             return Ok(());
         };
         let splice = Writer::new(&self.text, &self.tree).splice(path, &step)?;
-        let mut text = self.text.clone();
-        text.replace_range(splice.at, &splice.with);
-        let tree = tree::parse(&text).map_err(|_| EditError::Mismatch)?;
-        let after = tree
-            .root
-            .as_ref()
-            .map_or_else(|| Value::Map(Vec::new()), Node::to_value);
         // An emptied mapping may stay as `{}` for its comments.
-        let holds = match step {
-            Step::Unset => pruned(after, &path[..path.len() - 1])
-                .same(&pruned(expected, &path[..path.len() - 1])),
-            _ => after.same(&expected),
+        let parents = &path[..path.len() - 1];
+        let expected = match step {
+            Step::Unset => pruned(expected, parents),
+            _ => expected,
         };
-        if !holds {
-            return Err(EditError::Mismatch);
-        }
+        let holds = |tree: &tree::Tree| {
+            let after = tree
+                .root
+                .as_ref()
+                .map_or_else(|| Value::Map(Vec::new()), Node::to_value);
+            match step {
+                Step::Unset => pruned(after, parents).same(&expected),
+                _ => after.same(&expected),
+            }
+        };
+        let (text, tree) = candidates(&self.text, &self.tree, &splice)
+            .into_iter()
+            .find_map(|text| {
+                let tree = tree::parse(&text).ok()?;
+                holds(&tree).then_some((text, tree))
+            })
+            .ok_or(EditError::Mismatch)?;
         self.text = text;
         self.tree = tree;
         Ok(())
     }
+}
+
+/// `old` with `splice` in it, then the other ways of writing it that may be needed for the values
+/// to hold.
+fn candidates(old: &str, tree: &tree::Tree, splice: &Splice) -> Vec<String> {
+    let mut plain = old.to_owned();
+    plain.replace_range(splice.at.clone(), &splice.with);
+    let mut all = vec![plain];
+    // A comment below a new block text, indented like its lines, would become part of it.
+    let column = old[..splice.at.start]
+        .rsplit('\n')
+        .next()
+        .map_or(0, |line| line.len() - line.trim_start_matches(' ').len());
+    let tail = outdented(&old[splice.at.end..], column);
+    if tail != old[splice.at.end..] {
+        all.push(format!("{}{}{tail}", &old[..splice.at.start], splice.with));
+    }
+    if old.ends_with('\n') {
+        return all;
+    }
+    // A block text that ends the file gains a break from any line after it, unless marked `-`.
+    if let Some(at) = open_indicator(old, tree).filter(|&at| at < splice.at.start) {
+        let mut stripped = all[0].clone();
+        stripped.insert(at + 1, '-');
+        all.push(stripped);
+    }
+    let eol = if old.contains("\r\n") { "\r\n" } else { "\n" };
+    let broken: Vec<String> = all
+        .iter()
+        .filter(|text| !text.ends_with('\n'))
+        .map(|text| format!("{text}{eol}"))
+        .collect();
+    all.extend(broken);
+    all
+}
+
+/// `tail` with the comment lines that follow its first line indented at most `column`.
+fn outdented(tail: &str, column: usize) -> String {
+    let mut out = String::with_capacity(tail.len());
+    let mut comments = true;
+    for (i, line) in tail.split_inclusive('\n').enumerate() {
+        let body = line.trim_start_matches(' ');
+        comments &= i == 0 || body.starts_with('#') || body.trim().is_empty();
+        if i > 0 && comments && body.starts_with('#') && line.len() - body.len() > column {
+            out.extend(std::iter::repeat_n(' ', column));
+            out.push_str(body);
+        } else {
+            out.push_str(line);
+        }
+    }
+    out
+}
+
+/// Where the `|` or `>` of a block text ending `old` is, when it has no chomping mark.
+fn open_indicator(old: &str, tree: &tree::Tree) -> Option<usize> {
+    let mut last = tree.root.as_ref()?;
+    while let Some(child) = last.children().last() {
+        last = child;
+    }
+    if last.style() != Style::BlockScalar {
+        return None;
+    }
+    let mut header = old[..last.range().start].trim_end();
+    if let Some(comment) = tree.comments.iter().rfind(|c| c.start < header.len()) {
+        if comment.end >= header.len() {
+            header = old[..comment.start].trim_end();
+        }
+    }
+    let marked = header.trim_end_matches(|c: char| c.is_ascii_digit());
+    marked.ends_with(['|', '>']).then(|| marked.len() - 1)
 }
 
 /// The value the text must hold after `step`; `None` when there is nothing to change.
@@ -263,7 +340,18 @@ impl<'a> Writer<'a> {
     }
 
     fn column(&self, at: usize) -> usize {
-        self.text[self.line_start(at)..at].chars().count()
+        // A byte order mark takes no column.
+        let line = &self.text[self.line_start(at)..at];
+        line.trim_start_matches('\u{feff}').chars().count()
+    }
+
+    /// `at`, or its line's end when only blanks lie between.
+    fn past_blanks(&self, at: usize) -> usize {
+        let end = self.line_end(at).max(at);
+        let blank = self.text[at..end]
+            .bytes()
+            .all(|b| matches!(b, b' ' | b'\t'));
+        if blank { end } else { at }
     }
 
     fn comment_in(&self, range: Range<usize>) -> Option<Range<usize>> {
@@ -420,7 +508,7 @@ impl<'a> Writer<'a> {
             let from = self.line_start(old.range().start);
             let with = tail[1..].to_owned();
             return Splice {
-                at: from..old_end,
+                at: from..self.past_blanks(old_end),
                 with: self.with_breaks(with),
             };
         }
@@ -440,6 +528,10 @@ impl<'a> Writer<'a> {
         {
             comment = comment_text(&found);
             at.end = found.end;
+        }
+        // Blanks left behind a block text would become part of it.
+        if tail.contains('\n') {
+            at.end = self.past_blanks(at.end);
         }
         let with = match tail.find('\n') {
             _ if comment.is_empty() => tail,

@@ -71,13 +71,6 @@ impl Value {
         }
     }
 
-    pub(crate) fn get(&self, key: &str) -> Option<&Value> {
-        match self {
-            Self::Map(entries) => entries.iter().find(|(k, _)| k == key).map(|(_, v)| v),
-            _ => None,
-        }
-    }
-
     /// Equal as data: mapping order does not count.
     pub(crate) fn same(&self, other: &Value) -> bool {
         match (self, other) {
@@ -85,9 +78,15 @@ impl Value {
                 a.len() == b.len() && a.iter().zip(b).all(|(a, b)| a.same(b))
             }
             (Self::Map(a), Self::Map(b)) => {
+                // A key written twice pairs with its twin by order.
                 a.len() == b.len()
-                    && a.iter()
-                        .all(|(k, v)| other.get(k).is_some_and(|o| v.same(o)))
+                    && a.iter().enumerate().all(|(i, (k, v))| {
+                        let nth = a[..i].iter().filter(|(earlier, _)| earlier == k).count();
+                        b.iter()
+                            .filter(|(key, _)| key == k)
+                            .nth(nth)
+                            .is_some_and(|(_, o)| v.same(o))
+                    })
             }
             (Self::Number(a), Self::Number(b)) => {
                 a == b || matches!((a.parse::<f64>(), b.parse::<f64>()), (Ok(a), Ok(b)) if a == b)

@@ -241,6 +241,36 @@ fn keeps_the_layout() {
             "a: 1\nb: 2",
         ),
         (
+            "no final newline, a text that needs one",
+            "a: 1",
+            set(&["b"], json!("x\ny\n")),
+            "a: 1\nb: |\n  x\n  y\n",
+        ),
+        (
+            "blank after the old value",
+            "a: 1 \n",
+            set(&["a"], json!("x\ny")),
+            "a: |-\n  x\n  y\n",
+        ),
+        (
+            "block text ends the file",
+            "a: |\n  x",
+            set(&["b"], json!(7)),
+            "a: |-\n  x\nb: 7",
+        ),
+        (
+            "byte order mark",
+            "\u{feff}a:\n  b: 1\n",
+            set(&["c"], json!(2)),
+            "\u{feff}a:\n  b: 1\nc: 2\n",
+        ),
+        (
+            "key written twice",
+            "a: 1\na: 2\n",
+            set(&["a"], json!(5)),
+            "a: 5\na: 2\n",
+        ),
+        (
             "header only",
             "# header\n",
             set(&["a"], json!(1)),
