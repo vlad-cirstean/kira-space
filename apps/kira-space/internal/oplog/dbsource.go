@@ -1,31 +1,21 @@
 package oplog
 
 import (
-	"encoding/json"
 	"log/slog"
+	"sync"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 	"github.com/kirathecat/kira-studio/internal/redact"
 )
 
-// DbEvent is the database host's op event; its type lives with the consumer of DbEventSource.
-type DbEvent struct {
-	Topic   string
-	Payload json.RawMessage
-}
-
-// Topics the consume loop switches on (opStart/opEnd).
+// The two op events by name, as the database engine's users read them back from the log.
 const (
 	DbEventOpStart = "op:start"
 	DbEventOpEnd   = "op:end"
 )
-
-// DbEventSource is DbSource's input: adapterhost.Host, or a fake channel in tests.
-type DbEventSource interface {
-	Subscribe() (<-chan DbEvent, func())
-}
 
 const (
 	// pruneEveryDbOps bounds database rows between prunes.
@@ -35,7 +25,6 @@ const (
 
 	maxDbCommandBytes = 64 * 1024
 	maxDbErrorBytes   = 8 * 1024
-	dbStopWait        = 2 * time.Second
 )
 
 // opEndStatuses is op:end's status enum, never "running".
@@ -43,41 +32,32 @@ var opEndStatuses = map[string]bool{"ok": true, "error": true, "cancelled": true
 
 const appExitedError = "app exited"
 
-// DbSource turns database host op events into Log records; incognito ops show live, never stored.
+// DbSource turns the database op notices into Log records; incognito ops show live, never stored.
 type DbSource struct {
-	src           DbEventSource
 	log           *Log
 	prune         func(category string, cutoff time.Time, maxRows int) error
-	connName      func(id string) string
 	retentionDays func() int
 
-	unsubscribe func()
-	done        chan struct{}
+	mu       sync.Mutex
+	ops      map[string]*inFlight
+	finished int
+	stopped  bool
 }
 
 // NewDbSource builds the source; prune is the store's PruneCategory.
-func NewDbSource(src DbEventSource, log *Log, prune func(string, time.Time, int) error, connName func(string) string, retentionDays func() int) *DbSource {
-	return &DbSource{src: src, log: log, prune: prune, connName: connName, retentionDays: retentionDays, done: make(chan struct{})}
+func NewDbSource(log *Log, prune func(string, time.Time, int) error, retentionDays func() int) *DbSource {
+	return &DbSource{log: log, prune: prune, retentionDays: retentionDays, ops: map[string]*inFlight{}}
 }
 
-// Start prunes once, then consumes on one goroutine until Stop or channel close.
-func (d *DbSource) Start() {
-	d.pruneDb()
-	events, unsubscribe := d.src.Subscribe()
-	d.unsubscribe = unsubscribe
-	go d.consume(events)
-}
+// Start prunes once.
+func (d *DbSource) Start() { d.pruneDb() }
 
-// Stop ends the consumer, waiting boundedly for in-flight ops so quit never hangs.
+// Stop finishes the ops that never ended; later notices are dropped.
 func (d *DbSource) Stop() {
-	if d.unsubscribe != nil {
-		d.unsubscribe()
-	}
-	select {
-	case <-d.done:
-	case <-time.After(dbStopWait):
-		slog.Warn("db op source did not stop in time", "scope", "oplog")
-	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.stopped = true
+	d.settleAll()
 }
 
 func (d *DbSource) pruneDb() {
@@ -97,38 +77,11 @@ type inFlight struct {
 	dup       bool
 }
 
-func (d *DbSource) consume(events <-chan DbEvent) {
-	defer close(d.done)
-	ops := map[string]*inFlight{}
-	finished := 0
-	for evt := range events {
-		switch evt.Topic {
-		case DbEventOpStart:
-			d.start(evt.Payload, ops)
-		case DbEventOpEnd:
-			if d.end(evt.Payload, ops) {
-				if finished++; finished >= pruneEveryDbOps {
-					finished = 0
-					d.pruneDb()
-				}
-			}
-		}
-	}
-	d.settleAll(ops)
-}
-
-func (d *DbSource) start(payload json.RawMessage, ops map[string]*inFlight) {
-	var evt struct {
-		OpID         string  `json:"opId"`
-		ConnectionID *string `json:"connectionId"`
-		TabID        *string `json:"tabId"`
-		Kind         string  `json:"kind"`
-		StartedAt    string  `json:"startedAt"`
-		Incognito    bool    `json:"incognito"`
-		DelayMs      int     `json:"delayMs"`
-		Source       string  `json:"source"`
-	}
-	if err := json.Unmarshal(payload, &evt); err != nil || !model.ValidOpKind(evt.Kind) {
+// Started records one op's start.
+func (d *DbSource) Started(evt door.DbOpStarted) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.stopped || !model.ValidOpKind(evt.Kind) {
 		return
 	}
 	if !model.ValidOpSource(evt.Source) {
@@ -139,9 +92,7 @@ func (d *DbSource) start(payload json.RawMessage, ops map[string]*inFlight) {
 		Module: ModuleDB, Trigger: evt.Source, Source: evt.Source, Repeat: 1, Steps: []Step{}, Cancellable: true,
 		ConnectionID: evt.ConnectionID, TabID: evt.TabID,
 	}
-	if evt.ConnectionID != nil && d.connName != nil {
-		rec.Subject = d.connName(*evt.ConnectionID)
-	}
+	rec.Subject = evt.ConnectionName
 	if evt.DelayMs > 0 {
 		rec.DelayMs = &evt.DelayMs
 	}
@@ -150,24 +101,26 @@ func (d *DbSource) start(payload json.RawMessage, ops map[string]*inFlight) {
 		op.dup = true
 		d.log.Announce(rec)
 	}
-	ops[evt.OpID] = op
+	d.ops[evt.OpID] = op
 }
 
-func (d *DbSource) end(payload json.RawMessage, ops map[string]*inFlight) bool {
-	var evt struct {
-		OpID       string  `json:"opId"`
-		Status     string  `json:"status"`
-		DurationMs int     `json:"durationMs"`
-		Rows       *int    `json:"rows"`
-		Command    *string `json:"command"`
-		Error      *string `json:"error"`
-		Path       *string `json:"path"`
+// Ended settles the op's record.
+func (d *DbSource) Ended(evt door.DbOpEnded) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.stopped || !opEndStatuses[evt.Status] || !d.end(evt) {
+		return
 	}
-	if err := json.Unmarshal(payload, &evt); err != nil || !opEndStatuses[evt.Status] {
-		return false
+	if d.finished++; d.finished >= pruneEveryDbOps {
+		d.finished = 0
+		d.pruneDb()
 	}
-	op, ok := ops[evt.OpID]
-	delete(ops, evt.OpID)
+}
+
+// end reports whether a stored row was settled.
+func (d *DbSource) end(evt door.DbOpEnded) bool {
+	op, ok := d.ops[evt.OpID]
+	delete(d.ops, evt.OpID)
 	if !ok {
 		// An op:end with no op:start shows once as a "test" op so the panel never loses a result.
 		op = &inFlight{rec: Record{
@@ -194,12 +147,12 @@ func (d *DbSource) end(payload json.RawMessage, ops map[string]*inFlight) bool {
 	return settled && !op.incognito
 }
 
-// settleAll finishes ops that never reached op:end when the source closed.
-func (d *DbSource) settleAll(ops map[string]*inFlight) {
+// settleAll finishes ops that never ended.
+func (d *DbSource) settleAll() {
 	now := time.Now()
 	msg := appExitedError
-	for id, op := range ops {
-		delete(ops, id)
+	for id, op := range d.ops {
+		delete(d.ops, id)
 		if op.dup {
 			continue
 		}

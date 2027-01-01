@@ -347,8 +347,7 @@ type Wired struct {
 	// authorizer is the one reveal gate; connections, variables and kept values share its grace
 	// window.
 	authorizer *localauth.Authorizer
-	dbSource   *oplog.DbSource // database ops of the in-process router
-	dbOps      dbOpsDoor
+	dbSource   *oplog.DbSource // database ops of the block
 	blockOps   opsDoor
 	dbTeardown func()
 

@@ -16,9 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 	"github.com/kirathecat/kira-studio/internal/docker"
@@ -34,7 +32,9 @@ func (w *Wired) wireBlock(deps *appcore.Deps, opts Options) error {
 		w.authorizer = localauth.New(time.Now, localauth.Evaluate, localauth.Available)
 	}
 	w.execGit = &dbmcp.LateGit{}
-	w.dbOps.w = w
+	// Before the block, which sends to it.
+	w.dbSource = w.newDbSource()
+	w.dbSource.Start()
 	build := opts.Block
 	if build == nil {
 		build = w.inProcessBlock(*deps, opts)
@@ -51,9 +51,6 @@ func (w *Wired) wireBlock(deps *appcore.Deps, opts Options) error {
 	*deps = local.Deps()
 
 	w.Router = local.Router()
-	// The router's in-process scheduler is the database ops' only event source.
-	w.dbSource = w.newDbSource(w.Router.Host())
-	w.dbSource.Start()
 
 	w.Connections, w.MaskRules, w.ConnectionConfig = local.Connections, local.MaskRules, local.ConnectionConfig
 	w.ConnectionFiles = deps.ConnectionFiles
@@ -89,25 +86,6 @@ func (w *Wired) installer(opts Options) harness.MCPInstaller {
 		return opts.McpInstaller
 	}
 	return harness.ActiveInstaller(w.Agents)
-}
-
-// newDbSource records the database ops of src in the operation log.
-func (w *Wired) newDbSource(src oplog.DbEventSource) *oplog.DbSource {
-	repositories := w.Repos
-	return oplog.NewDbSource(src, w.Git.opLog, repositories.OpLog.PruneCategory,
-		func(id string) string {
-			if c, err := repositories.Connections.Get(id); err == nil && c != nil {
-				return c.Name
-			}
-			return ""
-		},
-		func() int {
-			s, err := repositories.Settings.GetAll()
-			if err != nil {
-				return model.DefaultSettings().Advanced.OpLogRetentionDays
-			}
-			return s.Advanced.OpLogRetentionDays
-		})
 }
 
 // startBlock builds docker, starts the block and then drops what belongs to tabs and tasks that are
@@ -180,11 +158,11 @@ func (w *Wired) wireDbServices(opts Options) *proof.Service {
 	}, proofTargets.Forget}
 
 	w.dbTeardown = func() {
-		w.dbSource.Stop()
-		w.dbOps.stop()
 		if _, err := w.blockIn.Life.Stop(context.Background(), door.Empty{}); err != nil {
 			slog.Warn("stop the block", "scope", "shutdown", "err", err)
 		}
+		// The block has sent its last notice.
+		w.dbSource.Stop()
 		docker.StopRestoreBound(dockerSvc.BoundService)
 	}
 	return proofSvc

@@ -210,13 +210,13 @@ func New(o Options) (Surface, error) {
 		return binding, err == nil, err
 	})
 
-	// Read from the just-migrated settings row; the cache budget needs it.
-	settings, err := repositories.Settings.GetAll()
+	// The cache budget needs it.
+	settings, err := o.Out.Settings.Get(context.Background(), door.Empty{})
 	if err != nil {
 		return Surface{}, err
 	}
 	adapterDeps := adapters.Deps{Log: adapterLog}
-	router := adapterhost.NewRouter(adapterDeps, enginecache.NewCache(settings.Cache.L2BudgetMb*1024*1024, adapterDeps.Log))
+	router := adapterhost.NewRouter(adapterDeps, enginecache.NewCache(settings.CacheBudgetMb*1024*1024, adapterDeps.Log))
 
 	connectionsSvc = connections.New(connections.Deps{
 		Conns: own.Connections, Files: connFiles, Metadata: own.Metadata,
@@ -224,7 +224,7 @@ func New(o Options) (Surface, error) {
 	})
 	connectionsSvc.Start()
 	treeSvc := tree.New(own.Connections, own.Metadata, router, connectionsSvc)
-	router.PushCacheConfig(settings)
+	router.ConfigureCache(settings.CacheBudgetMb)
 
 	// Column review needs the router, so the connections folder's callbacks reach it through the
 	// variable after connFiles.Start.
@@ -263,7 +263,10 @@ func New(o Options) (Surface, error) {
 	b.buildAgentTools(o, envSecrets)
 	b.buildServices(old.Authorizer, connFiles)
 
+	stopOps := forwardOps(router.Host(), own.Connections, o.Out.DbOps)
 	b.stopOnce = sync.OnceFunc(func() {
+		// First, so the ops the shutdown cancels are settled as left running.
+		stopOps()
 		if b.detach != nil {
 			b.detach()
 		}

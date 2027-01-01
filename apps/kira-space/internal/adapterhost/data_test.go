@@ -2,14 +2,12 @@ package adapterhost
 
 import (
 	"context"
-	"encoding/json"
 	"sync/atomic"
 	"testing"
 
 	"github.com/google/uuid"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/enginecache"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
@@ -234,9 +232,9 @@ func TestDispatcher_EmptyOpIDMinted(t *testing.T) {
 	}
 	for _, kind := range []string{"count", "mutate", "transfer"} {
 		e := <-events
-		var p opStartPayload
-		if err := json.Unmarshal(e.Payload, &p); err != nil || e.Topic != oplog.DbEventOpStart || p.Kind != kind {
-			t.Fatalf("event %+v (%v), want op:start for %s", e, err, kind)
+		p := e.Started
+		if p == nil || p.Kind != kind {
+			t.Fatalf("event %+v, want a start for %s", e, kind)
 		}
 		if u, err := uuid.Parse(p.OpID); err != nil || u.Version() != 7 {
 			t.Errorf("%s op id %q is not a v7 UUID", kind, p.OpID)

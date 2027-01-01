@@ -233,9 +233,7 @@ func (d opsDoor) Cancel(ctx context.Context, ref door.OpRef) (door.OpCancelled, 
 }
 
 func (d settingsDoor) Changed(_ context.Context, s door.Settings) (door.Empty, error) {
-	var m model.Settings
-	m.Cache.L2BudgetMb = s.CacheBudgetMb
-	d.b.Router().PushCacheConfig(m)
+	d.b.Router().ConfigureCache(s.CacheBudgetMb)
 	return door.Empty{}, nil
 }
 

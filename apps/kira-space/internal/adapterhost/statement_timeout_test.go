@@ -2,28 +2,23 @@ package adapterhost
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"testing"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 )
 
-func opEndStatus(t *testing.T, events <-chan oplog.DbEvent) opEndPayload {
+func opEndStatus(t *testing.T, events <-chan OpEvent) door.DbOpEnded {
 	t.Helper()
 	for {
 		select {
 		case e := <-events:
-			if e.Topic != oplog.DbEventOpEnd {
+			if e.Ended == nil {
 				continue
 			}
-			var p opEndPayload
-			if err := json.Unmarshal(e.Payload, &p); err != nil {
-				t.Fatal(err)
-			}
-			return p
+			return *e.Ended
 		case <-time.After(2 * time.Second):
 			t.Fatal("no op:end")
 		}

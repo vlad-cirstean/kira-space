@@ -2,7 +2,6 @@ package adapterhost
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"strconv"
 	"sync"
@@ -10,7 +9,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
@@ -157,20 +156,14 @@ func TestSubscribe_DeliversEveryEventEvenWhenFarPastTheOldFixedBufferSize(t *tes
 
 	const n = 500 // well past the old fixed 32-slot buffer
 	for i := 0; i < n; i++ {
-		h.emitJSON(oplog.DbEventOpStart, opStartPayload{OpID: strconv.Itoa(i)})
+		h.events.Emit(OpEvent{Started: &door.DbOpStarted{OpID: strconv.Itoa(i)}})
 	}
 
 	received := make(map[string]bool, n)
 	for len(received) < n {
 		select {
 		case e := <-events:
-			var payload struct {
-				OpID string `json:"opId"`
-			}
-			if err := json.Unmarshal(e.Payload, &payload); err != nil {
-				t.Fatalf("unmarshal: %v", err)
-			}
-			received[payload.OpID] = true
+			received[e.Started.OpID] = true
 		case <-time.After(5 * time.Second):
 			t.Fatalf("received only %d/%d events before timing out — some were dropped", len(received), n)
 		}
@@ -187,7 +180,7 @@ func TestSubscribe_UnsubscribeRacesEmitWithoutPanicking(t *testing.T) {
 		wg.Add(2)
 		go func() {
 			defer wg.Done()
-			h.emitJSON(oplog.DbEventOpStart, opStartPayload{OpID: "x"})
+			h.events.Emit(OpEvent{Started: &door.DbOpStarted{OpID: "x"}})
 		}()
 		go func() {
 			defer wg.Done()

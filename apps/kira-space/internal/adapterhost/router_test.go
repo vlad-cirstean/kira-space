@@ -9,7 +9,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/enginecache"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
@@ -148,17 +147,8 @@ func TestRouter_DescribeAndDefinition_ThreadTabIDIntoOpStart(t *testing.T) {
 		for {
 			select {
 			case evt := <-events:
-				if evt.Topic != oplog.DbEventOpStart {
-					continue
-				}
-				var payload struct {
-					Kind  string  `json:"kind"`
-					TabID *string `json:"tabId"`
-				}
-				if err := json.Unmarshal(evt.Payload, &payload); err != nil {
-					t.Fatalf("unmarshal op:start payload: %v", err)
-				}
-				if payload.Kind != kind {
+				payload := evt.Started
+				if payload == nil || payload.Kind != kind {
 					continue
 				}
 				return payload.TabID

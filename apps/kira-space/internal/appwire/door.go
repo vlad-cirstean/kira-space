@@ -12,6 +12,6 @@ func (w *Wired) blockOut(opts Options) blockcore.Out {
 		Events: w.Emitter, Settings: settingsDoor{w}, Ops: &w.blockOps, Scripts: scriptsDoor{w}, Git: gitDoor{w},
 		Installer: installerDoor{installer: w.installer(opts)}, Auth: authDoor{w}, Docker: dockerDoor{w},
 		Tasks: tasksDoor{w}, UserEnv: userEnvDoor{opts.UserEnv}, Approvals: &approvalsDoor{w: w}, Prompts: promptsDoor{w},
-		DbOps: &w.dbOps, Connections: connectionsDoor{}, Processes: &processesDoor{},
+		DbOps: w.dbSource, Connections: connectionsDoor{}, Processes: &processesDoor{},
 	}
 }

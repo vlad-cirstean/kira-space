@@ -148,10 +148,9 @@ func (r *Router) SetThrottle(connectionID string, perSec float64) {
 	r.host.SetThrottle(connectionID, perSec)
 }
 
-// PushCacheConfig pushes engine-relevant settings (today: the L2 cache byte budget) into the
-// Go-native cache this router's Dispatcher reads.
-func (r *Router) PushCacheConfig(settings model.Settings) {
-	r.cache.Configure(settings.Cache.L2BudgetMb * 1024 * 1024)
+// ConfigureCache sets the byte budget of the page cache this router's Dispatcher reads.
+func (r *Router) ConfigureCache(budgetMb int) {
+	r.cache.Configure(budgetMb * 1024 * 1024)
 }
 
 // Connect connects cfg and installs the adapter as live.

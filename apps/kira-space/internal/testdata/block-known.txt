@@ -1,9 +1,5 @@
 # What the block still does outside its doors. The list only shrinks.
 # `file.go#Name` is a use of a declaration a mixed folder holds outside the block.
-adapterhost -> oplog: P1015
-adapterhost -> storage/model/dbsettings.go#L2BudgetMb: P1015
-adapterhost -> storage/model/settings.go#Cache: P1015
-adapterhost -> storage/model/settings.go#Settings: P1015
 bridge/apiconfig.go -> appcore: P1015
 bridge/apiconfig.go -> localauth: P1015
 bridge/apidata.go -> appcore: P1015

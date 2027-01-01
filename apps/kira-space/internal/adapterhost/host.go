@@ -4,7 +4,6 @@ package adapterhost
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/kirathecat/kira-studio/internal/ids"
@@ -16,8 +15,8 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/enginecache"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/internal/notify"
 )
 
@@ -27,7 +26,7 @@ type OpSpec struct {
 	Kind         string // a model.OpKind value
 	OpID         string
 	TabID        *string
-	// Incognito rides op:start so oplog.DbSource skips persisting but still emits the live update.
+	// Incognito rides op:start so the operation log skips persisting but still emits the live update.
 	Incognito bool
 	// DelayMs is preconnect only: the configured wait, so the panel can count it down.
 	DelayMs int
@@ -65,21 +64,21 @@ type RunningOp struct {
 // eventSub is a lossless per-subscriber queue: deliver never blocks or drops; only drain sends on
 // ch.
 type eventSub struct {
-	ch   chan oplog.DbEvent // consumer-facing; only drain ever sends on or closes this
-	wake chan struct{}      // 1-buffered: wakes drain when the queue goes non-empty or closes
+	ch   chan OpEvent  // consumer-facing; only drain ever sends on or closes this
+	wake chan struct{} // 1-buffered: wakes drain when the queue goes non-empty or closes
 
 	mu     sync.Mutex
-	queue  []oplog.DbEvent
+	queue  []OpEvent
 	closed bool
 }
 
 func newEventSub() *eventSub {
-	s := &eventSub{ch: make(chan oplog.DbEvent), wake: make(chan struct{}, 1)}
+	s := &eventSub{ch: make(chan OpEvent), wake: make(chan struct{}, 1)}
 	go s.drain()
 	return s
 }
 
-func (s *eventSub) deliver(e oplog.DbEvent) {
+func (s *eventSub) deliver(e OpEvent) {
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
@@ -132,7 +131,7 @@ type Host struct {
 	deps  adapters.Deps
 	cache *enginecache.Cache
 
-	events notify.Emitter[oplog.DbEvent]
+	events notify.Emitter[OpEvent]
 
 	mu      sync.Mutex
 	running map[string]runningOp
@@ -174,26 +173,10 @@ func (h *Host) SetThrottle(connectionID string, perSec float64) {
 	h.throttles.set(connectionID, perSec)
 }
 
-type opStartPayload struct {
-	OpID         string  `json:"opId"`
-	ConnectionID *string `json:"connectionId"`
-	TabID        *string `json:"tabId"`
-	Kind         string  `json:"kind"`
-	StartedAt    string  `json:"startedAt"`
-	Incognito    bool    `json:"incognito"`
-	DelayMs      int     `json:"delayMs,omitempty"`
-	Source       string  `json:"source"`
-}
-
-type opEndPayload struct {
-	OpID       string  `json:"opId"`
-	Status     string  `json:"status"`
-	DurationMs int     `json:"durationMs"`
-	Rows       *int    `json:"rows"`
-	Command    *string `json:"command"`
-	Error      *string `json:"error"`
-	// Path: see model.DbOpRecord.Path.
-	Path *string `json:"path"`
+// OpEvent is one op's start or end; exactly one is set. ConnectionName is the subscriber's to fill.
+type OpEvent struct {
+	Started *door.DbOpStarted
+	Ended   *door.DbOpEnded
 }
 
 // RunOp rejects a duplicate op id, wraps fn in op:start/op:end behind recover(), then deregisters.
@@ -245,10 +228,10 @@ func (h *Host) RunOp(ctx context.Context, spec OpSpec, fn func(context.Context, 
 		h.running[opID] = cur
 	}
 	h.mu.Unlock()
-	h.emitJSON(oplog.DbEventOpStart, opStartPayload{
+	h.events.Emit(OpEvent{Started: &door.DbOpStarted{
 		OpID: opID, ConnectionID: spec.ConnectionID, TabID: spec.TabID, Kind: spec.Kind, StartedAt: startedAt,
 		Incognito: spec.Incognito, DelayMs: spec.DelayMs, Source: OpSourceOf(ctx),
-	})
+	}})
 
 	op := adapters.NewOpCtx(opID)
 	start := time.Now()
@@ -300,10 +283,10 @@ func (h *Host) RunOp(ctx context.Context, spec OpSpec, fn func(context.Context, 
 	if c := op.Command(); c != "" {
 		command = &c
 	}
-	h.emitJSON(oplog.DbEventOpEnd, opEndPayload{
+	h.events.Emit(OpEvent{Ended: &door.DbOpEnded{
 		OpID: opID, Status: status, DurationMs: durationMs, Rows: op.Rows(), Command: command, Error: errMsg,
 		Path: op.Path(),
-	})
+	}})
 
 	return opID, value, err
 }
@@ -357,14 +340,6 @@ func (h *Host) safeRun(ctx context.Context, op *adapters.OpCtx, fn func(context.
 		}
 	}()
 	return fn(ctx, op)
-}
-
-func (h *Host) emitJSON(topic string, payload any) {
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return
-	}
-	h.events.Emit(oplog.DbEvent{Topic: topic, Payload: body})
 }
 
 // rememberEarlyCancelLocked records an unknown id for RunOp to refuse; h.mu must be held.
@@ -485,10 +460,9 @@ func (h *Host) CancelOpsOnAdapter(adapter adapters.Adapter) {
 	}
 }
 
-// Subscribe returns a channel of every op:start/op:end event and an unsubscribe func, the shape
-// oplog.DbEventSource wants. The caller reads the channel until it closes (after unsubscribe it
+// Subscribe returns a channel of every op's start and end and an unsubscribe func. The caller reads the channel until it closes (after unsubscribe it
 // flushes the queue first); a reader that stops early parks the drain goroutine.
-func (h *Host) Subscribe() (<-chan oplog.DbEvent, func()) {
+func (h *Host) Subscribe() (<-chan OpEvent, func()) {
 	sub := newEventSub()
 	unsubscribe := h.events.Subscribe(sub.deliver)
 	return sub.ch, func() {

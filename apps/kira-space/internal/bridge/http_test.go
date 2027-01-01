@@ -185,7 +185,7 @@ func TestHttpSendFailure_OpLogErrorNeverContainsSecret(t *testing.T) {
 	opLog := oplog.New(oplog.WithStore(opLogRepo))
 	defer opLog.Close()
 	host := adapterhost.NewHost(adapters.Deps{}, nil)
-	wiring := oplog.NewDbSource(host, opLog, opLogRepo.PruneCategory, nil, func() int { return 30 })
+	wiring := oplog.NewDbSource(opLog, opLogRepo.PruneCategory, func() int { return 30 })
 
 	done := make(chan oplog.Record, 4)
 	unsubscribe := opLog.OnUpdate(func(rec oplog.Record) {
@@ -196,7 +196,23 @@ func TestHttpSendFailure_OpLogErrorNeverContainsSecret(t *testing.T) {
 	defer unsubscribe()
 
 	wiring.Start()
-	defer wiring.Stop()
+	events, stopEvents := host.Subscribe()
+	forwarded := make(chan struct{})
+	go func() {
+		defer close(forwarded)
+		for e := range events {
+			if e.Ended != nil {
+				wiring.Ended(*e.Ended)
+			} else {
+				wiring.Started(*e.Started)
+			}
+		}
+	}()
+	defer func() {
+		stopEvents()
+		<-forwarded
+		wiring.Stop()
+	}()
 
 	tabID := "tab1"
 	spec := adapterhost.OpSpec{OpID: "77836346-c554-7005-86e5-b4e461e0b2f8", Kind: "http", TabID: &tabID}
