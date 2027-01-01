@@ -52,7 +52,8 @@ impl State {
     }
 }
 
-/// [`OsFs`] under a fault plan. A clone shares it, so a test keeps one and hands one to the journal.
+/// [`OsFs`] under a fault plan. A clone shares it, so a test keeps one and hands one to the
+/// journal.
 #[derive(Clone)]
 pub struct ChaosFs {
     state: Arc<Mutex<State>>,

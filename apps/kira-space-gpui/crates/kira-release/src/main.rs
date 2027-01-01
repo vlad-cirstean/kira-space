@@ -2,7 +2,8 @@
 //!
 //!     gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" |
 //!       cargo run --locked -p kira-release -- index -asset NAME [-publish TAG]
-//!     cargo run --locked -p kira-release -- retention -releases F -latest TAG [-asset NAME] [-deletes F]
+//!     cargo run --locked -p kira-release -- retention -releases F -latest TAG \
+//!       [-asset NAME] [-deletes F]
 
 #![forbid(unsafe_code)]
 

@@ -1,6 +1,6 @@
-//! Builds the Go programs the runner tests talk to. `kira-runner-proto`'s tests include this file by
-//! path, since a `runner` crate may not depend on a `test` crate, so it names only `kira-process`,
-//! `tokio-util` and `std`.
+//! Builds the Go programs the runner tests talk to. `kira-runner-proto`'s tests include this file
+//! by path, since a `runner` crate may not depend on a `test` crate, so it names only
+//! `kira-process`, `tokio-util` and `std`.
 
 use std::ffi::OsString;
 use std::io;

@@ -1,5 +1,5 @@
-//! Which releases to delete whole (`docs/PACKAGING.md` §7). It only plans; the workflow applies
-//! the deletes. Tags, drafts, prereleases and latest stay.
+//! Which releases to delete whole, per the retention rule of `docs/PACKAGING.md`. It only plans;
+//! the workflow applies the deletes. Tags, drafts, prereleases and latest stay.
 
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;

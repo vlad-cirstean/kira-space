@@ -286,7 +286,7 @@ fn gate(
         {
             let mut state = lock(shared);
             if let Some(until) = state.until {
-                if until > Instant::now() {
+                if until > deadline(Duration::ZERO) {
                     direction.sleep = Some(Box::pin(sleep_until(until)));
                     continue;
                 }
