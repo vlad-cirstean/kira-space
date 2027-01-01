@@ -4876,11 +4876,14 @@ dependencies = [
 name = "kira-svc-docker"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
  "bollard",
  "bytes",
+ "futures-util",
  "http-body-util",
  "hyper",
  "hyper-util",
+ "kira-backend",
  "kira-base",
  "kira-files",
  "kira-messages",

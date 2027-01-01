@@ -6,6 +6,7 @@ mod client;
 mod connector;
 mod endpoint;
 mod error;
+mod holder;
 mod proxy;
 mod tls;
 
@@ -14,4 +15,5 @@ pub(crate) use client::escape;
 pub use client::{Client, RawBody};
 pub use endpoint::{Env, Resolved, Target, list_contexts, resolve};
 pub use error::EngineError;
+pub use holder::Engine;
 pub use tls::TlsFiles;

@@ -5,8 +5,10 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+base64.workspace = true
 bollard.workspace = true
 bytes.workspace = true
+futures-util.workspace = true
 http-body-util.workspace = true
 hyper.workspace = true
 hyper-util = { workspace = true, features = ["client-proxy"] }
@@ -25,10 +27,13 @@ serde.workspace = true
 serde_json = { workspace = true, features = ["preserve_order"] }
 tokio = { workspace = true, features = ["fs", "process"] }
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
-tokio-util.workspace = true
+tokio-util = { workspace = true, features = ["codec"] }
 tracing.workspace = true
 tower-service = "0.3.3"
 url.workspace = true
+
+[dev-dependencies]
+kira-backend.workspace = true
 
 [lints]
 workspace = true

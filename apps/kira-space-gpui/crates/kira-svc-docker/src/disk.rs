@@ -1,9 +1,15 @@
-//! The engine's storage use, from either answer shape of `/system/df`.
+//! The engine's storage use, from either answer shape of `/system/df`, and the slow measures.
 
-use kira_wire::docker::{DiskCategory, DiskUsage, VolumeDisk};
+use std::sync::Arc;
+use std::time::Duration;
+
+use kira_base::time::iso;
+use kira_service::{Ctx, Flight, ServiceError};
+use kira_wire::docker::{ContainerSize, DiskCategory, DiskUsage, VolumeDisk};
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::engine::{Client, Engine, EngineError, escape};
 use crate::raw::{self, ImageRow, VolumeRow};
 
 #[derive(Default, Deserialize)]
@@ -174,3 +180,97 @@ pub fn from_answer(answer: &Value) -> DiskUsage {
 /// The query of a full measure.
 pub const PATH: &str =
     "/system/df?type=container&type=image&type=volume&type=build-cache&verbose=1";
+
+/// Of a full measure and of one container's size, both slow.
+const MEASURE_TIMEOUT: Duration = Duration::from_secs(120);
+
+/// Measures, one at a time per engine and per container: a second caller gets the first's result.
+pub struct Sizes {
+    ctx: Ctx,
+    engine: Arc<Engine>,
+    disk: Flight<String, DiskUsage>,
+    containers: Flight<String, ContainerSize>,
+}
+
+/// `SizeRw` and `SizeRootFs` of an inspect asked for its size.
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "PascalCase")]
+struct Measured {
+    size_rw: i64,
+    size_root_fs: i64,
+}
+
+fn engine_key(client: &Client) -> String {
+    let endpoint = client.endpoint();
+    format!("{}|{}", endpoint.host, endpoint.context)
+}
+
+/// The answer of `path`, with when it was asked and how long it took.
+async fn measure(
+    ctx: &Ctx,
+    client: &Client,
+    path: &str,
+) -> Result<(Value, String, i64), EngineError> {
+    let taken_at = iso(ctx.clock().now().timestamp());
+    let start = ctx.clock().instant();
+    let answer = tokio::time::timeout(MEASURE_TIMEOUT, client.get_json(path))
+        .await
+        .map_err(|_| EngineError::Timeout)??;
+    let took = ctx.clock().instant().duration_since(start);
+    let took = i64::try_from(took.as_millis()).unwrap_or(i64::MAX);
+    Ok((answer, taken_at, took))
+}
+
+impl Sizes {
+    pub fn new(ctx: Ctx, engine: Arc<Engine>) -> Self {
+        Self {
+            ctx,
+            engine,
+            disk: Flight::default(),
+            containers: Flight::default(),
+        }
+    }
+
+    pub async fn disk_usage(&self) -> Result<DiskUsage, ServiceError> {
+        let client = self.engine.for_call().await?;
+        let engine = self.engine.clone();
+        let key = engine_key(&client);
+        self.disk
+            .run(&self.ctx, "docker disk use", key, |ctx| async move {
+                let (answer, taken_at, duration_ms) = measure(&ctx, &client, PATH)
+                    .await
+                    .map_err(|error| engine.failed(&client, error))?;
+                Ok(DiskUsage {
+                    taken_at,
+                    duration_ms,
+                    ..from_answer(&answer)
+                })
+            })
+            .await
+    }
+
+    pub async fn container_size(&self, id: &str) -> Result<ContainerSize, ServiceError> {
+        if id.is_empty() {
+            return Err(ServiceError::required("id"));
+        }
+        let client = self.engine.for_call().await?;
+        let engine = self.engine.clone();
+        let key = format!("{}|{id}", engine_key(&client));
+        let escaped = escape(id, false).map_err(|error| self.engine.failed(&client, error))?;
+        self.containers
+            .run(&self.ctx, "docker container size", key, |ctx| async move {
+                let path = format!("/containers/{escaped}/json?size=1");
+                let asked = measure(&ctx, &client, &path).await;
+                let (sized, taken_at, duration_ms) = asked
+                    .and_then(|(answer, at, took)| Ok((raw::whole::<Measured>(answer)?, at, took)))
+                    .map_err(|error| engine.failed(&client, error))?;
+                Ok(ContainerSize {
+                    size_rw: sized.size_rw,
+                    size_root_fs: sized.size_root_fs,
+                    taken_at,
+                    duration_ms,
+                })
+            })
+            .await
+    }
+}

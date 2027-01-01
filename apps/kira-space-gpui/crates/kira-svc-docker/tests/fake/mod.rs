@@ -101,11 +101,22 @@ fn serve(stream: TcpStream, log: &Mutex<Vec<Seen>>, route: &dyn Fn(&Seen) -> Ans
             body: serde_json::from_slice(&body).unwrap_or(Value::Null),
         };
         log.lock().unwrap().push(seen.clone());
+        if seen.target.contains("/exec/") && seen.target.ends_with("/start") {
+            return shell(&mut reader, &mut out);
+        }
         let (status, body) = if seen.target.ends_with("/version") {
             (200, r#"{"ApiVersion":"1.44"}"#.to_owned())
         } else {
             route(&seen)
         };
+        // A stream has no length: it stays open until the client leaves.
+        if seen.target.contains("/events?") || seen.target.contains("/stats?") {
+            let head = format!("HTTP/1.1 {status} X\r\nContent-Type: application/json\r\n\r\n");
+            let _ = out.write_all(head.as_bytes());
+            let _ = out.write_all(body.as_bytes());
+            let _ = std::io::copy(&mut reader, &mut std::io::sink());
+            return;
+        }
         let head = format!(
             "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n",
             body.len()
@@ -113,6 +124,21 @@ fn serve(stream: TcpStream, log: &Mutex<Vec<Seen>>, route: &dyn Fn(&Seen) -> Ans
         if out.write_all(head.as_bytes()).is_err() || out.write_all(body.as_bytes()).is_err() {
             return;
         }
+    }
+}
+
+/// An attached shell: says hello, echoes each line, and leaves on `exit`.
+fn shell(reader: &mut BufReader<TcpStream>, out: &mut TcpStream) {
+    let head = "HTTP/1.1 101 UPGRADED\r\nConnection: Upgrade\r\nUpgrade: tcp\r\n\r\nhello\r\n";
+    if out.write_all(head.as_bytes()).is_err() {
+        return;
+    }
+    let mut line = String::new();
+    while reader.read_line(&mut line).unwrap_or(0) > 0 && line != "exit\n" {
+        if out.write_all(line.as_bytes()).is_err() {
+            return;
+        }
+        line.clear();
     }
 }
 

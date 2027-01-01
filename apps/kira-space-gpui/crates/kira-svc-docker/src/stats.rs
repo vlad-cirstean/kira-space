@@ -1,11 +1,21 @@
 //! One sample of a container's stats stream, counted as the docker CLI counts it.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
-use kira_wire::docker::StatsSample;
+use http_body_util::BodyExt as _;
+use kira_base::sync::lock;
+use kira_process::lines::{Lines, MAX_LINE};
+use kira_service::Ctx;
+use kira_wire::channels::DOCKER_STATS;
+use kira_wire::docker::{StatsEvent, StatsSample};
 use serde::Deserialize;
 use serde_json::Value;
+use tokio::time::{Instant, interval_at};
+use tokio_util::sync::CancellationToken;
 
+use crate::engine::{Engine, EngineError, escape};
 use crate::raw;
 
 #[derive(Default, Deserialize)]
@@ -136,4 +146,172 @@ pub fn sample(id: &str, message: Value) -> Option<StatsSample> {
         }
     }
     Some(sample)
+}
+
+const EMIT_EVERY: Duration = Duration::from_secs(1);
+
+type Latest = Arc<Mutex<Option<StatsSample>>>;
+
+/// One engine stream of one container, shared by every window that shows it.
+struct Feed {
+    token: CancellationToken,
+    latest: Latest,
+}
+
+struct Window {
+    ids: Vec<String>,
+    /// Ends the window's ticker.
+    token: CancellationToken,
+}
+
+#[derive(Default)]
+struct Subscriptions {
+    windows: HashMap<String, Window>,
+    feeds: HashMap<String, Feed>,
+}
+
+/// Each window gets the latest sample of its containers once a second, nothing when there is none.
+pub struct Hub {
+    ctx: Ctx,
+    engine: Arc<Engine>,
+    held: Arc<Mutex<Subscriptions>>,
+}
+
+impl Hub {
+    pub fn new(ctx: Ctx, engine: Arc<Engine>) -> Self {
+        Self {
+            ctx,
+            engine,
+            held: Arc::default(),
+        }
+    }
+
+    /// Replaces what the window shows; none ends its subscription.
+    pub fn subscribe(&self, window: &str, ids: Vec<String>) {
+        let mut held = lock(&self.held);
+        if ids.is_empty() {
+            drop_window(&mut held, window);
+        } else if let Some(open) = held.windows.get_mut(window) {
+            open.ids = ids;
+        } else {
+            let (ctx, token) = self.ctx.cancellable();
+            let open = Window {
+                ids,
+                token: token.clone(),
+            };
+            held.windows.insert(window.to_owned(), open);
+            self.tick(&ctx, window.to_owned(), token);
+        }
+        self.reconcile(&mut held);
+    }
+
+    pub fn unsubscribe(&self, window: &str) {
+        let mut held = lock(&self.held);
+        drop_window(&mut held, window);
+        self.reconcile(&mut held);
+    }
+
+    /// Ends every subscription, for an engine switch and the stop.
+    pub fn reset(&self) {
+        let mut held = lock(&self.held);
+        for (_, window) in held.windows.drain() {
+            window.token.cancel();
+        }
+        self.reconcile(&mut held);
+    }
+
+    /// Starts a stream for each wanted container and ends those nobody wants.
+    fn reconcile(&self, held: &mut Subscriptions) {
+        let wanted: HashSet<&String> = held.windows.values().flat_map(|w| &w.ids).collect();
+        held.feeds.retain(|id, feed| {
+            let keeps = wanted.contains(id);
+            if !keeps {
+                feed.token.cancel();
+            }
+            keeps
+        });
+        for id in wanted {
+            if !held.feeds.contains_key(id) {
+                let feed = self.feed(id.clone());
+                held.feeds.insert(id.clone(), feed);
+            }
+        }
+    }
+
+    fn feed(&self, id: String) -> Feed {
+        let (_, token) = self.ctx.cancellable();
+        let latest: Latest = Arc::default();
+        let (engine, held) = (self.engine.clone(), self.held.clone());
+        let (stop, into) = (token.clone(), latest.clone());
+        self.ctx.spawn("docker stats", async move {
+            tokio::select! {
+                () = stop.cancelled() => {}
+                // A stream that ends is opened again by the next change of subscriptions.
+                _ended = follow(&engine, &id, &into) => {}
+            }
+            let mut held = lock(&held);
+            if held
+                .feeds
+                .get(&id)
+                .is_some_and(|feed| Arc::ptr_eq(&feed.latest, &into))
+            {
+                held.feeds.remove(&id);
+            }
+            Ok(())
+        });
+        Feed { token, latest }
+    }
+
+    fn tick(&self, ctx: &Ctx, window: String, token: CancellationToken) {
+        let events = ctx.events().clone();
+        let held = self.held.clone();
+        self.ctx.spawn("docker stats tick", async move {
+            let mut every = interval_at(Instant::now() + EMIT_EVERY, EMIT_EVERY);
+            loop {
+                tokio::select! {
+                    () = token.cancelled() => return Ok(()),
+                    _ = every.tick() => {}
+                }
+                let samples = samples_of(&lock(&held), &window);
+                if !samples.is_empty() {
+                    events.emit_to(&window, DOCKER_STATS, StatsEvent { samples });
+                }
+            }
+        });
+    }
+}
+
+fn drop_window(held: &mut Subscriptions, window: &str) {
+    if let Some(open) = held.windows.remove(window) {
+        open.token.cancel();
+    }
+}
+
+fn samples_of(held: &Subscriptions, window: &str) -> Vec<StatsSample> {
+    let Some(open) = held.windows.get(window) else {
+        return Vec::new();
+    };
+    let latest = open.ids.iter().filter_map(|id| held.feeds.get(id));
+    latest
+        .filter_map(|feed| lock(&feed.latest).clone())
+        .collect()
+}
+
+async fn follow(engine: &Engine, id: &str, into: &Latest) -> Result<(), EngineError> {
+    let client = engine.client().await?;
+    let path = format!("/containers/{}/stats?stream=1", escape(id, false)?);
+    let mut body = client.stream(&path).await?;
+    let mut lines = Lines::new(MAX_LINE);
+    while let Some(frame) = body.frame().await {
+        let Ok(data) = frame.map_err(EngineError::transport)?.into_data() else {
+            continue;
+        };
+        lines.write(&data, |line, _| {
+            let message = serde_json::from_slice(line).ok();
+            if let Some(found) = message.and_then(|message| sample(id, message)) {
+                *lock(into) = Some(found);
+            }
+        });
+    }
+    Ok(())
 }
