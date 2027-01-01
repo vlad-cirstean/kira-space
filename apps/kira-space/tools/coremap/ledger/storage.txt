@@ -16,7 +16,7 @@ apps/kira-space/internal/storage/repos.TestAdeTaskRepo_RestoreTask: P1039 port
 apps/kira-space/internal/storage/repos.TestOpLogHotPlans: P1018 ported kira-svc-oplog the_two_hot_queries_use_their_indexes
 apps/kira-space/internal/storage/repos.TestOpLogRepo_Prune: P1018 ported kira-svc-oplog pruning_keeps_the_newest_of_each_scope
 apps/kira-space/internal/storage/repos.TestPickColorSlotFarthest: P1039 port
-apps/kira-space/internal/storage/repos.TestSettingsExecCheckFailsClosed: P1018 port
+apps/kira-space/internal/storage/repos.TestSettingsExecCheckFailsClosed: P1018 ported kira-svc-settings the_exec_check_fails_closed
 apps/kira-space/internal/storage/repos.TestTabsRepoSaveAndListRoundTrip: P1018 ported kira-svc-tabs save_and_list_round_trip
 apps/kira-space/internal/storage/repos.TestTabsRepoSaveDoesNotDeleteAnUnrelatedTabsRow: P1018 ported kira-svc-tabs save_does_not_delete_an_unrelated_tabs_row
 apps/kira-space/internal/storage/repos.TestTabsRepoSaveRejectsInvalidRecords: P1018 ported kira-svc-tabs save_rejects_invalid_records

@@ -344,3 +344,91 @@ impl Service for SettingsService {
         );
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use kira_service::BoxFuture;
+    use kira_service::testkit::{start, wait};
+    use kira_svc_store::{steps, testkit as store};
+
+    use super::*;
+
+    #[derive(Clone, Copy)]
+    enum Verdict {
+        Clean,
+        Fails,
+        Refuses,
+    }
+
+    struct Judge(Mutex<Verdict>);
+
+    impl Block for Judge {
+        fn check<'a>(
+            &'a self,
+            _: &'a Ctx,
+            _: door::ExecSettings,
+        ) -> BoxFuture<'a, Result<door::ExecVerdict, ServiceError>> {
+            let verdict = *unpoisoned(self.0.lock());
+            Box::pin(async move {
+                let error = match verdict {
+                    Verdict::Fails => return Err(ServiceError::new(codes::INTERNAL, "gone")),
+                    Verdict::Refuses => "nope",
+                    Verdict::Clean => "",
+                };
+                Ok(door::ExecVerdict {
+                    error: error.to_owned(),
+                })
+            })
+        }
+
+        fn changed<'a>(
+            &'a self,
+            _: &'a Ctx,
+            _: door::Settings,
+        ) -> BoxFuture<'a, Result<(), ServiceError>> {
+            Box::pin(async { Ok(()) })
+        }
+    }
+
+    fn patch() -> model::SettingsPatch {
+        serde_json::from_str(
+            r#"{"dbMcp":{"execRules":[],"execDefaults":{"postgres":{"read":"allow","write":"ask","destructive":"deny"}},"execUnknown":"ask"}}"#,
+        )
+        .unwrap()
+    }
+
+    /// Save and load both close when the block gives no good verdict.
+    #[test]
+    fn the_exec_check_fails_closed() {
+        let (_backend, ctx) = start(Vec::new()).unwrap();
+        let db = Db::new(store::fresh(steps::KIRA).unwrap());
+        let judge = Arc::new(Judge(Mutex::new(Verdict::Clean)));
+        let run = ctx.clone();
+        let blocker = judge.clone();
+        let open = Arc::new(move || {
+            let loaded = db.blocking_read(load).unwrap();
+            SettingsService::new(db.clone(), loaded, blocker.clone())
+        });
+        let first = open();
+        wait(&ctx, async move {
+            let saving = first;
+            let reopen = || async {
+                let open = open.clone();
+                run.blocking(move || open()).await.unwrap()
+            };
+            saving.set(&run, patch()).await.unwrap();
+            for verdict in [Verdict::Fails, Verdict::Refuses] {
+                *unpoisoned(judge.0.lock()) = verdict;
+                assert!(saving.set(&run, patch()).await.is_err());
+                let read = reopen().await.get_all(&run).await.unwrap().db_mcp;
+                assert!(read.exec_rules_invalid);
+                assert!(read.exec_defaults.is_empty());
+            }
+            *unpoisoned(judge.0.lock()) = Verdict::Clean;
+            let read = reopen().await.get_all(&run).await.unwrap().db_mcp;
+            assert!(!read.exec_rules_invalid);
+            assert_eq!(read.exec_unknown, "ask");
+        })
+        .unwrap();
+    }
+}
