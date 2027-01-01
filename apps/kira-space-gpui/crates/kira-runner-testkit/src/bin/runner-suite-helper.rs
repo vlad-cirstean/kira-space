@@ -1,4 +1,5 @@
-//! A desktop process the suite starts, so that it can be killed. Never linked into the app.
+//! A desktop process the suite starts: one to kill, or git's `ext::` helper. Never linked into
+//! the app.
 
 #![forbid(unsafe_code)]
 
@@ -6,6 +7,7 @@ use std::collections::HashMap;
 use std::ffi::OsString;
 use std::fs::{File, OpenOptions};
 use std::io::{self, Write as _};
+use std::os::fd::{AsFd as _, OwnedFd};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
@@ -13,13 +15,23 @@ use std::time::Duration;
 
 use futures_util::future::BoxFuture;
 use kira_base::sync::lock;
-use kira_runner_client::{BoxError, Handler, SeqStore, drive};
+use kira_runner_client::{BoxError, Conn, Handler, Options, SeqStore, drive};
 use kira_runner_proto::message::Record;
+use kira_runner_proto::relay;
+use kira_runner_proto::transport::Transport;
 use kira_runner_testkit::client::{client, unix};
+use kira_runner_testkit::link::{Fault, FaultyTransport, Plan};
+use tokio::net::unix::pipe;
 use tokio::time::timeout;
+use tokio_util::sync::CancellationToken;
 
 /// How long the session has to end.
 const SESSION_LIMIT: Duration = Duration::from_secs(60);
+/// Cuts the pack client's link after that many bytes read from the daemon.
+const CUT_ENV: &str = "KIRA_PACKTEST_CUT";
+/// How long git has to hang up after the service ended. A cut exchange always takes this long: git
+/// waits for this process to end while this process waits for git.
+const PACK_GRACE: Duration = Duration::from_secs(1);
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -27,7 +39,10 @@ async fn main() -> ExitCode {
     let mode = args.next();
     let run = match mode.as_ref().and_then(|mode| mode.to_str()) {
         Some("helper-client") => helper_client(args.collect()).await,
-        _ => Err(io::Error::other("usage: runner-suite-helper helper-client")),
+        Some("pack-client") => pack_client(args.collect()).await,
+        _ => Err(io::Error::other(
+            "usage: runner-suite-helper helper-client|pack-client",
+        )),
     };
     match run {
         Ok(()) => ExitCode::SUCCESS,
@@ -143,6 +158,64 @@ async fn helper_client(args: Vec<OsString>) -> io::Result<()> {
         .await;
         client.close().await;
         ended
+    })
+    .await
+}
+
+/// `pack-client <state> <service> <repo>`: a desktop-side bridge, which pipes stdin and stdout
+/// through a pack stream to the daemon's repository.
+async fn pack_client(args: Vec<OsString>) -> io::Result<()> {
+    let [state, service, repo] = args.as_slice() else {
+        return Err(io::Error::other(
+            "usage: pack-client <state> <service> <repo>",
+        ));
+    };
+    let text = |value: &OsString| {
+        value
+            .clone()
+            .into_string()
+            .map_err(|_| io::Error::other("not text"))
+    };
+    let (service, repo) = (text(service)?, text(repo)?);
+    let socket = unix(Path::new(state));
+    let transport: Box<dyn Transport> = match std::env::var(CUT_ENV).ok() {
+        None => Box::new(socket),
+        Some(cut) => {
+            let after = cut.parse().map_err(io::Error::other)?;
+            Box::new(FaultyTransport::new(socket, 1, move |_| Plan {
+                fault: Fault::Cut,
+                after,
+                ..Plan::default()
+            }))
+        }
+    };
+    let cancel = CancellationToken::new();
+    let options = Options {
+        kira_version: "pack-client".to_owned(),
+        ..Options::default()
+    };
+    let (conn, driver) = Conn::dial(&cancel, transport.as_ref(), options)
+        .await
+        .map_err(io::Error::other)?;
+    // Pipes, not `tokio::io::stdin`: a read left on a blocking thread would hold the exit of a
+    // cut client until git hung up.
+    let owned =
+        |fd: std::os::fd::BorrowedFd<'_>| -> io::Result<OwnedFd> { fd.try_clone_to_owned() };
+    let input = pipe::Receiver::from_owned_fd(owned(io::stdin().as_fd())?)?;
+    let output = pipe::Sender::from_owned_fd(owned(io::stdout().as_fd())?)?;
+    let protocol = std::env::var("GIT_PROTOCOL").unwrap_or_default();
+    drive(driver, async move {
+        let piped = async {
+            let mut pack = conn
+                .pack_stream(&service, &repo, &protocol)
+                .await
+                .map_err(io::Error::other)?;
+            let mut stdio = tokio::io::join(input, output);
+            relay(&mut stdio, &mut pack, PACK_GRACE, &cancel).await
+        }
+        .await;
+        conn.close();
+        piped
     })
     .await
 }

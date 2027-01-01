@@ -97,6 +97,9 @@ pub struct PeerOptions {
     pub disk: Option<DiskFaults>,
     pub debug: bool,
     pub control: bool,
+    /// Variables [`Peer::start`] adds to the daemon's environment.
+    #[serde(skip)]
+    pub vars: Vec<(OsString, OsString)>,
 }
 
 impl PeerOptions {
@@ -146,10 +149,12 @@ impl Peer {
             let take = bytes.len().min(STDERR_CAP.saturating_sub(kept.len()));
             kept.extend_from_slice(&bytes[..take]);
         });
+        let mut env = own_env();
+        env.append(&mut options.vars);
         let (service, mut driver) = Service::start(
             &CancellationToken::new(),
             argv,
-            own_env(),
+            env,
             state,
             Some(sink),
             STOP_GRACE,
