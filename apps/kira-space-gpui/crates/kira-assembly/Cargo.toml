@@ -9,7 +9,9 @@ kira-backend.workspace = true
 kira-service.workspace = true
 kira-svc-oplog.workspace = true
 kira-svc-secrets.workspace = true
+kira-svc-settings.workspace = true
 kira-svc-store.workspace = true
+kira-svc-tabs.workspace = true
 kira-wire.workspace = true
 
 [dev-dependencies]

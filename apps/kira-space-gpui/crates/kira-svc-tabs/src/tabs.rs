@@ -120,6 +120,15 @@ pub fn save(tx: &Transaction<'_>, window: &str, tabs: &[TabRecord]) -> Result<()
     Ok(())
 }
 
+/// Drops the tabs of connections that are gone.
+pub(crate) fn forget_connections(
+    tx: &Transaction<'_>,
+    ids: Vec<String>,
+) -> Result<(), ServiceError> {
+    tx.execute(sql::TABS_FORGET, [Json::from(ids).to_string()])?;
+    Ok(())
+}
+
 /// Takes the rows of `moves` from `source` and puts the persistent ones last in `target`,
 /// inactive. All or none, by the caller's transaction.
 pub fn move_rows(

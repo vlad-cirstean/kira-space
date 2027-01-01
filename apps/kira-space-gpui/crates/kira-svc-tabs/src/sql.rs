@@ -27,6 +27,7 @@ kira_svc_store::statements! {
     TABS_PRUNE = "DELETE FROM tabs WHERE window_key = ?1 AND id NOT IN (SELECT value FROM json_each(?2))";
     TABS_OWNERS = "SELECT id, window_key FROM tabs WHERE id IN (SELECT value FROM json_each(?1))";
     TABS_REMOVE = "DELETE FROM tabs WHERE window_key = ?1 AND id IN (SELECT value FROM json_each(?2))";
+    TABS_FORGET = "DELETE FROM tabs WHERE connection_id IN (SELECT value FROM json_each(?1))";
     TABS_NEXT_ORDER = "SELECT COALESCE(MAX(sort_order), -1) + 1 FROM tabs WHERE window_key = ?1";
 }
 

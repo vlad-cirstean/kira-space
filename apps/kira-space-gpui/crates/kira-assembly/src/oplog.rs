@@ -1,16 +1,19 @@
 //! What the operation log takes from outside its own crate.
 
+use std::sync::Arc;
+
 use kira_service::{BoxFuture, Ctx, ServiceError};
 use kira_svc_oplog::{Canceller, Retention};
+use kira_svc_settings::SettingsService;
 use kira_wire::door::OpRef;
 use kira_wire::door_in::DOOR_OPS_CANCEL;
 
-/// The default of `advanced.opLogRetentionDays`.
-pub(crate) struct Days;
+/// `advanced.opLogRetentionDays`, as set now.
+pub(crate) struct Days(pub(crate) Arc<SettingsService>);
 
 impl Retention for Days {
     fn database_days(&self) -> i64 {
-        30
+        self.0.current().advanced.op_log_retention_days
     }
 }
 

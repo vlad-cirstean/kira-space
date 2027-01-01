@@ -5,6 +5,8 @@ use std::sync::Arc;
 use kira_service::{Ctx, Registry, Service, ServiceError};
 use kira_svc_store::Db;
 use kira_wire::bridge::{TABS_SERVICE_INBOUND, TABS_SERVICE_LIST, TABS_SERVICE_SAVE, TabInbound};
+use kira_wire::door::Ids;
+use kira_wire::door_out::DOOR_CONNECTIONS_REMOVED;
 use kira_wire::model::TabRecord;
 
 use crate::inbox::Inbox;
@@ -81,6 +83,15 @@ impl Service for TabsService {
             |service: Arc<Self>, _, (args,)| async move {
                 window(&args.window_key)?;
                 Ok(service.inbox.take_all(&args.window_key))
+            },
+        );
+        to.door_channel(
+            DOOR_CONNECTIONS_REMOVED,
+            |service: Arc<Self>, ctx, removed: Ids| async move {
+                service
+                    .db
+                    .write(&ctx, move |tx| tabs::forget_connections(tx, removed.ids))
+                    .await
             },
         );
     }

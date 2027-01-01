@@ -8,7 +8,8 @@ use kira_wire::bridge::{
     LAYOUT_SERVICE_GET_ALL, LAYOUT_SERVICE_SET, SETTINGS_SERVICE_GET_ALL, SETTINGS_SERVICE_SET,
 };
 use kira_wire::channels::{LAYOUT_CHANGED, SETTINGS_CHANGED};
-use kira_wire::{Json, door, model};
+use kira_wire::door_out::{DOOR_SETTINGS_GET, DOOR_SETTINGS_SET_SERVER_ENABLED};
+use kira_wire::{Empty, Json, door, model};
 use tokio::sync::watch;
 
 use crate::block::Block;
@@ -323,6 +324,19 @@ impl Service for SettingsService {
             LAYOUT_SERVICE_SET,
             |service: Arc<Self>, ctx, (args,)| async move {
                 service.set_layout(&ctx, args.patch).await
+            },
+        );
+        to.door(
+            DOOR_SETTINGS_GET,
+            |service: Arc<Self>, _, _: Empty| async move { Ok(service.door_get()) },
+        );
+        to.door(
+            DOOR_SETTINGS_SET_SERVER_ENABLED,
+            |service: Arc<Self>, ctx, args: door::ServerEnabled| async move {
+                service
+                    .door_set_server_enabled(&ctx, args)
+                    .await
+                    .map(|()| Empty {})
             },
         );
     }

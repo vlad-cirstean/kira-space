@@ -5,17 +5,20 @@
 mod data;
 mod home;
 mod oplog;
+mod settings;
 
 use std::path::Path;
 use std::sync::Arc;
 
 use kira_backend::Backend;
-use kira_service::Config;
 pub use kira_service::{BuildError, Clock, Doors, Running, Service, SystemClock, Upstream};
+use kira_service::{Config, log};
 use kira_svc_oplog::OpLogService;
 pub use kira_svc_secrets::Keyring;
 use kira_svc_secrets::Secrets;
+use kira_svc_settings::{Loaded, SettingsService};
 pub use kira_svc_store::{Db, OpenError, ensure_layout, points as upgrade_points};
+use kira_svc_tabs::TabsService;
 
 use crate::home::Home;
 
@@ -43,12 +46,14 @@ impl Default for Seams {
     }
 }
 
-/// The home, locked and upgraded.
+/// The home, locked and upgraded, and what was read from it.
 pub struct Opened {
     pub db: Db,
+    settings: Loaded,
 }
 
-/// Locks the home at `home`, backs up and upgrades its databases. Blocks; call it before
+/// Locks the home at `home`, backs up and upgrades its databases, and reads the settings, whose
+/// log level holds from here on. Blocks; call it before
 /// [`start`], once the home's folders hold the log ([`ensure_layout`]).
 pub fn open(home: &Path, seams: &Seams) -> Result<Opened, OpenError> {
     let db = kira_svc_store::open_home(&kira_svc_store::Request {
@@ -57,7 +62,11 @@ pub fn open(home: &Path, seams: &Seams) -> Result<Opened, OpenError> {
         now: seams.clock.now().timestamp(),
         upgraded: seams.upgraded.as_ref(),
     })?;
-    Ok(Opened { db })
+    let settings = db
+        .blocking_read(kira_svc_settings::load)
+        .map_err(|error| OpenError::Settings(Box::new(error)))?;
+    log::set_level(settings.log_level());
+    Ok(Opened { db, settings })
 }
 
 pub struct Options {
@@ -94,17 +103,19 @@ pub fn start(options: Options) -> Result<Arc<dyn Backend>, BuildError> {
 
 fn config(options: Options, known: &'static [&'static str]) -> Config {
     // First, so that it stops last. Then the app's services, one line each.
-    let db = options.opened.db.clone();
+    let Opened { db, settings } = options.opened;
     // Read on first use only.
     let secrets = Arc::new(Secrets::new(options.seams.keyring));
-    let home: Arc<dyn Service> = Arc::new(Home::new(options.opened, secrets));
+    let home: Arc<dyn Service> = Arc::new(Home::new(db.clone(), secrets));
+    let settings = SettingsService::new(db.clone(), settings, Arc::new(settings::ProgramBlock));
+    let tabs: Arc<dyn Service> = TabsService::new(db.clone());
     let oplog: Arc<dyn Service> = OpLogService::new(
         db,
         options.seams.clock.clone(),
-        Arc::new(oplog::Days),
+        Arc::new(oplog::Days(settings.clone())),
         Arc::new(oplog::ProgramCancel),
     );
-    let mut services = vec![home, oplog];
+    let mut services = vec![home, settings, tabs, oplog];
     services.extend(options.services);
     Config {
         services,

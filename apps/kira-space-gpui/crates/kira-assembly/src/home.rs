@@ -1,4 +1,4 @@
-//! The service that keeps the open home, and with its database the home's lock, until the others
+//! The service that keeps the open home's database, and with it the home's lock, until the others
 //! stopped.
 
 use std::sync::Arc;
@@ -6,18 +6,18 @@ use std::sync::Arc;
 use kira_service::{Registry, Service};
 use kira_svc_secrets::Secrets;
 
-use crate::Opened;
+use crate::Db;
 
 pub(crate) struct Home {
-    _opened: Opened,
+    _db: Db,
     /// One per backend, so the key is asked for once.
     _secrets: Arc<Secrets>,
 }
 
 impl Home {
-    pub(crate) fn new(opened: Opened, secrets: Arc<Secrets>) -> Self {
+    pub(crate) fn new(db: Db, secrets: Arc<Secrets>) -> Self {
         Self {
-            _opened: opened,
+            _db: db,
             _secrets: secrets,
         }
     }
