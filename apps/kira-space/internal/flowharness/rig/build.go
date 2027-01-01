@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -64,13 +65,21 @@ func (p *Program) build() error {
 	return os.Rename(partial, p.path)
 }
 
+func (p *Program) env() []string {
+	base := buildEnv
+	if base == nil {
+		base = os.Environ()
+	}
+	return append(slices.Clip(base), p.Env...)
+}
+
 func (p *Program) goBuild(out string) error {
 	args := []string{"build", "-o", out}
 	if p.Tags != "" {
 		args = append(args, "-tags", p.Tags)
 	}
 	cmd := exec.Command("go", append(args, p.Package)...)
-	cmd.Env = append(os.Environ(), p.Env...)
+	cmd.Env = p.env()
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("%w\n%s", err, output)
 	}
@@ -87,7 +96,7 @@ func (p *Program) cargo(out string) error {
 	script := filepath.Join(strings.TrimSpace(string(root)), "scripts", "cargo.sh")
 	build := exec.Command("sh", script, "build", "--locked", "-p", p.Crate+"@0.0.0")
 	build.Dir = strings.TrimSpace(string(root))
-	build.Env = append(os.Environ(), p.Env...)
+	build.Env = p.env()
 	if output, err := build.CombinedOutput(); err != nil {
 		return fmt.Errorf("%w\n%s", err, output)
 	}

@@ -72,13 +72,15 @@ func (h *Dirs) Env() map[string]string {
 	}
 }
 
+// gitConfig is the only git configuration a test sees.
+const gitConfig = "[user]\n\tname = Test Author\n\temail = author@example.com\n[init]\n\tdefaultBranch = main\n" +
+	"[commit]\n\tgpgsign = false\n[protocol \"file\"]\n\tallow = always\n"
+
 // writeHome writes a git identity and the PTY login-shell PATH fix: login shells reorder PATH,
 // losing an env prefix.
 func (h *Dirs) writeHome(t testing.TB) {
 	t.Helper()
-	gitconfig := "[user]\n\tname = Test Author\n\temail = author@example.com\n[init]\n\tdefaultBranch = main\n" +
-		"[commit]\n\tgpgsign = false\n[protocol \"file\"]\n\tallow = always\n"
-	if err := os.WriteFile(filepath.Join(h.Home, ".gitconfig"), []byte(gitconfig), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(h.Home, ".gitconfig"), []byte(gitConfig), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	profile := fmt.Sprintf("export PATH=%q:\"$PATH\"\n", h.BinDir)
