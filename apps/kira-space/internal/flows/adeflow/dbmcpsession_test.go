@@ -17,7 +17,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mcpauth"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -106,7 +105,7 @@ func TestDbMcpSession(t *testing.T) {
 	if m == nil || m[1] == e.URL {
 		t.Fatalf("external url %v vs session url %s, want two different servers", m, e.URL)
 	}
-	helper, ok, err := mcpauth.LoadHelperToken(mcpauth.HelperTokenPathNamed(app.SpaceHome, "mcp-db"))
+	helper, ok, err := dbHelperToken(app.SpaceHome)
 	if err != nil || !ok {
 		t.Fatalf("helper token: %v %v", ok, err)
 	}

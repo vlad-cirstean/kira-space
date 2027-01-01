@@ -21,7 +21,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mcpauth"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -219,7 +218,7 @@ func TestDbAuditTrail(t *testing.T) {
 	}
 	st := app.W.DbMcp.Status()
 	url := dbURLRe.FindStringSubmatch(st.Command)
-	helper, hok, err := mcpauth.LoadHelperToken(mcpauth.HelperTokenPathNamed(app.SpaceHome, "mcp-db"))
+	helper, hok, err := dbHelperToken(app.SpaceHome)
 	if url == nil || err != nil || !hok {
 		t.Fatalf("external server: %v %v %v", url, hok, err)
 	}

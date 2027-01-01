@@ -1,7 +1,11 @@
 package adeflow
 
 import (
+	"errors"
+	"io/fs"
 	"net/http"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -29,4 +33,13 @@ func dialSession(t *testing.T, g testseam.Grant) *mcp.ClientSession {
 		t.Fatalf("connect %s: %v", g.URL, err)
 	}
 	return sess
+}
+
+// dbHelperToken reads the token the external server's headers helper hands out; ok is false without one.
+func dbHelperToken(spaceHome string) (string, bool, error) {
+	data, err := os.ReadFile(filepath.Join(spaceHome, "mcp-db-header.token"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", false, nil
+	}
+	return string(data), err == nil, err
 }
