@@ -1,0 +1,145 @@
+{
+  "example": "# Extend Kira's default host image with your own tools. Build it, then pick it as a custom image\n# for a host. Never put credentials in a Dockerfile.\nFROM kira-dev:6b062c3b6ad0\n# RUN apt-get update \u0026\u0026 apt-get install -y --no-install-recommends \u003cpackage\u003e \u0026\u0026 rm -rf /var/lib/apt/lists/*\n",
+  "images": [
+    {
+      "spec": {
+        "kind": "kira-dev"
+      },
+      "layers": [
+        {
+          "name": "base",
+          "ref": "kira-dev:6b062c3b6ad0"
+        },
+        {
+          "name": "user",
+          "ref": "kira-host:f51c13d31d2b",
+          "files": {
+            "Dockerfile": "FROM kira-dev:6b062c3b6ad0\nUSER root\n# Host user: uid 1000 named kira, reused when the base already has a uid 1000 (any name).\n# useradd (Debian) or adduser (busybox) makes it; /opt/kira is where the runner is copied.\n# /etc/profile.d/kira.sh restores the image PATH that Debian and Alpine /etc/profile reset for a\n# login shell, so kira-git and the base image tools stay reachable.\nRUN set -eu; \\\n    if ! grep -q '^[^:]*:[^:]*:1000:' /etc/passwd; then \\\n      if command -v useradd \u003e/dev/null 2\u003e\u00261; then useradd -m -u 1000 -s /bin/sh kira; \\\n      elif command -v adduser \u003e/dev/null 2\u003e\u00261; then adduser -D -u 1000 -s /bin/sh kira; \\\n      else echo \"kira: base image has neither useradd nor adduser\" \u003e\u00262; exit 1; fi; \\\n    fi; \\\n    mkdir -p /opt/kira/bin /opt/kira/runner /kira/work /home/kira; \\\n    chown -R 1000:1000 /opt/kira /kira /home/kira; \\\n    mkdir -p /etc/profile.d; \\\n    printf '%s\\n' \\\n      'case \":$PATH:\" in *:/opt/kira/bin:*) ;; *) PATH=\"/opt/kira/bin:'\"$PATH\"':$PATH\" ;; esac' \\\n      'for d in \"$HOME/.local/bin\" \"${GOPATH:-$HOME/go}/bin\" \"${BUN_INSTALL:-$HOME/.bun}/bin\"; do' \\\n      '  [ -d \"$d\" ] || continue' \\\n      '  case \":$PATH:\" in *\":$d:\"*) ;; *) PATH=\"$PATH:$d\" ;; esac' \\\n      'done' \\\n      'export PATH' \u003e /etc/profile.d/kira.sh; \\\n    chmod 0644 /etc/profile.d/kira.sh\nLABEL kira.host=\"1\"\n"
+          }
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "kira-dev",
+        "setupScript": "apt-get update\napt-get install -y graphviz\n"
+      },
+      "layers": [
+        {
+          "name": "base",
+          "ref": "kira-dev:6b062c3b6ad0"
+        },
+        {
+          "name": "setup",
+          "ref": "kira-host-setup:7b9314a7f3da",
+          "files": {
+            "Dockerfile": "FROM kira-dev:6b062c3b6ad0\nUSER root\nCOPY setup.sh /tmp/kira-setup.sh\nRUN sh -e /tmp/kira-setup.sh \u0026\u0026 rm -f /tmp/kira-setup.sh\n",
+            "setup.sh": "apt-get update\napt-get install -y graphviz\n"
+          }
+        },
+        {
+          "name": "user",
+          "ref": "kira-host:0894383d15eb",
+          "files": {
+            "Dockerfile": "FROM kira-host-setup:7b9314a7f3da\nUSER root\n# Host user: uid 1000 named kira, reused when the base already has a uid 1000 (any name).\n# useradd (Debian) or adduser (busybox) makes it; /opt/kira is where the runner is copied.\n# /etc/profile.d/kira.sh restores the image PATH that Debian and Alpine /etc/profile reset for a\n# login shell, so kira-git and the base image tools stay reachable.\nRUN set -eu; \\\n    if ! grep -q '^[^:]*:[^:]*:1000:' /etc/passwd; then \\\n      if command -v useradd \u003e/dev/null 2\u003e\u00261; then useradd -m -u 1000 -s /bin/sh kira; \\\n      elif command -v adduser \u003e/dev/null 2\u003e\u00261; then adduser -D -u 1000 -s /bin/sh kira; \\\n      else echo \"kira: base image has neither useradd nor adduser\" \u003e\u00262; exit 1; fi; \\\n    fi; \\\n    mkdir -p /opt/kira/bin /opt/kira/runner /kira/work /home/kira; \\\n    chown -R 1000:1000 /opt/kira /kira /home/kira; \\\n    mkdir -p /etc/profile.d; \\\n    printf '%s\\n' \\\n      'case \":$PATH:\" in *:/opt/kira/bin:*) ;; *) PATH=\"/opt/kira/bin:'\"$PATH\"':$PATH\" ;; esac' \\\n      'for d in \"$HOME/.local/bin\" \"${GOPATH:-$HOME/go}/bin\" \"${BUN_INSTALL:-$HOME/.bun}/bin\"; do' \\\n      '  [ -d \"$d\" ] || continue' \\\n      '  case \":$PATH:\" in *\":$d:\"*) ;; *) PATH=\"$PATH:$d\" ;; esac' \\\n      'done' \\\n      'export PATH' \u003e /etc/profile.d/kira.sh; \\\n    chmod 0644 /etc/profile.d/kira.sh\nLABEL kira.host=\"1\"\n"
+          }
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "kira-dev",
+        "setupScript": " \n\t\n"
+      },
+      "layers": [
+        {
+          "name": "base",
+          "ref": "kira-dev:6b062c3b6ad0"
+        },
+        {
+          "name": "user",
+          "ref": "kira-host:f51c13d31d2b",
+          "files": {
+            "Dockerfile": "FROM kira-dev:6b062c3b6ad0\nUSER root\n# Host user: uid 1000 named kira, reused when the base already has a uid 1000 (any name).\n# useradd (Debian) or adduser (busybox) makes it; /opt/kira is where the runner is copied.\n# /etc/profile.d/kira.sh restores the image PATH that Debian and Alpine /etc/profile reset for a\n# login shell, so kira-git and the base image tools stay reachable.\nRUN set -eu; \\\n    if ! grep -q '^[^:]*:[^:]*:1000:' /etc/passwd; then \\\n      if command -v useradd \u003e/dev/null 2\u003e\u00261; then useradd -m -u 1000 -s /bin/sh kira; \\\n      elif command -v adduser \u003e/dev/null 2\u003e\u00261; then adduser -D -u 1000 -s /bin/sh kira; \\\n      else echo \"kira: base image has neither useradd nor adduser\" \u003e\u00262; exit 1; fi; \\\n    fi; \\\n    mkdir -p /opt/kira/bin /opt/kira/runner /kira/work /home/kira; \\\n    chown -R 1000:1000 /opt/kira /kira /home/kira; \\\n    mkdir -p /etc/profile.d; \\\n    printf '%s\\n' \\\n      'case \":$PATH:\" in *:/opt/kira/bin:*) ;; *) PATH=\"/opt/kira/bin:'\"$PATH\"':$PATH\" ;; esac' \\\n      'for d in \"$HOME/.local/bin\" \"${GOPATH:-$HOME/go}/bin\" \"${BUN_INSTALL:-$HOME/.bun}/bin\"; do' \\\n      '  [ -d \"$d\" ] || continue' \\\n      '  case \":$PATH:\" in *\":$d:\"*) ;; *) PATH=\"$PATH:$d\" ;; esac' \\\n      'done' \\\n      'export PATH' \u003e /etc/profile.d/kira.sh; \\\n    chmod 0644 /etc/profile.d/kira.sh\nLABEL kira.host=\"1\"\n"
+          }
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "custom",
+        "base": "debian:trixie-slim"
+      },
+      "layers": [
+        {
+          "name": "base",
+          "ref": "debian:trixie-slim"
+        },
+        {
+          "name": "user",
+          "ref": "kira-host:666b46a281ee",
+          "files": {
+            "Dockerfile": "FROM debian:trixie-slim\nUSER root\n# Host user: uid 1000 named kira, reused when the base already has a uid 1000 (any name).\n# useradd (Debian) or adduser (busybox) makes it; /opt/kira is where the runner is copied.\n# /etc/profile.d/kira.sh restores the image PATH that Debian and Alpine /etc/profile reset for a\n# login shell, so kira-git and the base image tools stay reachable.\nRUN set -eu; \\\n    if ! grep -q '^[^:]*:[^:]*:1000:' /etc/passwd; then \\\n      if command -v useradd \u003e/dev/null 2\u003e\u00261; then useradd -m -u 1000 -s /bin/sh kira; \\\n      elif command -v adduser \u003e/dev/null 2\u003e\u00261; then adduser -D -u 1000 -s /bin/sh kira; \\\n      else echo \"kira: base image has neither useradd nor adduser\" \u003e\u00262; exit 1; fi; \\\n    fi; \\\n    mkdir -p /opt/kira/bin /opt/kira/runner /kira/work /home/kira; \\\n    chown -R 1000:1000 /opt/kira /kira /home/kira; \\\n    mkdir -p /etc/profile.d; \\\n    printf '%s\\n' \\\n      'case \":$PATH:\" in *:/opt/kira/bin:*) ;; *) PATH=\"/opt/kira/bin:'\"$PATH\"':$PATH\" ;; esac' \\\n      'for d in \"$HOME/.local/bin\" \"${GOPATH:-$HOME/go}/bin\" \"${BUN_INSTALL:-$HOME/.bun}/bin\"; do' \\\n      '  [ -d \"$d\" ] || continue' \\\n      '  case \":$PATH:\" in *\":$d:\"*) ;; *) PATH=\"$PATH:$d\" ;; esac' \\\n      'done' \\\n      'export PATH' \u003e /etc/profile.d/kira.sh; \\\n    chmod 0644 /etc/profile.d/kira.sh\nLABEL kira.host=\"1\"\n"
+          }
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "custom",
+        "base": "registry.example.com/team/img@sha256:0123456789abcdef",
+        "setupScript": "echo 'héllo: 12:34 ✓'\r\n"
+      },
+      "layers": [
+        {
+          "name": "base",
+          "ref": "registry.example.com/team/img@sha256:0123456789abcdef"
+        },
+        {
+          "name": "setup",
+          "ref": "kira-host-setup:8ac85d8b931a",
+          "files": {
+            "Dockerfile": "FROM registry.example.com/team/img@sha256:0123456789abcdef\nUSER root\nCOPY setup.sh /tmp/kira-setup.sh\nRUN sh -e /tmp/kira-setup.sh \u0026\u0026 rm -f /tmp/kira-setup.sh\n",
+            "setup.sh": "echo 'héllo: 12:34 ✓'\r\n"
+          }
+        },
+        {
+          "name": "user",
+          "ref": "kira-host:556cf8bccda0",
+          "files": {
+            "Dockerfile": "FROM kira-host-setup:8ac85d8b931a\nUSER root\n# Host user: uid 1000 named kira, reused when the base already has a uid 1000 (any name).\n# useradd (Debian) or adduser (busybox) makes it; /opt/kira is where the runner is copied.\n# /etc/profile.d/kira.sh restores the image PATH that Debian and Alpine /etc/profile reset for a\n# login shell, so kira-git and the base image tools stay reachable.\nRUN set -eu; \\\n    if ! grep -q '^[^:]*:[^:]*:1000:' /etc/passwd; then \\\n      if command -v useradd \u003e/dev/null 2\u003e\u00261; then useradd -m -u 1000 -s /bin/sh kira; \\\n      elif command -v adduser \u003e/dev/null 2\u003e\u00261; then adduser -D -u 1000 -s /bin/sh kira; \\\n      else echo \"kira: base image has neither useradd nor adduser\" \u003e\u00262; exit 1; fi; \\\n    fi; \\\n    mkdir -p /opt/kira/bin /opt/kira/runner /kira/work /home/kira; \\\n    chown -R 1000:1000 /opt/kira /kira /home/kira; \\\n    mkdir -p /etc/profile.d; \\\n    printf '%s\\n' \\\n      'case \":$PATH:\" in *:/opt/kira/bin:*) ;; *) PATH=\"/opt/kira/bin:'\"$PATH\"':$PATH\" ;; esac' \\\n      'for d in \"$HOME/.local/bin\" \"${GOPATH:-$HOME/go}/bin\" \"${BUN_INSTALL:-$HOME/.bun}/bin\"; do' \\\n      '  [ -d \"$d\" ] || continue' \\\n      '  case \":$PATH:\" in *\":$d:\"*) ;; *) PATH=\"$PATH:$d\" ;; esac' \\\n      'done' \\\n      'export PATH' \u003e /etc/profile.d/kira.sh; \\\n    chmod 0644 /etc/profile.d/kira.sh\nLABEL kira.host=\"1\"\n"
+          }
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "custom",
+        "base": "ubuntu:24.04",
+        "setupScript": "apk add git curl"
+      },
+      "layers": [
+        {
+          "name": "base",
+          "ref": "ubuntu:24.04"
+        },
+        {
+          "name": "setup",
+          "ref": "kira-host-setup:2d837d8fed37",
+          "files": {
+            "Dockerfile": "FROM ubuntu:24.04\nUSER root\nCOPY setup.sh /tmp/kira-setup.sh\nRUN sh -e /tmp/kira-setup.sh \u0026\u0026 rm -f /tmp/kira-setup.sh\n",
+            "setup.sh": "apk add git curl"
+          }
+        },
+        {
+          "name": "user",
+          "ref": "kira-host:5731017a4da5",
+          "files": {
+            "Dockerfile": "FROM kira-host-setup:2d837d8fed37\nUSER root\n# Host user: uid 1000 named kira, reused when the base already has a uid 1000 (any name).\n# useradd (Debian) or adduser (busybox) makes it; /opt/kira is where the runner is copied.\n# /etc/profile.d/kira.sh restores the image PATH that Debian and Alpine /etc/profile reset for a\n# login shell, so kira-git and the base image tools stay reachable.\nRUN set -eu; \\\n    if ! grep -q '^[^:]*:[^:]*:1000:' /etc/passwd; then \\\n      if command -v useradd \u003e/dev/null 2\u003e\u00261; then useradd -m -u 1000 -s /bin/sh kira; \\\n      elif command -v adduser \u003e/dev/null 2\u003e\u00261; then adduser -D -u 1000 -s /bin/sh kira; \\\n      else echo \"kira: base image has neither useradd nor adduser\" \u003e\u00262; exit 1; fi; \\\n    fi; \\\n    mkdir -p /opt/kira/bin /opt/kira/runner /kira/work /home/kira; \\\n    chown -R 1000:1000 /opt/kira /kira /home/kira; \\\n    mkdir -p /etc/profile.d; \\\n    printf '%s\\n' \\\n      'case \":$PATH:\" in *:/opt/kira/bin:*) ;; *) PATH=\"/opt/kira/bin:'\"$PATH\"':$PATH\" ;; esac' \\\n      'for d in \"$HOME/.local/bin\" \"${GOPATH:-$HOME/go}/bin\" \"${BUN_INSTALL:-$HOME/.bun}/bin\"; do' \\\n      '  [ -d \"$d\" ] || continue' \\\n      '  case \":$PATH:\" in *\":$d:\"*) ;; *) PATH=\"$PATH:$d\" ;; esac' \\\n      'done' \\\n      'export PATH' \u003e /etc/profile.d/kira.sh; \\\n    chmod 0644 /etc/profile.d/kira.sh\nLABEL kira.host=\"1\"\n"
+          }
+        }
+      ]
+    }
+  ],
+  "kiraDevRef": "kira-dev:6b062c3b6ad0"
+}

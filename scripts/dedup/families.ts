@@ -709,6 +709,16 @@ export const FAMILIES: readonly Family[] = [
     lib: { go: /procgroup\.RunSession\(/, rs: /kira_process::/ },
   },
   {
+    // Where things lie in a host's container is spelled once, beside the image that makes them.
+    id: 'host-layout',
+    rs: {
+      body: /"\/opt\/kira\/|"\/kira\/work/,
+      notIn:
+        /^(?!(?:.*\/)?crates\/kira-(?:assembly|service|svc-[^/]+)\/src\/)|(?:^|\/)crates\/kira-svc-hosts\/src\/container\.rs$/,
+    },
+    lib: { rs: /\bcontainer::(?:WORK_DIR|runner_path|runner_home|programs_dir)\b/ },
+  },
+  {
     id: 'os-call',
     rs: {
       body: /\bLAContext\b|\bproc_pid_rusage\b/,

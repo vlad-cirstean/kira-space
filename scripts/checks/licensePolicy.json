@@ -350,6 +350,9 @@
       "sysinfo": {
         "reviewed": "2027-01-01"
       },
+      "tar": {
+        "reviewed": "2027-01-01"
+      },
       "tempfile": {
         "reviewed": "2027-01-01"
       },
