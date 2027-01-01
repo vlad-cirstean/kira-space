@@ -1,7 +1,9 @@
 package layeringtest_test
 
 import (
+	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -39,10 +41,30 @@ func TestViolations(t *testing.T) {
 	}
 }
 
+// usesFixture is a module of its own, written out for the test: a go.mod in the tree would count
+// as one of the repo's modules.
+var usesFixture = map[string]string{
+	"go.mod":          "module example\n\ngo 1.27\n",
+	"mixed/core.go":   "package mixed\n\ntype Repo struct{ Name string }\n\nfunc (Repo) Get() string { return \"\" }\n\nfunc helper() {}\n",
+	"mixed/inside.go": "package mixed\n\ntype Holder struct{ Repo Repo }\n\nfunc New() Holder {\n\thelper()\n\treturn Holder{}\n}\n",
+	// The core's type is never named here.
+	"block/block.go": "package block\n\nimport \"example/mixed\"\n\nfunc read() string {\n\th := mixed.New()\n\treturn h.Repo.Get() + h.Repo.Name\n}\n\nvar _ = read\n",
+}
+
 // What a mixed folder declares outside the block is found however a block file reaches it.
 func TestViolationsByUse(t *testing.T) {
+	root := t.TempDir()
+	for name, body := range usesFixture {
+		file := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	got, err := layeringtest.Violations(layeringtest.BlockRules{
-		Root:    "testdata/uses",
+		Root:    root,
 		Module:  "example/",
 		Dirs:    []string{"."},
 		Ignore:  func(string) bool { return false },

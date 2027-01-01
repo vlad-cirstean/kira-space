@@ -15,6 +15,10 @@ import (
 // type checks, so only the files of the host's build are seen.
 func (c *checker) uses() error {
 	root, err := filepath.Abs(c.Root)
+	if err == nil {
+		// The type checker reports real paths.
+		root, err = filepath.EvalSymlinks(root)
+	}
 	if err != nil {
 		return err
 	}
