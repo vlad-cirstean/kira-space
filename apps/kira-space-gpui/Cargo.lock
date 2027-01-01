@@ -4399,6 +4399,8 @@ version = "0.0.0"
 dependencies = [
  "crc32c",
  "kira-base",
+ "proptest",
+ "tempfile",
 ]
 
 [[package]]
