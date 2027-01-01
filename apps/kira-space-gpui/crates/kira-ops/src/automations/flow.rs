@@ -4,6 +4,7 @@
 use std::collections::HashSet;
 
 use gpui::{App, Entity, Task, Window};
+use kira_base::script_vars::{uses_task_vars, vars_used};
 use kira_core::actions::{OpenRun, RunAutomation};
 use kira_core::layout::LayoutStore;
 use kira_core::mode::ModeStore;
@@ -27,7 +28,6 @@ use kira_wire::scripts::CustomScript;
 
 use super::data::Automations;
 use super::dialogs::{Dialogs, RunRequest};
-use super::vars::{uses_task_vars, vars_used};
 
 const SLOT: &str = "automations";
 

@@ -6,48 +6,12 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{App, SharedString};
+use kira_base::script_vars::{
+    BUILTIN_ENV_PREFIX, BUILTIN_VARS, PARAM_ENV_PREFIX, builtin_env, is_ident, param_env, places,
+};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_ui::forms::{Offer, Offers, SuggestSource, Tint, narrow};
-
-/// What a run started from a task fills in.
-pub(crate) const BUILTIN_VARS: [&str; 6] = ["task", "jira", "repo", "branch", "base", "worktree"];
-
-const PARAM_ENV_PREFIX: &str = "KIRA_PARAM_";
-const BUILTIN_ENV_PREFIX: &str = "KIRA_";
-
-/// Distinct `{name}` placeholders, in order of first use.
-pub(crate) fn vars_used(text: &str) -> Vec<&str> {
-    let mut seen = Vec::new();
-    for (open, _) in text.match_indices('{') {
-        let rest = &text[open + 1..];
-        let Some(end) = rest.find(|c: char| !is_ident(c)) else {
-            continue;
-        };
-        let name = &rest[..end];
-        let starts = name.chars().next().is_some_and(|c| !c.is_ascii_digit());
-        if starts && rest[end..].starts_with('}') && !seen.contains(&name) {
-            seen.push(name);
-        }
-    }
-    seen
-}
-
-pub(crate) fn uses_task_vars(names: &[&str]) -> bool {
-    names.iter().any(|name| BUILTIN_VARS.contains(name))
-}
-
-fn is_ident(c: char) -> bool {
-    c.is_ascii_alphanumeric() || c == '_'
-}
-
-pub(crate) fn param_env(name: &str) -> String {
-    format!("{PARAM_ENV_PREFIX}{}", name.to_uppercase())
-}
-
-fn builtin_env(name: &str) -> String {
-    format!("{BUILTIN_ENV_PREFIX}{}", name.to_uppercase())
-}
 
 /// One declared parameter, as the draft holds it.
 pub(crate) struct Param {
@@ -88,15 +52,12 @@ impl ScriptVars {
 
     /// `{name}` of a prompt; an unknown word stays literal.
     fn braces(&self, text: &str) -> Vec<Reference<'_>> {
-        text.match_indices('{')
-            .filter_map(|(at, _)| {
-                let rest = &text[at + 1..];
-                let end = rest.find(|c: char| !is_ident(c))?;
-                let name = &rest[..end];
+        places(text)
+            .filter_map(|(range, name)| {
                 let param = self.param(name);
                 let known = param.is_some() || BUILTIN_VARS.contains(&name);
-                (known && rest[end..].starts_with('}')).then(|| Reference {
-                    range: at..at + end + 2,
+                known.then(|| Reference {
+                    range,
                     name: Some(name.to_owned()),
                     param,
                 })

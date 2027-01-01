@@ -2,13 +2,13 @@
 //! done before the server's own.
 
 use gpui::App;
+use kira_base::script_vars::{BUILTIN_VARS, vars_used};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::automations as msg;
 use kira_studio::environments::config_form::{KeyDefault, Leaf, leaf, mapping, optional};
 use kira_wire::Json;
 
 use super::data::BUILTIN_TOOLS;
-use super::vars::{BUILTIN_VARS, vars_used};
 
 /// Every leaf the form writes; unlisted keys stay in the file.
 pub(super) const LEAVES: &[Leaf] = &[
