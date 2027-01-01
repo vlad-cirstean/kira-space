@@ -60,9 +60,7 @@ const BACKEND_SIDE_CRATES = new Set(['kira-backend', 'kira-wire']);
 const APP_LAYERS = new Set(['query', 'i18n', 'ui', 'core', 'widget', 'slice', 'app']);
 const GPUI = /^gpui($|[_-])/;
 /** Backend-side crates that may hold `unsafe`, each with its reason. */
-const UNSAFE_ALLOWED: Record<string, string> = {
-  'kira-process': "`pre_exec` starts a child in its own session; std's `setsid` is unstable",
-};
+const UNSAFE_ALLOWED: Record<string, string> = {};
 const FORBID_UNSAFE = /^#!\[forbid\(unsafe_code\)\]/m;
 const CRATE_ROOT = /\/src\/(?:lib\.rs|main\.rs|bin\/[^/]+\.rs|bin\/[^/]+\/main\.rs)$/;
 /** The one file outside `kira-backend` that starts the sidecar. */

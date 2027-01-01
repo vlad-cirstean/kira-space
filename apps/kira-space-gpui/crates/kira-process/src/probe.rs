@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use kira_base::clock::Clock;
+use kira_base::clock::{Clock, deadline};
 use tokio_util::sync::CancellationToken;
 
 use crate::locate::{Located, is_executable, locate};
@@ -187,20 +187,20 @@ pub async fn step<E, F: Future<Output = Result<Output, E>>>(
     run: impl FnOnce(CancellationToken) -> F,
 ) -> (Output, Option<Fault<E>>) {
     let token = cancel.child_token();
-    let deadline = tokio::time::Instant::now() + limit;
+    let ends_at = deadline(limit);
     let mut running = std::pin::pin!(run(token.clone()));
     let mut timed_out = false;
     let ran = loop {
         tokio::select! {
             biased;
             ran = &mut running => break ran,
-            () = tokio::time::sleep_until(deadline), if !timed_out && !cancel.is_cancelled() => {
+            () = tokio::time::sleep_until(ends_at), if !timed_out && !cancel.is_cancelled() => {
                 timed_out = true;
                 token.cancel();
             }
         }
     };
-    timed_out |= !cancel.is_cancelled() && tokio::time::Instant::now() >= deadline;
+    timed_out |= !cancel.is_cancelled() && deadline(Duration::ZERO) >= ends_at;
     let (output, failed) = match ran {
         Ok(output) => (output, None),
         Err(error) => (Output::default(), Some(error)),
@@ -251,6 +251,7 @@ mod tests {
     use std::os::unix::fs::PermissionsExt as _;
 
     use jiff::ZonedDateTime;
+    use kira_base::clock::SystemClock;
 
     use super::*;
 
@@ -258,7 +259,7 @@ mod tests {
 
     impl FakeClock {
         fn new() -> Arc<Self> {
-            Arc::new(Self(Mutex::new(Instant::now())))
+            Arc::new(Self(Mutex::new(SystemClock.instant())))
         }
 
         fn advance(&self, by: Duration) {

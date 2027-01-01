@@ -1,9 +1,14 @@
-//! Wall time, zone and the monotonic instant. Code outside takes a [`Clock`] and reads no time
-//! itself.
+//! Wall time, zone, the monotonic instant and the runtime's deadlines. Code outside takes a
+//! [`Clock`] or asks [`deadline`], and reads no time itself.
 
 use std::time::Instant;
 
 use jiff::ZonedDateTime;
+
+/// When a wait of at most `wait` from now ends, for the runtime's timers.
+pub fn deadline(wait: std::time::Duration) -> tokio::time::Instant {
+    tokio::time::Instant::now() + wait
+}
 
 pub trait Clock: Send + Sync + 'static {
     fn now(&self) -> ZonedDateTime;

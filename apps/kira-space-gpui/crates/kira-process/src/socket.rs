@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use futures_util::stream::{FuturesUnordered, StreamExt as _};
 use hmac::{Hmac, Mac as _};
+use kira_base::clock::deadline;
 use sha2::Sha256;
 use subtle::ConstantTimeEq as _;
 use tempfile::TempDir;
@@ -139,7 +140,7 @@ impl Listener {
                             tracing::warn!(scope = "localsock", err = %error, "accept failed");
                         }
                         failing = true;
-                        paused = Some(tokio::time::Instant::now() + ACCEPT_PAUSE);
+                        paused = Some(deadline(ACCEPT_PAUSE));
                     }
                 }
             }

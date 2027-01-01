@@ -285,6 +285,12 @@ fn has(env: &Env, name: &str) -> bool {
     value(env, name).is_some()
 }
 
+/// Drops every entry of `name` for the one given.
+fn replace(env: &mut Env, name: &str, value: OsString) {
+    env.retain(|(key, _)| key != name);
+    env.push((name.into(), value));
+}
+
 /// `PATH`: the login shell's entries, then the base's, no repeats, no empties. Any other probed
 /// name only fills a gap, and so does `SHELL`.
 fn merge(base: &Env, probed: &HashMap<String, OsString>, shell: &Path) -> Env {
@@ -298,8 +304,7 @@ fn merge(base: &Env, probed: &HashMap<String, OsString>, shell: &Path) -> Env {
             .filter(|entry| !entry.is_empty() && seen.insert(*entry))
             .collect();
         let joined = OsString::from_vec(entries.join(&b':'));
-        out.retain(|(key, _)| key != "PATH");
-        out.push(("PATH".into(), joined));
+        replace(&mut out, "PATH", joined);
     }
     for name in NAMES {
         if name != "PATH"

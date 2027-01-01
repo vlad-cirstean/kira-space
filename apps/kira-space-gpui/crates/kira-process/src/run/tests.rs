@@ -1,8 +1,10 @@
 use std::ffi::OsString;
-use std::io::{Read as _, pipe};
+use std::io::pipe;
 use std::os::fd::OwnedFd;
 use std::time::Duration;
 
+use tokio::io::AsyncReadExt as _;
+use tokio::net::unix::pipe::Receiver;
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
@@ -31,6 +33,18 @@ fn events() -> Vec<&'static str> {
     EVENTS.with_borrow_mut(std::mem::take)
 }
 
+/// A line sink, and what resolves at its first line.
+fn first_line() -> (impl FnMut(&[u8]) + Send, oneshot::Receiver<()>) {
+    let (ready, started) = oneshot::channel();
+    let mut ready = Some(ready);
+    let on_line = move |_: &[u8]| {
+        if let Some(ready) = ready.take() {
+            ready.send(()).ok();
+        }
+    };
+    (on_line, started)
+}
+
 #[tokio::test]
 async fn kills_the_group_before_done() {
     events();
@@ -56,13 +70,7 @@ async fn kills_the_group_before_done() {
 async fn cancel_after_clean_exit_leaves_no_escalation() {
     events();
     let cancel = CancellationToken::new();
-    let (ready, started) = oneshot::channel();
-    let mut ready = Some(ready);
-    let mut on_line = |_: &[u8]| {
-        if let Some(ready) = ready.take() {
-            ready.send(()).ok();
-        }
-    };
+    let (mut on_line, started) = first_line();
     let mut run_options = options();
     run_options.group = Group::Group;
     run_options.stdout = Sink::Each(&mut on_line);
@@ -79,14 +87,8 @@ async fn cancel_after_clean_exit_leaves_no_escalation() {
 
 #[tokio::test]
 async fn dropped_run_kills_the_group() {
-    let (mut held, write) = pipe().expect("pipe");
-    let (ready, started) = oneshot::channel();
-    let mut ready = Some(ready);
-    let mut on_line = |_: &[u8]| {
-        if let Some(ready) = ready.take() {
-            ready.send(()).ok();
-        }
-    };
+    let (held, write) = pipe().expect("pipe");
+    let (mut on_line, started) = first_line();
     let mut run_options = options();
     run_options.stdout = Sink::Each(&mut on_line);
     // The grandchild alone holds the file: its end is the proof that the group died.
@@ -100,9 +102,9 @@ async fn dropped_run_kills_the_group() {
             ready = started => ready.expect("ready"),
         }
     }
-    tokio::task::spawn_blocking(move || held.read_to_end(&mut Vec::new()))
+    let mut held = Receiver::from_owned_fd(OwnedFd::from(held)).expect("pipe end");
+    held.read_to_end(&mut Vec::new())
         .await
-        .expect("read")
         .expect("end of file");
 }
 
