@@ -10,6 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 // dbMcpAllowTool allows every tool of the session server (server-level allow rule).
@@ -22,7 +23,8 @@ func (b *TaskBoard) grantDbMcp(ctx context.Context, id door.SessionGrant, g *age
 	}
 	entry, err := b.deps.DbMcp.Grant(ctx, id)
 	if err != nil {
-		return nil, fmt.Errorf("Kira Studio tools could not start: %w", err)
+		// Not %w: the caller's ipcerr.Wrap would take the structured cause and drop these words.
+		return nil, fmt.Errorf("Kira Studio tools could not start: %s", ipcerr.Message(err))
 	}
 	headers := make(map[string]string, len(entry.Headers))
 	for k, v := range entry.Headers {

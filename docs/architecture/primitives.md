@@ -22,7 +22,7 @@ the phone app (TypeScript, rows marked "(phone)").
 | Config folder store | `internal/configfs` | - | A folder of config files with list, read, save, hash, watch: `Folder[T]` |
 | Debounce and throttle (Go) | `internal/fswatch` | `debounce` | Quiet-plus-max-wait timer in Go: `Debouncer`; never `time.AfterFunc` by hand |
 | Redaction of text, JSON and argv | `internal/redact` | `redact` | Text shown or stored that may hold a secret: URL userinfo, secret-keyed values, git argv; `Cut` for the byte cap |
-| Error to IPC code | `internal/ipcerr` | `error-map` | Map a Go error to an IPC code; never a local `errors.As` ladder |
+| Error to IPC code | `internal/ipcerr` | `error-map` | Map a Go error to an IPC code; never a local `errors.As` ladder. A structured error put into text for a person or agent: `ipcerr.Message` or `ipcerr.Plain`, never `Error()` |
 | Read out an exited child's output | `internal/drainread` | `exit-drain` | A pump over a child's pipe or terminal: `New(r, cut)`, `Expire(grace)` on exit; never a wall-clock close after the exit |
 | PTY master descriptor | `internal/ptyfile` | `pty-master` | A PTY this process owns: `Pollable` right after `pty.Start*`, so `Close` ends a blocked read; `SetSize`, never `pty.Setsize` |
 | File watching | `internal/fswatch` | `file-watch` | Any fs watch; only it imports fsnotify |

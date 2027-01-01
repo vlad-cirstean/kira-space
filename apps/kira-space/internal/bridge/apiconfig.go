@@ -2,11 +2,12 @@ package bridge
 
 import (
 	"context"
+	"log/slog"
+	"strings"
+
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reveal"
-	"log/slog"
-	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
@@ -279,7 +280,7 @@ func (s *VariablesEditService) Unlock(args ApiUnlockArgs) (ApiUnlockResult, erro
 	switch outcome {
 	case reveal.AuthError:
 		slog.Warn("local authentication errored before unlock", "scope", "apiconfig", "err", err)
-		return ApiUnlockResult{}, ipcerr.InternalErr(err)
+		return ApiUnlockResult{}, ipcerr.Wrap(err)
 	case reveal.Cancelled:
 		return ApiUnlockResult{Outcome: UnlockCancelled}, nil
 	case reveal.ConfirmationRequired:

@@ -6,14 +6,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reveal"
 	"log/slog"
 	"reflect"
 	"sort"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reveal"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/preconnect"
@@ -204,15 +205,6 @@ func (s *Service) onPreconnectExit(exit preconnect.Exit) {
 }
 
 func nowMillis() int64 { return time.Now().UnixMilli() }
-
-// errorMessage extracts the human message from an *ipcerr.Error or any error.
-func errorMessage(err error) string {
-	var ie *ipcerr.Error
-	if errors.As(err, &ie) {
-		return ie.Message
-	}
-	return err.Error()
-}
 
 func (s *Service) emitState(state model.ConnectionState) {
 	s.emitMu.Lock()
@@ -456,7 +448,7 @@ func (s *Service) Reorder(ids []string) ([]model.ConnectionSummary, error) {
 func (s *Service) Reveal(id string, confirmed bool) RevealResult {
 	rec, ok := s.deps.Files.RecordOf(id)
 	if !ok {
-		msg := errorMessage(errConnectionNotFound())
+		msg := ipcerr.Message(errConnectionNotFound())
 		return RevealResult{Outcome: revealOutcomeError, Error: &msg}
 	}
 	uriMode := rec.File.EffectiveMode() == connfiles.ModeURI
@@ -474,7 +466,7 @@ func (s *Service) Reveal(id string, confirmed bool) RevealResult {
 	outcome, value, err := reveal.Gated(context.Background(), s.deps.Auth, reason, confirmed, fetch)
 	switch outcome {
 	case reveal.AuthError:
-		msg := errorMessage(err)
+		msg := ipcerr.Message(err)
 		slog.Warn("local authentication errored before reveal", "scope", "connections", "id", id, "err", msg)
 		return RevealResult{Outcome: revealOutcomeError, Error: &msg}
 	case reveal.Cancelled:
@@ -483,7 +475,7 @@ func (s *Service) Reveal(id string, confirmed bool) RevealResult {
 	case reveal.ConfirmationRequired:
 		return RevealResult{Outcome: revealOutcomeConfirmationRequired}
 	case reveal.FetchError:
-		msg := errorMessage(err)
+		msg := ipcerr.Message(err)
 		slog.Warn("secret reveal failed", "scope", "connections", "id", id, "err", msg)
 		return RevealResult{Outcome: revealOutcomeError, Error: &msg}
 	}
@@ -531,7 +523,7 @@ func zeroExemptFields(f *model.ConnectionFields) {
 func (s *Service) Test(id string) TestResult {
 	r, err := resolve(s.deps.Conns, s.deps.Files, id)
 	if err != nil {
-		msg := errorMessage(err)
+		msg := ipcerr.Message(err)
 		return TestResult{OK: false, Error: &msg}
 	}
 	// A fresh id per call: Preconnect.Start kills what is tracked under an id, so a shared id would
@@ -544,7 +536,7 @@ func (s *Service) Test(id string) TestResult {
 	if s.closed {
 		s.mu.Unlock()
 		cancel()
-		msg := errorMessage(ipcerr.T(ipcerr.CodeUnavailable, "backend.studio.connection.shuttingDown.body", nil))
+		msg := ipcerr.Message(ipcerr.T(ipcerr.CodeUnavailable, "backend.studio.connection.shuttingDown.body", nil))
 		return TestResult{OK: false, Error: &msg}
 	}
 	s.tests[run] = struct{}{}
@@ -564,13 +556,13 @@ func (s *Service) Test(id string) TestResult {
 			return err
 		})
 		if err != nil {
-			msg := errorMessage(err)
+			msg := ipcerr.Message(err)
 			return TestResult{OK: false, Error: &msg}
 		}
 	}
 	serverVersion, err := s.deps.Backend.Test(ctx, r.config)
 	if err != nil {
-		msg := errorMessage(err)
+		msg := ipcerr.Message(err)
 		return TestResult{OK: false, Error: &msg}
 	}
 	return TestResult{OK: true, ServerVersion: &serverVersion}
@@ -691,7 +683,7 @@ func (s *Service) doConnect(id string, ctx context.Context) (model.ConnectionSta
 		return state, nil
 	}
 
-	msg := errorMessage(connErr)
+	msg := ipcerr.Message(connErr)
 	errState := model.ConnectionState{ConnectionID: id, Status: "error", Error: &msg, Since: nowMillis()}
 	s.emitState(errState)
 	return errState, nil

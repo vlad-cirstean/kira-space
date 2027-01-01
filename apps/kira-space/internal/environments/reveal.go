@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reveal"
 	"log/slog"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reveal"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 // revealReason mirrors connections.revealReason — LAContext.evaluatePolicy's localizedReason.
@@ -86,7 +88,7 @@ func (s *Service) reveal(reason, id string, confirmed bool, decrypt func(string)
 	})
 	switch outcome {
 	case reveal.AuthError:
-		msg := err.Error()
+		msg := ipcerr.Message(err)
 		slog.Warn("local authentication errored before reveal", "scope", "environments", "subject", subject, "id", id, "err", msg)
 		return RevealResult{Outcome: OutcomeError, Error: &msg}
 	case reveal.Cancelled:

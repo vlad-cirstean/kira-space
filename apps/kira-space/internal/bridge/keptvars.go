@@ -2,10 +2,11 @@ package bridge
 
 import (
 	"context"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reveal"
 	"log/slog"
 	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reveal"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
@@ -86,7 +87,7 @@ type KeptList struct {
 func (s *KeptVarsService) List() (KeptList, error) {
 	all, err := BlockSettings(s.Settings)
 	if err != nil {
-		return KeptList{}, ipcerr.InternalErr(err)
+		return KeptList{}, ipcerr.Wrap(err)
 	}
 	metas := s.Store.List("")
 	out := KeptList{Entries: make([]KeptEntryView, 0, len(metas)), RetentionMinutes: all.DbMcp.KeptRetentionMinutes}
@@ -194,7 +195,7 @@ func (s *KeptVarsService) reveal(confirmed bool, fetch func() (*string, error)) 
 		return KeptReveal{Outcome: environments.OutcomeConfirmationRequired}, nil
 	case reveal.AuthError:
 		slog.Warn("local authentication errored before reveal", "scope", "keptvars", "err", err)
-		msg := err.Error()
+		msg := ipcerr.Message(err)
 		return KeptReveal{Outcome: environments.OutcomeError, Error: &msg}, nil
 	case reveal.FetchError:
 		return KeptReveal{}, err

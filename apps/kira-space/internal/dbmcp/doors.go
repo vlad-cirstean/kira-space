@@ -2,22 +2,12 @@ package dbmcp
 
 import (
 	"context"
-	"errors"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
-
-// DoorError drops the wire framing of a door's error: its message is what the agent reads.
-func DoorError(err error) error {
-	var ie *ipcerr.Error
-	if errors.As(err, &ie) {
-		return errors.New(ie.Message)
-	}
-	return err
-}
 
 // ScriptsOver serves the script and operation tools over the core's door.
 func ScriptsOver(s out.Scripts) (ScriptControl, ScriptRunControl) {
@@ -30,7 +20,7 @@ type doorScripts struct{ s out.Scripts }
 func (d doorScripts) Exposed() ([]ExposedScript, error) {
 	res, err := d.s.Exposed(context.Background(), door.Empty{})
 	if err != nil {
-		return nil, DoorError(err)
+		return nil, ipcerr.Plain(err)
 	}
 	list := make([]ExposedScript, len(res.Scripts))
 	for i, s := range res.Scripts {
@@ -46,7 +36,7 @@ func (d doorScripts) Exposed() ([]ExposedScript, error) {
 func (d doorScripts) Plan(scriptID string, params map[string][]string) (ScriptPlan, error) {
 	p, err := d.s.Plan(context.Background(), door.ScriptPlanArgs{ScriptID: scriptID, Params: params})
 	if err != nil {
-		return ScriptPlan{}, DoorError(err)
+		return ScriptPlan{}, ipcerr.Plain(err)
 	}
 	return ScriptPlan{
 		Hash: p.Hash, Command: p.Command, Cwd: p.Cwd, Blocker: p.Blocker, Missing: p.Missing,
@@ -65,7 +55,7 @@ func approvalValuesOf(list []door.ScriptValue) []ApprovalValue {
 func (d doorScripts) Start(scriptID string, params map[string][]string, hash string) (string, error) {
 	res, err := d.s.Start(context.Background(), door.ScriptStart{ScriptID: scriptID, Params: params, Hash: hash})
 	if err != nil {
-		return "", DoorError(err)
+		return "", ipcerr.Plain(err)
 	}
 	return res.RunID, nil
 }
@@ -73,7 +63,7 @@ func (d doorScripts) Start(scriptID string, params map[string][]string, hash str
 func (d doorScripts) Run(runID string) (ScriptRun, bool, error) {
 	res, err := d.s.Run(context.Background(), door.ScriptRunRef{RunID: runID})
 	if err != nil {
-		return ScriptRun{}, false, DoorError(err)
+		return ScriptRun{}, false, ipcerr.Plain(err)
 	}
 	return ScriptRun(res.Run), res.Found, nil
 }
@@ -81,7 +71,7 @@ func (d doorScripts) Run(runID string) (ScriptRun, bool, error) {
 func (d doorScripts) Wait(ctx context.Context, runID string) (ScriptRun, error) {
 	res, err := d.s.Wait(ctx, door.ScriptRunRef{RunID: runID})
 	if err != nil {
-		return ScriptRun{}, DoorError(err)
+		return ScriptRun{}, ipcerr.Plain(err)
 	}
 	return ScriptRun(res.Run), nil
 }
@@ -89,7 +79,7 @@ func (d doorScripts) Wait(ctx context.Context, runID string) (ScriptRun, error) 
 func (d doorScripts) Log(runID string, q ScriptLogQuery) (ScriptLog, error) {
 	res, err := d.s.Log(context.Background(), door.ScriptLogArgs{RunID: runID, FromEnd: q.FromEnd, Limit: q.Limit, Contains: q.Contains})
 	if err != nil {
-		return ScriptLog{}, DoorError(err)
+		return ScriptLog{}, ipcerr.Plain(err)
 	}
 	lines := make([]ScriptLogLine, len(res.Lines))
 	for i, l := range res.Lines {
@@ -101,7 +91,7 @@ func (d doorScripts) Log(runID string, q ScriptLogQuery) (ScriptLog, error) {
 func (d doorScripts) Live() ([]LiveRun, error) {
 	res, err := d.s.Live(context.Background(), door.Empty{})
 	if err != nil {
-		return nil, DoorError(err)
+		return nil, ipcerr.Plain(err)
 	}
 	runs := make([]LiveRun, len(res.Runs))
 	for i, r := range res.Runs {
@@ -112,7 +102,7 @@ func (d doorScripts) Live() ([]LiveRun, error) {
 
 func (d doorScripts) Stop(runID string) error {
 	_, err := d.s.Stop(context.Background(), door.ScriptRunRef{RunID: runID})
-	return DoorError(err)
+	return ipcerr.Plain(err)
 }
 
 type opIDKey struct{}
@@ -153,7 +143,7 @@ func (d doorGit) PlanGit(ctx context.Context, o ApprovalOrigin, argv []string) (
 	}
 	p, err := d.g.Plan(ctx, door.GitPlanArgs{Origin: gitOriginOf(o), Argv: argv, Command: cmd})
 	if err != nil {
-		return GitPlan{}, DoorError(err)
+		return GitPlan{}, ipcerr.Plain(err)
 	}
 	return GitPlan(p), nil
 }
@@ -166,22 +156,23 @@ func (d doorGit) RunGit(ctx context.Context, o ApprovalOrigin, argv []string) (G
 	opID, _ := ctx.Value(opIDKey{}).(string)
 	res, err := d.g.Run(ctx, door.GitRunArgs{Origin: gitOriginOf(o), Argv: argv, Command: cmd, OpID: opID})
 	if err != nil {
-		return GitOutcome{}, DoorError(err)
+		return GitOutcome{}, ipcerr.Plain(err)
 	}
 	return GitOutcome(res), nil
 }
 
-// ProtectedFiles is empty when the core cannot answer: git is not up, so no task folder is in use.
-func (d doorGit) ProtectedFiles(o ApprovalOrigin) []string {
+func (d doorGit) ProtectedFiles(o ApprovalOrigin) ([]string, error) {
 	res, err := d.g.ProtectedFiles(context.Background(), door.GitProtectedArgs{Origin: gitOriginOf(o)})
 	if err != nil {
-		return nil
+		return nil, ipcerr.Plain(err)
 	}
-	return res.Paths
+	return res.Paths, nil
 }
 
-// WriteProtected is false when the checkout cannot be probed, which the core logs nowhere either.
-func (d doorGit) WriteProtected(root, path string) bool {
+func (d doorGit) WriteProtected(root, path string) (bool, error) {
 	res, err := d.g.WriteProtected(context.Background(), door.GitWriteTarget{Root: root, Path: path})
-	return err == nil && res.Protected
+	if err != nil {
+		return false, ipcerr.Plain(err)
+	}
+	return res.Protected, nil
 }

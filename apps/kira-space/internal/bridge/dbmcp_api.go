@@ -11,6 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
+	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 // defaultExpensiveQueryRows stands in for the setting while it cannot be read.
@@ -44,7 +45,7 @@ func AgentAPIGlobals(settings out.Settings) func() (agentapi.Globals, error) {
 	return func() (agentapi.Globals, error) {
 		all, err := BlockSettings(settings)
 		if err != nil {
-			return agentapi.Globals{}, err
+			return agentapi.Globals{}, ipcerr.Plain(err)
 		}
 		return agentapi.Globals{HTTPVersion: all.Api.HTTPVersion, MaxResponseMb: all.Api.MaxResponseMb, MaxRedirects: all.Api.MaxRedirects}, nil
 	}

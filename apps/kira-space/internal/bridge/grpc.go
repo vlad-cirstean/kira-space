@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"log/slog"
 	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
@@ -208,7 +209,7 @@ func (s *GrpcService) Call(ctx context.Context, args GrpcCallArgs) (grpcclient.C
 	if timeoutMs == 0 {
 		settings, err := BlockSettings(s.Deps.Out.Settings)
 		if err != nil {
-			return grpcclient.CallResult{}, ipcerr.InternalErr(err)
+			return grpcclient.CallResult{}, ipcerr.Wrap(err)
 		}
 		timeoutMs = settings.Api.RequestTimeoutMs
 	}

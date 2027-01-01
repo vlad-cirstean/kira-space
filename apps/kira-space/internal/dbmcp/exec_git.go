@@ -34,9 +34,9 @@ type GitExec interface {
 	RunGit(ctx context.Context, o ApprovalOrigin, argv []string) (GitOutcome, error)
 	// ProtectedFiles are the task's Kira-owned paths; a redirect must not reach what the sandbox
 	// denies.
-	ProtectedFiles(o ApprovalOrigin) []string
+	ProtectedFiles(o ApprovalOrigin) ([]string, error)
 	// WriteProtected reports a path under root that only git writes.
-	WriteProtected(root, path string) bool
+	WriteProtected(root, path string) (bool, error)
 }
 
 // git plans one classified git command against the task, applies the exec rules, runs and

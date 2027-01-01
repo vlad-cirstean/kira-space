@@ -4,9 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
+
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
-	"log/slog"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
@@ -53,7 +54,7 @@ func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.R
 
 	settings, err := BlockSettings(s.Deps.Out.Settings)
 	if err != nil {
-		return httpclient.Response{}, ipcerr.InternalErr(err)
+		return httpclient.Response{}, ipcerr.Wrap(err)
 	}
 	opts := resolveSendOptions(settings.Api, args.Options, args.Incognito)
 

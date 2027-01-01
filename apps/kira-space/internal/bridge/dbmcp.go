@@ -298,7 +298,7 @@ func (s *DbMcpService) execUnknown() string {
 func (s *DbMcpService) execDockerContexts() (map[string]string, error) {
 	got, err := s.Deps.Out.Docker.Contexts(context.Background(), door.Empty{})
 	if err != nil {
-		return nil, dbmcp.DoorError(err)
+		return nil, ipcerr.Plain(err)
 	}
 	return got.Hosts, nil
 }
@@ -430,7 +430,7 @@ func (s *DbMcpService) InstallAgent(ctx context.Context) DbMcpInstallResult {
 	res, err := s.Deps.Out.Installer.Install(ctx, s.installServer(url))
 	if err != nil {
 		slog.Warn("db mcp: install", "scope", "dbmcp", "err", err)
-		return DbMcpInstallResult{Outcome: installFailed, Detail: dbmcp.DoorError(err).Error()}
+		return DbMcpInstallResult{Outcome: installFailed, Detail: ipcerr.Message(err)}
 	}
 	return DbMcpInstallResult(res)
 }

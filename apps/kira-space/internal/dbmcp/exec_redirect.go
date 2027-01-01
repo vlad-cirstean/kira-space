@@ -2,6 +2,7 @@ package dbmcp
 
 import (
 	"fmt"
+	"log/slog"
 	"path/filepath"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
@@ -23,10 +24,23 @@ func (s *Server) redirectRefusal(o ApprovalOrigin, c execcmd.Cmd) string {
 	if e == nil || e.Git == nil {
 		return ""
 	}
-	if e.Git.WriteProtected(root, target.Path) {
+	// No answer is not "unprotected": the redirect is refused.
+	unchecked := func(err error) string {
+		slog.Warn("exec: check a redirect target", "scope", "dbmcp", "err", err)
+		return fmt.Sprintf("exec refused: redirect %s %q could not be checked against protected files: %s. Run the command without the redirect. %s", target.Op, target.As, err, execNothingRan)
+	}
+	protected, err := e.Git.WriteProtected(root, target.Path)
+	if err != nil {
+		return unchecked(err)
+	}
+	if protected {
 		return fmt.Sprintf("exec refused: redirect %s %q lands in the git dir of this checkout, which only git writes. Redirect to a file outside it. %s", target.Op, target.As, execNothingRan)
 	}
-	for _, f := range e.Git.ProtectedFiles(o) {
+	files, err := e.Git.ProtectedFiles(o)
+	if err != nil {
+		return unchecked(err)
+	}
+	for _, f := range files {
 		real := f
 		if dir, err := fileservice.Host().Resolve(filepath.Dir(f)); err == nil {
 			real = filepath.Join(dir, filepath.Base(f))

@@ -59,6 +59,19 @@ func Wrap(err error) error {
 	return Internal(err.Error())
 }
 
+// Plain is err without the wire framing of a structured error: for text a person or an agent reads,
+// never for a method's returned error (Wrap).
+func Plain(err error) error {
+	var ie *Error
+	if errors.As(err, &ie) {
+		return errors.New(ie.Message)
+	}
+	return err
+}
+
+// Message is Plain's text.
+func Message(err error) string { return Plain(err).Error() }
+
 // InternalResult is the bridge layer's dominant shape: a bound method folds a service error into
 // Internal(err.Error()) verbatim, never Wrap's structured passthrough.
 func InternalResult[T any](v T, err error) (T, error) {
