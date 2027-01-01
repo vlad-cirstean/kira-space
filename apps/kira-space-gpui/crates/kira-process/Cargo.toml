@@ -15,7 +15,7 @@ rustix = { workspace = true, features = ["process", "termios"] }
 sha2.workspace = true
 subtle.workspace = true
 tempfile.workspace = true
-tokio = { workspace = true, features = ["process", "time"] }
+tokio = { workspace = true, features = ["net", "process", "time"] }
 tokio-util.workspace = true
 tracing.workspace = true
 vte.workspace = true

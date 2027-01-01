@@ -14,7 +14,7 @@ use kira_base::clock::deadline;
 use sha2::Sha256;
 use subtle::ConstantTimeEq as _;
 use tempfile::TempDir;
-use tokio::net::{UnixListener, UnixStream};
+use tokio::net::{TcpListener, TcpStream, UnixListener, UnixStream};
 use tokio_util::sync::CancellationToken;
 
 /// An empty or guessable token would match a missing bearer header.
@@ -127,7 +127,46 @@ impl Listener {
     }
 }
 
-/// [`serve_connections`] on a Unix listener, which `stop` closes.
+/// A listener [`serve_listener`] can take.
+pub trait Accept: Send + Sync + 'static {
+    type Stream: Send;
+
+    fn next(&self) -> impl Future<Output = io::Result<Self::Stream>> + Send;
+}
+
+impl Accept for UnixListener {
+    type Stream = UnixStream;
+
+    async fn next(&self) -> io::Result<UnixStream> {
+        self.accept().await.map(|(stream, _)| stream)
+    }
+}
+
+impl Accept for TcpListener {
+    type Stream = TcpStream;
+
+    async fn next(&self) -> io::Result<TcpStream> {
+        self.accept().await.map(|(stream, _)| stream)
+    }
+}
+
+/// [`serve_connections`] on a listener, which `stop` closes.
+pub async fn serve_listener<L: Accept, F>(
+    listener: L,
+    stop: CancellationToken,
+    handler: impl FnMut(L::Stream) -> F,
+) where
+    F: Future<Output = ()>,
+{
+    let listener = Arc::new(listener);
+    let accept = move || {
+        let listener = Arc::clone(&listener);
+        async move { listener.next().await }
+    };
+    serve_connections(accept, stop, handler).await;
+}
+
+/// [`serve_listener`] on a Unix listener.
 pub async fn serve_unix<F>(
     listener: UnixListener,
     stop: CancellationToken,
@@ -135,12 +174,7 @@ pub async fn serve_unix<F>(
 ) where
     F: Future<Output = ()>,
 {
-    let listener = Arc::new(listener);
-    let accept = move || {
-        let listener = Arc::clone(&listener);
-        async move { listener.accept().await.map(|(stream, _)| stream) }
-    };
-    serve_connections(accept, stop, handler).await;
+    serve_listener(listener, stop, handler).await;
 }
 
 /// The accept loop of a server that binds its own listener: drives one `handler` future per
