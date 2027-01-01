@@ -2,10 +2,9 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Duration;
 
 use bytes::Bytes;
-use http_body_util::{BodyExt as _, Full};
+use http_body_util::Full;
 use hyper::body::Body;
 use hyper::{Request, Response, StatusCode};
 use kira_backend::guard_future;
@@ -17,12 +16,9 @@ use kira_svc_agents::error::AgentError;
 use kira_svc_agents::hooks::{HookFile, HookHost, HookPaths};
 use tokio::net::UnixStream;
 use tokio_util::sync::CancellationToken;
-use tokio_util::task::TaskTracker;
 
 use crate::delivery::{Delivery, Refused};
 
-/// How long the requests in flight may take once the hub closes.
-const CLOSE_GRACE: Duration = Duration::from_secs(5);
 const TOKEN_BYTES: usize = 32;
 
 /// Writes `file` into `dir` with its exact mode, creating the folders between.
@@ -85,10 +81,9 @@ pub(crate) struct Server {
 impl Server {
     /// Serves until `stop`, then lets the requests in flight end before it cuts the connections.
     pub(crate) async fn serve(self, listener: Listener, stop: CancellationToken) {
-        let cut = CancellationToken::new();
-        let busy = TaskTracker::new();
+        let drain = serve::Drain::default();
         let accept = listener.serve(stop.clone(), |stream, _| {
-            let connection = self.connection(stream, cut.clone(), busy.clone());
+            let connection = self.connection(stream, &drain);
             async {
                 // One request's panic must not end the endpoint.
                 if guard_future("agent hook connection", connection)
@@ -99,33 +94,22 @@ impl Server {
                 }
             }
         });
-        let grace = async {
-            stop.cancelled().await;
-            busy.close();
-            tokio::time::timeout(CLOSE_GRACE, busy.wait()).await.ok();
-            cut.cancel();
-        };
-        let (served, ()) = tokio::join!(accept, grace);
+        let (served, ()) = tokio::join!(accept, drain.close(&stop));
         if let Err(error) = served {
             tracing::warn!(scope = "ade", provider = self.provider, err = %error, "agent hooks: listener");
         }
     }
 
-    async fn connection(&self, stream: UnixStream, cut: CancellationToken, busy: TaskTracker) {
-        let answer = |request| {
-            // Held until the reply is written, so the close waits for it.
-            let held = busy.token();
-            async move {
-                let reply = self.answer(request).await;
-                reply.map(|body| {
-                    body.map_frame(move |frame| {
-                        let _ = &held;
-                        frame
-                    })
-                })
-            }
-        };
-        serve::serve("agent hooks", stream, &cut, serve::HEADER_LIMIT, answer).await;
+    async fn connection(&self, stream: UnixStream, drain: &serve::Drain) {
+        let answer = |request| drain.held(self.answer(request));
+        serve::serve(
+            "agent hooks",
+            stream,
+            drain.cut(),
+            serve::HEADER_LIMIT,
+            answer,
+        )
+        .await;
     }
 
     async fn answer<B>(&self, request: Request<B>) -> Response<Full<Bytes>>

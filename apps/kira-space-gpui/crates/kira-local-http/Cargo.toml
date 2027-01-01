@@ -10,7 +10,7 @@ http-body-util.workspace = true
 hyper = { workspace = true, features = ["server"] }
 hyper-util.workspace = true
 kira-process.workspace = true
-tokio = { workspace = true, features = ["io-util", "macros"] }
+tokio = { workspace = true, features = ["io-util", "macros", "time"] }
 tokio-util.workspace = true
 tracing.workspace = true
 

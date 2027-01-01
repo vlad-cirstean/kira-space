@@ -1,18 +1,24 @@
-//! One HTTP/1 connection.
+//! One HTTP/1 connection, and a close that lets the requests in flight end.
 
 use std::convert::Infallible;
 use std::time::Duration;
 
-use hyper::body::{Body, Incoming};
+use http_body_util::BodyExt as _;
+use http_body_util::combinators::MapFrame;
+use hyper::body::{Body, Frame, Incoming};
 use hyper::server::conn::http1;
 use hyper::service::service_fn;
 use hyper::{Request, Response};
 use hyper_util::rt::{TokioIo, TokioTimer};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio_util::sync::CancellationToken;
+use tokio_util::task::TaskTracker;
 
 /// How long a request head may take. The timer also runs between the requests of a connection.
 pub const HEADER_LIMIT: Duration = Duration::from_secs(10);
+
+/// How long the requests in flight may take once a server closes.
+const CLOSE_GRACE: Duration = Duration::from_secs(5);
 
 /// Answers the requests of `stream` until the peer leaves or `stop`, which cuts the connection.
 /// An upgraded connection leaves here: whoever took it cuts it. `server` names it in the log.
@@ -44,5 +50,56 @@ pub async fn serve<S, F, B>(
                 tracing::debug!(server, "connection broke");
             }
         }
+    }
+}
+
+/// Passes a reply's frames on; dropped with the body.
+type Holding<D> = Box<dyn FnMut(Frame<D>) -> Frame<D> + Send>;
+
+/// A reply whose request counts as in flight until the body is dropped.
+pub type Held<B> = MapFrame<B, Holding<<B as Body>::Data>>;
+
+/// The connections of one server, cut only after the requests in flight ended or the grace
+/// passed.
+#[derive(Default)]
+pub struct Drain {
+    cut: CancellationToken,
+    busy: TaskTracker,
+}
+
+impl Drain {
+    /// Cancelled when the connections are cut.
+    pub fn cut(&self) -> &CancellationToken {
+        &self.cut
+    }
+
+    /// Counts a request as in flight from this call until its reply is written.
+    pub fn held<B, F>(&self, reply: F) -> impl Future<Output = Response<Held<B>>> + use<B, F>
+    where
+        B: Body,
+        B::Data: 'static,
+        F: Future<Output = Response<B>>,
+    {
+        let held = self.busy.token();
+        async move {
+            reply.await.map(|body| {
+                let keep: Holding<B::Data> = Box::new(move |frame| {
+                    let _ = &held;
+                    frame
+                });
+                body.map_frame(keep)
+            })
+        }
+    }
+
+    /// Waits for `stop`, then for the requests in flight, then cuts the connections. Run it
+    /// beside the accept loop.
+    pub async fn close(&self, stop: &CancellationToken) {
+        stop.cancelled().await;
+        self.busy.close();
+        tokio::time::timeout(CLOSE_GRACE, self.busy.wait())
+            .await
+            .ok();
+        self.cut.cancel();
     }
 }

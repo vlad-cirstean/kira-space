@@ -7,7 +7,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bytes::Bytes;
-use http_body_util::BodyExt as _;
 use http_body_util::combinators::BoxBody;
 use hyper::body::Body;
 use hyper::header::{AUTHORIZATION, ORIGIN};
@@ -20,7 +19,6 @@ use rmcp::transport::streamable_http_server::session::never::NeverSessionManager
 use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
-use tokio_util::task::TaskTracker;
 
 use crate::grants::Core;
 use crate::handler::Handler;
@@ -31,8 +29,6 @@ pub const PATH: &str = "/mcp";
 pub const MAX_REQUEST_BYTES: usize = 8 << 20;
 /// The head timer also runs between the requests of a connection.
 const IDLE_LIMIT: Duration = Duration::from_secs(120);
-/// How long the requests in flight may take once the server closes.
-const CLOSE_GRACE: Duration = Duration::from_secs(5);
 
 type Service = StreamableHttpService<Handler, NeverSessionManager>;
 type Reply = Response<BoxBody<Bytes, Infallible>>;
@@ -57,34 +53,16 @@ pub(crate) async fn serve(
             return;
         }
     };
-    let cut = CancellationToken::new();
-    let busy = TaskTracker::new();
-    let service = service(Arc::clone(&core), cut.clone());
+    let drain = serve::Drain::default();
+    let service = service(Arc::clone(&core), drain.cut().clone());
     let accept = serve_listener(listener, stop.clone(), |stream| {
-        let (core, service, cut, busy) = (&core, &service, cut.clone(), busy.clone());
+        let (core, service, drain) = (&core, &service, &drain);
         async move {
-            let answer = |request| {
-                // Held until the reply is written, so the close waits for it.
-                let held = busy.token();
-                async move {
-                    answer(core, service, request).await.map(|body| {
-                        body.map_frame(move |frame| {
-                            let _ = &held;
-                            frame
-                        })
-                    })
-                }
-            };
-            serve::serve("agent server", stream, &cut, IDLE_LIMIT, answer).await;
+            let answer = |request| drain.held(answer(core, service, request));
+            serve::serve("agent server", stream, drain.cut(), IDLE_LIMIT, answer).await;
         }
     });
-    let grace = async {
-        stop.cancelled().await;
-        busy.close();
-        tokio::time::timeout(CLOSE_GRACE, busy.wait()).await.ok();
-        cut.cancel();
-    };
-    tokio::join!(accept, grace);
+    tokio::join!(accept, drain.close(&stop));
 }
 
 /// No session is kept, an answer is one JSON body unless the call reports progress, and only
