@@ -32,8 +32,8 @@ impl Secrets {
         }
     }
 
-    /// The cipher. It fails only while the key cannot be asked for; a refused key is an answer, kept
-    /// for the life of the process.
+    /// The cipher. It fails only while the key cannot be asked for; a refused key is an answer,
+    /// kept for the life of the process.
     pub async fn cipher(&self, ctx: &Ctx) -> Result<&Cipher, ServiceError> {
         self.cipher
             .get_or_try_init(|| async { Ok(Cipher::new(self.keyring.load(ctx).await?)) })

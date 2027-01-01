@@ -1,45 +1,23 @@
 use std::future::Future;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use kira_service::{BoxFuture, Config, Registry, Service, ServiceError, codes};
+use kira_service::{BoxFuture, ServiceError, codes, testkit};
 
 use super::*;
 
 const PLAIN: &str = "pässwörd 🔐";
 
-struct Probe(Mutex<Option<mpsc::Sender<Ctx>>>);
-
-impl Service for Probe {
-    fn name(&self) -> &'static str {
-        "Probe"
-    }
-
-    fn register(self: Arc<Self>, _: &mut Registry) {}
-
-    fn start(self: Arc<Self>, ctx: Ctx) -> BoxFuture<'static, Result<(), ServiceError>> {
-        if let Some(to) = self.0.lock().unwrap().take() {
-            to.send(ctx).unwrap();
-        }
-        Box::pin(async { Ok(()) })
-    }
-}
-
 /// Runs `work` with the context of a started backend.
-fn with_ctx<T, Fut: Future<Output = T>>(work: impl FnOnce(Ctx) -> Fut) -> T {
-    let (to, from) = mpsc::channel();
-    let backend = kira_service::start(Config {
-        services: vec![Arc::new(Probe(Mutex::new(Some(to))))],
-        ..Config::default()
-    })
-    .unwrap();
-    let ctx = from.recv().unwrap();
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .build()
-        .unwrap();
-    let out = runtime.block_on(work(ctx));
+fn with_ctx<T, Fut>(work: impl FnOnce(Ctx) -> Fut) -> T
+where
+    T: Send + 'static,
+    Fut: Future<Output = T> + Send + 'static,
+{
+    let (backend, ctx) = testkit::start(Vec::new()).unwrap();
+    let out = testkit::wait(&ctx, work(ctx.clone())).unwrap();
     backend.shutdown();
     out
 }

@@ -14,6 +14,7 @@ mod runtime;
 mod service;
 mod shell;
 mod stream;
+pub mod testkit;
 mod unported;
 mod upstream;
 

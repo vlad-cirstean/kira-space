@@ -45,7 +45,7 @@ impl Sink for Emitter {
 }
 
 #[derive(Default)]
-struct Entry {
+struct Kept {
     record: Record,
     /// Shown live and never stored (incognito database operations).
     ephemeral: bool,
@@ -55,7 +55,7 @@ struct Entry {
 }
 
 /// Lock order: the log's state, then an entry.
-type Cell = Arc<Mutex<Entry>>;
+type Cell = Arc<Mutex<Kept>>;
 
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
@@ -181,9 +181,9 @@ impl Log {
         for record in records {
             let (lane, capacity) = state.lane(record.background);
             if lane.len() < capacity {
-                lane.push_back(Arc::new(Mutex::new(Entry {
+                lane.push_back(Arc::new(Mutex::new(Kept {
                     record,
-                    ..Entry::default()
+                    ..Kept::default()
                 })));
             }
         }
@@ -227,9 +227,9 @@ impl Log {
             repeat: 1,
             ..Record::default()
         };
-        let cell = Arc::new(Mutex::new(Entry {
+        let cell = Arc::new(Mutex::new(Kept {
             record: record.clone(),
-            ..Entry::default()
+            ..Kept::default()
         }));
         self.state().insert_front(background, cell.clone());
         self.publish(record, !background, !background);
@@ -257,10 +257,10 @@ impl Log {
             }
             state.insert_front(
                 false,
-                Arc::new(Mutex::new(Entry {
+                Arc::new(Mutex::new(Kept {
                     record: record.clone(),
                     ephemeral: !persist,
-                    ..Entry::default()
+                    ..Kept::default()
                 })),
             );
         }

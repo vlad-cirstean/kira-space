@@ -21,8 +21,8 @@ const BACKEND_UNAVAILABLE: &str = "unavailable";
 const INSECURE_VARIABLE: &str = "KIRA_INSECURE_SECRETS";
 
 /// Hardcoded on purpose: obfuscation under a key anyone can read, not encryption, as Chromium's
-/// `basic_text`. A file-backed keyring would look more secure than it is and would need a passphrase
-/// prompt in a headless container.
+/// `basic_text`. A file-backed keyring would look more secure than it is and would need a
+/// passphrase prompt in a headless container.
 const INSECURE_KEY_MATERIAL: &[u8] = b"kira-studio:v2:insecure-development-key";
 
 /// Why the program that holds the key gave none.

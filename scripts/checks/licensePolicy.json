@@ -77,6 +77,9 @@
   },
   "direct": {
     "rust": {
+      "aes-gcm": {
+        "reviewed": "2027-01-01"
+      },
       "alacritty_terminal": {
         "reviewed": "2026-12-22"
       },
@@ -316,6 +319,9 @@
       },
       "x11rb": {
         "reviewed": "2026-12-22"
+      },
+      "zeroize": {
+        "reviewed": "2027-01-01"
       }
     },
     "go": {

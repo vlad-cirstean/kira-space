@@ -1,12 +1,12 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{Arc, Mutex};
 use std::thread;
 
 use kira_base::clock::{Clock as _, SystemClock};
 use kira_base::time;
-use kira_service::{BoxFuture, Config, Ctx, Registry, Service, ServiceError};
-use kira_svc_store::{Connection, Db, steps, testkit};
+use kira_service::{BoxFuture, Ctx, ServiceError};
+use kira_svc_store::{Connection, Db, steps, testkit as db_testkit};
 use kira_wire::Json;
 use kira_wire::door::{DbOpEnded, DbOpStarted, Ids, OpFinish, OpStart};
 use kira_wire::oplog::Record;
@@ -182,12 +182,12 @@ fn a_write_command_joins_its_steps_and_a_failure_keeps_the_stderr_tail() {
 
 #[test]
 fn the_statements_prepare() {
-    testkit::check(sql::ALL).unwrap();
+    db_testkit::check(sql::ALL).unwrap();
 }
 
 #[test]
 fn the_two_hot_queries_use_their_indexes() {
-    let conn = testkit::fresh(steps::KIRA).unwrap();
+    let conn = db_testkit::fresh(steps::KIRA).unwrap();
     let plan = |sql: &str, params: &[&str]| {
         let mut statement = conn.prepare(&format!("EXPLAIN QUERY PLAN {sql}")).unwrap();
         let rows = statement
@@ -243,7 +243,7 @@ fn pruning_keeps_the_newest_of_each_scope() {
     let now = SystemClock.now();
     let base = now.timestamp().as_millisecond() - DAY;
     let seeded = || {
-        let conn = testkit::fresh(steps::KIRA).unwrap();
+        let conn = db_testkit::fresh(steps::KIRA).unwrap();
         store::upsert(&conn, &row("old", "mcp", base - 40 * DAY)).unwrap();
         for i in 0..4 {
             store::upsert(&conn, &row(&format!("git{i}"), "git", base + i * 60_000)).unwrap();
@@ -301,25 +301,9 @@ impl Canceller for Seams {
     }
 }
 
-/// Hands the test the context of the started backend.
-struct Probe(mpsc::Sender<Ctx>);
-
-impl Service for Probe {
-    fn name(&self) -> &'static str {
-        "Probe"
-    }
-
-    fn register(self: Arc<Self>, _: &mut Registry) {}
-
-    fn start(self: Arc<Self>, ctx: Ctx) -> BoxFuture<'static, Result<(), ServiceError>> {
-        self.0.send(ctx).unwrap();
-        Box::pin(async { Ok(()) })
-    }
-}
-
 #[test]
 fn the_service_settles_old_rows_takes_door_operations_and_stores_at_stop() {
-    let conn = testkit::fresh(steps::KIRA).unwrap();
+    let conn = db_testkit::fresh(steps::KIRA).unwrap();
     let mut left = row(
         "left",
         "git",
@@ -335,13 +319,7 @@ fn the_service_settles_old_rows_takes_door_operations_and_stores_at_stop() {
         seams.clone(),
         seams.clone(),
     );
-    let (to, from) = mpsc::channel();
-    let backend = kira_service::start(Config {
-        services: vec![service.clone(), Arc::new(Probe(to))],
-        ..Config::default()
-    })
-    .unwrap();
-    let ctx = from.recv().unwrap();
+    let (backend, ctx) = kira_service::testkit::start(vec![service.clone()]).unwrap();
     let call = |method: &str, args: Json| backend.call_raw(method, args).wait_blocking();
 
     let recent = |limit: i64| {
@@ -418,23 +396,13 @@ fn the_service_settles_old_rows_takes_door_operations_and_stores_at_stop() {
     cancelled.sort();
     assert_eq!(cancelled, ["exec", "query"]);
 
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .build()
-        .unwrap();
-    let conn_rows = runtime.block_on(async {
-        let (to, from) = mpsc::channel();
-        let backend = kira_service::start(Config {
-            services: vec![Arc::new(Probe(to))],
-            ..Config::default()
-        })
-        .unwrap();
-        let rows = db
-            .read(&from.recv().unwrap(), |conn| store::recent(conn, 100))
-            .await
-            .unwrap();
-        drop(backend);
-        rows
+    let (reader, ctx) = kira_service::testkit::start(Vec::new()).unwrap();
+    let (read, held) = (ctx.clone(), db.clone());
+    let rows = kira_service::testkit::wait(&ctx, async move {
+        held.read(&read, |conn| store::recent(conn, 100)).await
     });
+    let conn_rows = rows.unwrap().unwrap();
+    reader.shutdown();
     let stored = |id: &str| conn_rows.iter().find(|record| record.id == id);
     assert!(stored("private").is_none());
     let query = stored("query").unwrap();
