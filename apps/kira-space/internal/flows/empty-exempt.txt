@@ -4,3 +4,4 @@ wireapp.TestImportsNothingOfTheApp: it reads the import graph and starts no back
 wireapp.TestEveryHostCallIsAnswered: it asks the harness's own fakes to answer, not the backend.
 wireapp.TestNormalBuildHasNoTestService: it builds its own normal backend and ignores the picked one.
 wireapp.TestOptionsSampleMatchesTheDocument: it compares a sample document with testopts and starts no backend.
+wireapp.TestKillHookWaitsForItsRequest: it feeds the harness's tap and writer its own frames and starts no backend.
