@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -7,8 +7,9 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -42,7 +43,7 @@ func TestHostStopWithoutWorkStopSettlesAgents(t *testing.T) {
 	app := f.app
 	l := f.startAgent(t, "feat/host-manager-stop")
 	agentCall(t, app, "pid")
-	if _, err := app.W.HostsMgr.Stop(ctx, f.hostID); err != nil {
+	if err := app.Test.HostStop(ctx, testseam.HostStopArgs{HostID: f.hostID}); err != nil {
 		t.Fatal(err)
 	}
 	waitSession(t, app, l.SessionID, "stopped")
@@ -55,7 +56,6 @@ func TestHostStopSettlesSetup(t *testing.T) {
 	flag := holdDir(t)
 	f := newHostFixture(t, []fakeagent.Action{{Name: "done"}}, "echo before; while [ ! -e "+flag("go")+" ]; do sleep 0.1; done")
 	releaseHolds(t, flag, "go")
-	f.app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 	br, err := f.app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: f.branch(t).ID, Name: "feat/host-setup-stop"})
 	if err != nil {
 		t.Fatal(err)
@@ -65,7 +65,7 @@ func TestHostStopSettlesSetup(t *testing.T) {
 		t.Fatalf("StartAdHoc = %v, want E_PREPARING", err)
 	}
 	testx.WaitUntil(t, waitFor, func() bool { s := f.branch(t).Setup; return s != nil && s.State == "running" })
-	if _, err := f.app.W.HostsMgr.Stop(ctx, f.hostID); err != nil {
+	if err := f.app.Test.HostStop(ctx, testseam.HostStopArgs{HostID: f.hostID}); err != nil {
 		t.Fatal(err)
 	}
 	testx.WaitUntil(t, waitFor, func() bool { s := f.branch(t).Setup; return s != nil && s.State == "failed" })

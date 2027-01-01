@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 func TestHostLink(t *testing.T) {
@@ -26,7 +26,7 @@ func TestHostLink(t *testing.T) {
 		got.ChangeRequest == nil || got.ChangeRequest.Number != 11 || got.OnTaskID != "" {
 		t.Fatalf("resolve PR 11 = %+v", got)
 	}
-	app.Contract(t, "ade-host-link", "AdeTaskService.ResolveHostLink#pr", got, flowharness.Mask("codeRepoId"))
+	app.Contract(t, "ade-host-link", "AdeTaskService.ResolveHostLink#pr", got, flowtest.Mask("codeRepoId"))
 	if _, err := f.clone.GitErr("rev-parse", "--verify", "-q", "refs/heads/feat/login"); err == nil {
 		t.Fatal("resolve created a local branch")
 	}
@@ -35,7 +35,7 @@ func TestHostLink(t *testing.T) {
 	if err != nil || !fork.Fork || fork.HeadOwner != "forker" || fork.Branch != "forker/main" || fork.Author != "sara" {
 		t.Fatalf("resolve PR 12 = %+v, %v", fork, err)
 	}
-	app.Contract(t, "ade-host-link", "AdeTaskService.ResolveHostLink#fork", fork, flowharness.Mask("codeRepoId"))
+	app.Contract(t, "ade-host-link", "AdeTaskService.ResolveHostLink#fork", fork, flowtest.Mask("codeRepoId"))
 
 	addArgs := adewire.HostLinkArgs{URL: "https://github.com/acme/api/pull/11"}
 	app.Contract(t, "ade-host-link", "args:AdeTaskService.AddHostLink", addArgs)
@@ -47,7 +47,7 @@ func TestHostLink(t *testing.T) {
 		t.Fatalf("add PR 11 = task %+v branch kind %q", res.Task, res.Branch.Kind)
 	}
 	app.Contract(t, "ade-host-link", "AdeTaskService.AddHostLink#pr", res,
-		flowharness.Mask("id", "createdAt", "branchIds", "codeRepoId", "taskId", "worktree", "tip", "base", "baseBranchId", "addedAt", "conflictCheck"))
+		flowtest.Mask("id", "createdAt", "branchIds", "codeRepoId", "taskId", "worktree", "tip", "base", "baseBranchId", "addedAt", "conflictCheck"))
 	deadline := time.Now().Add(10 * time.Second)
 	var br adewire.Branch
 	for {
@@ -63,7 +63,7 @@ func TestHostLink(t *testing.T) {
 	// The host slot's row reads as its ref until the host cache names the change request: untitled,
 	// mono, repo behind the link.
 	slot := artifactsOf(t, app, res.Task.ID)
-	app.Contract(t, "ade-host-link", "AdeTaskService.Artifacts#slot", slot, flowharness.Mask("id", "createdAt", "worktree", "ref"))
+	app.Contract(t, "ade-host-link", "AdeTaskService.Artifacts#slot", slot, flowtest.Mask("id", "createdAt", "worktree", "ref"))
 	var onSlot []adewire.Artifact
 	for _, a := range slot.Artifacts {
 		if a.URL == res.Task.HostURL {

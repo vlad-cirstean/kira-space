@@ -1,6 +1,7 @@
-package adeflow_test
+package adeflow
 
 import (
+	"database/sql"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -8,15 +9,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-func hostState(t *testing.T, app *flowharness.App, id string) bridge.HostView {
+func hostState(t *testing.T, app *wireapp.App, id string) bridge.HostView {
 	t.Helper()
 	list, err := app.W.HostsSvc.List()
 	if err != nil {
@@ -31,6 +32,17 @@ func hostState(t *testing.T, app *flowharness.App, id string) bridge.HostView {
 	return bridge.HostView{}
 }
 
+// seedBlockedPush leaves a replayed push, refused by the remote, in the host's op queue.
+func seedBlockedPush(app *wireapp.App, hostID, repoID, branch string) {
+	app.RestartAfter(func(db *sql.DB) {
+		if _, err := db.Exec(`INSERT INTO host_git_ops (host_id, op_id, op, repo_id, branch, state, reason, replayed, created_ms, done_ms)
+			VALUES (?, 1, 'push', ?, ?, 'blocked', ?, 1, 1700000000000, 1700000001000)`,
+			hostID, repoID, branch, "push origin "+branch+": rejected (non-fast-forward)"); err != nil {
+			panic(err)
+		}
+	})
+}
+
 // A host task whose link drops: the host reads offline, the task folder is read-only, a launch and
 // a Stop all refuse at once instead of waiting, and the work the runner kept ends normally after
 // the reconnect. UI half: tests/ui/host-offline.spec.ts (scenario host-offline).
@@ -39,6 +51,8 @@ func TestHostOffline(t *testing.T) {
 	t.Cleanup(func() { _ = os.WriteFile(gate, nil, 0o644) })
 	f := newHostFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, "")
 	app := f.app
+	// A push that waited in the host's queue while the desktop was away and then failed.
+	seedBlockedPush(app, f.hostID, f.repoID, "feat/host-offline")
 	l := f.startAgent(t, "feat/host-offline")
 	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: f.taskID, Body: "Written while connected."}); err != nil {
 		t.Fatal(err)
@@ -48,18 +62,9 @@ func TestHostOffline(t *testing.T) {
 		sum, err := app.W.WorkSvc.Live(ctx, bridge.WorkHostArgs{Host: f.hostID})
 		return err == nil && sum.Agents == 1
 	})
-	sb := f.branch(t)
-	// A push that waited in the host's queue while the desktop was away and then failed.
-	if err := app.W.Repos.HostGitOps.Put(repos.HostGitOp{
-		HostID: f.hostID, OpID: 1, Op: "push", RepoID: f.repoID, Branch: sb.Name, State: "blocked", Replayed: true,
-		Reason: "push origin " + sb.Name + ": rejected (non-fast-forward)", CreatedMs: 1_700_000_000_000, DoneMs: 1_700_000_001_000,
-	}); err != nil {
-		t.Fatal(err)
-	}
-
 	mark := app.Events.Mark()
-	app.CutHostLink()
-	app.Events.WaitAfter(t, mark, bridge.ChannelHostsChanged, func(e flowharness.Event) bool {
+	hostLink(t, app, true)
+	app.Events.WaitAfter(t, mark, bridge.ChannelHostsChanged, func(e wireapp.Event) bool {
 		var got []bridge.HostView
 		e.Decode(t, &got)
 		return len(got) == 1 && got[0].State == "offline"
@@ -100,8 +105,8 @@ func TestHostOffline(t *testing.T) {
 	})
 
 	mark = app.Events.Mark()
-	app.HealHostLink()
-	app.Events.WaitAfter(t, mark, bridge.ChannelHostsChanged, func(e flowharness.Event) bool {
+	hostLink(t, app, false)
+	app.Events.WaitAfter(t, mark, bridge.ChannelHostsChanged, func(e wireapp.Event) bool {
 		var got []bridge.HostView
 		e.Decode(t, &got)
 		return len(got) == 1 && got[0].State == "connected"
@@ -113,12 +118,19 @@ func TestHostOffline(t *testing.T) {
 		t.Fatal(err)
 	}
 	testx.WaitUntil(t, waitFor, func() bool {
-		return strings.Contains(folderText(f.app.HostWork(), f.taskID), "Written offline.")
+		return strings.Contains(folderText(hostWork(f.app), f.taskID), "Written offline.")
 	})
 	if err := os.WriteFile(gate, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	waitSession(t, app, l.SessionID, "stopped")
+}
+
+func hostLink(t *testing.T, app *wireapp.App, cut bool) {
+	t.Helper()
+	if err := app.Test.HostLink(ctx, testseam.HostLinkArgs{Cut: cut}); err != nil {
+		t.Fatalf("HostLink: %v", err)
+	}
 }
 
 // folderText is every file of a host task folder, joined.
@@ -140,15 +152,10 @@ func TestHostOps(t *testing.T) {
 	f := newHostFixture(t, nil, "")
 	app := f.app
 	sb := f.branch(t)
-	if err := app.W.Repos.HostGitOps.Put(repos.HostGitOp{
-		HostID: f.hostID, OpID: 1, Op: "push", RepoID: f.repoID, Branch: sb.Name, State: "blocked", Replayed: true,
-		Reason: "push origin " + sb.Name + ": rejected (non-fast-forward)", CreatedMs: 1_700_000_000_000, DoneMs: 1_700_000_001_000,
-	}); err != nil {
-		t.Fatal(err)
-	}
+	seedBlockedPush(app, f.hostID, f.repoID, sb.Name)
 	mark := app.Events.Mark()
-	app.CutHostLink()
-	app.Events.WaitAfter(t, mark, bridge.ChannelHostsChanged, func(e flowharness.Event) bool {
+	hostLink(t, app, true)
+	app.Events.WaitAfter(t, mark, bridge.ChannelHostsChanged, func(e wireapp.Event) bool {
 		var got []bridge.HostView
 		e.Decode(t, &got)
 		return len(got) == 1 && got[0].State == "offline"

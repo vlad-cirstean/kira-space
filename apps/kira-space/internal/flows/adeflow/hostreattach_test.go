@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -6,10 +6,9 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/livework"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/livework"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -19,7 +18,6 @@ func TestHostAgentSurvivesRestart(t *testing.T) {
 	t.Cleanup(func() { _ = os.WriteFile(gate, nil, 0o644) })
 	f := newHostFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, "")
 	app := f.app
-	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: f.branch(t).ID, Name: "feat/host-agent-restart"})
 	if err != nil {
 		t.Fatal(err)
@@ -41,14 +39,14 @@ func TestHostAgentSurvivesRestart(t *testing.T) {
 	}
 	var item livework.Item
 	testx.WaitUntil(t, waitFor, func() bool {
-		for _, it := range app.W.AgentFleet.Held() {
-			if it.Host == f.hostID && it.Kind == proto.TagAgent {
+		for _, it := range held(t, app) {
+			if it.Host == f.hostID && it.Kind == tagAgent {
 				item = it
 			}
 		}
 		return item.Owner != ""
 	})
-	if !app.W.AgentFleet.Keeps(item) {
+	if !keeps(t, app, item) {
 		t.Fatal("a quit that keeps work would end the reattached host agent")
 	}
 	if err := os.WriteFile(gate, nil, 0o644); err != nil {

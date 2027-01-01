@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -7,17 +7,16 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/livework"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/livework"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // agentCall reads what the fake agent recorded for its first call, wherever its cwd put the name.
-func agentCall(t *testing.T, app *flowharness.App, ext string) string {
+func agentCall(t *testing.T, app *wireapp.App, ext string) string {
 	t.Helper()
 	var raw []byte
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -39,7 +38,6 @@ func TestHostAgent(t *testing.T) {
 	t.Cleanup(func() { _ = os.WriteFile(gate, nil, 0o644) })
 	f := newHostFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, "")
 	app := f.app
-	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: f.branch(t).ID, Name: "feat/host-agent"})
 	if err != nil {
 		t.Fatal(err)
@@ -55,21 +53,20 @@ func TestHostAgent(t *testing.T) {
 	}
 	pid := atoi(t, agentCall(t, app, "pid"))
 
-	fleet := app.W.AgentFleet
 	var item livework.Item
 	testx.WaitUntil(t, waitFor, func() bool {
-		for _, it := range fleet.Held() {
-			if it.Host == f.hostID && it.Kind == proto.TagAgent {
+		for _, it := range held(t, app) {
+			if it.Host == f.hostID && it.Kind == tagAgent {
 				item = it
 			}
 		}
 		return item.Owner != ""
 	})
-	if !fleet.Keeps(item) {
+	if !keeps(t, app, item) {
 		t.Fatal("a quit that keeps work would end the host's agent")
 	}
 	sum, err := app.W.WorkSvc.Live(ctx, bridge.WorkHostArgs{Host: f.hostID})
-	if err != nil || sum.Agents != 1 || sum.Total() != 1 {
+	if err != nil || sum.Agents != 1 || workTotal(sum) != 1 {
 		t.Fatalf("live in the host = %+v, %v, want its one agent", sum, err)
 	}
 	if err := app.W.WorkSvc.StopAll(ctx, bridge.WorkHostArgs{Host: f.hostID}); err != nil {
@@ -78,8 +75,10 @@ func TestHostAgent(t *testing.T) {
 	testx.WaitUntil(t, waitFor, func() bool { return syscall.Kill(pid, 0) != nil })
 	waitSession(t, app, launch.SessionID, "stopped")
 
-	fleet.SetStopping()
-	if fleet.Keeps(item) {
+	if err := app.Test.RunnerStopping(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if keeps(t, app, item) {
 		t.Fatal("a quit that stops all work still keeps the host's agent")
 	}
 }
@@ -91,14 +90,13 @@ func TestHostStartTaskNoBranch(t *testing.T) {
 	t.Cleanup(func() { _ = os.WriteFile(gate, nil, 0o644) })
 	f := newHostFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, "")
 	app := f.app
-	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 	launch, err := app.W.AdeTask.StartTask(ctx, adewire.StartTaskArgs{TaskID: f.taskID})
 	if err != nil {
 		t.Fatal(err)
 	}
 	openLaunch(t, app, launch)
 	waitSession(t, app, launch.SessionID, "running")
-	want := filepath.Join(app.HostWork(), "tasks", f.taskID)
+	want := filepath.Join(hostWork(app), "tasks", f.taskID)
 	if cwd := agentCall(t, app, "cwd"); cwd != want {
 		t.Fatalf("agent cwd = %q, want the host task folder %q", cwd, want)
 	}
@@ -114,7 +112,6 @@ func TestHostStartTaskTakeOver(t *testing.T) {
 	t.Cleanup(func() { _ = os.WriteFile(gate, nil, 0o644) })
 	f := newHostFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}, {Name: "sleep"}}, "")
 	app := f.app
-	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 	launch, err := app.W.AdeTask.StartTask(ctx, adewire.StartTaskArgs{TaskID: f.taskID})
 	if err != nil {
 		t.Fatal(err)
