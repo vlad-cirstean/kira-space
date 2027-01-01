@@ -91,6 +91,8 @@ pub(crate) struct State {
     /// The receive task is waiting for the application, so silence means nothing.
     pub(crate) paused: bool,
     pub(crate) error: Option<(io::ErrorKind, &'static str)>,
+    /// The transport refused a write. Reading goes on: the peer's last bytes may still wait.
+    pub(crate) write_error: Option<io::ErrorKind>,
 }
 
 pub(crate) struct Shared {
@@ -118,6 +120,7 @@ impl Shared {
                 last_received: deadline(Duration::ZERO),
                 paused: false,
                 error: None,
+                write_error: None,
             }),
             config,
             sendable: Notify::new(),
@@ -129,6 +132,20 @@ impl Shared {
 
     pub(crate) fn lock(&self) -> MutexGuard<'_, State> {
         unpoisoned(self.state.lock())
+    }
+
+    /// Refuses further writes and wakes the writers.
+    pub(crate) fn fail_writes(&self, kind: io::ErrorKind) {
+        let mut wakers = Vec::new();
+        {
+            let mut state = self.lock();
+            state.write_error = Some(kind);
+            for slot in state.streams.values_mut() {
+                wakers.extend(slot.write_waker.take());
+                wakers.extend(slot.flush_waker.take());
+            }
+        }
+        wakers.into_iter().for_each(Waker::wake);
     }
 
     /// Ends the session. The first reason wins.
@@ -156,6 +173,15 @@ impl State {
     pub(crate) fn check(&self) -> io::Result<()> {
         match self.error {
             Some((kind, reason)) => Err(io::Error::new(kind, reason)),
+            None => Ok(()),
+        }
+    }
+
+    /// [`State::check`], and whether the transport still takes bytes.
+    pub(crate) fn check_write(&self) -> io::Result<()> {
+        self.check()?;
+        match self.write_error {
+            Some(kind) => Err(io::Error::new(kind, "transport failed")),
             None => Ok(()),
         }
     }

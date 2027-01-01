@@ -5,6 +5,7 @@ mod common;
 
 #[cfg(test)]
 mod cases {
+    use bytes::BytesMut;
     use kira_runner_proto::message::Hello;
     use kira_runner_proto::transport::ByteStream;
     use kira_runner_proto::{CURRENT_PROTO, ServerInfo, client_handshake, server_handshake};
@@ -15,7 +16,7 @@ mod cases {
     use tokio::io::{AsyncBufReadExt as _, BufReader};
 
     use super::common::link::*;
-    use kira_runner_proto::mux::{Config, Session, Stream};
+    use kira_runner_proto::mux::{Command, Config, Session, Stream, put};
     use sha2::{Digest, Sha256};
     use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf};
     use tokio::net::UnixStream;
@@ -470,6 +471,34 @@ mod cases {
         drop(driver);
         assert!(session.is_closed());
         assert!(session.open().is_err());
+    }
+
+    /// The peer has left: our writes fail while its answer is still unread.
+    #[tokio::test]
+    async fn a_failed_write_keeps_what_already_arrived() {
+        // Enough frames that the reader yields to the writer long before it is through.
+        const FRAMES: usize = 2000;
+        let (ours, mut theirs) = tokio::io::duplex(4 << 20);
+        let mut wire = BytesMut::new();
+        put(&mut wire, Command::Syn, 2, &[]);
+        for _ in 0..FRAMES {
+            put(&mut wire, Command::Psh, 2, &[7; 1 << 10]);
+        }
+        put(&mut wire, Command::Fin, 2, &[]);
+        theirs.write_all(&wire).await.expect("answer");
+        drop(theirs);
+
+        let (session, driver) = Session::client(ours, Config::default());
+        // Its SYN is the write that fails.
+        let _asked = session.open().expect("open");
+        tokio::spawn(driver);
+        let mut answer = session.accept().await.expect("accept");
+        let mut got = Vec::new();
+        timeout(Duration::from_secs(5), answer.read_to_end(&mut got))
+            .await
+            .expect("read hung")
+            .expect("the whole answer");
+        assert_eq!(got.len(), FRAMES << 10);
     }
 
     #[tokio::test]

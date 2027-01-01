@@ -97,7 +97,7 @@ impl AsyncWrite for Stream {
         data: &[u8],
     ) -> Poll<io::Result<usize>> {
         let mut state = self.shared.lock();
-        state.check()?;
+        state.check_write()?;
         let Some(slot) = state.streams.get_mut(&self.id) else {
             return Poll::Ready(Err(gone()));
         };
@@ -144,7 +144,7 @@ impl AsyncWrite for Stream {
             return Poll::Ready(Ok(()));
         }
         slot.flush_waker = Some(cx.waker().clone());
-        state.check()?;
+        state.check_write()?;
         Poll::Pending
     }
 

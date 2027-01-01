@@ -80,7 +80,7 @@ impl Session {
 
     pub fn open(&self) -> io::Result<Stream> {
         let mut state = self.shared.lock();
-        state.check()?;
+        state.check_write()?;
         let Some(id) = state.last_id.checked_add(2) else {
             return Err(io::Error::other("stream ids used up"));
         };
@@ -265,8 +265,16 @@ async fn send<W: AsyncWrite + Unpin>(shared: Arc<Shared>, mut write: W) -> io::R
             shared.sendable.notified().await;
             continue;
         }
-        write.write_all(&batch).await?;
-        write.flush().await?;
+        let written = async {
+            write.write_all(&batch).await?;
+            write.flush().await
+        };
+        if let Err(error) = written.await {
+            // Only writing ends here. `receive` ends the session when the input does, or
+            // `keepalive` when the peer falls silent.
+            shared.fail_writes(error.kind());
+            std::future::pending::<()>().await;
+        }
         batch.clear();
         let mut wakers = Vec::new();
         {
