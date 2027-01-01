@@ -9,16 +9,21 @@ upgradeflow.TestUpgradeFromEachStep: P1027 no window opens, so no app boots
 upgradeflow.TestUpgradeKeepsEveryRow: P1027 no window opens, so no app boots
 upgradeflow.TestUpgradeKilled: P1027 no window opens, so no app boots
 upgradeflow.TestUpgradeRefused: P1027 no window opens, so no app boots
+wireapp.TestCancelQuitExpectsNoExit: P1027 no window opens, so no app boots
 wireapp.TestEffectAz: P1027 no window opens, so no app boots
 wireapp.TestEffectBootProbe: P1027 no window opens, so no app boots
 wireapp.TestEffectChangeRequestSync: P1027 no window opens, so no app boots
+wireapp.TestEffectClaudeSystemPaths: P1027 no window opens, so no app boots
 wireapp.TestEffectClocks: P1027 no window opens, so no app boots
 wireapp.TestEffectDbMcp: P1027 no window opens, so no app boots
+wireapp.TestEffectExecuteWithoutOpID: P1027 no window opens, so no app boots
 wireapp.TestEffectFakeDocker: P1027 no window opens, so no app boots
 wireapp.TestEffectGhAbsent: P1027 no window opens, so no app boots
 wireapp.TestEffectGitGate: P1027 no window opens, so no app boots
 wireapp.TestEffectHostSeams: P1027 no window opens, so no app boots
 wireapp.TestEffectLoginEnvironment: P1027 no window opens, so no app boots
+wireapp.TestEffectMCPListTTL: P1027 no window opens, so no app boots
+wireapp.TestEffectNotifyCooldown: P1027 no window opens, so no app boots
 wireapp.TestEffectOpenCode: P1027 no window opens, so no app boots
 wireapp.TestEffectPhonePageOnLoopback: P1027 no window opens, so no app boots
 wireapp.TestEffectProviders: P1027 no window opens, so no app boots
@@ -28,6 +33,7 @@ wireapp.TestEffectScheduleTimeout: P1027 no window opens, so no app boots
 wireapp.TestEffectSecretsUnavailable: P1027 no window opens, so no app boots
 wireapp.TestEffectSessionRestoreWindow: P1027 no window opens, so no app boots
 wireapp.TestEffectSmartTimeout: P1027 no window opens, so no app boots
+wireapp.TestEffectStartOperation: P1027 no window opens, so no app boots
 wireapp.TestEffectTaskRequestWait: P1027 no window opens, so no app boots
 wireapp.TestEffectTrackerGrace: P1027 no window opens, so no app boots
 wireapp.TestEffectUpdateChecker: P1027 no window opens, so no app boots
@@ -40,6 +46,7 @@ wireapp.TestHideRepoAgainstContract: P1027 no window opens, so no app boots
 wireapp.TestKillDuringWrites: P1027 no window opens, so no app boots
 wireapp.TestKillWithSessions: P1027 no window opens, so no app boots
 wireapp.TestNextStart: P1027 no window opens, so no app boots
+wireapp.TestOpenWindowAndVanish: P1027 no window opens, so no app boots
 wireapp.TestReleaseTwiceAndQuitHolding: P1027 no window opens, so no app boots
 wireapp.TestRestartKeepsData: P1027 no window opens, so no app boots
 wireapp.TestShellSeams: P1027 no window opens, so no app boots
@@ -47,5 +54,6 @@ wireapp.TestShortcutAndItsEvent: P1027 no window opens, so no app boots
 wireapp.TestSnapshotAndKillDuring: P1027 no window opens, so no app boots
 wireapp.TestStreams: P1027 no window opens, so no app boots
 wireapp.TestTwoBackendsAtOnce: P1027 no window opens, so no app boots
+wireapp.TestUpdateBootsNewRunnerVersion: P1027 no window opens, so no app boots
 wireapp.TestWindowlessGitStreamReleasesTheRepo: P1027 no window opens, so no app boots
 wireapp.TestWindowsAndQuit: P1027 no window opens, so no app boots
