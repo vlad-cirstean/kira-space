@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::{Type, id};
-use crate::wire::{is_zero, nil_list};
+use crate::wire::{is_zero, nil_list, shown};
 
 // Pack services a `PackStream` may run.
 pub const SERVICE_UPLOAD_PACK: &str = "git-upload-pack";
@@ -35,7 +35,7 @@ pub const EXIT_TEMP_FAIL: i32 = 75;
 
 /// Runs `git <args>` in `dir` on the runner host and answers one `GitResult` on the same stream.
 /// `env` holds extra `GIT_*` variables. The runner adds no credentials.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct GitExec {
     pub t: Type<{ id::GIT_EXEC }>,
@@ -50,8 +50,11 @@ pub struct GitExec {
     pub timeout_ms: i64,
 }
 
+// Arguments hold addresses and `-c` values.
+shown!(GitExec { dir, timeout_ms } names { env } len { args, stdin });
+
 /// Answers `GitExec`. Output past the limits is cut and `truncated` is set.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct GitResult {
     pub t: Type<{ id::GIT_RESULT }>,
@@ -65,6 +68,8 @@ pub struct GitResult {
     #[serde(skip_serializing_if = "is_zero")]
     pub timed_out: bool,
 }
+
+shown!(GitResult { code, truncated, timed_out } len { stdout, stderr });
 
 /// Turns its stream into the stdio of `git upload-pack <repo>` or `git receive-pack <repo>`. The
 /// answer is `PackReady` or `Error`; after `PackReady` the stream carries raw pack bytes both ways,
@@ -147,12 +152,14 @@ pub struct RoutedOp {
 }
 
 /// One plain output line of a routed op.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct OpStep {
     pub t: Type<{ id::OP_STEP }>,
     pub line: String,
 }
+
+shown!(OpStep {} len { line });
 
 /// Ends a routed op. `code` is the exit code `kira-git` returns; `queued` means it waits under
 /// `op_id`.
@@ -175,7 +182,7 @@ pub struct OpStatus {
 }
 
 /// One routed op as the daemon holds it.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct OpInfo {
     #[serde(rename = "id")]
@@ -194,6 +201,9 @@ pub struct OpInfo {
     #[serde(skip_serializing_if = "is_zero")]
     pub done_ms: i64,
 }
+
+shown!(OpInfo { op_id, op, repo, branch, state, code, created_ms, done_ms }
+    len { lines });
 
 /// Answers `OpStatus`, oldest first.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

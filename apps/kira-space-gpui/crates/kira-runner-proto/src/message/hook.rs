@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::{Type, id};
-use crate::wire::nil_bytes;
+use crate::wire::{nil_bytes, shown};
 
 // Error codes the daemon answers control requests with. `unavailable`: the peer a request needs is
 // not there.
@@ -16,7 +16,7 @@ pub const CODE_UNAVAILABLE: &str = "unavailable";
 
 /// The desktop's answer to a decision hook: `body` is the HTTP response body the hook shim hands
 /// back to the agent. `seq` is the hook record's seq in the session's journal.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct HookReply {
     pub t: Type<{ id::HOOK_REPLY }>,
@@ -25,6 +25,8 @@ pub struct HookReply {
     #[serde(with = "nil_bytes")]
     pub body: Vec<u8>,
 }
+
+shown!(HookReply { session, seq } len { body });
 
 /// Asks where agents reach the daemon's hook endpoint, for the agent of `terminal`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -47,15 +49,7 @@ pub struct HookEnvReply {
     pub token: String,
 }
 
-// By hand, so that printing the reply or a `Message` holding it never shows the token.
-impl std::fmt::Debug for HookEnvReply {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("HookEnvReply")
-            .field("req", &self.req)
-            .field("socket", &self.socket)
-            .finish_non_exhaustive()
-    }
-}
+shown!(HookEnvReply { req, socket });
 
 /// Deletes an exited session and its journal. A running session answers `Error{conflict}`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

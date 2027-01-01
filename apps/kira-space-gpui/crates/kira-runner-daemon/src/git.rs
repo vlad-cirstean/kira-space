@@ -97,7 +97,9 @@ pub(crate) async fn execute(
     for entry in &request.env {
         let pair = entry.split_once('=').filter(|(name, _)| is_git_name(name));
         let Some((name, value)) = pair else {
-            return Err(format!("env {entry:?} is not a GIT_ variable"));
+            // Never the value: this text reaches the desktop. Without `=` it may be all value.
+            let name = entry.split_once('=').map_or("?", |(name, _)| name);
+            return Err(format!("env {name:?} is not a GIT_ variable"));
         };
         env.push((name.into(), value.into()));
     }

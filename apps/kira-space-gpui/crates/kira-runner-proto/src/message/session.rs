@@ -7,7 +7,7 @@ use super::{Type, id};
 use crate::codec;
 use crate::frame::ProtoError;
 use crate::payload::ExitPayload;
-use crate::wire::{is_zero, nil_list};
+use crate::wire::{is_zero, nil_list, shown};
 
 // Session modes: an interactive agent on a pseudo-terminal, or a headless one on pipes.
 pub const MODE_PTY: &str = "pty";
@@ -33,7 +33,7 @@ pub const TAG_RUN: &str = "run";
 pub const TAG_SCRIPT: &str = "script";
 
 /// What a session is for, so a listing can tell work apart without the desktop.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Tag {
     pub kind: String,
@@ -44,6 +44,9 @@ pub struct Tag {
     pub title: String,
 }
 
+// The title can be prompt text.
+shown!(Tag { kind, owner });
+
 /// `SpawnSpec` and the `Spawn` that carries it, from one field list: Go embeds the one in the
 /// other, and `flatten` would write a map of indefinite length, which the peer refuses.
 macro_rules! spawn_messages {
@@ -51,14 +54,14 @@ macro_rules! spawn_messages {
         /// One agent child. An empty `env` means the daemon's user environment. Spawning an
         /// existing session id with the same spec is a no-op, so a retried `Spawn` never starts a
         /// second child.
-        #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+        #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
         #[serde(default, rename_all = "camelCase")]
         pub struct SpawnSpec {
             $($(#[$attr])* pub $field: $ty,)*
         }
 
         /// Starts a session. `req` pairs the `Spawned` or `Error` answer.
-        #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+        #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
         #[serde(default, rename_all = "camelCase")]
         pub struct Spawn {
             pub t: Type<{ id::SPAWN }>,
@@ -66,6 +69,11 @@ macro_rules! spawn_messages {
             pub req: u64,
             $($(#[$attr])* pub $field: $ty,)*
         }
+
+        shown!(SpawnSpec { session, mode, dir, cols, rows, close_stdin, tag }
+            names { env, add_env } len { argv, stdin });
+        shown!(Spawn { req, session, mode, dir, cols, rows, close_stdin, tag }
+            names { env, add_env } len { argv, stdin });
 
         impl Spawn {
             pub fn new(req: u64, spec: SpawnSpec) -> Self {
@@ -162,7 +170,7 @@ pub struct Ack {
 }
 
 /// Writes to the child's terminal or stdin. `eof` closes a pipe session's stdin.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Input {
     pub t: Type<{ id::INPUT }>,
@@ -172,6 +180,8 @@ pub struct Input {
     #[serde(skip_serializing_if = "is_zero")]
     pub eof: bool,
 }
+
+shown!(Input { session, eof } len { data });
 
 /// Sets a PTY session's window size.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -238,7 +248,7 @@ pub struct SessionList {
 
 /// One journal record on an `Attach` stream. `kind` is the journal's; `payload` is raw PTY bytes
 /// for output and an encoded payload for the others.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Record {
     pub t: Type<{ id::RECORD }>,
@@ -248,6 +258,8 @@ pub struct Record {
     #[serde(with = "serde_bytes", skip_serializing_if = "is_zero")]
     pub payload: Vec<u8>,
 }
+
+shown!(Record { session, kind, seq } len { payload });
 
 /// The last frame on an `Attach` stream.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

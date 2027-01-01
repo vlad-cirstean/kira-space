@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use crate::codec;
 use crate::frame::{MAX_FRAME, ProtoError};
-use crate::wire::{is_zero, nil_bytes};
+use crate::wire::{is_zero, nil_bytes, shown};
 
 /// The longest line chunk in one record.
 pub const MAX_LINE: usize = 64 << 10;
@@ -15,7 +15,7 @@ pub const MAX_HOOK_BODY: usize = MAX_FRAME - (4 << 10);
 
 /// One stdout or stderr line of a pipe session. A line over [`MAX_LINE`] bytes is split into
 /// chunks, all but the last with `partial` set.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LinePayload {
     #[serde(rename = "s")]
@@ -27,8 +27,10 @@ pub struct LinePayload {
     pub at: i64,
 }
 
+shown!(LinePayload { stream, partial, at } len { text });
+
 /// One hook event: the raw body and the terminal it came from.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct HookPayload {
     #[serde(rename = "term")]
@@ -37,6 +39,8 @@ pub struct HookPayload {
     pub body: Vec<u8>,
     pub at: i64,
 }
+
+shown!(HookPayload { terminal, at } len { body });
 
 /// Ends a session. `code` is the exit status, -1 when a signal ended the child. `lost` means the
 /// runner restarted and the child's fate is unknown.

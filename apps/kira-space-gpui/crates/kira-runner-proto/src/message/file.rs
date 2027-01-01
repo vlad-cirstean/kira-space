@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::{Type, id};
-use crate::wire::{is_zero, nil_list};
+use crate::wire::{is_zero, nil_list, shown};
 
 // Error codes of file ops.
 pub const CODE_NOT_EXIST: &str = "notExist";
@@ -80,7 +80,7 @@ pub struct FileRead {
 
 /// Answers `FileRead`. A changed `info.version` between chunks means the file moved under the
 /// reader.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FileData {
     pub t: Type<{ id::FILE_DATA }>,
@@ -91,6 +91,8 @@ pub struct FileData {
     #[serde(skip_serializing_if = "is_zero")]
     pub eof: bool,
 }
+
+shown!(FileData { info, offset, eof } len { data });
 
 /// Asks for every entry under `root` in path order. A folder at `max_depth` segments is listed,
 /// not entered.
@@ -120,7 +122,7 @@ pub struct FileEntries {
 /// runner writes on the `last` one. `if_set` with an empty `if_version` requires absence, with a
 /// version that exact one; without `if_set` the write is unconditional. A chunk that is not the
 /// last answers `FileDone`, the last `FileStatus`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct FileWrite {
     pub t: Type<{ id::FILE_WRITE }>,
@@ -142,6 +144,9 @@ pub struct FileWrite {
     #[serde(skip_serializing_if = "is_zero")]
     pub max: i64,
 }
+
+shown!(FileWrite { root, path, upload, offset, last, if_set, if_version, max }
+    len { data });
 
 /// Deletes a file, or a folder with everything in it.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

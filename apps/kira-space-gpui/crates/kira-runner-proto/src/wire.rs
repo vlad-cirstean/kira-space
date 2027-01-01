@@ -1,6 +1,43 @@
 //! How the Go encoder writes a field: `omitempty` skips a zero value, and a list or byte string
 //! without it is `null` when empty.
 
+/// Writes `Debug` for a type that carries environments, file content or output, so that printing it
+/// or a `Message` holding it shows none of them: the first fields as they are, the `names` lists as
+/// variable names, the `len` fields as a length. Any other field is left out.
+macro_rules! shown {
+    (
+        $type:ident { $($plain:ident),* }
+        $(names { $($names:ident),+ })?
+        $(len { $($len:ident),+ })?
+    ) => {
+        impl std::fmt::Debug for $type {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.debug_struct(stringify!($type))
+                    $(.field(stringify!($plain), &self.$plain))*
+                    $($(.field(stringify!($names), &$crate::wire::Names(&self.$names)))+)?
+                    $($(.field(concat!(stringify!($len), "_len"), &self.$len.len()))+)?
+                    .finish_non_exhaustive()
+            }
+        }
+    };
+}
+pub(crate) use shown;
+
+/// The names of `NAME=value` entries; an entry without `=` may be a value, so it prints as `?`.
+pub(crate) struct Names<'a>(pub(crate) &'a [String]);
+
+impl std::fmt::Debug for Names<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let name = |entry: &'_ String| -> String {
+            entry
+                .split_once('=')
+                .map_or("?", |(name, _)| name)
+                .to_owned()
+        };
+        f.debug_list().entries(self.0.iter().map(name)).finish()
+    }
+}
+
 pub(crate) fn is_zero<T: Default + PartialEq>(value: &T) -> bool {
     *value == T::default()
 }

@@ -290,7 +290,14 @@ mod cases {
                 ..message::GitExec::default()
             };
             let mut foreign = spec(&dir, &["status"]);
-            foreign.env = vec!["PATH=/x".to_owned()];
+            foreign.env = vec!["PATH=/planted-fake-value".to_owned()];
+            match desk.link().await.git_exec(foreign.clone()).await {
+                Err(Error::Runner(error)) => assert!(
+                    error.message.contains("PATH") && !error.message.contains("planted-fake"),
+                    "the refusal names the variable only"
+                ),
+                other => panic!("foreign env: want a refusal, got {:?}", other.err()),
+            }
             let mut oversize = spec(&dir, &["status"]);
             oversize.stdin = vec![0; MAX_GIT_STDIN + 1];
             let refused = [
