@@ -7,6 +7,8 @@ publish.workspace = true
 [dependencies]
 kira-backend.workspace = true
 kira-service.workspace = true
+kira-svc-oplog.workspace = true
+kira-svc-secrets.workspace = true
 kira-svc-store.workspace = true
 kira-wire.workspace = true
 

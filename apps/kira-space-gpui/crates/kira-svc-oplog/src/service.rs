@@ -6,8 +6,13 @@ use std::time::Duration;
 use kira_base::clock::{Clock, deadline};
 use kira_service::{BoxFuture, Ctx, Registry, Service, ServiceError};
 use kira_svc_store::Db;
+use kira_wire::Empty;
 use kira_wire::bridge::{OPS_SERVICE_CANCEL, OPS_SERVICE_RECENT, OpsCancelArgs, OpsRecentArgs};
 use kira_wire::door::{DbOpEnded, DbOpStarted, Ids, OpFinish, OpStart};
+use kira_wire::door_out::{
+    DOOR_CONNECTIONS_REMOVED, DOOR_DB_OPS_ENDED, DOOR_DB_OPS_STARTED, DOOR_OPS_FINISH,
+    DOOR_OPS_START,
+};
 use kira_wire::oplog::Record;
 use tokio::sync::oneshot;
 
@@ -148,6 +153,11 @@ impl OpLogService {
         if let Err(error) = pruned.await {
             warn("db op prune failed", error);
         }
+        // Once the rows are gone, and outside a transaction.
+        let reclaimed = self.db.read(ctx, |conn| Ok(kira_svc_store::reclaim(conn)?));
+        if let Err(error) = reclaimed.await {
+            warn("db reclaim failed", error);
+        }
     }
 }
 
@@ -167,6 +177,39 @@ impl Service for OpLogService {
             OPS_SERVICE_CANCEL,
             |service: Arc<Self>, ctx: Ctx, (args,): (OpsCancelArgs,)| async move {
                 service.cancel(ctx, args.op_id).await
+            },
+        );
+        to.door(
+            DOOR_OPS_START,
+            |service: Arc<Self>, ctx: Ctx, start: OpStart| async move {
+                service.opened(&ctx, start).map(|()| Empty {})
+            },
+        );
+        to.door(
+            DOOR_OPS_FINISH,
+            |service: Arc<Self>, _, finish: OpFinish| async move {
+                service.closed(finish).map(|()| Empty {})
+            },
+        );
+        to.door_channel(
+            DOOR_DB_OPS_STARTED,
+            |service: Arc<Self>, _, event: DbOpStarted| async move {
+                service.database_started(event);
+                Ok(())
+            },
+        );
+        to.door_channel(
+            DOOR_DB_OPS_ENDED,
+            |service: Arc<Self>, _, event: DbOpEnded| async move {
+                service.database_ended(event);
+                Ok(())
+            },
+        );
+        to.door_channel(
+            DOOR_CONNECTIONS_REMOVED,
+            |service: Arc<Self>, _, removed: Ids| async move {
+                service.connections_removed(removed);
+                Ok(())
             },
         );
     }

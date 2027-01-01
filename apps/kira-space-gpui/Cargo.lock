@@ -4199,6 +4199,8 @@ version = "0.0.0"
 dependencies = [
  "kira-backend",
  "kira-service",
+ "kira-svc-oplog",
+ "kira-svc-secrets",
  "kira-svc-store",
  "kira-wire",
  "tempfile",

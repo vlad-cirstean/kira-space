@@ -4,6 +4,7 @@
 
 mod data;
 mod home;
+mod oplog;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -11,6 +12,9 @@ use std::sync::Arc;
 use kira_backend::Backend;
 use kira_service::Config;
 pub use kira_service::{BuildError, Clock, Doors, Running, Service, SystemClock, Upstream};
+use kira_svc_oplog::OpLogService;
+pub use kira_svc_secrets::Keyring;
+use kira_svc_secrets::Secrets;
 pub use kira_svc_store::{Db, OpenError, ensure_layout, points as upgrade_points};
 
 use crate::home::Home;
@@ -24,6 +28,8 @@ pub struct Seams {
     pub clock: Arc<dyn Clock>,
     /// Called after each point of an upgrade ([`upgrade_points`]).
     pub upgraded: Arc<dyn Fn(&str) + Send + Sync>,
+    /// Where the storage key comes from.
+    pub keyring: Keyring,
 }
 
 impl Default for Seams {
@@ -31,6 +37,8 @@ impl Default for Seams {
         Self {
             clock: Arc::new(SystemClock),
             upgraded: Arc::new(|_| {}),
+            // No program reads the Keychain yet.
+            keyring: Keyring::system(None),
         }
     }
 }
@@ -86,8 +94,17 @@ pub fn start(options: Options) -> Result<Arc<dyn Backend>, BuildError> {
 
 fn config(options: Options, known: &'static [&'static str]) -> Config {
     // First, so that it stops last. Then the app's services, one line each.
-    let home: Arc<dyn Service> = Arc::new(Home::new(options.opened));
-    let mut services = vec![home];
+    let db = options.opened.db.clone();
+    // Read on first use only.
+    let secrets = Arc::new(Secrets::new(options.seams.keyring));
+    let home: Arc<dyn Service> = Arc::new(Home::new(options.opened, secrets));
+    let oplog: Arc<dyn Service> = OpLogService::new(
+        db,
+        options.seams.clock.clone(),
+        Arc::new(oplog::Days),
+        Arc::new(oplog::ProgramCancel),
+    );
+    let mut services = vec![home, oplog];
     services.extend(options.services);
     Config {
         services,

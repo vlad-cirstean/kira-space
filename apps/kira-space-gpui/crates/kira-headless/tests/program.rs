@@ -277,7 +277,11 @@ mod cases {
             std::thread::spawn(move || std::io::copy(&mut stderr, &mut std::io::sink()));
             String::from_utf8(said).unwrap()
         });
-        assert_eq!(said, "running: RustTest.Hold\n");
+        // Whether the call or the log's tasks came first depends on timing.
+        let names = said.strip_prefix("running: ").unwrap().trim_end();
+        let mut names: Vec<&str> = names.split(", ").collect();
+        names.sort_unstable();
+        assert_eq!(names, ["RustTest.Hold", "op log flush", "op log writer"]);
 
         program.signal(Signal::TERM);
         // Every byte that follows is part of a frame.

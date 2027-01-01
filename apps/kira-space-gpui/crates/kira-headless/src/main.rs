@@ -19,7 +19,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use kira_assembly::{Doors, OpenError, Options, Seams};
+use kira_assembly::{Doors, Keyring, OpenError, Options, Seams};
 use kira_backend::StartOptions;
 use kira_service::{Clock, Running, SystemClock, Upstream, log};
 use signal_hook::consts::{SIGINT, SIGQUIT, SIGTERM};
@@ -83,7 +83,6 @@ fn home_dir() -> Option<PathBuf> {
 fn run(args: Args) -> Result<(), (u8, String)> {
     let failed = |why: String| (1, why);
     let (input, output) = reserve_stdio().map_err(|error| failed(format!("stdio: {error}")))?;
-    // No service takes a value from it yet.
     let document = options::read().map_err(|why| (2, why))?;
     // Before anything slow, so that no signal is lost.
     let mut signals = Signals::new([SIGTERM, SIGINT, SIGQUIT])
@@ -98,6 +97,11 @@ fn run(args: Args) -> Result<(), (u8, String)> {
 
     let seams = Seams {
         upgraded: upgrade::stop_after(&document.upgrade),
+        keyring: match document.secrets.as_str() {
+            "insecure" => Keyring::insecure(true),
+            "unavailable" => Keyring::insecure(false),
+            _ => Keyring::system(None),
+        },
         ..Seams::default()
     };
     let opened = match kira_assembly::open(&home, &seams) {
