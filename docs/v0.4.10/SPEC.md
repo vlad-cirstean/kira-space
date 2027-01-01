@@ -343,6 +343,9 @@ Measured on one machine, 2026-12-31: 12 GB free, Rust build folder 12 GB, Go bui
 
 - Rust Docker: `rustls-pki-types` reads the client key from its path (no Docker library in Rust); Kira code never holds
   the bytes. Exception to "only the CLI's own library reads key material".
+- A response body up to `api.maxResponseMb` reaches the app: only the result of `HttpService.Send` may pass 64 MiB (up
+  to 6 times 2048 MiB plus 64 MiB, on both ends). The response view shows the first 8 MiB of a body; the rest cannot
+  be read in the app.
 - A failed start shows the app's own window, not a system alert.
 - An agent's redirect into a file is refused until the task board has bound git at start.
 - Check rules: `gpui-settings-write` skips the backend service crates (owner approved); `watchPromptTexts` renamed

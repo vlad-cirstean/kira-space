@@ -360,7 +360,7 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
   options document) to it. `KIRA_WIRE_RAW=<dir>` keeps the wire values of a run, as for the recorder. A run of the
   whole package also fails on a `testseam` table row that never crossed the wire (the boot probe only with a Docker
   engine). Two backends run at once on their own homes: each takes a free DB MCP port.
-- Reference (pinned old Go code): `git worktree add --detach ../reference <pinned commit>`, then once
+- Reference (pinned old Go code): `git worktree add --detach ../reference $(cat scripts/reference-commit)`, then once
   `mkdir -p ../reference/apps/kira-space/frontend/dist-mobile && touch ../reference/apps/kira-space/frontend/dist-mobile/.keep`
   (embedded, untracked; no flow test reads it). Keep the tree otherwise unedited, without `node_modules`.
   Run with `KIRA_TEST_BACKEND=reference KIRA_REFERENCE_DIR=<its absolute path>`: backend and runner build from
