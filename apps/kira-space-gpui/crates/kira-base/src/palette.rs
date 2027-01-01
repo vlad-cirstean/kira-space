@@ -3,31 +3,25 @@
 
 use std::sync::LazyLock;
 
-/// The identity hues in slot order (farthest first), as `TASK_HUES` of `colour.ts`.
-pub const TASK_HUES: [&str; 10] = [
-    "red", "teal", "amber", "violet", "blue", "orange", "magenta", "green", "lime", "sky",
-];
+include!(concat!(env!("OUT_DIR"), "/hues.rs"));
 
 pub const TASK_SLOTS: usize = TASK_HUES.len();
 
-/// Each slot's rest band, as the `--kira-hue-<name>-band` tokens of `tokens.css`.
-const TASK_BAND_HEX: [&str; 10] = [
-    "#3e1818", "#012926", "#271c02", "#271d3f", "#071f3a", "#3b1d04", "#311125", "#092a11",
-    "#232600", "#002835",
-];
+/// Names beside the hues: none, grey and the retired three.
+const OTHERS: [&str; 5] = ["cyan", "grey", "indigo", "none", "olive"];
 
-/// Every storable name, sorted: none, the hues, grey and the retired olive, cyan and indigo.
-const NAMES: [&str; 15] = [
-    "amber", "blue", "cyan", "green", "grey", "indigo", "lime", "magenta", "none", "olive",
-    "orange", "red", "sky", "teal", "violet",
-];
-
+/// Every storable name, sorted.
 pub fn names() -> &'static [&'static str] {
+    static NAMES: LazyLock<Vec<&str>> = LazyLock::new(|| {
+        let mut names: Vec<&str> = TASK_HUES.iter().chain(&OTHERS).copied().collect();
+        names.sort_unstable();
+        names
+    });
     &NAMES
 }
 
 pub fn valid(name: &str) -> bool {
-    NAMES.binary_search(&name).is_ok()
+    names().binary_search(&name).is_ok()
 }
 
 /// A retired name as the hue it paints; any other name passes through. Config files may still
@@ -49,22 +43,20 @@ pub fn auto_repo_color(position: i64) -> &'static str {
 /// OKLab distance between two slots' rest bands, what the board paints: hue, lightness and chroma
 /// together. Panics on a slot past [`TASK_SLOTS`].
 pub fn slot_distance(a: usize, b: usize) -> f64 {
-    static LAB: LazyLock<[[f64; 3]; 10]> = LazyLock::new(|| TASK_BAND_HEX.map(oklab));
+    static LAB: LazyLock<[[f64; 3]; TASK_SLOTS]> = LazyLock::new(|| TASK_BANDS.map(oklab));
     let (a, b) = (LAB[a], LAB[b]);
     ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
 }
 
-fn oklab(hex: &str) -> [f64; 3] {
-    let channel = |at: usize| {
-        let byte = u8::from_str_radix(&hex[at..at + 2], 16).unwrap_or_default();
+fn oklab(band: [u8; 3]) -> [f64; 3] {
+    let [r, g, b] = band.map(|byte| {
         let f = f64::from(byte) / 255.0;
         if f <= 0.04045 {
             f / 12.92
         } else {
             ((f + 0.055) / 1.055).powf(2.4)
         }
-    };
-    let (r, g, b) = (channel(1), channel(3), channel(5));
+    });
     let l = (0.412_221_470_8 * r + 0.536_332_536_3 * g + 0.051_445_992_9 * b).cbrt();
     let m = (0.211_903_498_2 * r + 0.680_699_545_1 * g + 0.107_396_956_6 * b).cbrt();
     let s = (0.088_302_461_9 * r + 0.281_718_837_6 * g + 0.629_978_700_5 * b).cbrt();

@@ -176,6 +176,7 @@ mod tests {
     use jiff::ZonedDateTime;
 
     use super::*;
+    use crate::clock::SystemClock;
 
     /// Time that only a test moves.
     struct Manual(Mutex<Instant>);
@@ -203,7 +204,7 @@ mod tests {
     type Cache = ByteLru<&'static str, &'static str, Meta>;
 
     fn clock() -> Arc<Manual> {
-        Arc::new(Manual(Mutex::new(Instant::now())))
+        Arc::new(Manual(Mutex::new(SystemClock.instant())))
     }
 
     fn cache(budget: u64, options: Options<&'static str, Meta>) -> Cache {
