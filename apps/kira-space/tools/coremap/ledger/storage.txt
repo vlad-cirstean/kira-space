@@ -31,4 +31,4 @@ internal/sqlitex.TestForeignKeysOffStepRollsBackOnViolation: P1018 ported kira-s
 internal/sqlitex.TestSchemaTooOld: P1018 ported kira-svc-store a_database_outside_the_known_versions_is_refused
 
 # testdata folders, with the phase that moves them
-apps/kira-space/internal/storage/testdata: P1018
+apps/kira-space/internal/storage/testdata: P1022

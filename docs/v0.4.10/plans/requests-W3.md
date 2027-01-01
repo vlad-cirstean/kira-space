@@ -161,3 +161,11 @@ Cross-plan resolutions for P1018, P1019 and P1020. They win over the plan text.
 
 21. Guard widened on the owner's approval: `gpui-settings-write` skips `crates/kira-svc-*/`, which register the
     settings write; the screen side stays guarded. P1021 and the chapter close review it.
+
+22. Close of P1018 to P1020. Left for later phases, none of it a guard or test change:
+    - P1022: move `internal/storage/testdata/schema.sql` to the Rust side. `kira-svc-store/tests/schema.rs` reads it from its Go
+      place until the Go storage tests go (`P1018.md`, "For later phases"). Its ledger row now names P1022.
+    - P1035: `SecretSource` over `secret_values` (entry 4). P1054: `embedded.Service` (`P1020.md`). Both rows of code stay Go
+      until then.
+    - P1019's "Done when" asks for one crate in `UNSAFE_ALLOWED`. `kira-process` needs none: `process-wrap` starts the
+      session. The list stays empty.
