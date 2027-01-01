@@ -638,7 +638,12 @@ export const FAMILIES: readonly Family[] = [
   {
     id: 'process-run',
     go: { body: /procgroup\.GracefulCancel\(/, notIn: /(?:^|\/)internal\/procgroup\// },
-    lib: { go: /procgroup\.RunSession\(/ },
+    // A service starts no process itself; `kira-process` supervises it.
+    rs: {
+      body: /\bCommand::new\(|\bpre_exec\(/,
+      notIn: /^(?!(?:.*\/)?crates\/kira-(?:assembly|service|svc-[^/]+)\/src\/)/,
+    },
+    lib: { go: /procgroup\.RunSession\(/, rs: /kira_process::/ },
   },
   {
     id: 'pty-master',

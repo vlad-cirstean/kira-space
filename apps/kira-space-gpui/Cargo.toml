@@ -106,6 +106,9 @@ tracing = { version = "0.1.45", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
 getrandom = "0.4"
 rusqlite = { version = "0.44", features = ["backup", "bundled"] }
+subtle = "2.6"
+tempfile = "3.27"
+which = "8"
 
 [workspace.lints.rust]
 dead_code = "warn"

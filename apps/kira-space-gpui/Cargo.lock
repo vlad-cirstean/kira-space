@@ -4318,6 +4318,20 @@ dependencies = [
 [[package]]
 name = "kira-process"
 version = "0.0.0"
+dependencies = [
+ "futures-util",
+ "hmac 0.12.1",
+ "jiff 1.1.1",
+ "kira-base",
+ "rustix",
+ "sha2 0.10.9",
+ "subtle",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "which",
+]
 
 [[package]]
 name = "kira-query"
