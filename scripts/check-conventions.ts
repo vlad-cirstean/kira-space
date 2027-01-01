@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N32. Every hit fails; only N28 has a lower-only baseline.
+ * Code convention guard N1-N33. Every hit fails; only N28 has a lower-only baseline.
  *
  * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
  * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
@@ -84,6 +84,10 @@
  * N32 the crates of the Rust backend that hold services or config (`kira-svc-*`, `kira-assembly`,
  * `kira-config`) call no `std::fs`, `File::open`, `File::create` or `flock` outside tests:
  * `kira-files` owns file access.
+ *
+ * N33 the Rust Docker client (`kira-svc-docker/src`) reads no credential: no `config.json`
+ * literal, no `DockerCredentials`, no `connect_with_` but the custom transport, and no PEM reading
+ * outside `engine/tls.rs`, which reads from a path only. The docker CLI owns its credentials.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -120,7 +124,8 @@ export type Rule =
   | 'N29'
   | 'N30'
   | 'N31'
-  | 'N32';
+  | 'N32'
+  | 'N33';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -1627,6 +1632,28 @@ export function rustFileAccessHits(path: string, source: string): Hit[] {
   );
 }
 
+const N33_RUST = /^apps\/kira-space-gpui\/crates\/kira-svc-docker\/src\//;
+const N33_TLS = /\/engine\/tls\.rs$/;
+const N33_ANY = /config\.json|\bDockerCredentials\b|\bconnect_with_(?!custom_transport\b)\w+/;
+const N33_PEM = /\bPemObject\b|\bpem::|\brustls_pemfile\b|\b\w*pem_(?:file|slice|reader)\w*/;
+const N33_PEM_NOT_PATH = /\b\w*pem_(?:slice|reader)\w*|\brustls_pemfile\b/;
+
+export function dockerCredentialHits(path: string, source: string): Hit[] {
+  if (!N33_RUST.test(path)) return [];
+  const pem = N33_TLS.test(path) ? N33_PEM_NOT_PATH : N33_PEM;
+  return source.split('\n').flatMap((line, i) =>
+    /^\s*\/\//.test(line) || !(N33_ANY.test(line) || pem.test(line))
+      ? []
+      : [
+          {
+            rule: 'N33',
+            path: `${path}:${i + 1}`,
+            message: 'the docker CLI owns its credentials; only engine/tls.rs reads PEM, by path',
+          },
+        ],
+  );
+}
+
 export function underTestHits(path: string, source: string): Hit[] {
   const rust = N26_RUST.test(path) && !N26_HOOK_OWNERS.test(path);
   if (!rust && !N26_SPEC.test(path)) return [];
@@ -1675,6 +1702,7 @@ function historyHits(): Hit[] {
     hits.push(...ownerSettingHits(path, source));
     hits.push(...underTestHits(path, source));
     hits.push(...rustFileAccessHits(path, source));
+    hits.push(...dockerCredentialHits(path, source));
     hits.push(...clockReadHits(path, source));
   }
   return hits;

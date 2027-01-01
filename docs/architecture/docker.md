@@ -30,4 +30,4 @@ Docker module.
 - Restore is click-only. A Compose project starts as one unit in depends_on order (service_healthy waits up to 60 s). Deleted containers are listed, never recreated. Boot-time restore is out of scope.
 - Channel kira:docker:restore. In Space the launch restore dialog (P701) also lists the pending containers and restores them through the same call; the banner stays.
 - Flow seams: docker.WithRestoreTiming, docker.WithBootProbe, wireapp.WithDockerOptions with a BootProbe (simulates a daemon restart). A real dockerd restart runs only with KIRA_FLOW_DOCKER_RESTART=1.
-
+- Rust client (`kira-svc-docker`, not yet registered): `bollard` over an own `hyper` transport, so a proxied plain-TCP engine is asked in absolute form. Lists, inspects, disk use and events are read from raw JSON: one unknown enum value fails a whole `bollard` list, and disk use before API 1.52 decodes empty. A recreate stops the old container before it renames it.

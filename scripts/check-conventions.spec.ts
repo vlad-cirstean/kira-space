@@ -8,6 +8,7 @@ import {
   componentsTsHit,
   cssFileHits,
   cssSelectionHits,
+  dockerCredentialHits,
   engineThemeHits,
   eventHits,
   fileNameHit,
@@ -815,6 +816,30 @@ describe('N31 Rust action in CI', () => {
     expect(hits(rust, setup)).toBe(1);
     expect(hits(setup, '        with:', '          bun: "false"', rust)).toBe(1);
     expect(hits(setup, rust)).toBe(0);
+  });
+});
+
+describe('N33 credentials of the Rust Docker client', () => {
+  const crate = 'apps/kira-space-gpui/crates/kira-svc-docker/src';
+
+  test('no docker credential, ready-made connection or stray PEM read', () => {
+    for (const line of [
+      'let path = dir.join("config.json");',
+      'let auth = DockerCredentials::default();',
+      'let docker = Docker::connect_with_local_defaults()?;',
+      'let key = PrivateKeyDer::from_pem_file(path)?;',
+    ]) {
+      expect(dockerCredentialHits(`${crate}/engine/client.rs`, line)).toHaveLength(1);
+    }
+    const slice = 'let key = PrivateKeyDer::from_pem_slice(bytes)?;';
+    expect(dockerCredentialHits(`${crate}/engine/tls.rs`, slice)).toHaveLength(1);
+  });
+
+  test('the custom transport and PEM by path may', () => {
+    const transport = 'Docker::connect_with_custom_transport(send, None, 1, version)';
+    expect(dockerCredentialHits(`${crate}/engine/client.rs`, transport)).toEqual([]);
+    const byPath = 'let key = PrivateKeyDer::from_pem_file(key)?;';
+    expect(dockerCredentialHits(`${crate}/engine/tls.rs`, byPath)).toEqual([]);
   });
 });
 
