@@ -269,8 +269,9 @@ fn locks_and_busy_timeout() {
     go(&["upgrade", s(&path), "storage"]);
     let db = open(&path).expect("open");
 
-    // Go holds the write lock for less than the timeout, then for more.
-    for (hold_ms, tag) in [("1500", "short"), ("7000", "long")] {
+    // Go holds the write lock for less than the timeout, then for more. The 5 s timeout can take
+    // far longer by the clock (7 s and more on a macOS runner), so "more" leaves a wide margin.
+    for (hold_ms, tag) in [("1500", "short"), ("15000", "long")] {
         let mut child = spawn(peer(), &["hold", s(&path), hold_ms]);
         assert_eq!(line_from(&mut child), "locked");
         assert!(count(&db, "SELECT count(*) FROM settings") > 0, "WAL read");
@@ -293,7 +294,7 @@ fn locks_and_busy_timeout() {
     }
 
     // The other way round.
-    for (hold_ms, busy) in [(1500, false), (7000, true)] {
+    for (hold_ms, busy) in [(1500, false), (15000, true)] {
         let mut child = Command::new(peer())
             .args(["trywrite", s(&path)])
             .stdin(Stdio::piped())
@@ -324,7 +325,8 @@ fn locks_and_busy_timeout() {
     }
 
     // Opening, not only writing, meets the lock: both sides set pragmas that need it.
-    let mut child = spawn(peer(), &["hold", s(&path), "13000"]);
+    // Both opens wait out their timeout in turn under this one hold.
+    let mut child = spawn(peer(), &["hold", s(&path), "30000"]);
     assert_eq!(line_from(&mut child), "locked");
     let start = Instant::now();
     let opened = open(&path).map(drop);
@@ -333,13 +335,15 @@ fn locks_and_busy_timeout() {
         opened,
         start.elapsed()
     );
+    let start = Instant::now();
     let go_open = Command::new(peer())
         .args(["count", s(&path), "short"])
         .output()
         .expect("peer");
     println!(
-        "Go open while Go holds: {}",
-        String::from_utf8_lossy(&go_open.stderr).trim()
+        "Go open while Go holds: {} after {:?}",
+        String::from_utf8_lossy(&go_open.stderr).trim(),
+        start.elapsed()
     );
     assert!(opened.is_err() && !go_open.status.success());
     assert!(child.wait().expect("wait").success());
