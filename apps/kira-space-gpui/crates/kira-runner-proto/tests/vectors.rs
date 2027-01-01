@@ -4,7 +4,7 @@
 mod cases {
     use std::collections::BTreeSet;
 
-    use kira_runner_proto::message::{Message, Spawn};
+    use kira_runner_proto::message::{HookEnvReply, Message, Spawn};
     use kira_runner_proto::payload::{self, ExitPayload, HookPayload, LinePayload, MetaPayload};
     use kira_runner_proto::{ProtoError, encode_frame, read_frame};
     use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -137,6 +137,17 @@ mod cases {
             };
             assert_eq!(spawn.spec().digest().unwrap(), case.digest, "{}", case.name);
             assert_eq!(Spawn::new(spawn.req, spawn.spec()), spawn, "{}", case.name);
+        }
+    }
+
+    #[test]
+    fn printing_a_hook_env_reply_hides_the_token() {
+        let reply = HookEnvReply {
+            token: "made-up-hook-token".into(),
+            ..Default::default()
+        };
+        for shown in [format!("{reply:?}"), format!("{:#?}", Message::from(reply))] {
+            assert!(!shown.contains("made-up-hook-token"));
         }
     }
 }

@@ -37,7 +37,7 @@ pub struct HookEnv {
 }
 
 /// What the agent environment needs. The token authenticates hooks of the asked terminal only.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct HookEnvReply {
     pub t: Type<{ id::HOOK_ENV_REPLY }>,
@@ -45,6 +45,16 @@ pub struct HookEnvReply {
     pub req: u64,
     pub socket: String,
     pub token: String,
+}
+
+// By hand, so that printing the reply or a `Message` holding it never shows the token.
+impl std::fmt::Debug for HookEnvReply {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("HookEnvReply")
+            .field("req", &self.req)
+            .field("socket", &self.socket)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Deletes an exited session and its journal. A running session answers `Error{conflict}`.
