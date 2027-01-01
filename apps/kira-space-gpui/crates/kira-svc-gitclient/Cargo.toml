@@ -1,0 +1,19 @@
+[package]
+name = "kira-svc-gitclient"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+kira-base.workspace = true
+kira-process.workspace = true
+kira-service.workspace = true
+kira-svc-oplog.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.kira]
+layer = "service"

@@ -4881,6 +4881,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-svc-gitclient"
+version = "0.0.0"
+dependencies = [
+ "kira-base",
+ "kira-process",
+ "kira-service",
+ "kira-svc-oplog",
+ "tokio",
+ "tokio-util",
+]
+
+[[package]]
+name = "kira-svc-gitcred"
+version = "0.0.0"
+
+[[package]]
 name = "kira-svc-oplog"
 version = "0.0.0"
 dependencies = [

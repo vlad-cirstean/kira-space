@@ -12,7 +12,7 @@ mod store;
 mod writer;
 
 pub use block::Retention;
-pub use log::{BG_CAPACITY, FG_CAPACITY, Log, Op, Sink, StepRef};
+pub use log::{BG_CAPACITY, FG_CAPACITY, Log, Op, Sink, StepRef, render_command, stderr_tail};
 pub use record::{Meta, Origin, category, module, status, trigger};
 pub use redact::{redact_argv, redact_json, redact_text};
 pub use service::{Canceller, OpLogService};

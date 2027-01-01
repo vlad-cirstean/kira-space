@@ -1,6 +1,7 @@
 //! The two lanes of the log: what runs and what ran, and the handles that change them.
 
 use kira_base::sync::lock;
+use std::borrow::Borrow;
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
@@ -381,6 +382,11 @@ impl Log {
     }
 }
 
+/// The end of a step's stderr, as much as a record keeps.
+pub fn stderr_tail(stderr: &str) -> String {
+    tail(stderr, MAX_STDERR_TAIL)
+}
+
 /// A handle to one operation. It stays usable after its record left the lane.
 pub struct Op {
     log: Log,
@@ -497,7 +503,18 @@ impl Op {
 
     /// Records a git spawn as a step of the operation; `None` once it finished. `argv` is already
     /// redacted.
-    pub fn begin_step(&self, argv: &[String], read_only: bool) -> Option<StepRef<'_>> {
+    pub fn begin_step(&self, argv: &[String], read_only: bool) -> Option<StepRef<&Op>> {
+        self.open_step(argv, read_only)
+            .map(|step| StepRef::new(self, step))
+    }
+
+    /// [`Op::begin_step`] for a step that outlives the borrow: a process that still runs.
+    pub fn begin_step_shared(self: Arc<Self>, argv: &[String], read_only: bool) -> Option<StepRef> {
+        self.open_step(argv, read_only)
+            .map(|step| StepRef::new(self, step))
+    }
+
+    fn open_step(&self, argv: &[String], read_only: bool) -> Option<OpenStep> {
         let rendered = render_command(argv);
         let mut index = None;
         let record = {
@@ -533,8 +550,7 @@ impl Op {
         if let Some(record) = record {
             self.log.publish(record, !self.background, false);
         }
-        Some(StepRef {
-            op: self,
+        Some(OpenStep {
             index,
             started: self.log.0.clock.instant(),
             write: !read_only,
@@ -542,17 +558,32 @@ impl Op {
     }
 }
 
-/// A running step. One past the step cap is only counted.
-pub struct StepRef<'a> {
-    op: &'a Op,
+struct OpenStep {
     index: Option<usize>,
     started: Instant,
     write: bool,
 }
 
-impl StepRef<'_> {
+/// A running step. One past the step cap is only counted.
+pub struct StepRef<O = Arc<Op>> {
+    op: O,
+    index: Option<usize>,
+    started: Instant,
+    write: bool,
+}
+
+impl<O: Borrow<Op>> StepRef<O> {
+    fn new(op: O, step: OpenStep) -> Self {
+        Self {
+            op,
+            index: step.index,
+            started: step.started,
+            write: step.write,
+        }
+    }
+
     pub fn end(&self, outcome: &str, exit_code: Option<i64>, stderr: &str) {
-        let op = self.op;
+        let op = self.op.borrow();
         let now = op.log.0.clock.instant();
         let record = {
             let _state = op.log.state();
@@ -590,7 +621,8 @@ fn last_failed_stderr(steps: &[Step]) -> Option<&str> {
         .find_map(|step| step.stderr.as_deref())
 }
 
-fn render_command(argv: &[String]) -> String {
+/// The command line shown for a git run. `argv` is already redacted.
+pub fn render_command(argv: &[String]) -> String {
     let mut out = String::from("git");
     for arg in argv {
         out.push(' ');

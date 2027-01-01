@@ -17,21 +17,21 @@ apps/kira-space/internal/gitaskpass.TestRunHelper_MissingPromptArgExitsOne: P102
 apps/kira-space/internal/gitaskpass.TestRunHelper_SSHAskPassPromptConfirm_AnswerNeverPrintedExitCodeCarriesTheDecision: P1028 port
 apps/kira-space/internal/gitaskpass.TestRunHelper_SSHAskPassPromptNone_NeverContactsTheBroker: P1028 port
 apps/kira-space/internal/gitaskpass.TestShouldInterpose: P1028 port
-apps/kira-space/internal/gitclient.TestBuildArgv_ConfigOverridesThenNoPagerFirst: P1028 port
-apps/kira-space/internal/gitclient.TestBuildArgv_ReadOnlyAddsNoOptionalLocks: P1028 port
-apps/kira-space/internal/gitclient.TestBuildArgv_WriteOmitsNoOptionalLocks: P1028 port
-apps/kira-space/internal/gitclient.TestBuildEnv_AppendsHygieneOntoBase: P1028 port
-apps/kira-space/internal/gitclient.TestBuildEnv_ExtraWinsOverHygieneOnDuplicateKey: P1028 port
-apps/kira-space/internal/gitclient.TestBuildEnv_StripsGitRedirectEnvKeys: P1028 port
+apps/kira-space/internal/gitclient.TestBuildArgv_ConfigOverridesThenNoPagerFirst: P1028 ported kira-svc-gitclient build_argv_config_overrides_then_no_pager_first
+apps/kira-space/internal/gitclient.TestBuildArgv_ReadOnlyAddsNoOptionalLocks: P1028 ported kira-svc-gitclient build_argv_read_only_adds_no_optional_locks
+apps/kira-space/internal/gitclient.TestBuildArgv_WriteOmitsNoOptionalLocks: P1028 ported kira-svc-gitclient build_argv_write_omits_no_optional_locks
+apps/kira-space/internal/gitclient.TestBuildEnv_AppendsHygieneOntoBase: P1028 ported kira-svc-gitclient build_env_appends_hygiene_onto_base
+apps/kira-space/internal/gitclient.TestBuildEnv_ExtraWinsOverHygieneOnDuplicateKey: P1028 ported kira-svc-gitclient build_env_extra_wins_over_hygiene_on_a_duplicate_key
+apps/kira-space/internal/gitclient.TestBuildEnv_StripsGitRedirectEnvKeys: P1028 ported kira-svc-gitclient build_env_strips_git_redirect_keys
 apps/kira-space/internal/gitclient.TestClassify: P1028 port
-apps/kira-space/internal/gitclient.TestClassify_CancelledBeforeExitCode: P1028 port
-apps/kira-space/internal/gitclient.TestClassify_DeadlineExceeded: P1028 port
+apps/kira-space/internal/gitclient.TestClassify_CancelledBeforeExitCode: P1028 ported kira-svc-gitclient classify_cancelled_before_exit_code
+apps/kira-space/internal/gitclient.TestClassify_DeadlineExceeded: P1028 ported kira-svc-gitclient classify_deadline_exceeded
 apps/kira-space/internal/gitclient.TestClassify_NFDEventPathMatchesNFCCommonDir: P1028 port
-apps/kira-space/internal/gitclient.TestClassify_NotARepository: P1028 port
-apps/kira-space/internal/gitclient.TestClassify_PermissionDenied: P1028 port
-apps/kira-space/internal/gitclient.TestClassify_SpawnFailure: P1028 port
-apps/kira-space/internal/gitclient.TestClassify_Success: P1028 port
-apps/kira-space/internal/gitclient.TestClassify_UnknownFallsThrough: P1028 port
+apps/kira-space/internal/gitclient.TestClassify_NotARepository: P1028 ported kira-svc-gitclient classify_not_a_repository
+apps/kira-space/internal/gitclient.TestClassify_PermissionDenied: P1028 ported kira-svc-gitclient classify_permission_denied
+apps/kira-space/internal/gitclient.TestClassify_SpawnFailure: P1028 ported kira-svc-gitclient classify_spawn_failure
+apps/kira-space/internal/gitclient.TestClassify_Success: P1028 ported kira-svc-gitclient classify_success
+apps/kira-space/internal/gitclient.TestClassify_UnknownFallsThrough: P1028 ported kira-svc-gitclient classify_unknown_falls_through
 apps/kira-space/internal/gitclient.TestDarwinLocator_ConfiguredPathWins: P1028 port
 apps/kira-space/internal/gitclient.TestDarwinLocator_HomebrewBeforeUsrLocalBeforeShim: P1028 port
 apps/kira-space/internal/gitclient.TestDarwinLocator_NeverStatsShimWhenCLToolsMissing: P1028 port
@@ -48,8 +48,8 @@ apps/kira-space/internal/gitclient.TestDiscovery_TooOld: P1028 port
 apps/kira-space/internal/gitclient.TestDiscovery_UnusableOnSpawnFailure: P1028 port
 apps/kira-space/internal/gitclient.TestDiscovery_UnusableOnUnparseableVersion: P1028 port
 apps/kira-space/internal/gitclient.TestDiscovery_VersionProbeTimesOut: P1028 port
-apps/kira-space/internal/gitclient.TestError_SummaryFallsBackToExitCodeWhenStderrEmpty: P1028 port
-apps/kira-space/internal/gitclient.TestError_SummaryIsFirstNonEmptyStderrLine: P1028 port
+apps/kira-space/internal/gitclient.TestError_SummaryFallsBackToExitCodeWhenStderrEmpty: P1028 ported kira-svc-gitclient summary_falls_back_to_the_exit_code
+apps/kira-space/internal/gitclient.TestError_SummaryIsFirstNonEmptyStderrLine: P1028 ported kira-svc-gitclient summary_is_the_first_non_empty_stderr_line
 apps/kira-space/internal/gitclient.TestExecProcess_CloseIsIdempotentAndSafeAfterWait: P1028 port
 apps/kira-space/internal/gitclient.TestGracefulStopDelay_IsPositiveAndBounded: P1028 drop asserts only the range of a Go constant
 apps/kira-space/internal/gitclient.TestIdentify_BareRepo: P1028 port
@@ -80,11 +80,11 @@ apps/kira-space/internal/gitclient.TestRun: P1028 port
 apps/kira-space/internal/gitclient.TestRunIgnoresRepoFsmonitorCommand: P1028 port
 apps/kira-space/internal/gitclient.TestRun_DoesNotHangOnGrandchildHoldingPipesOpen: P1028 port
 apps/kira-space/internal/gitclient.TestStart_CancellationKillsAndUnblocksReader: P1028 port
-apps/kira-space/internal/gitclient.TestStart_CancellationStopsEscalationTimerAfterCleanExit: P1028 port
+apps/kira-space/internal/gitclient.TestStart_CancellationStopsEscalationTimerAfterCleanExit: P1028 ported kira-process cancel_after_clean_exit_leaves_no_escalation
 apps/kira-space/internal/gitclient.TestStart_GrandchildDoesNotHoldPipeOpen: P1028 port
 apps/kira-space/internal/gitclient.TestStart_StdoutStreamsBeforeWait: P1028 port
 apps/kira-space/internal/gitclient.TestStripLockSuffix: P1028 port
-apps/kira-space/internal/gitclient.TestTailWriter: P1028 port
+apps/kira-space/internal/gitclient.TestTailWriter: P1028 ported kira-process tail_buffer
 apps/kira-space/internal/gitclient/catfile.TestBatchFraming_Ambiguous: P1028 port
 apps/kira-space/internal/gitclient/catfile.TestBatchFraming_ContentMissingTrailingLF: P1028 port
 apps/kira-space/internal/gitclient/catfile.TestBatchFraming_GenuinelyMalformedHeaderStillErrors: P1028 port

@@ -52,6 +52,13 @@ impl Ctx {
         }
     }
 
+    /// [`Ctx::child`] with the token that cancels it alone.
+    pub fn cancellable(&self) -> (Self, CancellationToken) {
+        let child = self.child();
+        let token = child.token.clone();
+        (child, token)
+    }
+
     /// A context of the backend and of no caller, for work that several callers share. Cancelled
     /// once the backend has stopped.
     pub fn detached(&self) -> Self {
