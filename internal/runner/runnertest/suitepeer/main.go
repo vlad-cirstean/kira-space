@@ -225,7 +225,7 @@ func (p *peer) obey(in io.Reader, out io.Writer) error {
 	lines := bufio.NewScanner(in)
 	answers := json.NewEncoder(out)
 	for lines.Scan() {
-		answer, err := p.command(strings.Fields(lines.Text()))
+		answer, err := p.control(strings.Fields(lines.Text()))
 		if err != nil {
 			answer = map[string]any{"error": err.Error()}
 		}
@@ -236,7 +236,7 @@ func (p *peer) obey(in io.Reader, out io.Writer) error {
 	return lines.Err()
 }
 
-func (p *peer) command(f []string) (map[string]any, error) {
+func (p *peer) control(f []string) (map[string]any, error) {
 	done := map[string]any{"ok": true}
 	arity := map[string]int{"chaos": 2, "fill": 1, "heal": 0, "jump": 1, "counts": 0}
 	if len(f) == 0 {
