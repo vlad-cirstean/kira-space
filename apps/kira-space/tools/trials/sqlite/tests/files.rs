@@ -23,8 +23,8 @@ fn tmp(name: &str) -> PathBuf {
 fn peer() -> &'static Path {
     static PEER: OnceLock<PathBuf> = OnceLock::new();
     PEER.get_or_init(|| {
-        let out =
-            Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("sqlitepeer-{}", std::process::id()));
+        let out = Path::new(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("sqlitepeer-{}", std::process::id()));
         let status = Command::new("go")
             .args(["build", "-o"])
             .arg(&out)
@@ -137,11 +137,7 @@ fn new_database_matches_go() {
         let db = open(&by_rust).expect("open");
         migrate(&db, &migrations(kind)).expect("migrate");
         drop(db);
-        assert_same(
-            &go(&["dump", s(&by_go)]),
-            &go(&["dump", s(&by_rust)]),
-            kind,
-        );
+        assert_same(&go(&["dump", s(&by_go)]), &go(&["dump", s(&by_rust)]), kind);
     }
 }
 
@@ -252,7 +248,10 @@ fn wal_left_by_a_killed_writer() {
     kill_with_wal(spawn(peer(), &["walkill", s(&from_go)]), &from_go);
     let db = open(&from_go).expect("open");
     assert_eq!(
-        count(&db, "SELECT count(*) FROM settings WHERE key LIKE 'walkill-%'"),
+        count(
+            &db,
+            "SELECT count(*) FROM settings WHERE key LIKE 'walkill-%'"
+        ),
         50
     );
     check(&db).expect("check");
@@ -329,7 +328,11 @@ fn locks_and_busy_timeout() {
     assert_eq!(line_from(&mut child), "locked");
     let start = Instant::now();
     let opened = open(&path).map(drop);
-    println!("Rust open while Go holds: {:?} after {:?}", opened, start.elapsed());
+    println!(
+        "Rust open while Go holds: {:?} after {:?}",
+        opened,
+        start.elapsed()
+    );
     let go_open = Command::new(peer())
         .args(["count", s(&path), "short"])
         .output()
@@ -353,7 +356,8 @@ fn online_backup_of_an_open_file() {
     let mut holder = spawn(peer(), &["hold", s(&path), "1500"]);
     assert_eq!(line_from(&mut holder), "locked");
     let out = dir.join("backup.db");
-    db.backup("main", &out, None::<fn(rusqlite::backup::Progress)>).expect("backup");
+    db.backup("main", &out, None::<fn(rusqlite::backup::Progress)>)
+        .expect("backup");
     assert!(holder.wait().expect("wait").success());
 
     let copy = open(&out).expect("open backup");

@@ -19,6 +19,7 @@ const MARKER: &str = "__TRIAL_ENV__";
 const PROBE_LIMIT: Duration = Duration::from_secs(5);
 const DRAIN: Duration = Duration::from_millis(500);
 const WAIT: Duration = Duration::from_secs(10);
+const REAP: Duration = Duration::from_secs(2);
 
 macro_rules! ensure {
     ($cond:expr, $($why:tt)+) => {
@@ -145,7 +146,8 @@ async fn session() -> Outcome {
 
 async fn interrupt() -> Outcome {
     let mut t = Term::spawn("bash", &["--norc", "--noprofile", "-i"])?;
-    t.send("sleep 30 & echo BG=$!':E'ND\n").await?;
+    // A blank after `$!`: bash 3.2 reads `!'` as a history event.
+    t.send("sleep 30 & echo BG=$! ':E'ND\n").await?;
     t.expect(":END").await?;
     let background = t.number("BG=").ok_or("no background id")?;
     t.send("echo GO''ING; sleep 40\n").await?;
@@ -321,18 +323,32 @@ async fn group_stop() -> Outcome {
 
     let mut deaf = piped("trap '' TERM; sleep 30 & a=$!; sleep 30 & echo $a $!; wait")?;
     let line = read_line(deaf.stdout.as_mut().ok_or("no pipe")?).await?;
+    let group = pid_of(&deaf).ok_or("child gone")?;
     ensure!(
         stop_group(&mut deaf, Duration::from_millis(500)).await?,
         "a group that ignores SIGTERM ended without SIGKILL"
     );
+    let answer = rustix::process::test_kill_process_group(group);
+    let ended = Instant::now();
+    let mut listed = 0;
     for pid in line.split_whitespace() {
         let pid = Pid::from_raw(pid.parse()?).ok_or("bad id")?;
-        ensure!(
-            rustix::process::test_kill_process(pid) == Err(Errno::SRCH),
-            "grandchild {pid:?} still there"
-        );
+        // A killed orphan stays listed until init reaps it. A survivor sleeps far past this bound.
+        let mut first = true;
+        while rustix::process::test_kill_process(pid) != Err(Errno::SRCH) {
+            listed += usize::from(std::mem::take(&mut first));
+            ensure!(
+                ended.elapsed() < REAP,
+                "grandchild {pid:?} still there {REAP:?} after the group ended"
+            );
+            sleep(Duration::from_millis(5)).await;
+        }
     }
-    Ok("SIGTERM alone, then SIGKILL after grace; grandchildren gone".into())
+    Ok(format!(
+        "SIGTERM alone, then SIGKILL after grace; grandchildren gone ({listed} still listed when the \
+         group counted as ended, all reaped within {:?}; a group probe right after gives {answer:?})",
+        ended.elapsed()
+    ))
 }
 
 struct Collected {
@@ -481,25 +497,32 @@ async fn login_environment(
     shell: &str,
     script: &str,
     home: Option<&std::path::Path>,
+    errors: Stdio,
     limit: Duration,
 ) -> Result<Answer, String> {
     let at = Instant::now();
-    let (pty, pts) = pty_process::open().map_err(|e| e.to_string())?;
+    let (mut pty, pts) = pty_process::open().map_err(|e| e.to_string())?;
     let mut cmd = pty_process::Command::new(shell)
         .args(["-l", "-i", "-c", script])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(errors)
         .kill_on_drop(true);
     if let Some(home) = home {
         cmd = cmd.env("HOME", home).env("ZDOTDIR", home);
     }
     let child = cmd.spawn(pts).map_err(|e| e.to_string())?;
     let got = collect(child, limit).await.map_err(|e| e.to_string())?;
-    drop(pty);
     if got.timed_out {
-        return Err(format!("no answer within {limit:?}"));
+        let mut shown = Vec::new();
+        let _ = timeout(DRAIN, pty.read_to_end(&mut shown)).await;
+        let marker = String::from_utf8_lossy(&got.out).contains(MARKER);
+        return Err(format!(
+            "no answer within {limit:?}; script ran: {marker}; on the terminal: {:?}",
+            tail(&shown)
+        ));
     }
+    drop(pty);
     let text = String::from_utf8_lossy(&got.out);
     let (_, env) = text
         .split_once(&format!("{MARKER}\0"))
@@ -514,6 +537,11 @@ async fn login_environment(
     })
 }
 
+/// The end of what a shell wrote.
+fn tail(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(&bytes[bytes.len().saturating_sub(600)..]).into_owned()
+}
+
 fn probe_script() -> String {
     format!("printf '{MARKER}\\0'; env -0")
 }
@@ -523,7 +551,9 @@ async fn owner_login() -> ExitCode {
         eprintln!("SHELL is not set");
         return ExitCode::FAILURE;
     };
-    match login_environment(&shell, &probe_script(), None, PROBE_LIMIT).await {
+    let script = probe_script();
+    let asked = login_environment(&shell, &script, None, Stdio::null(), PROBE_LIMIT);
+    match asked.await {
         Ok(answer) => {
             println!("answered in {} ms", answer.took.as_millis());
             for name in answer.names {
@@ -562,14 +592,24 @@ async fn login_shells_in(home: &std::path::Path) -> Outcome {
             missing.push(shell);
             continue;
         }
-        let answer = login_environment(shell, &probe_script(), Some(home), PROBE_LIMIT).await?;
+        // A file, not a pipe: the shell sees no terminal on it either way, and the made-up home
+        // keeps the owner's values out of it.
+        let log = home.join(format!("{shell}.stderr"));
+        let errors = Stdio::from(std::fs::File::create(&log)?);
+        let answer = login_environment(shell, &probe_script(), Some(home), errors, PROBE_LIMIT)
+            .await
+            .map_err(|e| {
+                let errors = std::fs::read(&log).unwrap_or_default();
+                format!("{shell}: {e}; on standard error: {:?}", tail(&errors))
+            })?;
         ensure!(
             answer.names.iter().any(|n| n == "TRIAL_FROM_PROFILE"),
             "{shell}: profile not read"
         );
         let asks = "read x </dev/tty; echo never";
         let at = Instant::now();
-        let asked = login_environment(shell, asks, Some(home), Duration::from_secs(1)).await;
+        let limit = Duration::from_secs(1);
+        let asked = login_environment(shell, asks, Some(home), Stdio::null(), limit).await;
         let took = at.elapsed();
         ensure!(
             asked.is_err(),
