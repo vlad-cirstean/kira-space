@@ -10,7 +10,7 @@
 # named shard lands in its group's `other` shard.
 #
 # `containers/adapters` is what test-matrix.sh runs with KIRA_TEST_MATRIX=1, so CI runs only
-# `containers/other`. --check keeps the two lists equal.
+# `containers/other` and the `containers/dbmcpflow*` slices. --check keeps the two lists equal.
 #
 # A new package that starts containers must match the containers group (GROUP_PATTERN), or its
 # fixtures pull from Docker Hub in the `rest` job.
@@ -21,6 +21,8 @@ GROUP_PATTERN='/internal/adapters/|/internal/ipcfixture|/flows/dockerflow|/flows
 # Row: group;shard;pattern (ERE on import path, empty = remainder);slice k/n. The first match owns a
 # package.
 TABLE='containers;adapters;/internal/adapters/(postgres|mysqlfamily|clickhouse|mongo|redis|kafka|sqs|s3|sqlite)$;
+containers;dbmcpflow1;/internal/flows/dbmcpflow$;1/2
+containers;dbmcpflow2;/internal/flows/dbmcpflow$;2/2
 containers;other;;
 rest;adeflow1;/internal/flows/adeflow$;1/2
 rest;adeflow2;/internal/flows/adeflow$;2/2
