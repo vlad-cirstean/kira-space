@@ -783,7 +783,12 @@ export const FAMILIES: readonly Family[] = [
       body: /Header\.Get\("X-Kira-Terminal"\)/,
       notIn: /(?:^|\/)internal\/(?:harness\/hookhttp|runner\/daemon)\//,
     },
-    lib: { go: /hookhttp\./ },
+    rs: {
+      // Reading the terminal header: the daemon's relay is the one Rust endpoint that takes a hook.
+      body: /\.get\(\s*(?:TERMINAL_HEADER\b|"x-kira-terminal")|header\(TERMINAL_HEADER\)\.filter/,
+      notIn: /(?:^|\/)crates\/kira-runner-daemon\/src\/hooks\.rs$/,
+    },
+    lib: { go: /hookhttp\./, rs: /\bkira_runner_daemon::hooks::/ },
   },
   {
     id: 'frame-prefix',

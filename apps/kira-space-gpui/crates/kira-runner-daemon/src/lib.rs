@@ -6,6 +6,7 @@ pub mod attach;
 pub mod config;
 pub mod desk;
 pub mod error;
+pub mod hooks;
 pub mod manager;
 mod meta;
 pub mod runtime;

@@ -6,6 +6,7 @@ mod child;
 mod codec;
 mod frame;
 mod handshake;
+pub mod hook_fallback;
 pub mod message;
 pub mod mux;
 pub mod payload;
