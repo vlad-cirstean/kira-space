@@ -7,14 +7,16 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"reflect"
 	"strconv"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/api"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
-func TestMain(m *testing.M) { os.Exit(flowharness.Main(m)) }
+func TestMain(m *testing.M) { os.Exit(rig.Main(m)) }
 
 // gitRequests reads the request names the git router serves: requestHandlers keys plus Stream
 // cases; the table is unexported, so parse the source.
@@ -54,8 +56,25 @@ func gitRequests(t *testing.T) []string {
 	return out
 }
 
+// boundMethods reads the generated client of every bound service but Test; wireapp's parity test
+// holds it equal to what the backend binds.
+func boundMethods(t *testing.T) []string {
+	t.Helper()
+	fields := reflect.ValueOf(api.New(nil)).Elem()
+	var svcs []any
+	for i := range fields.NumField() {
+		if fields.Type().Field(i).Name != "Test" {
+			svcs = append(svcs, fields.Field(i).Interface())
+		}
+	}
+	out := flowtest.BoundMethods(svcs)
+	if len(out) < 500 {
+		t.Fatalf("read %d bound methods from the client, reflection out of date", len(out))
+	}
+	return out
+}
+
 func TestEveryBoundMethodAndRequestHasAFlow(t *testing.T) {
-	app := flowharness.New(t)
-	names := append(flowtest.BoundMethods(app.W.Bound()), gitRequests(t)...)
+	names := append(boundMethods(t), gitRequests(t)...)
 	flowtest.CheckCoverage(t, "bound", names, "..", ".", "exempt.txt")
 }

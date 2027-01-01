@@ -6,3 +6,5 @@ wireapp.TestNormalBuildHasNoTestService: it builds its own normal backend and ig
 wireapp.TestOptionsSampleMatchesTheDocument: it compares a sample document with testopts and starts no backend.
 wireapp.TestKillHookWaitsForItsRequest: it feeds the harness's tap and writer its own frames and starts no backend.
 upgradeflow.TestHomesComplete: it checks the committed old homes and starts no backend.
+coverage.TestEveryBoundMethodAndRequestHasAFlow: it reads the generated client and flow sources and starts no backend.
+configflow.TestSecretReferenceResolution: it tests the config file library in its own process and takes only a home from the harness.
