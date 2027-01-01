@@ -4225,6 +4225,7 @@ dependencies = [
  "kira-files",
  "kira-messages",
  "kira-wire",
+ "regex",
  "serde",
  "serde_json",
  "tempfile",
