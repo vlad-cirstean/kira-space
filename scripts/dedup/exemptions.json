@@ -22,5 +22,11 @@
     "kind": "path",
     "paths": ["apps/kira-space/internal/flowharness/wiretypes/**"],
     "reason": "test copy by design: genwire and hand-written copies of core wire types, so flow tests import no core code"
+  },
+  {
+    "id": "E5",
+    "kind": "path",
+    "paths": ["apps/kira-space/tools/trials/**"],
+    "reason": "temporary trial code outside the app workspace, deleted with the trials; drop this entry then"
   }
 ]
