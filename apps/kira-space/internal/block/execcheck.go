@@ -2,11 +2,9 @@ package block
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 )
 
@@ -24,18 +22,6 @@ func checkExec(s door.ExecSettings) error {
 	if s.ExecUnknown != "" && !execrules.ValidUnknown(s.ExecUnknown) {
 		return fmt.Errorf("invalid value %q", s.ExecUnknown)
 	}
-	var rules []execrules.Rule
-	var defaults map[string]execcmd.Levels
-	if len(s.ExecRules) > 0 {
-		if err := json.Unmarshal(s.ExecRules, &rules); err != nil {
-			return err
-		}
-	}
-	if len(s.ExecDefaults) > 0 {
-		if err := json.Unmarshal(s.ExecDefaults, &defaults); err != nil {
-			return err
-		}
-	}
-	_, err := execrules.Compile(rules, defaults)
+	_, err := execrules.CompileJSON(s.ExecRules, s.ExecDefaults)
 	return err
 }

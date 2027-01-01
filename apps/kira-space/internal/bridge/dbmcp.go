@@ -2,23 +2,27 @@ package bridge
 
 import (
 	"context"
-	"github.com/kirathecat/kira-studio/internal/docker"
-	"github.com/kirathecat/kira-studio/internal/embedded"
+	"encoding/json"
 	"log/slog"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mcpauth"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/internal/embedded"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 const dbMcpServerName = "kira-studio"
+
+// Install outcomes the block answers itself; the rest are the core installer's.
+const (
+	installNotFound = "notFound"
+	installFailed   = "installFailed"
+)
 
 // dbMcpTokenName is the token file name: one instance runs per app process and Space home, so no
 // repo-id slug.
@@ -26,15 +30,11 @@ const dbMcpTokenName = "mcp-db"
 
 // DbMcpService is the Database MCP section's surface; it owns the embedded server's start and stop.
 type DbMcpService struct {
-	Deps      appcore.Deps
-	Installer harness.MCPInstaller
+	Deps blockcore.Deps
 	// Approvals is the prompt-mode broker, built once by app wiring so it outlives server restarts.
 	Approvals *dbmcp.ApprovalBroker
 	// ExecEnv is the PATH and kubeconfig exec runs kubectl with; nil leaves exec unregistered.
 	ExecEnv func() execcmd.Env
-	// ExecDockerContexts lists the docker contexts exec may name; nil skips the check. Read lazily:
-	// docker is built after the server starts.
-	ExecDockerContexts func() ([]docker.ContextInfo, error)
 	// ExecTimeCapScale, when set, multiplies exec's time caps if above zero (flow tests). Read in
 	// each exec call.
 	ExecTimeCapScale func() float64
@@ -59,14 +59,14 @@ type DbMcpService struct {
 	// SessionAudit records the session server's tool calls; the external server never audits.
 	SessionAudit dbmcp.Auditor
 
-	embedded embedded.Service[*dbmcp.Server, DbMcpStatus]
+	embedded embedded.Service[*dbmcp.Server, dbMcpState]
 }
 
-func NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approvals *dbmcp.ApprovalBroker) *DbMcpService {
-	s := &DbMcpService{Deps: deps, Installer: installer, Approvals: approvals}
-	s.embedded = embedded.Service[*dbmcp.Server, DbMcpStatus]{
+func NewDbMcpService(deps blockcore.Deps, approvals *dbmcp.ApprovalBroker) *DbMcpService {
+	s := &DbMcpService{Deps: deps, Approvals: approvals}
+	s.embedded = embedded.Service[*dbmcp.Server, dbMcpState]{
 		StartFn: func(mint bool) (*dbmcp.Server, error) {
-			home := config.KiraSpaceHome()
+			home := s.Deps.Home
 			// The helper script depends only on the token file's path, so ensure it once per start.
 			if _, err := mcpauth.EnsureHeaderHelperScript(home, mcpauth.HelperTokenPathNamed(home, dbMcpTokenName)); err != nil {
 				return nil, err
@@ -90,9 +90,9 @@ func NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approval
 			s.Approvals.AbandonExternal()
 			_ = srv.Close()
 		},
-		StatusFn: func(srv *dbmcp.Server, startErr error) DbMcpStatus {
-			inst := s.Installer.Status()
-			st := DbMcpStatus{AgentAvailable: inst.Path != "", Probed: inst.Probed}
+		// Runs under the lock, so the installer's answers are added after it (status).
+		StatusFn: func(srv *dbmcp.Server, startErr error) dbMcpState {
+			var st dbMcpState
 			if srv == nil {
 				if startErr != nil {
 					st.Error = startErr.Error()
@@ -100,11 +100,10 @@ func NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approval
 				return st
 			}
 			st.Running = true
-			// Command is "" when the helper token mirror is missing or fails to verify against the
-			// record.
-			if helperTokenValid(srv) {
-				helperPath := mcpauth.HeaderHelperScriptPath(config.KiraSpaceHome())
-				st.Command = s.Installer.Command(dbMcpServerName, srv.URL(), helperPath)
+			// url stays "" when the helper token mirror is missing or fails to verify against the
+			// record, so no command is shown.
+			if s.helperTokenValid(srv) {
+				st.url = srv.URL()
 			}
 			if exp := srv.TokenExpiry(); !exp.IsZero() {
 				st.ExpiresAt = exp.Format(time.RFC3339)
@@ -115,10 +114,41 @@ func NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approval
 	return s
 }
 
+// dbMcpState is the status read under the server's lock.
+type dbMcpState struct {
+	DbMcpStatus
+	url string
+}
+
+// status adds what the core's installer knows; call it without the server's lock held.
+func (s *DbMcpService) status(state dbMcpState) DbMcpStatus {
+	st := state.DbMcpStatus
+	st.Probed = []string{}
+	ctx := context.Background()
+	inst, err := s.Deps.Out.Installer.Status(ctx, door.Empty{})
+	if err != nil {
+		slog.Warn("db mcp: read installer status", "scope", "dbmcp", "err", err)
+		return st
+	}
+	st.AgentAvailable, st.Probed = inst.Path != "", inst.Probed
+	if state.url != "" {
+		cmd, err := s.Deps.Out.Installer.Command(ctx, s.installServer(state.url))
+		if err != nil {
+			slog.Warn("db mcp: read install command", "scope", "dbmcp", "err", err)
+		}
+		st.Command = cmd.Command
+	}
+	return st
+}
+
+func (s *DbMcpService) installServer(url string) door.InstallServer {
+	return door.InstallServer{Name: dbMcpServerName, URL: url, HelperPath: mcpauth.HeaderHelperScriptPath(s.Deps.Home)}
+}
+
 // serverConfig is shared by both instances; the external adds Token, the session pool Sessions.
 func (s *DbMcpService) serverConfig(port int) dbmcp.Config {
 	return dbmcp.Config{
-		Home:             config.KiraSpaceHome(),
+		Home:             s.Deps.Home,
 		Conns:            s.Deps.Connections,
 		Tree:             s.Deps.Tree,
 		Query:            s.Deps.Router,
@@ -173,7 +203,7 @@ type DbMcpStatus struct {
 }
 
 func (s *DbMcpService) Status() DbMcpStatus {
-	return s.embedded.Status()
+	return s.status(s.embedded.Status())
 }
 
 // dbMcpTokenProviderFor implements dbmcp.TokenProvider: mint always persists a fresh token
@@ -230,82 +260,63 @@ func helperTokenMatchesRecord(helperPath string, rec mcpauth.Record) bool {
 
 // helperTokenValid gates Command/Install on the mirror verifying against the record the server
 // checks.
-func helperTokenValid(srv *dbmcp.Server) bool {
-	helperPath := mcpauth.HelperTokenPathNamed(config.KiraSpaceHome(), dbMcpTokenName)
+func (s *DbMcpService) helperTokenValid(srv *dbmcp.Server) bool {
+	helperPath := mcpauth.HelperTokenPathNamed(s.Deps.Home, dbMcpTokenName)
 	return helperTokenMatchesRecord(helperPath, srv.TokenRecord())
 }
 
-// explainThreshold reads dbmcp.Config.ExplainThreshold fresh each call, as a stale one would
-// mis-flag queries; a read failure uses the default and logs once.
-func (s *DbMcpService) explainThreshold() int {
-	settings, err := s.Deps.Repos.Settings.GetAll()
-	if err != nil {
-		slog.Warn("db mcp: read expensive-query threshold, using default", "scope", "dbmcp", "err", err)
-		return model.DefaultSettings().Advanced.ExpensiveQueryRows
-	}
-	return settings.Advanced.ExpensiveQueryRows
+func (s *DbMcpService) settings() (door.Settings, error) {
+	return BlockSettings(s.Deps.Out.Settings)
 }
 
-// previewResponses reads dbmcp.Config.PreviewResponses fresh each call; a read failure fails closed
-// (true), as unreviewed data is the unsafe direction.
+// explainThreshold reads dbmcp.Config.ExplainThreshold fresh each call, as a stale one would
+// mis-flag queries.
+func (s *DbMcpService) explainThreshold() int {
+	settings, _ := s.settings()
+	return settings.ExpensiveQueryRows
+}
+
+// previewResponses reads dbmcp.Config.PreviewResponses fresh each call.
 func (s *DbMcpService) previewResponses() bool {
-	settings, err := s.Deps.Repos.Settings.GetAll()
-	if err != nil {
-		slog.Warn("db mcp: read preview setting, holding results for review", "scope", "dbmcp", "err", err)
-		return true
-	}
+	settings, _ := s.settings()
 	return settings.DbMcp.PreviewResponses
 }
 
-// execTool reads dbmcp.ExecConfig.Enabled fresh each call; a read failure fails closed: the tool is
-// not listed.
+// execTool reads dbmcp.ExecConfig.Enabled fresh each call.
 func (s *DbMcpService) execTool() bool {
-	settings, err := s.Deps.Repos.Settings.GetAll()
-	if err != nil {
-		slog.Warn("db mcp: read exec setting, turning exec off", "scope", "dbmcp", "err", err)
-		return false
-	}
+	settings, _ := s.settings()
 	return settings.DbMcp.ExecTool
 }
 
-// execUnknown is dbmcp.ExecConfig.Unknown's real backend; a read failure denies.
+// execUnknown is dbmcp.ExecConfig.Unknown's real backend.
 func (s *DbMcpService) execUnknown() string {
-	settings, err := s.Deps.Repos.Settings.GetAll()
-	if err != nil {
-		slog.Warn("db mcp: read exec unknown setting, denying", "scope", "dbmcp", "err", err)
-		return string(execcmd.Deny)
-	}
+	settings, _ := s.settings()
 	return settings.DbMcp.ExecUnknown
 }
 
 // execDockerContexts maps docker context names to their endpoint hosts.
 func (s *DbMcpService) execDockerContexts() (map[string]string, error) {
-	if s.ExecDockerContexts == nil {
-		return nil, nil
-	}
-	list, err := s.ExecDockerContexts()
+	got, err := s.Deps.Out.Docker.Contexts(context.Background(), door.Empty{})
 	if err != nil {
-		return nil, err
+		return nil, dbmcp.DoorError(err)
 	}
-	out := make(map[string]string, len(list))
-	for _, c := range list {
-		out[c.Name] = c.Host
-	}
-	return out, nil
+	return got.Hosts, nil
 }
 
 func (s *DbMcpService) execReview() map[string]execcmd.ReviewClasses {
-	settings, err := s.Deps.Repos.Settings.GetAll()
-	if err != nil {
-		slog.Warn("db mcp: read exec review setting, holding results for review", "scope", "dbmcp", "err", err)
-		all := execcmd.ReviewClasses{Read: true, Write: true, Destructive: true}
-		out := map[string]execcmd.ReviewClasses{}
-		for _, e := range execcmd.Entries() {
-			out[e.Binary] = all
-		}
-		return out
+	settings, _ := s.settings()
+	var review map[string]execcmd.ReviewClasses
+	if len(settings.DbMcp.ExecReview) == 0 {
+		return review
 	}
-	return settings.DbMcp.ExecReview
+	if err := json.Unmarshal(settings.DbMcp.ExecReview, &review); err != nil {
+		slog.Warn("db mcp: read exec review setting, holding results for review", "scope", "dbmcp", "err", err)
+		review = map[string]execcmd.ReviewClasses{}
+		for _, e := range execcmd.Entries() {
+			review[e.Binary] = execcmd.ReviewClasses{Read: true, Write: true, Destructive: true}
+		}
+	}
+	return review
 }
 
 func (s *DbMcpService) execTimeCapScale() float64 {
@@ -322,7 +333,7 @@ func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
 	cfg := &dbmcp.ExecConfig{
 		Enabled: s.execTool, Unknown: s.execUnknown, Review: s.execReview, Env: s.ExecEnv, DockerContexts: s.execDockerContexts,
 		TimeCapScale: s.execTimeCapScale,
-		Rules:        func() (execrules.Set, error) { return ExecRuleSet(s.Deps.Repos.Settings) },
+		Rules:        func() (execrules.Set, error) { return ExecRuleSet(s.Deps.Out.Settings) },
 		Recorder:     s.Execs,
 	}
 	cfg.Git = s.Git
@@ -333,11 +344,8 @@ func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
 // would bypass the settings leaf.
 func (s *DbMcpService) startIfEnabled() {
 	s.embedded.StartIfEnabled("dbmcp", func() (bool, error) {
-		settings, err := s.Deps.Repos.Settings.GetAll()
-		if err != nil {
-			return false, err
-		}
-		return settings.DbMcp.ServerEnabled, nil
+		settings, err := s.settings()
+		return settings.DbMcp.ServerEnabled, err
 	})
 }
 
@@ -358,30 +366,29 @@ type DbMcpSetEnabledArgs struct {
 // SetEnabled patches the settings leaf and starts or stops the instance in one call, skipping
 // draft/Save.
 func (s *DbMcpService) SetEnabled(args DbMcpSetEnabledArgs) (DbMcpStatus, error) {
-	merged, err := s.Deps.Repos.Settings.Set(model.SettingsPatch{
-		DbMcp: &model.DbMcpPatch{ServerEnabled: &args.Enabled},
-	})
-	if err != nil {
-		return DbMcpStatus{}, ipcerr.InternalErr(err)
+	if _, err := s.Deps.Out.Settings.SetServerEnabled(context.Background(), door.ServerEnabled{Enabled: args.Enabled}); err != nil {
+		return DbMcpStatus{}, err
 	}
-	s.Deps.Events.Emit(ChannelSettingsChanged, merged)
-
 	st, err := s.embedded.SetRunning(args.Enabled)
 	if err != nil {
 		slog.Warn("db mcp: start on enable", "scope", "dbmcp", "err", err)
 	}
-	return st, nil
+	return s.status(st), nil
 }
 
 // Regenerate mints a fresh token for the running instance without touching setting or lifecycle; a
 // no-op when nothing runs.
 func (s *DbMcpService) Regenerate() DbMcpStatus {
+	return s.status(s.regenerate())
+}
+
+func (s *DbMcpService) regenerate() dbMcpState {
 	s.embedded.Mu.Lock()
 	defer s.embedded.Mu.Unlock()
 	if s.embedded.Server == nil {
 		return s.embedded.StatusLocked()
 	}
-	path := mcpauth.PathNamed(config.KiraSpaceHome(), dbMcpTokenName)
+	path := mcpauth.PathNamed(s.Deps.Home, dbMcpTokenName)
 	plain, rec, err := mcpauth.MintTTL(mcpauth.TTL)
 	if err != nil {
 		slog.Warn("db mcp: regenerate token", "scope", "dbmcp", "err", err)
@@ -393,7 +400,7 @@ func (s *DbMcpService) Regenerate() DbMcpStatus {
 	}
 	// Rotation rewrites this file without re-registration, so a stale mirror would defeat
 	// Regenerate.
-	if err := mcpauth.SaveHelperToken(mcpauth.HelperTokenPathNamed(config.KiraSpaceHome(), dbMcpTokenName), plain); err != nil {
+	if err := mcpauth.SaveHelperToken(mcpauth.HelperTokenPathNamed(s.Deps.Home, dbMcpTokenName), plain); err != nil {
 		slog.Warn("db mcp: persist regenerated helper token", "scope", "dbmcp", "err", err)
 		return s.embedded.StatusLocked()
 	}
@@ -401,31 +408,31 @@ func (s *DbMcpService) Regenerate() DbMcpStatus {
 	return s.embedded.StatusLocked()
 }
 
-// DbMcpInstallResult is harness.InstallResult's wire projection.
+// DbMcpInstallResult is the installer's answer on the wire.
 type DbMcpInstallResult struct {
 	Outcome string   `json:"outcome"`
 	Detail  string   `json:"detail"`
 	Probed  []string `json:"probed"`
 }
 
-func toWireDbMcpInstallResult(r harness.InstallResult) DbMcpInstallResult {
-	return DbMcpInstallResult{Outcome: r.Outcome, Detail: r.Detail, Probed: r.Probed}
-}
-
-// InstallAgent never returns a Go error, matching MCPInstaller.Install's contract.
+// InstallAgent never returns a Go error, matching the installer's contract.
 func (s *DbMcpService) InstallAgent(ctx context.Context) DbMcpInstallResult {
 	// The lock covers only the state check: the spawn can take 30 s, so holding mu would block
 	// Status, the toggle and quit.
 	s.embedded.Mu.Lock()
 	srv := s.embedded.Server
-	if srv == nil || !helperTokenValid(srv) {
+	if srv == nil || !s.helperTokenValid(srv) {
 		s.embedded.Mu.Unlock()
-		return DbMcpInstallResult{Outcome: harness.OutcomeNotFound}
+		return DbMcpInstallResult{Outcome: installNotFound}
 	}
 	url := srv.URL()
 	s.embedded.Mu.Unlock()
-	helperPath := mcpauth.HeaderHelperScriptPath(config.KiraSpaceHome())
-	return toWireDbMcpInstallResult(s.Installer.Install(ctx, dbMcpServerName, url, helperPath))
+	res, err := s.Deps.Out.Installer.Install(ctx, s.installServer(url))
+	if err != nil {
+		slog.Warn("db mcp: install", "scope", "dbmcp", "err", err)
+		return DbMcpInstallResult{Outcome: installFailed, Detail: dbmcp.DoorError(err).Error()}
+	}
+	return DbMcpInstallResult(res)
 }
 
 // DbMcpApprovalArgs names one held run_query result.

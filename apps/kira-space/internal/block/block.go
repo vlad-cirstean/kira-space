@@ -32,6 +32,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbaudit"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/enginecache"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
@@ -44,9 +45,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tree"
 	"github.com/kirathecat/kira-studio/internal/configfs"
-	"github.com/kirathecat/kira-studio/internal/docker"
-	"github.com/kirathecat/kira-studio/internal/harness"
-	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/secrets"
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
@@ -65,11 +63,7 @@ type Options struct {
 
 // Old is what packages of the block still take from a core in the same process.
 type Old struct {
-	Deps      appcore.Deps
-	Installer harness.MCPInstaller
-	UserEnv   *loginshell.UserEnv
-	// DockerContexts lists the docker contexts exec may name; nil until docker is built.
-	DockerContexts func() ([]docker.ContextInfo, error)
+	Deps appcore.Deps
 	// AuditChanged tells the windows that a task's database audit trail changed.
 	AuditChanged func(taskID string)
 }
@@ -279,11 +273,25 @@ func adapterLog(level, message string) {
 	}
 }
 
+// userEnv reads the environment of children that run user code from the core.
+func userEnv(env out.UserEnv) func() []string {
+	return func() []string {
+		got, err := env.Get(context.Background(), door.Empty{})
+		if err != nil {
+			slog.Warn("db mcp: read the user environment", "scope", "dbmcp", "err", err)
+			return nil
+		}
+		vars := make([]string, len(got.Vars))
+		for i, v := range got.Vars {
+			vars[i] = string(v)
+		}
+		return vars
+	}
+}
+
 // buildAgentTools builds what agents reach: prepared requests, kept values and the MCP server with
 // its session pool.
 func (b *Block) buildAgentTools(o Options, envSecrets *environments.Secrets) {
-	old := o.Old
-	repositories := old.Deps.Repos
 	emitter := o.Out.Events
 	b.Prepared = prepared.New(o.Out.Prompts)
 	b.Kept = keptvars.New(keptvars.Options{
@@ -292,24 +300,23 @@ func (b *Block) buildAgentTools(o Options, envSecrets *environments.Secrets) {
 	})
 	agentAPI := &agentapi.Service{
 		Kept: b.Kept, Envs: b.EnvFiles, Secrets: envSecrets, Ops: b.deps.Router.Host(),
-		Globals: bridge.AgentAPIGlobals(repositories.Settings), Access: bridge.AgentAPIAccess(repositories.Settings),
+		Globals: bridge.AgentAPIGlobals(o.Out.Settings), Access: bridge.AgentAPIAccess(o.Out.Settings),
 	}
 	b.Environments = &bridge.EnvironmentsService{Deps: b.deps, Files: b.EnvFiles, Agent: agentAPI}
 
 	// The approval broker is built here so pending items survive a server restart.
 	broker := dbmcp.NewApprovalBroker(time.Now, o.Out.Approvals)
-	svc := bridge.NewDbMcpService(b.oldDeps, old.Installer, broker)
+	svc := bridge.NewDbMcpService(b.deps, broker)
 	svc.Port = o.Port
 	svc.Prepared = b.Prepared
 	svc.SessionAudit = b.audit
 	broker.SetObserver(b.audit)
 	svc.API = agentAPI
-	svc.ExecEnv = execcmd.EnvOf(old.UserEnv)
+	svc.ExecEnv = execcmd.EnvOf(userEnv(o.Out.UserEnv))
 	svc.Git = dbmcp.GitOver(o.Out.Git)
 	svc.Scripts, svc.Runs = dbmcp.ScriptsOver(o.Out.Scripts)
 	svc.Execs = &bridge.ExecRuns{Ops: o.Out.Ops}
 	svc.Kept = b.Kept
-	svc.ExecDockerContexts = old.DockerContexts
 	b.DbMcp = svc
 
 	sessions := bridge.NewDbMcpSessions(svc)

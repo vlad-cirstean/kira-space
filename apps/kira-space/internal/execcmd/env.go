@@ -3,8 +3,6 @@ package execcmd
 import (
 	"os"
 	"strings"
-
-	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
 // Env is a spawned command's environment: minimal basics, PassEnv variables that are set, then
@@ -26,10 +24,10 @@ type Env struct {
 }
 
 // EnvOf reads PATH and KUBECONFIG from the user environment, resolved once per app run.
-func EnvOf(u *loginshell.UserEnv) func() Env {
+func EnvOf(vars func() []string) func() Env {
 	return func() Env {
 		var env Env
-		for _, kv := range u.Env() {
+		for _, kv := range vars() {
 			switch k, v, _ := strings.Cut(kv, "="); k {
 			case "PATH":
 				env.Path = v

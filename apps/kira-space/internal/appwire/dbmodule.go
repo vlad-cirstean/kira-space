@@ -71,8 +71,7 @@ func (w *Wired) inProcessBlock(deps appcore.Deps, opts Options) func(blockcore.O
 		return block.New(block.Options{
 			DB: opts.DB.DB, Cipher: opts.Cipher, Home: config.KiraSpaceHome(), Port: opts.DbMcpPort, Out: out,
 			Old: block.Old{
-				Deps:      deps,
-				Installer: w.installer(opts), UserEnv: opts.UserEnv, DockerContexts: w.dockerContexts,
+				Deps: deps,
 				AuditChanged: func(taskID string) {
 					w.Emitter.Emit(adewire.ChannelDbAudit, adewire.DbAuditEvent{TaskID: taskID})
 				},

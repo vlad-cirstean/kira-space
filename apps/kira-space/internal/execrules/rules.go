@@ -2,6 +2,7 @@
 package execrules
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -59,6 +60,23 @@ type compiled struct {
 type Set struct {
 	rules    []compiled
 	defaults map[string]execcmd.Levels
+}
+
+// CompileJSON is Compile over the stored JSON of the rules and defaults; empty means none.
+func CompileJSON(rulesJSON, defaultsJSON json.RawMessage) (Set, error) {
+	var rules []Rule
+	var defaults map[string]execcmd.Levels
+	if len(rulesJSON) > 0 {
+		if err := json.Unmarshal(rulesJSON, &rules); err != nil {
+			return Set{}, err
+		}
+	}
+	if len(defaultsJSON) > 0 {
+		if err := json.Unmarshal(defaultsJSON, &defaults); err != nil {
+			return Set{}, err
+		}
+	}
+	return Compile(rules, defaults)
 }
 
 // Compile validates rules and defaults; errors name the 1-based rule and the bad value.

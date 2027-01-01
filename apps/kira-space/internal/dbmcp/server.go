@@ -16,7 +16,6 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mask"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/maskreview"
@@ -106,12 +105,12 @@ type ColumnReview interface {
 	MarkStale(connectionID string)
 }
 
-// Config is everything New needs; only Home may be zero, every other field is required.
+// Config is everything New needs; Home included, every field is required.
 type Config struct {
 	// Port overrides DefaultPort (test seam). Zero means DefaultPort; EphemeralPort an OS-chosen
 	// one.
 	Port int
-	// Home overrides the Space home (a debugging seam) — empty means config.KiraSpaceHome().
+	// Home is the app data folder.
 	Home string
 	// Token resolves this instance's auth record; exactly one of Token and Sessions is set.
 	Token TokenProvider
@@ -203,7 +202,7 @@ const serverVersion = "0.0.0"
 // Serve to accept.
 func New(cfg Config) (*Server, error) {
 	if cfg.Home == "" {
-		cfg.Home = config.KiraSpaceHome()
+		return nil, fmt.Errorf("dbmcp: Config.Home is required")
 	}
 	log := cfg.Logger
 	if log == nil {
