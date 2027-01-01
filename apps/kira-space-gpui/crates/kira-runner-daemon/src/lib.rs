@@ -4,6 +4,7 @@
 
 pub mod attach;
 pub mod config;
+mod conn;
 pub mod desk;
 pub mod error;
 pub mod files;
@@ -15,9 +16,12 @@ pub mod mcp;
 mod meta;
 pub mod ops;
 pub mod pack;
+mod paths;
 pub mod runtime;
+pub mod server;
 pub mod session;
 pub mod sink;
 mod spawn;
+mod stop;
 mod tail;
 pub mod watch;

@@ -3,6 +3,7 @@
 use std::future::Future;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::thread;
 
@@ -13,6 +14,23 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 const WORKERS: usize = 2;
+
+/// Threads of [`thread`] that still run.
+static THREADS: AtomicUsize = AtomicUsize::new(0);
+
+struct Counted;
+
+impl Drop for Counted {
+    fn drop(&mut self) {
+        THREADS.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+/// Tasks of the current runtime plus the threads of [`thread`]: what a leak check watches. Call
+/// it inside a runtime.
+pub fn alive() -> usize {
+    Handle::current().metrics().num_alive_tasks() + THREADS.load(Ordering::Relaxed)
+}
 
 pub fn build() -> io::Result<Runtime> {
     Builder::new_multi_thread()
@@ -68,7 +86,12 @@ pub fn thread(
     name: &str,
     work: impl FnOnce() + Send + 'static,
 ) -> io::Result<thread::JoinHandle<()>> {
-    thread::Builder::new().name(name.to_owned()).spawn(work)
+    THREADS.fetch_add(1, Ordering::Relaxed);
+    let counted = Counted;
+    thread::Builder::new().name(name.to_owned()).spawn(move || {
+        let _counted = counted;
+        work();
+    })
 }
 
 type Job = Box<dyn FnOnce() + Send>;
