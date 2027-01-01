@@ -6,11 +6,11 @@ import (
 	"context"
 	"errors"
 	"io"
-	"os"
 	"sync"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/runner/transport"
 )
 
@@ -32,7 +32,7 @@ type Host struct {
 // volume in work.
 func NewHost(runner, state, work string) (*Host, error) {
 	for _, d := range []string{state, work} {
-		if err := os.MkdirAll(d, 0o755); err != nil {
+		if err := fileservice.Host().MkdirAll(d); err != nil {
 			return nil, err
 		}
 	}

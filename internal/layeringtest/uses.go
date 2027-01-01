@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/packages"
+
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
 // uses finds what a block file uses that a mixed folder declares outside the block: types,
@@ -17,7 +19,7 @@ func (c *checker) uses() error {
 	root, err := filepath.Abs(c.Root)
 	if err == nil {
 		// The type checker reports real paths.
-		root, err = filepath.EvalSymlinks(root)
+		root, err = fileservice.Host().Resolve(root)
 	}
 	if err != nil {
 		return err

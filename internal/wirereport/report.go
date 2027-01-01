@@ -12,6 +12,8 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
 // The variables naming the folder the raw files go to: the recorder sets EnvOut for the tests it
@@ -69,7 +71,8 @@ func (s Sink) Put(kind, name string, ok bool, v []byte) {
 	seen[h] = true
 	f := out[to]
 	if f == nil {
-		if os.MkdirAll(to, 0o700) != nil {
+		abs, err := filepath.Abs(to)
+		if err != nil || fileservice.HostPrivate().MkdirAll(abs) != nil {
 			return
 		}
 		f, err = os.OpenFile(filepath.Join(to, fmt.Sprintf("%d.jsonl", os.Getpid())), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)

@@ -43,7 +43,7 @@ func serveEmpty() error {
 	if err := send(0, sidecar.HelloMessage{T: sidecar.TypeHello, Protocol: sidecar.Protocol, Schema: api.SchemaHash, App: "empty"}); err != nil {
 		return err
 	}
-	refusal, err := json.Marshal(ipcerr.Internal("empty backend"))
+	refusal, err := json.Marshal(ipcerr.T(ipcerr.CodeInternal, "backend.space.testing.emptyBackend.body", nil))
 	if err != nil {
 		return err
 	}

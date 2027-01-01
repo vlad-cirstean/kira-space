@@ -6,8 +6,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"io/fs"
-	"os"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -15,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
 // BlockRules describe a block of a module: what it may import and which tables are its own. Paths
@@ -53,7 +53,7 @@ func Block(t *testing.T, rules BlockRules, known string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	listed, err := os.ReadFile(known)
+	listed, err := readFile(known)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,25 +139,29 @@ func (c *checker) add(subject, target string) {
 }
 
 func (c *checker) walk(dir, ext string, visit func(file string) error) error {
-	return filepath.WalkDir(filepath.Join(c.Root, dir), func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			if d.Name() == "testdata" || d.Name() == "node_modules" || d.Name() == "target" {
-				return filepath.SkipDir
-			}
+	root, err := filepath.Abs(filepath.Join(c.Root, dir))
+	if err != nil {
+		return err
+	}
+	skip := func(rel string) bool {
+		name := path.Base(rel)
+		return name == "testdata" || name == "node_modules" || name == "target"
+	}
+	return fileservice.Host().Walk(root, fileservice.WalkOptions{SkipDir: skip}, func(e fileservice.Entry) error {
+		if e.Dir || !strings.HasSuffix(e.Name, ext) || strings.HasSuffix(e.Name, "_test.go") {
 			return nil
 		}
-		if !strings.HasSuffix(p, ext) || strings.HasSuffix(p, "_test.go") {
-			return nil
-		}
-		rel, err := filepath.Rel(c.Root, p)
-		if err != nil {
-			return err
-		}
-		return visit(filepath.ToSlash(rel))
+		return visit(path.Join(filepath.ToSlash(dir), e.Name))
 	})
+}
+
+// readFile takes a path relative to the working folder too: the host Service wants an absolute one.
+func readFile(name string) ([]byte, error) {
+	abs, err := filepath.Abs(name)
+	if err != nil {
+		return nil, err
+	}
+	return fileservice.Host().ReadFile(abs)
 }
 
 func (c *checker) goFile(file string) error {
@@ -250,7 +254,7 @@ func (c *checker) table(file, table string, inBlock bool) {
 }
 
 func (c *checker) rustFile(file string) error {
-	text, err := os.ReadFile(filepath.Join(c.Root, file))
+	text, err := readFile(filepath.Join(c.Root, file))
 	if err != nil {
 		return err
 	}

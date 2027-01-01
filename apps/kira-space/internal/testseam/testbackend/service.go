@@ -128,7 +128,7 @@ func (t *Test) AgentGrant(_ context.Context, a testseam.AgentGrantArgs) (testsea
 	i := slices.IndexFunc(servers, func(s harness.MCPServer) bool { return s.Name == agentmcp.ServerName })
 	if i < 0 {
 		release()
-		return testseam.Grant{}, ipcerr.Internal("the grant wrote no app server")
+		return testseam.Grant{}, ipcerr.T(ipcerr.CodeInternal, "backend.space.testing.noAppServer.body", nil)
 	}
 	return t.grant(servers[i], release), nil
 }

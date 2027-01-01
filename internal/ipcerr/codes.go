@@ -48,4 +48,6 @@ const (
 	CodeIdempotencyKey      Code = "E_IDEMPOTENCY_KEY"
 	CodeIdempotencyMismatch Code = "E_IDEMPOTENCY_MISMATCH"
 	CodeFrameTooLarge       Code = "E_FRAME_TOO_LARGE"
+	// CodeNotPorted is the Rust backend's answer for a method it does not serve yet.
+	CodeNotPorted Code = "E_NOT_PORTED"
 )

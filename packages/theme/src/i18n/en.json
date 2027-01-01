@@ -2292,6 +2292,14 @@
       "seed": {
         "body": "Space seed placeholder."
       },
+      "testing": {
+        "emptyBackend": {
+          "body": "Empty backend."
+        },
+        "noAppServer": {
+          "body": "The grant wrote no app server."
+        }
+      },
       "windowLaunch": {
         "noWindow": {
           "body": "Open Kira Space on the computer first, then retry."

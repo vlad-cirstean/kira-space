@@ -21,9 +21,6 @@ import (
 // bootTimeout bounds how long the backend may take to ask for its first window.
 const bootTimeout = time.Minute
 
-// codeNotPorted is the Rust backend's answer for a method it does not serve yet.
-const codeNotPorted = "E_NOT_PORTED"
-
 var dbMcpPortRe = regexp.MustCompile(`:(\d+)/mcp`)
 
 // boot starts the backend and returns once it serves and has a window.
@@ -60,7 +57,7 @@ func (a *App) requireShell(p *process) {
 	var status json.RawMessage
 	err := a.Call(context.Background(), "LifecycleService.QuitStatus", nil, &status)
 	var refused *ipcerr.Error
-	if errors.As(err, &refused) && refused.Code == codeNotPorted {
+	if errors.As(err, &refused) && refused.Code == string(ipcerr.CodeNotPorted) {
 		a.t.Fatalf("%s: %s", refused.Code, refused.Message)
 	}
 	if err != nil {

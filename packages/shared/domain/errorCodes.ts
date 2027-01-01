@@ -40,6 +40,7 @@ export const ERROR_CODES = [
   'E_IDEMPOTENCY_KEY',
   'E_IDEMPOTENCY_MISMATCH',
   'E_FRAME_TOO_LARGE',
+  'E_NOT_PORTED',
 ] as const;
 
 /** Raised in TS only, never sent by Go. */

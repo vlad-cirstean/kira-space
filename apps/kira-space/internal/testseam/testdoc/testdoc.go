@@ -13,6 +13,7 @@ import (
 	"sync"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/jsonx"
 )
 
@@ -29,7 +30,7 @@ var Load = sync.OnceValues(func() (*testopts.Document, error) {
 })
 
 func read(path string) (*testopts.Document, error) {
-	data, err := os.ReadFile(path)
+	data, err := readFile(path)
 	if err != nil {
 		return nil, errors.New("file: cannot be read")
 	}
@@ -41,6 +42,15 @@ func read(path string) (*testopts.Document, error) {
 		return nil, err
 	}
 	return &doc, nil
+}
+
+// readFile takes a relative path too: the host Service wants an absolute one.
+func readFile(path string) ([]byte, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return nil, err
+	}
+	return fileservice.Host().ReadFile(abs)
 }
 
 // checks collects the first failure.
