@@ -60,7 +60,7 @@ mod cases {
         }
     }
 
-    /// The client's log at every level and the runner's log file (at its default level), after a
+    /// The client's log at every level and the runner's log file at debug level, after a
     /// session that carries each secret through spawn, input, a hook, a file write, a lost link
     /// and a refused call.
     #[test]
@@ -126,7 +126,10 @@ mod cases {
                 client_log.contains("message=state"),
                 "no client log captured"
             );
-            assert!(runner_log.contains("msg="), "no runner log captured");
+            assert!(
+                runner_log.contains("hook received"),
+                "no debug line captured"
+            );
             let secrets = [
                 ("the hook token", hook_token.as_str()),
                 ("the environment value", ENV_VALUE),

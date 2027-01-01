@@ -4,13 +4,20 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use fastrand::Rng;
-use kira_runner_client::{Config, Conn, DialError, Error, State, drive as run_driver};
+use futures_util::future::BoxFuture;
+use kira_runner_client::{
+    BoxError, Config, Conn, DialError, Error, Handler, State, drive as run_driver,
+};
 use kira_runner_journal::Kind;
+use kira_runner_proto::message::Record;
 use kira_runner_proto::{HandshakeError, MAGIC};
-use kira_runner_testkit::client::{options, unix, wait_for};
+use kira_runner_testkit::client::{options, pipe_spec, unix, wait_for};
+use kira_runner_testkit::ledger::Ledger;
 use kira_runner_testkit::link::{Fault, FaultyTransport, Plan};
 use kira_runner_testkit::messages::Injector;
-use kira_runner_testkit::scenario::{LINES, drive, peer_options, subsequence_miss};
+use kira_runner_testkit::scenario::{
+    LIMIT, LINES, drive, finished, line_script, peer_options, subsequence_miss, want_lines,
+};
 use kira_runner_testkit::seeds;
 use tokio_util::sync::CancellationToken;
 
@@ -242,5 +249,43 @@ fn chaos_reorder() {
             skipped > 0 || seeds == 1,
             "reordering never dropped a late record"
         );
+    });
+}
+
+/// Applies to a ledger, then stays busy: a link that drops meanwhile must not cancel it between
+/// the apply and the stored seq.
+#[derive(Default)]
+struct Busy(Ledger);
+
+impl Handler for Busy {
+    fn apply<'a>(&'a self, record: &'a Record) -> BoxFuture<'a, Result<(), BoxError>> {
+        Box::pin(async move {
+            self.0.apply(record).await?;
+            tokio::time::sleep(Duration::from_millis(5)).await;
+            Ok(())
+        })
+    }
+}
+
+#[test]
+fn chaos_drop_mid_apply() {
+    test(async || {
+        let bed = Bed::new(peer_options()).await;
+        let transport = FaultyTransport::new(unix(bed.dir.path()), 0, |_| Plan::default());
+        let c = bed.client(&transport, |_| {});
+        c.start(pipe_spec("s1", &line_script(LINES))).await.unwrap();
+        let busy = Arc::new(Busy::default());
+        let session = c.open("s1", busy.clone()).await.unwrap();
+        for at in [3, 12, 24] {
+            wait_for(LIMIT, "records applied", || busy.0.count() >= at)
+                .await
+                .unwrap();
+            transport.cut_last();
+        }
+        finished(&session, LIMIT).await.unwrap();
+        busy.0.check(true).unwrap();
+        assert_eq!(busy.0.texts(Kind::Line), want_lines(LINES));
+        c.close().await;
+        bed.close().await;
     });
 }

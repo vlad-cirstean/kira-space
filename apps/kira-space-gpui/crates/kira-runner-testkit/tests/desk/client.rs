@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use futures_util::future::BoxFuture;
-use kira_runner_client::{BoxError, DialError, Error, Handler, SeqStore, State};
+use kira_runner_client::{BoxError, Client, DialError, Error, Handler, SeqStore, State};
 use kira_runner_journal::Kind;
 use kira_runner_proto::Message;
 use kira_runner_proto::message::{CODE_CONFLICT, MODE_PTY, Record, SpawnSpec};
@@ -258,6 +258,9 @@ fn session_controls() {
         assert!(live.iter().any(|info| info.session == "quiet"), "{live:?}");
         assert_eq!(State::Offline.to_string(), "offline");
         c.stop_all(Duration::ZERO, false).await.unwrap();
+        // The driver has ended by the time close returns.
+        Client::close(&c).await;
+        assert_eq!(c.state().0, State::Closed);
         c.close().await;
         daemon.close().await;
     });

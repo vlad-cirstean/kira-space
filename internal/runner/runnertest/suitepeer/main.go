@@ -193,7 +193,7 @@ func (p *peer) config(state string, idle time.Duration, o options) (daemon.Serve
 	if err != nil {
 		return cfg, nil, err
 	}
-	cfg.Log = slog.New(hookCounter{slog.NewTextHandler(f, nil), &p.hooks})
+	cfg.Log = slog.New(hookCounter{slog.NewTextHandler(f, &slog.HandlerOptions{Level: slog.LevelDebug}), &p.hooks})
 	return cfg, f, nil
 }
 
