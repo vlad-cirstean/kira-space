@@ -67,6 +67,8 @@ bstr = "1"
 hex = "0.4"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
+rmcp = { version = "3.17", default-features = false, features = ["server", "transport-streamable-http-server"] }
+schemars = { version = "1.2", features = ["derive"] }
 semver = "1"
 anyhow = "1"
 hdrhistogram = { version = "7", default-features = false }

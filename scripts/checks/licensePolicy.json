@@ -290,6 +290,9 @@
       "resvg": {
         "reviewed": "2026-12-26"
       },
+      "rmcp": {
+        "reviewed": "2027-01-01"
+      },
       "roxmltree": {
         "reviewed": "2026-12-22"
       },
@@ -306,6 +309,9 @@
         "reviewed": "2027-01-01"
       },
       "rustls-pki-types": {
+        "reviewed": "2027-01-01"
+      },
+      "schemars": {
         "reviewed": "2027-01-01"
       },
       "semver": {
