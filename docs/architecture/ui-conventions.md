@@ -139,7 +139,7 @@ rules are in [`gpui-ui.md`](gpui-ui.md).
 - User-visible error messages are catalog text via ipcerr.T(code, key, params) (adapters.T for adapters); raw text from outside Kira (driver, server, git, OS) stays verbatim.
 - ipcerr.Contract(format, args…) and ipcerr.Required(field) produce E_CONTRACT with English developer text.
 - Message catalog keys use the prefixes backend.studio.*, backend.space.*, backend.core.*, backend.error.*; Go sends non-error text (preview blockers, run notes) the same way.
-- Convention check G1 flags a literal message, and G2 flags an "E_…" literal outside codes.go.
+- Convention check G1 flags a literal message, and G2 flags an "E_…" literal outside codes.go and the generated `apps/kira-space/internal/flowharness/wiretypes`.
 - errorText(err) in bridge/codedError.ts shows the error message; E_CONTRACT wraps it in common.error.contract.body.
 - Retry is shown only when isRetryable(code); never for E_NOT_FOUND, E_CONTRACT, E_BAD_REQUEST, E_FORBIDDEN, E_UNAUTHORIZED, E_UNSUPPORTED, E_READ_ONLY, E_TOO_LARGE, E_CONFLICT.
 
