@@ -1,3 +1,6 @@
+// `allow-expect-in-tests` does not reach a test's helpers.
+#![allow(clippy::expect_used)]
+
 mod support;
 
 use std::path::{Path, PathBuf};
