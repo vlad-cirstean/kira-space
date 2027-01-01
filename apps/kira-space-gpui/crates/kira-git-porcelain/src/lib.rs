@@ -15,6 +15,7 @@ pub mod left_right;
 pub mod log;
 pub mod merge_tree;
 pub mod path;
+pub mod push;
 pub mod records;
 pub mod ref_snapshot;
 pub mod reflog;

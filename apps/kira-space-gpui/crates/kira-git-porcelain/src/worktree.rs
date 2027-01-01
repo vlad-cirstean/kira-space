@@ -10,6 +10,17 @@ pub fn worktree_list_args() -> Args {
     args(["worktree", "list", "--porcelain", "-z"])
 }
 
+/// The listing in lines, which a git older than 2.36 also takes, as a host's image may hold one.
+pub fn worktree_list_lines_args() -> Args {
+    args(["worktree", "list", "--porcelain"])
+}
+
+/// Whether [`worktree_list_lines_args`]'s output lists a worktree at exactly `path`.
+pub fn lines_list_worktree(raw: &[u8], path: &[u8]) -> bool {
+    raw.split(|&b| b == b'\n')
+        .any(|line| line.strip_prefix(b"worktree ") == Some(path))
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WorktreeRecord {
     pub path: BString,
