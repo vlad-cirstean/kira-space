@@ -247,7 +247,8 @@ func TestReviewWindowAgentTransfer(t *testing.T) {
 		TerminalID: startedID, Cwd: launch.Cwd, Cols: 100, Rows: 30, WindowKey: review,
 		Command: launch.Command, LaunchKind: terminal.LaunchKindAgent,
 	}); err != nil {
-		t.Fatalf("Reown into the review window failed: %v", err)
+		t.Log(err)
+		t.Fatal("Reown into the review window failed")
 	}
 	app.WindowMgr.Close(t, review)
 	if w, ok, _ := held(startedID); !ok || w != home {

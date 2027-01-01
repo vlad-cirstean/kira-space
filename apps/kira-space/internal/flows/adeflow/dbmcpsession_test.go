@@ -126,7 +126,7 @@ func TestDbMcpSession(t *testing.T) {
 	// A write parks for approval; the external server going off leaves it, session end abandons it.
 	app.OpenLaunch(t, launch)
 	waitSession(t, app, launch.SessionID, "running")
-	sess := app.DbTools(e.grant())
+	sess := dialSession(t, e.grant())
 	defer sess.Close()
 	call := make(chan *mcp.CallToolResult, 1)
 	go func() {
