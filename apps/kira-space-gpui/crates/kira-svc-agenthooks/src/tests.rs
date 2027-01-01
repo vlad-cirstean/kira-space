@@ -18,7 +18,9 @@ use kira_svc_agents::lookup::{Environ, LoginShell, Lookup};
 use kira_svc_agents::provider::HookEvent;
 use kira_svc_agents::registry::Registry;
 use kira_wire::harness::EventKind;
+use tokio::io::AsyncWriteExt as _;
 use tokio::net::UnixStream;
+use tokio::sync::{Semaphore, oneshot};
 use tracing::field::{Field, Visit};
 use tracing::{Event, Subscriber};
 use tracing_subscriber::Layer;
@@ -35,6 +37,13 @@ struct App {
     answer: Mutex<Option<&'static str>>,
     slow: Option<Duration>,
     usage: Mutex<usize>,
+    held: Option<Held>,
+}
+
+/// An answer that waits: it says it was asked, then waits for a permit.
+struct Held {
+    entered: Mutex<Option<oneshot::Sender<()>>>,
+    release: Arc<Semaphore>,
 }
 
 impl App {
@@ -50,7 +59,16 @@ impl App {
 
 impl Answerer for App {
     fn stop<'a>(&'a self, _: &'a HookEvent) -> BoxFuture<'a, Option<String>> {
-        async { self.said() }.boxed()
+        async {
+            if let Some(held) = &self.held {
+                if let Some(entered) = held.entered.lock().expect("lock").take() {
+                    entered.send(()).ok();
+                }
+                held.release.acquire().await.expect("open").forget();
+            }
+            self.said()
+        }
+        .boxed()
     }
 
     fn session_start<'a>(&'a self, _: &'a HookEvent) -> BoxFuture<'a, Option<String>> {
@@ -315,6 +333,48 @@ async fn an_event_answered_with_200_is_handled_before_close_returns() {
             .take("t0", "claude", event("PreToolUse").as_bytes())
             .await;
         assert_eq!(relayed, Err(Refused::Stopped));
+    })
+    .await;
+}
+
+/// The agent's `curl` gives up after a few seconds; the event it posted still arrives.
+#[tokio::test]
+async fn an_event_outlives_the_client_that_posted_it() {
+    let held = Arc::new(Semaphore::new(0));
+    let (entered, waiting) = oneshot::channel();
+    let app = App {
+        held: Some(Held {
+            entered: Mutex::new(Some(entered)),
+            release: Arc::clone(&held),
+        }),
+        ..App::default()
+    };
+    with_rig(app, async |rig| {
+        let session = rig.session("term-1");
+        let mut stream = UnixStream::connect(&session.socket).await.expect("connect");
+        let body = event("Stop");
+        let head = format!(
+            "POST /hook HTTP/1.1\r\nhost: localhost\r\nauthorization: Bearer {}\r\n\
+             x-kira-terminal: {}\r\ncontent-length: {}\r\n\r\n{body}",
+            session.token,
+            session.terminal,
+            body.len()
+        );
+        stream.write_all(head.as_bytes()).await.expect("send");
+        waiting.await.expect("the answer is asked");
+        drop(stream);
+        // Lets the server see the end of the connection.
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        held.add_permits(1);
+        let delivered = async {
+            while rig.app.kinds().is_empty() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        };
+        tokio::time::timeout(Duration::from_secs(5), delivered)
+            .await
+            .expect("the event arrives");
+        assert_eq!(rig.app.kinds(), [EventKind::STOP]);
     })
     .await;
 }

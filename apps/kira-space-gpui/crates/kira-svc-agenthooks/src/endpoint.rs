@@ -106,7 +106,7 @@ impl Server {
             "agent hooks",
             stream,
             drain.cut(),
-            serve::HEADER_LIMIT,
+            serve::Limits::to_end(serve::HEADER_LIMIT),
             answer,
         )
         .await;

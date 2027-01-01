@@ -17,6 +17,31 @@ use tokio_util::task::TaskTracker;
 /// How long a request head may take. The timer also runs between the requests of a connection.
 pub const HEADER_LIMIT: Duration = Duration::from_secs(10);
 
+/// What one connection allows its peer. A [`Duration`] is the head limit of the usual case: the
+/// answer is dropped once the peer leaves.
+#[derive(Clone, Copy)]
+pub struct Limits {
+    head: Duration,
+    to_end: bool,
+}
+
+impl Limits {
+    /// For an endpoint whose work must not be lost: an answer runs to its end after the peer
+    /// stopped waiting for it, and only a stop cuts it.
+    pub fn to_end(head: Duration) -> Self {
+        Self { head, to_end: true }
+    }
+}
+
+impl From<Duration> for Limits {
+    fn from(head: Duration) -> Self {
+        Self {
+            head,
+            to_end: false,
+        }
+    }
+}
+
 /// How long the requests in flight may take once a server closes.
 const CLOSE_GRACE: Duration = Duration::from_secs(5);
 
@@ -26,7 +51,7 @@ pub async fn serve<S, F, B>(
     server: &str,
     stream: S,
     stop: &CancellationToken,
-    header_limit: Duration,
+    limits: impl Into<Limits>,
     answer: impl Fn(Request<Incoming>) -> F,
 ) where
     S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
@@ -34,13 +59,16 @@ pub async fn serve<S, F, B>(
     B: Body + 'static,
     B::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
 {
+    let limits = limits.into();
     let service = service_fn(|request| {
         let response = answer(request);
         async move { Ok::<_, Infallible>(response.await) }
     });
     let connection = http1::Builder::new()
         .timer(TokioTimer::new())
-        .header_read_timeout(header_limit)
+        .header_read_timeout(limits.head)
+        // Without it, hyper reads for the peer's end while it answers and drops the answer.
+        .half_close(limits.to_end)
         .serve_connection(TokioIo::new(stream), service)
         .with_upgrades();
     tokio::select! {
