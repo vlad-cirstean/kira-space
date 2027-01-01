@@ -1,6 +1,7 @@
-package adeflow_test
+package adeflow
 
 import (
+	"database/sql"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -8,14 +9,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
 // J-ADE-041, J-ADE-003; Contract ade-archive-safety: tests/ui/ade-v2-archive.spec.ts reads it.
 func TestArchiveSafetyDirtyUnmergedLocked(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "a"))
 	rec := importRepo(t, app, repo.Dir)
 	for _, n := range []string{"feat/clean", "feat/dirty", "feat/locked"} {
@@ -62,7 +65,7 @@ func TestArchiveSafetyDirtyUnmergedLocked(t *testing.T) {
 	if c := byTree[cleanDir]; len(c.Dirty) != 0 || c.Unmerged != 0 || c.Blocked != "" {
 		t.Fatalf("clean risk = %+v, want nothing at risk", c)
 	}
-	app.Contract(t, "ade-archive-safety", "AdeTaskService.ArchiveRisk#mixed", risk, flowharness.Mask("taskId", "branchId", "worktree", "dirtyToken"))
+	app.Contract(t, "ade-archive-safety", "AdeTaskService.ArchiveRisk#mixed", risk, flowtest.Mask("taskId", "branchId", "worktree", "dirtyToken"))
 
 	// Locked worktree refuses the whole archive: nothing stopped or removed, row stays live.
 	err = app.W.AdeTask.ArchiveTask(ctx, args)
@@ -173,7 +176,7 @@ func TestArchiveWhileRunLive(t *testing.T) {
 
 // J-ADE-043: restore never yields two worktrees on one branch checked out elsewhere.
 func TestRestoreBranchCheckedOutElsewhere(t *testing.T) {
-	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}}, flowharness.WithTrackerGrace(time.Second))
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}}, wireapp.WithTrackerGrace(time.Second))
 	app := f.app
 	f.run(t, "feat/x")
 	args := adewire.TaskArgs{TaskID: f.taskID}
@@ -203,40 +206,41 @@ func TestRestoreBranchCheckedOutElsewhere(t *testing.T) {
 // J-BC-027: 2,000 archived tasks list once, newest first, with title and Jira key; oldest
 // restores.
 func TestArchivedHistoryAtScale(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "a"))
 	rec := importRepo(t, app, repo.Dir)
 	live := createTask(t, app, "Template", rec.ID)
 	const total = 2000
-	tx, err := app.DB().Begin()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, q := range []string{
-		`CREATE TEMP TABLE seed_task AS SELECT * FROM ade_tasks WHERE id = '` + live.ID + `'`,
-	} {
-		if _, err := tx.Exec(q); err != nil {
-			t.Fatal(err)
-		}
-	}
 	ids := make([]string, total)
-	for i := 0; i < total; i++ {
-		ids[i] = fmt.Sprintf("00000000-0000-7000-8000-%012d", i)
-		if _, err := tx.Exec(`UPDATE seed_task SET id = ?, title = ?, jira_key = ?, archived_at = ?`,
-			ids[i], fmt.Sprintf("Archived task %04d", i), fmt.Sprintf("KIRA-%d", 1000+i), 1_700_000_000_000+int64(i)); err != nil {
+	app.RestartAfter(func(db *sql.DB) {
+		tx, err := db.Begin()
+		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := tx.Exec(`INSERT INTO ade_tasks SELECT * FROM seed_task`); err != nil {
-			t.Fatalf("seed %d: %v", i, err)
+		for _, q := range []string{
+			`CREATE TEMP TABLE seed_task AS SELECT * FROM ade_tasks WHERE id = '` + live.ID + `'`,
+		} {
+			if _, err := tx.Exec(q); err != nil {
+				t.Fatal(err)
+			}
 		}
-	}
-	if _, err := tx.Exec(`DROP TABLE seed_task`); err != nil {
-		t.Fatal(err)
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatal(err)
-	}
-	app.Restart()
+		for i := 0; i < total; i++ {
+			ids[i] = fmt.Sprintf("00000000-0000-7000-8000-%012d", i)
+			if _, err := tx.Exec(`UPDATE seed_task SET id = ?, title = ?, jira_key = ?, archived_at = ?`,
+				ids[i], fmt.Sprintf("Archived task %04d", i), fmt.Sprintf("KIRA-%d", 1000+i), 1_700_000_000_000+int64(i)); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := tx.Exec(`INSERT INTO ade_tasks SELECT * FROM seed_task`); err != nil {
+				t.Fatalf("seed %d: %v", i, err)
+			}
+		}
+		if _, err := tx.Exec(`DROP TABLE seed_task`); err != nil {
+			t.Fatal(err)
+		}
+		if err := tx.Commit(); err != nil {
+			t.Fatal(err)
+		}
+	})
 
 	check := func(label string) {
 		hist := history(t, app)

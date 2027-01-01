@@ -1,17 +1,16 @@
-package adeflow_test
+package adeflow
 
 import (
 	"slices"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 func TestQueueMergeTree(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo := app.NewRepo("api")
 	repo.Commit("base", map[string]string{"shared.txt": "base\n", "other.txt": "base\n"})
 	for _, b := range []struct{ name, file, body string }{
@@ -118,7 +117,7 @@ func TestQueueMergeTree(t *testing.T) {
 
 // TestSetPlanStale: window B reorders, then window A's write on the old rev is refused whole.
 func TestSetPlanStale(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	var ids []string
 	for _, title := range []string{"one", "two", "three"} {
 		tk, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: title})

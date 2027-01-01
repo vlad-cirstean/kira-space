@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -6,9 +6,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 )
 
 func TestArchiveRisk(t *testing.T) {
@@ -29,7 +30,7 @@ func TestArchiveRisk(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.Contract(t, "ade-task", "AdeTaskService.ArchiveRisk#at-risk", risk, flowharness.Mask("dirtyToken"))
+	app.Contract(t, "ade-task", "AdeTaskService.ArchiveRisk#at-risk", risk, flowtest.Mask("dirtyToken"))
 	app.Contract(t, "ade-task", "args:AdeTaskService.ArchiveTask", adewire.ArchiveTaskArgs{TaskID: f.taskID, DiscardTokens: map[string]string{}})
 	got := risk.Branches[0]
 	if got.DirtyToken == "" {
@@ -43,7 +44,8 @@ func TestArchiveRisk(t *testing.T) {
 	if err != nil || !opened.Opened {
 		t.Fatalf("OpenReviewWindow = %+v, %v", opened, err)
 	}
-	key := app.WindowMgr.Opened[len(app.WindowMgr.Opened)-1].Key
+	keys := app.WindowMgr.Log().Opened
+	key := keys[len(keys)-1].Key
 
 	liveTitle := taskOf(t, board(t, app), f.taskID).Title
 	if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: f.taskID, DiscardTokens: map[string]string{br.ID: got.DirtyToken}}); err != nil {
@@ -65,7 +67,7 @@ func TestArchiveRisk(t *testing.T) {
 	if tgt, err := app.W.AdeTask.ReviewWindowTarget(ctx, adewire.WindowKeyArgs{WindowKey: key}); err != nil || tgt != nil {
 		t.Fatalf("review target after archive = %+v, %v, want nil", tgt, err)
 	}
-	if closed := app.WindowMgr.Closed; !slices.Contains(closed, key) {
+	if closed := app.WindowMgr.Log().Closed; !slices.Contains(closed, key) {
 		t.Fatalf("window manager closed %v, want the review window %s", closed, key)
 	}
 }

@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -7,20 +7,22 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 func TestFolderImportAndFacts(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	folder := filepath.Join(app.Work, "folder")
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	remote, _ := cloneWithMain(app, filepath.Join(folder, "withremote"))
-	flowharness.NewRepo(t, filepath.Join(folder, "noremote")).Commit("base", map[string]string{"a.txt": "a\n"})
+	rig.NewRepo(t, filepath.Join(folder, "noremote")).Commit("base", map[string]string{"a.txt": "a\n"})
 	remote.LinkedWorktree("side")
 
 	res, err := app.W.AdeTask.AddFolder(ctx, adewire.FolderArgs{Path: folder})
@@ -69,7 +71,7 @@ func TestFolderImportAndFacts(t *testing.T) {
 		t.Fatal(err)
 	}
 	mark := app.Events.Mark()
-	flowharness.NewRepo(t, filepath.Join(folder, "late")).Commit("late", map[string]string{"l.txt": "l\n"})
+	rig.NewRepo(t, filepath.Join(folder, "late")).Commit("late", map[string]string{"l.txt": "l\n"})
 	app.Events.WaitAfter(t, mark, adewire.ChannelRepos, nil, waitFor)
 	repos, _ = app.W.AdeTask.Repos(ctx)
 	if len(repos.Repos) != 3 {
@@ -86,7 +88,7 @@ func TestFolderImportAndFacts(t *testing.T) {
 
 // Default settings: git.gitPath is empty, so every call must resolve git through Discovery.
 func TestRefreshDefaultSettings(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 
 	withRemote, bare := cloneWithMain(app, filepath.Join(app.Work, "tracked"))
 	withRemote.Git("checkout", "-q", "-b", "feat")
@@ -135,11 +137,14 @@ func TestRefreshDefaultSettings(t *testing.T) {
 	for _, r := range res.Repos {
 		rows[r.CodeRepoID] = r
 	}
-	app.W.AdeBoard.WaitRefreshTails() // a repo reads updating while its tail runs; read the settled board
+	// a repo reads updating while its tail runs; read the settled board
+	if err := app.Test.WaitBoard(ctx); err != nil {
+		t.Fatalf("WaitBoard: %v", err)
+	}
 	for _, name := range []string{"tracked", "noremote"} {
 		app.Contract(t, "ade-board", "AdeTaskService.Refresh#"+name, rows[recs[name]])
 		st, _ := repoState(board(t, app), recs[name])
-		app.Contract(t, "ade-board", "AdeTaskService.Board#repo-"+name+"-after", st, flowharness.Mask("lastFetchAt"))
+		app.Contract(t, "ade-board", "AdeTaskService.Board#repo-"+name+"-after", st, flowtest.Mask("lastFetchAt"))
 	}
 	if len(rows) != 4 {
 		t.Fatalf("refresh-all answered %d repos, want 4", len(rows))
@@ -174,7 +179,7 @@ func TestRefreshDefaultSettings(t *testing.T) {
 }
 
 func TestTaskBranches(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "proj"))
 	repo.Branch("local-topic", "")
 	repo.Git("checkout", "-q", "-b", "remote-topic")

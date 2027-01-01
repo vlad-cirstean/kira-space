@@ -1,12 +1,13 @@
-package adeflow_test
+package adeflow
 
 import (
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 // shelfTitles lists the titles of ids in order.
@@ -37,7 +38,7 @@ func laterIDs(b adewire.Board) []string {
 }
 
 func TestShelves(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	svc := app.W.AdeTask
 	repo := app.NewRepo("api")
 	repo.Commit("base", map[string]string{"a.txt": "base\n"})
@@ -126,7 +127,7 @@ func TestShelves(t *testing.T) {
 	if err := shelve(two, adewire.ShelfBacklog, ""); err != nil {
 		t.Fatal(err)
 	}
-	app.Contract(t, "ade-shelf", "AdeTaskService.Board#shelves", board(t, app), flowharness.Mask(
+	app.Contract(t, "ade-shelf", "AdeTaskService.Board#shelves", board(t, app), flowtest.Mask(
 		"createdAt", "addedAt", "since", "color", "startedAt", "finishedAt", "mergedAt", "exitCode"))
 
 	if err := shelve(one, adewire.ShelfBacklog, one.ID); err == nil {

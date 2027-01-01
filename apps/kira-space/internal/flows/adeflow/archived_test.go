@@ -1,20 +1,23 @@
-package adeflow_test
+package adeflow
 
 import (
+	"database/sql"
 	"reflect"
 	"slices"
 	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
 
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/porcelain"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -27,7 +30,7 @@ const archivedBranch = "feat/api-keep"
 func TestArchivedTaskKeepsData(t *testing.T) {
 	forge := fakehost.New()
 	f := newTaskFixture(t, []fakeagent.Action{{Name: "done", Sh: rvImplement}},
-		flowharness.WithGitHost(forge), flowharness.WithoutGh())
+		wireapp.WithGitHost(forge), wireapp.WithoutGh())
 	app := f.app
 	gitOut(t, f.repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
 
@@ -106,10 +109,10 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 	if ab := got.Branches[0]; ab.Name != archivedBranch || ab.Removed || ab.CodeRepoID != f.repoID {
 		t.Fatalf("archived branch = %+v, want the named, attached row of repo %s", ab, f.repoID)
 	}
-	app.Contract(t, "ade-archived", "AdeTaskService.ArchivedTask", got, flowharness.Mask(
+	app.Contract(t, "ade-archived", "AdeTaskService.ArchivedTask", got, flowtest.Mask(
 		"id", "taskId", "branchId", "codeRepoId", "runId", "sessionId", "createdAt", "addedAt", "archivedAt", "startedAt", "finishedAt",
 		"exitCode", "since", "color"))
-	app.Contract(t, "ade-archived", "AdeTaskService.History", adewire.HistoryResult{History: hist}, flowharness.Mask("archivedAt"))
+	app.Contract(t, "ade-archived", "AdeTaskService.History", adewire.HistoryResult{History: hist}, flowtest.Mask("archivedAt"))
 
 	restored, err := app.W.AdeTask.RestoreTask(ctx, args)
 	if err != nil || restored.ID != f.taskID || len(restored.BranchIDs) != 1 {
@@ -158,7 +161,7 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 // conversation in a recreated worktree; contract ade-archived: tests/ui/ade-v2-archived.spec.ts.
 func TestResumeArchivedSession(t *testing.T) {
 	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}},
-		flowharness.WithTrackerGrace(time.Second))
+		wireapp.WithTrackerGrace(time.Second))
 	app := f.app
 	sess := f.start(t, archivedBranch)
 	waitSession(t, app, sess.SessionID, "stopped")
@@ -180,7 +183,7 @@ func TestResumeArchivedSession(t *testing.T) {
 		launch = l
 		return err == nil
 	})
-	app.Contract(t, "ade-archived", "AdeTaskService.TakeOver#archived-resume", launch, flowharness.Mask("sessionId", "terminalId", "cwd", "command"))
+	app.Contract(t, "ade-archived", "AdeTaskService.TakeOver#archived-resume", launch, flowtest.Mask("sessionId", "terminalId", "cwd", "command"))
 	br := branchOf(t, board(t, app), f.taskID, f.repoID)
 	if br.Worktree == "" || launch.Cwd != br.Worktree || !strings.Contains(launch.Command, "--resume") {
 		t.Fatalf("resume launch = %+v, want a --resume in the restored worktree %q", launch, br.Worktree)
@@ -205,7 +208,7 @@ func TestRestoreKeepsReviewThreads(t *testing.T) {
 	gs.MustRequest("repo.open", gitrpc.RepoOpenParams{Path: filepath.Join(app.Work, "api")}, &gitrpc.RepoOpenResult{})
 	tip := gitOut(t, br.Worktree, "rev-parse", "HEAD")
 	testx.WaitUntil(t, waitFor, func() bool {
-		refs := flowharness.GitCall[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: tgt.GitRepoID})
+		refs := wirestream.GitCall[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: tgt.GitRepoID})
 		return slices.ContainsFunc(refs.Branches, func(b porcelain.RefRow) bool {
 			return b.ShortName == tgt.Branch && b.ObjectID == tip
 		})
@@ -221,7 +224,7 @@ func TestRestoreKeepsReviewThreads(t *testing.T) {
 	list := func() []gitsession.CommentEntry {
 		stream := app.OpenGitStream()
 		stream.MustRequest("repo.open", gitrpc.RepoOpenParams{Path: filepath.Join(app.Work, "api")}, &gitrpc.RepoOpenResult{})
-		return flowharness.GitCall[gitsession.CommentListResult](t, stream, "review.comment.list",
+		return wirestream.GitCall[gitsession.CommentListResult](t, stream, "review.comment.list",
 			gitrpc.ReviewCommentListParams{RepoID: tgt.GitRepoID, Branch: tgt.Branch}).Comments
 	}
 	second := list()[1].ID
@@ -256,9 +259,11 @@ func TestRestoreKeepsReviewThreads(t *testing.T) {
 		}
 		snapshot := `[{"path":"r.txt","start":1,"end":1,"body":"old","anchorSha":"` + tip + `","anchorBlobOid":"x",` +
 			`"kind":"change","state":"addressed","reply":"done that","createdAt":1,"repliedAt":2,"sentAt":1}]`
-		if err := app.W.Repos.AdeTasks.SetBranchReviewComments(got.Branches[0].ID, snapshot); err != nil {
-			t.Fatal(err)
-		}
+		app.RestartAfter(func(db *sql.DB) {
+			if _, err := db.Exec(`UPDATE ade_task_branches SET review_comments = ? WHERE id = ?`, snapshot, got.Branches[0].ID); err != nil {
+				t.Fatal(err)
+			}
+		})
 	})
 	if len(old) != 1 || old[0].ID == "" || old[0].State != "addressed" || old[0].SentAt == nil ||
 		len(old[0].Replies) != 1 || old[0].Replies[0].Author != "agent" || old[0].Replies[0].Body != "done that" {

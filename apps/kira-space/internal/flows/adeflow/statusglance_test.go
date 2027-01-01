@@ -1,10 +1,11 @@
-package adeflow_test
+package adeflow
 
 import (
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -13,7 +14,7 @@ import (
 // ade-status-glance: tests/ui/ade-v2-status-glance.spec.ts and tests/mobile/status-glance.spec.ts
 // read it.
 
-var glanceMask = flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "stepId", "runId", "resumes", "cwd", "startedAt", "lastActiveAt", "codeRepoId", "worktree", "addedAt", "tip", "remoteTip", "setup", "lastCommitAt", "mergedAt", "dirtyToken")
+var glanceMask = flowtest.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "stepId", "runId", "resumes", "cwd", "startedAt", "lastActiveAt", "codeRepoId", "worktree", "addedAt", "tip", "remoteTip", "setup", "lastCommitAt", "mergedAt", "dirtyToken")
 
 func TestStatusGlanceEndedDirty(t *testing.T) {
 	work := "printf 'one\\ntwo\\nthree\\n' > a.txt && git rm -q base.txt && git add -A && git commit -q -m work && echo wip > wip.txt"
