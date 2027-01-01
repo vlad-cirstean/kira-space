@@ -4792,6 +4792,7 @@ dependencies = [
  "kira-runner-journal",
  "kira-runner-proto",
  "nix",
+ "proptest",
  "rustix",
  "serde",
  "serde_json",

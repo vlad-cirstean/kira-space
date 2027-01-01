@@ -161,6 +161,8 @@ mod cases {
                     None,
                     "an acknowledged hook was not applied"
                 );
+                // The close of a daemon whose syncs still fail reports the failure.
+                daemon.chaos(0.0, 0.0).await.unwrap();
                 drop(posts);
                 c.close().await;
                 clean.close().await;
@@ -288,7 +290,22 @@ mod cases {
         let ledger = Arc::new(Ledger::default());
         let session = c.open("s1", ledger.clone()).await.unwrap();
         finished(&session, LIMIT).await.unwrap();
-        ledger.check(false).unwrap();
+        let entries = ledger.entries();
+        assert!(
+            entries.windows(2).all(|pair| pair[0].seq < pair[1].seq),
+            "seqs repeat"
+        );
+        // Junk behind the exit record reads as corruption, which recovery marks with a gap.
+        let tail: Vec<Kind> = entries
+            .iter()
+            .skip_while(|entry| entry.kind != Kind::Exit)
+            .skip(1)
+            .map(|entry| entry.kind)
+            .collect();
+        assert!(
+            matches!(tail.as_slice(), [] | [Kind::Gap]),
+            "after the exit: {tail:?}"
+        );
         c.close().await;
         daemon.close().await;
         ledger.texts(Kind::Line)

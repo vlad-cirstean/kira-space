@@ -24,7 +24,7 @@ mod cases {
     use kira_runner_testkit::client::{MemStore, client, hooks, pipe_spec, stats, unix, wait_for};
     use kira_runner_testkit::ledger::Ledger;
     use kira_runner_testkit::link::{FaultyTransport, Plan};
-    use kira_runner_testkit::proc::{Proc, child_pgid, no_stray_groups, rss};
+    use kira_runner_testkit::proc::{Proc, child_pgid, dir_size, no_stray_groups, rss};
     use kira_runner_testkit::program::{Kind as Program, PeerOptions};
     use kira_runner_testkit::scenario::{
         Hold, LIMIT, LINES, finished, line_script, peer_options, post_hooks, want_lines,
@@ -217,20 +217,6 @@ mod cases {
             .await
             .unwrap();
         });
-    }
-
-    fn dir_size(dir: &Path) -> u64 {
-        let Ok(entries) = std::fs::read_dir(dir) else {
-            return 0;
-        };
-        entries
-            .flatten()
-            .map(|entry| match entry.metadata() {
-                Ok(meta) if meta.is_dir() => dir_size(&entry.path()),
-                Ok(meta) => meta.len(),
-                Err(_) => 0,
-            })
-            .sum()
     }
 
     /// A desktop that reads 1 KiB/s while an agent writes 50 MiB: the agent is not held back, the

@@ -123,6 +123,21 @@ fn read_pid(path: &Path) -> Option<i32> {
     (pid > 0).then_some(pid)
 }
 
+/// The bytes of every file under `dir`.
+pub fn dir_size(dir: &Path) -> u64 {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return 0;
+    };
+    entries
+        .flatten()
+        .map(|entry| match entry.metadata() {
+            Ok(meta) if meta.is_dir() => dir_size(&entry.path()),
+            Ok(meta) => meta.len(),
+            Err(_) => 0,
+        })
+        .sum()
+}
+
 /// The process group of a session's agent, from its `session.json`.
 pub fn child_pgid(state: &Path, session: &str) -> Option<i32> {
     read_pid(&state.join("journal").join(session).join("session.json"))
