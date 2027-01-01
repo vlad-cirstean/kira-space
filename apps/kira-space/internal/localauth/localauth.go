@@ -115,39 +115,3 @@ func (a *Authorizer) Authorize(reason string, confirmed bool) (Outcome, error) {
 	}
 	return outcome, nil
 }
-
-// GateOutcome is Gated's vocabulary: Authorize's outcomes plus the fetch's; auth and fetch errors
-// stay split for logging.
-type GateOutcome int
-
-const (
-	GateRevealed GateOutcome = iota
-	GateCancelled
-	GateConfirmationRequired
-	GateAuthError
-	GateFetchError
-)
-
-// Gated runs the whole gate once: authorize, pass Cancelled/Unavailable through, else fetch.
-func Gated(
-	authorize func(reason string, confirmed bool) (Outcome, error),
-	reason string, confirmed bool,
-	fetch func() (*string, error),
-) (GateOutcome, *string, error) {
-	outcome, err := authorize(reason, confirmed)
-	if err != nil {
-		return GateAuthError, nil, err
-	}
-	switch outcome {
-	case Cancelled:
-		return GateCancelled, nil, nil
-	case Unavailable:
-		return GateConfirmationRequired, nil, nil
-	}
-
-	value, err := fetch()
-	if err != nil {
-		return GateFetchError, nil, err
-	}
-	return GateRevealed, value, nil
-}
