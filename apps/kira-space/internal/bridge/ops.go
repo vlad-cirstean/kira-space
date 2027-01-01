@@ -3,21 +3,18 @@ package bridge
 import (
 	"context"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/in"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// DbCanceller cancels a database op: *adapterhost.Router asks its scheduler first and remembers a
-// cancel that arrives before the op starts.
-type DbCanceller interface {
-	Cancel(ctx context.Context, opID string) (bool, error)
-}
-
 // OpsService serves the op log of every module.
 type OpsService struct {
 	Log *oplog.Log
-	// Canceller takes cancels of database ops, and of ids the log has not seen yet.
-	Canceller DbCanceller
+	// Canceller takes cancels of database ops, and of ids the log has not seen yet. A database op's
+	// scheduler remembers a cancel that arrives before the op starts.
+	Canceller in.Ops
 }
 
 type OpsRecentArgs struct {
@@ -47,7 +44,7 @@ func (s *OpsService) Cancel(args OpsCancelArgs) error {
 	if s.Canceller == nil {
 		return nil
 	}
-	_, err := s.Canceller.Cancel(context.Background(), args.OpID)
+	_, err := s.Canceller.Cancel(context.Background(), door.OpRef{OpID: args.OpID})
 	return err
 }
 

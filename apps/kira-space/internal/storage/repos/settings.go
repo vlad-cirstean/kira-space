@@ -90,8 +90,8 @@ func (r *SettingsRepo) judgeExec(s door.ExecSettings) error {
 	return nil
 }
 
-// checkExecPatch refuses a patch the block would not accept, naming the leaf.
-func (r *SettingsRepo) checkExecPatch(p *model.DbMcpPatch) error {
+// checkExecLeaves refuses a patch the block would not accept, naming the leaf.
+func (r *SettingsRepo) checkExecLeaves(p *model.DbMcpPatch) error {
 	if p == nil {
 		return nil
 	}
@@ -394,7 +394,7 @@ func (r *SettingsRepo) Set(patch model.SettingsPatch) (model.Settings, error) {
 	if err := patch.Validate(); err != nil {
 		return model.Settings{}, fmt.Errorf("repos: %w", err)
 	}
-	if err := r.checkExecPatch(patch.DbMcp); err != nil {
+	if err := r.checkExecLeaves(patch.DbMcp); err != nil {
 		return model.Settings{}, fmt.Errorf("repos: %w", err)
 	}
 

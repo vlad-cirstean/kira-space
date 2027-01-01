@@ -275,7 +275,7 @@ func (t *Test) Operations(_ context.Context, a testseam.OperationsArgs) (testsea
 }
 
 func (t *Test) CancelOperation(ctx context.Context, a testseam.CancelOperationArgs) (testseam.CancelOperationResult, error) {
-	found, err := t.w().Block.Router().Cancel(ctx, a.OpID)
+	found, err := t.w().Block.Router().Host().CancelOp(ctx, a.OpID)
 	return testseam.CancelOperationResult{Found: found}, ipcerr.Wrap(err)
 }
 

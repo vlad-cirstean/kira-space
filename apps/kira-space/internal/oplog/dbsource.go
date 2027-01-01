@@ -134,8 +134,8 @@ func (d *DbSource) end(evt door.DbOpEnded) bool {
 		r.Rows = evt.Rows
 		r.Path = evt.Path
 		r.Cancellable = false
-		r.Command, r.CommandTruncated = capCommand(evt.Command)
-		r.Error = capError(evt.Error)
+		r.Command, r.CommandTruncated = capText(evt.Command, maxDbCommandBytes)
+		r.Error, _ = capText(evt.Error, maxDbErrorBytes)
 	}
 	if op.dup {
 		rec := op.rec
@@ -169,18 +169,11 @@ func (d *DbSource) settleAll() {
 	}
 }
 
-func capCommand(s *string) (*string, bool) {
-	if s == nil || len(*s) <= maxDbCommandBytes {
+// capText cuts s to limit bytes, reporting whether it did.
+func capText(s *string, limit int) (*string, bool) {
+	if s == nil || len(*s) <= limit {
 		return s, false
 	}
-	c := redact.Cut(*s, maxDbCommandBytes)
+	c := redact.Cut(*s, limit)
 	return &c, true
-}
-
-func capError(s *string) *string {
-	if s == nil || len(*s) <= maxDbErrorBytes {
-		return s
-	}
-	c := redact.Cut(*s, maxDbErrorBytes)
-	return &c
 }

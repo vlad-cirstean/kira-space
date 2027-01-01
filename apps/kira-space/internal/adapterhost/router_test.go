@@ -29,7 +29,7 @@ func TestRouter_Cancel_FindsInProcessOp(t *testing.T) {
 	}()
 	<-started
 
-	ok, err := r.Cancel(context.Background(), "7151ae70-f947-7c7b-8319-be012b23b17b")
+	ok, err := r.Host().CancelOp(context.Background(), "7151ae70-f947-7c7b-8319-be012b23b17b")
 	if err != nil || !ok {
 		t.Fatalf("Cancel = %v, %v, want true, nil", ok, err)
 	}

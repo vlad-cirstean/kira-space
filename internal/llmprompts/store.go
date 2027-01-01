@@ -117,14 +117,6 @@ func (s *Store) Revision() uint64 {
 	return s.doc.Revision
 }
 
-// Overrides is the revision and the texts in use instead of defaults.
-func (s *Store) Overrides() (uint64, map[ID]string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.refresh()
-	return s.doc.Revision, maps.Clone(s.valid)
-}
-
 func (s *Store) Snapshot() Snapshot {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -220,7 +220,7 @@ func (d opsDoor) Cancel(ctx context.Context, ref door.OpRef) (door.OpCancelled, 
 	if d.b.DbMcp.Execs.StopExec(ref.OpID) {
 		return door.OpCancelled{Known: true}, nil
 	}
-	known, err := d.b.Router().Cancel(ctx, ref.OpID)
+	known, err := d.b.Router().Host().CancelOp(ctx, ref.OpID)
 	if err != nil {
 		return door.OpCancelled{}, ipcerr.InternalErr(err)
 	}

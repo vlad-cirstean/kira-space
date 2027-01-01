@@ -9,10 +9,12 @@ import (
 
 // promptTexts is the user's prompt overrides as the block takes them.
 func (w *Wired) promptTexts() door.Texts {
-	revision, overrides := w.promptStore.Overrides()
-	texts := door.Texts{Revision: revision, Overrides: make(map[string]string, len(overrides))}
-	for id, text := range overrides {
-		texts.Overrides[string(id)] = text
+	snap := w.promptStore.Snapshot()
+	texts := door.Texts{Revision: snap.Revision, Overrides: map[string]string{}}
+	for id, st := range snap.States {
+		if st.Overridden && st.Invalid == "" {
+			texts.Overrides[string(id)] = st.Text
+		}
 	}
 	return texts
 }

@@ -275,7 +275,7 @@ func (r *Recorder) TreeDefinition(t *testing.T, connectionID, path string, refre
 // not diff.
 func (r *Recorder) OpsCancel(t *testing.T, opID string) bool {
 	t.Helper()
-	cancelled, err := r.App.Router.Cancel(context.Background(), WireOpID(opID))
+	cancelled, err := r.App.Router.Host().CancelOp(context.Background(), WireOpID(opID))
 	if err != nil {
 		t.Fatalf("ipcfixture: cancel %s: %v", opID, err)
 	}

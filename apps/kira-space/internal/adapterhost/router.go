@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Router satisfies connections.Backend, tree.Backend and bridge.Canceller structurally; every kind
+// Router satisfies connections.Backend and tree.Backend structurally; every kind
 // is served in-process.
 type Router struct {
 	deps       adapters.Deps
@@ -415,13 +415,6 @@ func (r *Router) RedactStatement(connectionID, statement string) (string, bool) 
 		return "", false
 	}
 	return redactor.RedactStatement(statement)
-}
-
-// ---- bridge.Canceller ----
-
-// Cancel asks the in-process scheduler, the only place an op can be running.
-func (r *Router) Cancel(ctx context.Context, opID string) (bool, error) {
-	return r.host.CancelOp(ctx, opID)
 }
 
 // RunningOps lists started ops (see Host.RunningOps).

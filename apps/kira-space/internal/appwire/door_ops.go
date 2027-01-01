@@ -6,17 +6,8 @@ import (
 	"sync"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/in"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 )
-
-// blockCancel cancels an operation of the block for the operations panel.
-type blockCancel struct{ ops in.Ops }
-
-func (c blockCancel) Cancel(ctx context.Context, opID string) (bool, error) {
-	res, err := c.ops.Cancel(ctx, door.OpRef{OpID: opID})
-	return res.Known, err
-}
 
 // opsDoor keeps the operation log row of each of the block's runs, under the block's id.
 type opsDoor struct {

@@ -127,7 +127,7 @@ func GitOver(g out.Git) GitExec { return doorGit{g} }
 
 type doorGit struct{ g out.Git }
 
-func gitCommand(argv []string) (door.GitCommand, error) {
+func parsedGit(argv []string) (door.GitCommand, error) {
 	c, err := execcmd.ParseGit(argv)
 	if err != nil {
 		return door.GitCommand{}, err
@@ -147,7 +147,7 @@ func gitOriginOf(o ApprovalOrigin) door.GitOrigin {
 }
 
 func (d doorGit) PlanGit(ctx context.Context, o ApprovalOrigin, argv []string) (GitPlan, error) {
-	cmd, err := gitCommand(argv)
+	cmd, err := parsedGit(argv)
 	if err != nil {
 		return GitPlan{}, err
 	}
@@ -159,7 +159,7 @@ func (d doorGit) PlanGit(ctx context.Context, o ApprovalOrigin, argv []string) (
 }
 
 func (d doorGit) RunGit(ctx context.Context, o ApprovalOrigin, argv []string) (GitOutcome, error) {
-	cmd, err := gitCommand(argv)
+	cmd, err := parsedGit(argv)
 	if err != nil {
 		return GitOutcome{}, err
 	}

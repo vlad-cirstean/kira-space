@@ -687,7 +687,7 @@ func Build(opts Options) (*Wired, error) {
 
 	w.Files = &bridge.FilesService{Dialogs: opts.Dialogs}
 	w.CustomScripts.Scripts = &scripts.Service{Loader: loader}
-	w.Ops = &bridge.OpsService{Log: git.opLog, Canceller: blockCancel{w.blockIn.Ops}}
+	w.Ops = &bridge.OpsService{Log: git.opLog, Canceller: w.blockIn.Ops}
 	w.wireWork(terminalRegistry, runs)
 	w.wireHostsSvc(repositories)
 	w.Quitter.SetGate(prompts.QuitGate{R: w.Prompts, LiveFn: func() int { return w.Work.Known().Total() + w.CloseFlush.Unsaved() }})
