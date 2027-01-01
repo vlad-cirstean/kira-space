@@ -2,7 +2,6 @@
 //! gets its answer. A decision hook then waits for the desktop.
 
 use std::collections::{BTreeMap, HashMap};
-use std::convert::Infallible;
 use std::io;
 use std::panic::AssertUnwindSafe;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -13,12 +12,9 @@ use futures_util::FutureExt as _;
 use http_body_util::{BodyExt as _, Full, LengthLimitError, Limited};
 use hyper::body::Incoming;
 use hyper::header::{AUTHORIZATION, CONTENT_TYPE, HeaderName, HeaderValue};
-use hyper::server::conn::http1;
-use hyper::service::service_fn;
 use hyper::{Method, Request, Response, StatusCode};
-use hyper_util::rt::{TokioIo, TokioTimer};
 use kira_base::sync::lock;
-use kira_process::socket::{Tokens, serve_connections};
+use kira_process::socket::{Tokens, serve_unix};
 use kira_runner_proto::hook_fallback::{FALLBACK_BODY, event_name, is_decision_event};
 use kira_runner_proto::payload::MAX_HOOK_BODY;
 use serde_json::Value;
@@ -26,6 +22,7 @@ use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
+use crate::http;
 use crate::runtime::Spawner;
 use crate::sink::{HookError, HookSink, OnSeq};
 
@@ -36,7 +33,6 @@ const TIMEOUT_HEADER: &str = "x-kira-hook-timeout";
 const MAX_DECISION_WAIT: Duration = Duration::from_secs(60 * 60);
 /// A body past [`MAX_HOOK_BODY`] and up to this is cut down before it is journaled.
 const MAX_REQUEST: usize = 4 << 20;
-const HEADER_LIMIT: Duration = Duration::from_secs(10);
 const SECRET_BYTES: usize = 32;
 
 /// The top-level fields of a hook body that the desktop reads.
@@ -142,12 +138,7 @@ impl Hooks {
 
     /// Serves `listener` until `stop`, which also cuts the open connections.
     pub async fn serve(self: Arc<Self>, listener: UnixListener, stop: CancellationToken) {
-        let listener = Arc::new(listener);
-        let accept = move || {
-            let listener = Arc::clone(&listener);
-            async move { listener.accept().await.map(|(stream, _)| stream) }
-        };
-        serve_connections(accept, stop.clone(), |stream| {
+        serve_unix(listener, stop.clone(), |stream| {
             let connection = Arc::clone(&self).connection(stream, stop.clone());
             async move {
                 // One request's panic must not end the endpoint.
@@ -160,22 +151,11 @@ impl Hooks {
     }
 
     async fn connection(self: Arc<Self>, stream: UnixStream, stop: CancellationToken) {
-        let service = service_fn(move |request| {
+        let answer = |request| {
             let hooks = Arc::clone(&self);
-            async move { Ok::<_, Infallible>(hooks.answer(request).await) }
-        });
-        let connection = http1::Builder::new()
-            .timer(TokioTimer::new())
-            .header_read_timeout(HEADER_LIMIT)
-            .serve_connection(TokioIo::new(stream), service);
-        tokio::select! {
-            () = stop.cancelled() => {}
-            served = connection => {
-                if served.is_err() {
-                    tracing::debug!("hook connection broke");
-                }
-            }
-        }
+            async move { hooks.answer(request).await }
+        };
+        http::serve("hooks", stream, &stop, answer).await;
     }
 
     async fn answer(&self, request: Request<Incoming>) -> Response<Full<Bytes>> {

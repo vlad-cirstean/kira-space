@@ -9,6 +9,8 @@ mod bed;
 #[cfg(test)]
 mod disk;
 #[cfg(test)]
+mod hooks;
+#[cfg(test)]
 mod process;
 #[cfg(test)]
 mod restart;

@@ -2,7 +2,6 @@
 //! over a stream of the desktop link. No desktop means 503: tools fail closed. Neither header nor
 //! body is read or logged.
 
-use std::convert::Infallible;
 use std::io;
 use std::net::{Ipv4Addr, TcpListener};
 use std::path::Path;
@@ -16,10 +15,8 @@ use futures_util::future::join_all;
 use http_body_util::{Either, Full};
 use hyper::body::{Body, Frame, Incoming, SizeHint};
 use hyper::header::{CONNECTION, CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue};
-use hyper::server::conn::http1;
-use hyper::service::service_fn;
 use hyper::{Request, Response, StatusCode, Uri};
-use hyper_util::rt::{TokioIo, TokioTimer};
+use hyper_util::rt::TokioIo;
 use kira_files::{Perm, Service, WriteOptions};
 use kira_process::socket::serve_connections;
 use kira_runner_proto::message::{MCP_AGENT, MCP_DB, MCP_SCRIPT, McpDial, Message};
@@ -29,6 +26,7 @@ use serde::{Deserialize, Serialize};
 use tokio_util::sync::{CancellationToken, DropGuard};
 
 use crate::desk::Desk;
+use crate::http;
 use crate::runtime::Spawner;
 
 /// Keeps the ports over a restart; unlike `state.json` it outlives the daemon, so MCP configs
@@ -36,7 +34,6 @@ use crate::runtime::Spawner;
 const FILE: &str = "mcpports.json";
 /// Bounds the desktop's `McpReady`.
 const DIAL_TIMEOUT: Duration = Duration::from_secs(10);
-const HEADER_LIMIT: Duration = Duration::from_secs(10);
 /// The body of the 503 a call gets while no desktop is linked.
 const OFFLINE_BODY: &[u8] = br#"{"error":"Kira desktop offline"}"#;
 /// Headers of one hop, and what a proxy in front of this one would claim.
@@ -139,25 +136,14 @@ impl Proxy {
                 serve_connections(accept, stop.clone(), |stream| {
                     let (desk, spawner, stop) = (desk.clone(), spawner.clone(), stop.clone());
                     async move {
-                        let service = service_fn(move |request| {
+                        let answer = |request| {
                             let (desk, spawner) = (desk.clone(), spawner.clone());
                             async move {
                                 let response = forward(which, request, &desk, &spawner).await;
-                                Ok::<_, Infallible>(response.unwrap_or_else(offline))
+                                response.unwrap_or_else(offline)
                             }
-                        });
-                        let connection = http1::Builder::new()
-                            .timer(TokioTimer::new())
-                            .header_read_timeout(HEADER_LIMIT)
-                            .serve_connection(TokioIo::new(stream), service);
-                        tokio::select! {
-                            () = stop.cancelled() => {}
-                            served = connection => {
-                                if served.is_err() {
-                                    tracing::debug!(which, "mcp connection broke");
-                                }
-                            }
-                        }
+                        };
+                        http::serve(which, stream, &stop, answer).await;
                     }
                 })
                 .await;

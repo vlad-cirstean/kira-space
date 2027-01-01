@@ -118,14 +118,29 @@ impl Listener {
     ) -> io::Result<()> {
         let Self { socket, dir, .. } = self;
         socket.set_nonblocking(true)?;
-        let listener = Arc::new(UnixListener::from_std(socket)?);
-        let accept = move || {
-            let listener = Arc::clone(&listener);
-            async move { listener.accept().await.map(|(stream, _)| stream) }
-        };
-        serve_connections(accept, stop.clone(), |stream| handler(stream, stop.clone())).await;
+        let listener = UnixListener::from_std(socket)?;
+        serve_unix(listener, stop.clone(), |stream| {
+            handler(stream, stop.clone())
+        })
+        .await;
         dir.close()
     }
+}
+
+/// [`serve_connections`] on a Unix listener, which `stop` closes.
+pub async fn serve_unix<F>(
+    listener: UnixListener,
+    stop: CancellationToken,
+    handler: impl FnMut(UnixStream) -> F,
+) where
+    F: Future<Output = ()>,
+{
+    let listener = Arc::new(listener);
+    let accept = move || {
+        let listener = Arc::clone(&listener);
+        async move { listener.accept().await.map(|(stream, _)| stream) }
+    };
+    serve_connections(accept, stop, handler).await;
 }
 
 /// The accept loop of a server that binds its own listener: drives one `handler` future per
