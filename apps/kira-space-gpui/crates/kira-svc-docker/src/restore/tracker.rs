@@ -1,12 +1,14 @@
 //! Records each engine's running set and notices an engine restart, with no window open.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use futures_util::future::BoxFuture;
+use kira_base::clock::SystemClock;
 use kira_base::sync::lock;
 use kira_files::watch::Debouncer;
+use kira_process::probe;
 use kira_service::Ctx;
 use kira_svc_store::Db;
 use kira_wire::channels::DOCKER_RESTORE;
@@ -38,6 +40,9 @@ pub type BootProbe = Arc<
 
 /// Whether a window watches the engine, which keeps a remote one tracked.
 pub type Watched = Box<dyn Fn() -> bool + Send + Sync>;
+
+/// Restart policy and `--rm` of a container; none when its inspect failed.
+type Settings = Option<(String, bool)>;
 
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "PascalCase")]
@@ -73,8 +78,6 @@ pub(super) struct Cache {
     last_engine: String,
     /// Container id to the failure of its last restore.
     pub(super) errors: HashMap<String, String>,
-    /// Restart policy and `--rm` of each live container that was inspected.
-    inspected: HashMap<String, (String, bool)>,
     unreachable_since: i64,
     failures: u32,
     pub(super) reachable: bool,
@@ -95,6 +98,8 @@ pub struct Tracker {
     /// One observation at a time.
     pub(super) ticking: tokio::sync::Mutex<()>,
     pub(super) cache: Mutex<Cache>,
+    /// By id of each live container that was inspected.
+    inspected: probe::Cache<Settings>,
 }
 
 pub(super) fn no_restore() -> RestoreState {
@@ -143,6 +148,14 @@ impl Tracker {
             cache: Mutex::new(Cache {
                 current: no_restore(),
                 ..Cache::default()
+            }),
+            // An answer holds while its container is listed; a failed one is asked again.
+            inspected: probe::Cache::new(Arc::new(SystemClock), |found: &Settings| {
+                if found.is_some() {
+                    Duration::MAX
+                } else {
+                    Duration::ZERO
+                }
             }),
         })
     }
@@ -385,27 +398,20 @@ impl Tracker {
             }
             out.push(seen);
         }
-        // What was inspected carries over for the containers still listed, and for no other.
-        let mut cache = lock(&self.cache);
-        let mut before = std::mem::take(&mut cache.inspected);
-        cache.inspected = out
-            .iter()
-            .filter_map(|c| before.remove_entry(&c.id))
-            .collect();
-        drop(cache);
+        let listed: HashSet<&str> = out.iter().map(|c| c.id.as_str()).collect();
+        let mut gone = self.inspected.keys(|_| true);
+        gone.retain(|id| !listed.contains(id.as_str()));
+        self.inspected
+            .forget(&gone.iter().map(String::as_str).collect::<Vec<_>>());
         out
     }
 
-    async fn settings(&self, client: &Client, id: &str) -> Option<(String, bool)> {
-        if let Some(known) = lock(&self.cache).inspected.get(id) {
-            return Some(known.clone());
-        }
-        let host = inspect(client, id).await?.host_config?;
-        let found = (host.restart_policy.name, host.auto_remove);
-        lock(&self.cache)
-            .inspected
-            .insert(id.to_owned(), found.clone());
-        Some(found)
+    async fn settings(&self, client: &Client, id: &str) -> Settings {
+        let asked = || async {
+            let host = inspect(client, id).await?.host_config?;
+            Some((host.restart_policy.name, host.auto_remove))
+        };
+        self.inspected.get(&self.stop, id, asked).await
     }
 }
 
