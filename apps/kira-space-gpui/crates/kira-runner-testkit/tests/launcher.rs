@@ -1,7 +1,7 @@
 //! The local launcher with the released program.
 
 #[cfg(test)]
-mod common;
+mod harness;
 
 #[cfg(test)]
 mod cases {
@@ -15,13 +15,13 @@ mod cases {
     use kira_runner_testkit::program::{Kind, runner};
     use tokio_util::sync::CancellationToken;
 
-    use super::common::case;
+    use super::harness::test;
 
     /// Install is atomic and idempotent, the transport starts a daemon from the installed copy,
     /// `versions` sees it run, and `gc` removes only idle folders that are not kept.
     #[test]
     fn launcher_install_start_gc() {
-        case(async {
+        test(async || {
             let home = tempfile::tempdir().expect("home");
             let launcher = Launcher {
                 home: home.path().to_owned(),

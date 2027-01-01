@@ -6,8 +6,7 @@ mod common;
 #[path = "common/daemon.rs"]
 mod daemon;
 #[cfg(test)]
-#[path = "common/client.rs"]
-mod running;
+mod harness;
 
 #[cfg(test)]
 mod cases {
@@ -32,9 +31,9 @@ mod cases {
     use kira_runner_testkit::seeds;
     use tokio::time::{sleep, timeout};
 
-    use super::common::case;
+    use super::common::{Running, run};
     use super::daemon;
-    use super::running::{Running, run};
+    use super::harness::test;
 
     const WAIT: Duration = Duration::from_secs(10);
     /// Several idle ticks of a daemon with a 2 s idle timeout.
@@ -62,7 +61,7 @@ mod cases {
     /// seqs stay dense. It exits only once nothing is live and the clock passes the idle timeout.
     #[test]
     fn chaos_clock_jump() {
-        case(async {
+        test(async || {
             let dir = tempfile::tempdir().expect("dir");
             let mut options = peer_options();
             options.idle_ms = 2000;
@@ -103,7 +102,7 @@ mod cases {
     /// reason, and `wait` and `open` return it. A range that includes it connects.
     #[test]
     fn chaos_version_mismatch() {
-        case(async {
+        test(async || {
             let dir = tempfile::tempdir().expect("dir");
             let daemon = daemon::start(dir.path(), peer_options()).await;
             let refused = |error: &Error| {
@@ -148,7 +147,7 @@ mod cases {
     /// wins, dense through the exit; the other is superseded with a dense prefix.
     #[test]
     fn chaos_concurrent_attach() {
-        case(async {
+        test(async || {
             seeds::each("chaos_concurrent_attach", 1, async |_, mut rng| {
                 const SESSIONS: usize = 50;
                 let dir = tempfile::tempdir().expect("dir");
@@ -224,7 +223,7 @@ mod cases {
     /// the flood all survive for the next desktop to replay.
     #[test]
     fn chaos_slow_consumer() {
-        case(async {
+        test(async || {
             const RSS_GROWTH: u64 = 160 << 20;
             let home = tempfile::tempdir().expect("home");
             let daemon = Proc::new(home.path(), Program::Released).await.unwrap();
@@ -322,7 +321,7 @@ mod cases {
     /// descriptor counts return to where they started, and no agent process remains.
     #[test]
     fn chaos_daemon_leaks() {
-        case(async {
+        test(async || {
             let home = tempfile::tempdir().expect("home");
             let daemon = Proc::new(home.path(), Program::SuitePeer).await.unwrap();
             let options = PeerOptions {

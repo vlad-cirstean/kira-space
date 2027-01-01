@@ -6,11 +6,10 @@ mod common;
 #[path = "common/daemon.rs"]
 mod daemon;
 #[cfg(test)]
+mod harness;
+#[cfg(test)]
 #[path = "common/link.rs"]
 mod link;
-#[cfg(test)]
-#[path = "common/client.rs"]
-mod running;
 
 #[cfg(test)]
 mod cases {
@@ -33,8 +32,8 @@ mod cases {
     use kira_runner_testkit::seeds::{self, Replay};
     use tokio::time::sleep;
 
-    use super::common::case;
-    use super::running::{Running, run};
+    use super::common::{Running, run};
+    use super::harness::test;
     use super::{daemon, link};
 
     fn desktop(state: &Path) -> Running {
@@ -128,7 +127,7 @@ mod cases {
     /// still ends.
     #[test]
     fn chaos_journal_daemon() {
-        case(async {
+        test(async || {
             seeds::each("chaos_journal_daemon", usize::MAX, async |seed, _| {
                 let dir = tempfile::tempdir().expect("dir");
                 let mut options = peer_options();
@@ -177,7 +176,7 @@ mod cases {
     /// session reports paused, and once space returns every line arrives in order with no hole.
     #[test]
     fn chaos_full_disk() {
-        case(async {
+        test(async || {
             seeds::each("chaos_full_disk", usize::MAX, async |seed, mut rng| {
                 let dir = tempfile::tempdir().expect("dir");
                 let mut options = peer_options();
@@ -315,7 +314,7 @@ mod cases {
     /// afterwards is an exact prefix of what was written, and a second restart changes nothing.
     #[test]
     fn chaos_torn_tail() {
-        case(async {
+        test(async || {
             seeds::each("chaos_torn_tail", usize::MAX, async |_, mut rng| {
                 let dir = tempfile::tempdir().expect("dir");
                 let daemon = daemon::start(dir.path(), peer_options()).await;

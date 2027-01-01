@@ -5,8 +5,7 @@
 #[cfg(test)]
 mod common;
 #[cfg(test)]
-#[path = "common/client.rs"]
-mod running;
+mod harness;
 
 #[cfg(test)]
 mod cases {
@@ -31,8 +30,8 @@ mod cases {
     use tokio::sync::RwLock;
     use tokio::time::{sleep, timeout};
 
-    use super::common::case;
-    use super::running::{Running, run};
+    use super::common::{Running, run};
+    use super::harness::test;
 
     const SOAK_ENV: &str = "KIRA_RUNNER_SOAK";
     const SLOTS: usize = 8;
@@ -269,7 +268,7 @@ mod cases {
     /// descriptor or process.
     #[test]
     fn runner_soak() {
-        case(async {
+        test(async || {
             let length = match std::env::var(SOAK_ENV) {
                 Ok(text) if !text.is_empty() => {
                     duration(&text).unwrap_or_else(|| panic!("{SOAK_ENV}={text:?}"))

@@ -12,11 +12,10 @@ mod common;
 #[path = "common/daemon.rs"]
 mod daemon;
 #[cfg(test)]
+mod harness;
+#[cfg(test)]
 #[path = "common/link.rs"]
 mod link;
-#[cfg(test)]
-#[path = "common/client.rs"]
-mod running;
 
 #[cfg(test)]
 mod cases {
@@ -38,8 +37,8 @@ mod cases {
     use proptest::test_runner::{Config, TestRunner};
     use tokio::time::sleep;
 
-    use super::common::case;
-    use super::running::{Running, run};
+    use super::common::{Running, run};
+    use super::harness::test;
     use super::{daemon, link};
 
     const MAX_OPS: usize = 48;
@@ -623,7 +622,7 @@ mod cases {
         for file in files {
             println!("corpus {}", file.display());
             let data = corpus(&std::fs::read_to_string(&file).expect("read"));
-            case(async { run_model(&data).await });
+            test(async || run_model(&data).await);
         }
     }
 
@@ -640,7 +639,7 @@ mod cases {
         }
         TestRunner::new(config)
             .run(&vec(ANY, 0..=2 * MAX_OPS), |data| {
-                case(async { run_model(&data).await });
+                test(async || run_model(&data).await);
                 Ok(())
             })
             .unwrap();

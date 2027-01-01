@@ -1,38 +1,37 @@
-//! Runs one case on a runtime of its own, one case at a time, and checks that it gave back every
-//! file descriptor.
+//! Runs a client's driver for a test and joins it at the end.
 
-use std::sync::{Mutex, Once};
+use std::ops::Deref;
 
-use kira_base::sync::lock;
-use kira_runner_testkit::proc::open_fds;
-use kira_runner_testkit::program::{Kind, runner};
-use tokio::runtime::{Builder, Runtime};
+use kira_runner_client::Client;
+use kira_runner_proto::Driver;
+use tokio::task::JoinHandle;
 
-static SERIAL: Mutex<()> = Mutex::new(());
-static WARM: Once = Once::new();
-
-fn runtime() -> Runtime {
-    Builder::new_multi_thread()
-        .enable_all()
-        .build()
-        .expect("runtime")
+pub(crate) struct Running {
+    client: Client,
+    driver: JoinHandle<()>,
 }
 
-pub(crate) fn case(body: impl Future<Output = ()>) {
-    let _one = lock(&SERIAL);
-    // The first child process opens what the runtime keeps for the life of this process.
-    WARM.call_once(|| {
-        runtime()
-            .block_on(runner(Kind::SuitePeer))
-            .expect("build suitepeer");
-    });
-    let before = open_fds().expect("fds");
-    let runtime = runtime();
-    runtime.block_on(body);
-    drop(runtime);
-    let after = open_fds().expect("fds");
-    assert!(
-        after <= before,
-        "file descriptors: {before} before, {after} after"
-    );
+/// Spawns the driver of a client fresh from `client`.
+pub(crate) fn run((client, driver): (Client, Driver)) -> Running {
+    Running {
+        client,
+        driver: tokio::spawn(driver),
+    }
+}
+
+impl Running {
+    /// Closes the client and joins its driver, which fails the test when the driver panicked.
+    pub(crate) async fn close(self) {
+        self.client.close().await;
+        let joined = self.driver.await;
+        assert!(joined.is_ok(), "client driver: {joined:?}");
+    }
+}
+
+impl Deref for Running {
+    type Target = Client;
+
+    fn deref(&self) -> &Client {
+        &self.client
+    }
 }

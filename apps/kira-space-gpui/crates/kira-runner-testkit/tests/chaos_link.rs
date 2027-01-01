@@ -6,11 +6,10 @@ mod common;
 #[path = "common/daemon.rs"]
 mod daemon;
 #[cfg(test)]
+mod harness;
+#[cfg(test)]
 #[path = "common/link.rs"]
 mod link;
-#[cfg(test)]
-#[path = "common/client.rs"]
-mod running;
 
 #[cfg(test)]
 mod cases {
@@ -29,8 +28,8 @@ mod cases {
     use kira_runner_testkit::seeds;
     use tokio_util::sync::CancellationToken;
 
-    use super::common::case;
-    use super::running::{Running, run};
+    use super::common::{Running, run};
+    use super::harness::test;
     use super::{daemon, link};
 
     /// A daemon, the client under test on `transport`, and hooks over a clean link.
@@ -105,7 +104,7 @@ mod cases {
     /// its last seq, and the desktop still sees every record once and in order.
     #[test]
     fn chaos_link() {
-        case(async {
+        test(async || {
             let every = [
                 Fault::Cut,
                 Fault::Truncate,
@@ -135,7 +134,7 @@ mod cases {
     /// Jitter on every read and write: slow, but nothing is lost or reordered.
     #[test]
     fn chaos_delay() {
-        case(async {
+        test(async || {
             seeds::each("chaos_delay", 8, async |_, rng| {
                 let jitter = Duration::from_millis(6);
                 scenario(rng, 0, jitter, &[], 6).await;
@@ -147,7 +146,7 @@ mod cases {
 
     #[test]
     fn chaos_delay_max() {
-        case(async {
+        test(async || {
             seeds::each("chaos_delay_max", 1, async |_, rng| {
                 let jitter = Duration::from_millis(200);
                 scenario(rng, 0, jitter, &[], 0).await;
@@ -179,7 +178,7 @@ mod cases {
     /// that connects works.
     #[test]
     fn chaos_byte_flip() {
-        case(async {
+        test(async || {
             let (written, read) = handshake_bytes().await;
             seeds::each("chaos_byte_flip", usize::MAX, async |_, mut rng| {
                 let bed = Bed::new().await;
@@ -244,7 +243,7 @@ mod cases {
     /// and in order.
     #[test]
     fn chaos_duplicate() {
-        case(async {
+        test(async || {
             seeds::each("chaos_duplicate", usize::MAX, async |seed, _| {
                 let bed = Bed::new().await;
                 let transport = bed.faulty(seeds::rng(seed), 0, Duration::ZERO, &[]);
@@ -266,7 +265,7 @@ mod cases {
     /// only increase and every applied hook is one the daemon acknowledged.
     #[test]
     fn chaos_reorder() {
-        case(async {
+        test(async || {
             let mut skipped = 0;
             seeds::each("chaos_reorder", usize::MAX, async |seed, _| {
                 let bed = Bed::new().await;

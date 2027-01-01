@@ -7,11 +7,10 @@ mod common;
 #[path = "common/daemon.rs"]
 mod daemon;
 #[cfg(test)]
+mod harness;
+#[cfg(test)]
 #[path = "common/link.rs"]
 mod link;
-#[cfg(test)]
-#[path = "common/client.rs"]
-mod running;
 
 #[cfg(test)]
 mod cases {
@@ -33,8 +32,8 @@ mod cases {
     use kira_runner_testkit::seeds;
     use tokio::time::sleep;
 
-    use super::common::case;
-    use super::running::run;
+    use super::common::run;
+    use super::harness::test;
     use super::{daemon, link};
 
     const SIGKILL: i64 = 9;
@@ -44,7 +43,7 @@ mod cases {
     /// dense, every acknowledged hook still arrives once and in order, and no agent survives.
     #[test]
     fn chaos_kill_daemon() {
-        case(async {
+        test(async || {
             seeds::each("chaos_kill_daemon", 6, async |_, mut rng| {
                 let home = tempfile::tempdir().expect("home");
                 let daemon = Proc::new(home.path(), Program::Released).await.unwrap();
@@ -105,7 +104,7 @@ mod cases {
     /// untouched, and nothing is left in the killed group.
     #[test]
     fn chaos_kill_agent() {
-        case(async {
+        test(async || {
             seeds::each("chaos_kill_agent", 8, async |_, mut rng| {
                 let dir = tempfile::tempdir().expect("dir");
                 let daemon = daemon::start(dir.path(), peer_options()).await;
@@ -212,7 +211,7 @@ mod cases {
     /// skipped and the exit arrives.
     #[test]
     fn chaos_kill_client() {
-        case(async {
+        test(async || {
             seeds::each("chaos_kill_client", 4, async |_, mut rng| {
                 const KILLS: usize = 3;
                 let dir = tempfile::tempdir().expect("dir");

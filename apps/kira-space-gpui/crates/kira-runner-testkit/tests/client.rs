@@ -6,8 +6,7 @@ mod common;
 #[path = "common/daemon.rs"]
 mod daemon;
 #[cfg(test)]
-#[path = "common/client.rs"]
-mod running;
+mod harness;
 
 #[cfg(test)]
 mod cases {
@@ -25,9 +24,9 @@ mod cases {
     use kira_runner_testkit::scenario::{LIMIT, finished, peer_options, wait_info};
     use tokio::time::{sleep, timeout};
 
-    use super::common::case;
+    use super::common::run;
     use super::daemon;
-    use super::running::run;
+    use super::harness::test;
 
     const WAIT: Duration = Duration::from_secs(10);
 
@@ -35,7 +34,7 @@ mod cases {
     /// every seq once and in order, ending with the exit.
     #[test]
     fn reconnect_resumes_without_gaps_or_repeats() {
-        case(async {
+        test(async || {
             let dir = tempfile::tempdir().expect("dir");
             let daemon = daemon::start(dir.path(), peer_options()).await;
             let transport = FaultyTransport::new(unix(dir.path()), 0, |_| Plan::default());
@@ -74,7 +73,7 @@ mod cases {
     /// Repeated and stale seqs never reach the handler, and the stored seq never moves back.
     #[test]
     fn apply_drops_seen_seqs() {
-        case(async {
+        test(async || {
             let dir = tempfile::tempdir().expect("dir");
             let daemon = daemon::start(dir.path(), peer_options()).await;
             let store = Arc::new(MemStore::default());
@@ -122,7 +121,7 @@ mod cases {
     /// back.
     #[test]
     fn offline_then_connected() {
-        case(async {
+        test(async || {
             let dir = tempfile::tempdir().expect("dir");
             let states = Arc::new(Mutex::new(Vec::new()));
             let seen = states.clone();
@@ -153,7 +152,7 @@ mod cases {
     /// A runner that refuses our protocol is permanent: failed state, no retry.
     #[test]
     fn version_mismatch_fails() {
-        case(async {
+        test(async || {
             let dir = tempfile::tempdir().expect("dir");
             let daemon = daemon::start(dir.path(), peer_options()).await;
             let c = run(client(
@@ -181,7 +180,7 @@ mod cases {
     /// and works after its exit.
     #[test]
     fn supersede_and_forget() {
-        case(async {
+        test(async || {
             let dir = tempfile::tempdir().expect("dir");
             let daemon = daemon::start(dir.path(), peer_options()).await;
             let transport = || Arc::new(unix(dir.path()));
@@ -219,7 +218,7 @@ mod cases {
     /// session; closing a session detaches without touching its agent.
     #[test]
     fn session_controls() {
-        case(async {
+        test(async || {
             let dir = tempfile::tempdir().expect("dir");
             let daemon = daemon::start(dir.path(), peer_options()).await;
             let c = run(client(
@@ -293,7 +292,7 @@ mod cases {
     /// A handler that takes 3 s holds neither another session's records nor a call.
     #[test]
     fn slow_handler_holds_no_one() {
-        case(async {
+        test(async || {
             let dir = tempfile::tempdir().expect("dir");
             let daemon = daemon::start(dir.path(), peer_options()).await;
             let c = run(client(

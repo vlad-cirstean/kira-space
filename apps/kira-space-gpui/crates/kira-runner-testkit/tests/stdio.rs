@@ -3,8 +3,7 @@
 #[cfg(test)]
 mod common;
 #[cfg(test)]
-#[path = "common/client.rs"]
-mod running;
+mod harness;
 
 #[cfg(test)]
 mod cases {
@@ -21,8 +20,8 @@ mod cases {
     use kira_runner_testkit::scenario::{LIMIT, finished};
     use kira_runner_testkit::seeds;
 
-    use super::common::case;
-    use super::running::run;
+    use super::common::run;
+    use super::harness::test;
 
     const LINES: usize = 30;
 
@@ -31,7 +30,7 @@ mod cases {
     /// new `--stdio` process reattaches it.
     #[test]
     fn proc_stdio_link_faults() {
-        case(async {
+        test(async || {
             seeds::each("proc_stdio_link_faults", 4, async |_, rng| {
                 let home = tempfile::tempdir().expect("home");
                 let daemon = Proc::new(home.path(), Program::Released).await.unwrap();

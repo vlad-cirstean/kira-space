@@ -6,11 +6,10 @@ mod common;
 #[path = "common/daemon.rs"]
 mod daemon;
 #[cfg(test)]
+mod harness;
+#[cfg(test)]
 #[path = "common/link.rs"]
 mod link;
-#[cfg(test)]
-#[path = "common/client.rs"]
-mod running;
 
 #[cfg(test)]
 mod cases {
@@ -28,8 +27,8 @@ mod cases {
     use kira_runner_testkit::scenario::{Hold, LIMIT, finished, peer_options};
     use kira_runner_testkit::seeds;
 
-    use super::common::case;
-    use super::running::run;
+    use super::common::run;
+    use super::harness::test;
     use super::{daemon, link};
 
     const WAIT: Duration = Duration::from_secs(10);
@@ -37,7 +36,7 @@ mod cases {
     /// `add_env` joins the daemon's own base environment, or an explicit `env`, and wins over both.
     #[test]
     fn spawn_add_env() {
-        case(async {
+        test(async || {
             let dir = tempfile::tempdir().expect("dir");
             let daemon = daemon::start(dir.path(), peer_options()).await;
             let c = run(client(
@@ -190,7 +189,7 @@ mod cases {
     /// `apply` once. A link cut during the replay repeats and loses nothing.
     #[test]
     fn repaint_reopen() {
-        case(async {
+        test(async || {
             for mode in [MODE_PIPE, MODE_PTY] {
                 seeds::each("repaint_reopen", 3, async |_, rng| reopen(mode, rng).await)
                     .await
