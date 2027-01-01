@@ -19,7 +19,7 @@ the web UI's last numbers for comparison. Wall-clock figures in §2.7 and §2.8 
 
 | Budget | Where | Automated? |
 |---|---|---|
-| Agent terminal replay ring at most 0.3 MB of Go heap with phone access off (§2.17) | `flows/adeflow` `TestRAMProbeAgents` | manual probe |
+| Backend anonymous memory about 31 MB with 4 idle agent sessions, phone access off (§2.17) | `flows/adeflow` `TestRAMProbeAgents` | manual probe |
 | Any DB round-trip async and cancellable | every adapter's cancel scenario | yes |
 | Packaged RSS under 350 MB total, 5 connections / 10 tabs | §3 | manual (macOS) |
 | Packaged cold start at most 1500 ms, median of 3 warm launches | §3 | manual (macOS) |
@@ -174,6 +174,11 @@ Base `b34439d0d`, tip `2e23b2473`. Host: Linux 6.18.44, 4 vCPU, 16087 MB, no swa
 The replay ring is allocated only while phone access is on: `mobileterm` inuse at `idle60` went from 4.3 MB to
 0 rows, Go `heapInuse` from 29.0 [0.5] to 24.6 [1.2] MB. Consequence: `Broker.Output` returns early while recording
 is off, so a phone that attaches sees history from the moment access was turned on, not from process start.
+
+The probe now reads the backend process from outside, so it has no Go heap figure or profile; the `app` class's
+anonymous memory stands for it. One run each on the same tree and host: backend 20.9 MB at `boot`, 31.5 MB at
+`idle60`; the former in-process probe read 23.1 MB of `heapInuse` at `idle60`. Command:
+`KIRA_RAM_PROBE=1 go test ./apps/kira-space/internal/flows/adeflow -run '^TestRAMProbeAgents$' -count=1 -v`.
 
 ### 2.21 P871 — ADE candidate branches
 

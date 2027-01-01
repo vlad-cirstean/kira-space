@@ -8,3 +8,4 @@ wireapp.TestKillHookWaitsForItsRequest: it feeds the harness's tap and writer it
 upgradeflow.TestHomesComplete: it checks the committed old homes and starts no backend.
 coverage.TestEveryBoundMethodAndRequestHasAFlow: it reads the generated client and flow sources and starts no backend.
 configflow.TestSecretReferenceResolution: it tests the config file library in its own process and takes only a home from the harness.
+adeflow.TestStartupProbe: it returns unless KIRA_STARTUP_PROBE=1, so it starts no backend.

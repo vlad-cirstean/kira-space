@@ -924,7 +924,7 @@ hit with `codegraph_explore` before calling it duplication.
 
 - GPUI budgets: see "GPUI app" below (`scripts/bench-gpui.sh`).
 - Agents RAM probe (Go): `KIRA_RAM_PROBE=1 KIRA_RAM_OUT=<dir> go test ./apps/kira-space/internal/flows/adeflow -run '^TestRAMProbeAgents$' -count=1 -v -timeout 15m`
-  (prints `GORAM` lines, heap and goroutine profiles, process-table PSS per class).
+  (prints `GORAM` lines: PSS and anonymous memory per process class; class `app` is the backend).
 - Review window probe (Go), report-only: `KIRA_GIT_PERF=1 go test ./apps/kira-space/internal/flows/gitflow -run '^TestReviewPerf$' -count=1 -v`
   prints `REVIEWPERF` lines (real git, 3011-file branch; `KIRA_REVIEW_PERF_FILES` sizes it).
 
@@ -939,7 +939,7 @@ Every name read or set in Go, the Rust app or its build and spec scripts. "Set b
 | `KIRA_INSECURE_SECRETS` | `1` stores secrets unencrypted on Linux without a keyring. Dev only | you; IPC fixture harness |
 | `KIRA_NO_STARTUP_ALERT` | Skips the native startup-failure dialog; the failure is still logged (`startupfail`) | you, CI and headless runs |
 | `KIRA_RAM_PROBE` | `1` runs `TestRAMProbeAgents` (flows/adeflow, P693 Go RAM probe); skipped when unset | you |
-| `KIRA_RAM_OUT` | Output dir of that probe (heap and goroutine profiles, `space-go.jsonl`). Relative paths resolve against the repo root. Default `apps/kira-space/perf-ram/go/<unix time>/` | you |
+| `KIRA_RAM_OUT` | Output dir of that probe (`space-go.jsonl`). Relative paths resolve against the repo root. Default `apps/kira-space/perf-ram/go/<unix time>/` | you |
 | `KIRA_TERMINAL_ID`, `KIRA_AGENT_HOOK_SOCKET`, `KIRA_AGENT_HOOK_TOKEN` | Identify a terminal and its hook socket to the Claude hook shim; point at the runner relay for an agent on the runner | `terminal` on launch, `harness/claude/hooks`, `agentrunner` |
 | `KIRA_AGENT_CURL` | Curl path the shim uses | `harness/claude/hooks` |
 | `KIRA_USER_STATUSLINE` | The user's own statusline command the hook shim chains to | `harness/claude/hooks` shim |

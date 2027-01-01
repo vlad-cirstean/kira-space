@@ -1,96 +1,153 @@
-package adeflow_test
+package adeflow
 
 import (
-	"context"
+	"database/sql"
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appboot"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/openedfiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/shell"
-	"github.com/kirathecat/kira-studio/internal/sidecar/hostadapter"
-	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 )
 
-// shellStub answers every host call: the shell already has the windows.
-type shellStub struct{}
+// openedWindow is the key of the one window open() adds.
+func openedWindow(t *testing.T, app *wireapp.App, open func()) string {
+	t.Helper()
+	before := app.WindowMgr.Keys()
+	open()
+	var added []string
+	for _, key := range app.WindowMgr.Keys() {
+		if !slices.Contains(before, key) {
+			added = append(added, key)
+		}
+	}
+	if len(added) != 1 {
+		t.Fatalf("opened windows = %v, want one", added)
+	}
+	return added[0]
+}
 
-func (shellStub) Call(context.Context, string, any, any) error { return nil }
+// storedWindows are the keys of the window rows.
+func storedWindows(t *testing.T, app *wireapp.App) []string {
+	t.Helper()
+	var keys []string
+	app.ReadDB(func(db *sql.DB) {
+		rows, err := db.Query(`SELECT key FROM windows`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var key string
+			if err := rows.Scan(&key); err != nil {
+				t.Fatal(err)
+			}
+			keys = append(keys, key)
+		}
+		if err := rows.Err(); err != nil {
+			t.Fatal(err)
+		}
+	})
+	return keys
+}
+
+// openProofWindow saves a one-step proof on the task and opens its window.
+func openProofWindow(t *testing.T, app *wireapp.App, taskID string) {
+	t.Helper()
+	folder, err := app.W.AdeTask.DetailsFolder(ctx, adewire.TaskArgs{TaskID: taskID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(folder.Path, "proofs", "window")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	body := "---\nname: Window\nsteps:\n  - id: s1\n    description: x\n    view: markdown\n    inline: ok\n---\n"
+	if err := os.WriteFile(filepath.Join(dir, "proof.md"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	res, err := app.Test.SyncTaskFiles(ctx, testseam.SyncTaskFilesArgs{TaskID: taskID, SessionID: "session-1", Paths: []string{"proofs/window/proof.md"}})
+	if err != nil || !strings.Contains(res.Reply, "accepted") {
+		t.Fatalf("proof submit = %q, %v, want accepted", res.Reply, err)
+	}
+	if _, err := app.W.Proof.OpenWindow(bridge.ProofOpenArgs{TaskID: taskID, Slug: "window"}); err != nil {
+		t.Fatal(err)
+	}
+}
 
 // A backend that replaces a crashed one keeps the rows of windows never restored after a quit.
 func TestFirstWindowsAfterRestart(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-restart")
-	app, repos := f.app, f.app.Repos()
-	openReviewTarget(t, app, br.ID)
-	reviewKey := app.WindowMgr.Opened[len(app.WindowMgr.Opened)-1].Key
-	popup := bridge.CaptureWindowKeyPrefix + "1"
-	if err := repos.Windows.Create(model.WindowRecord{Key: popup, Order: 99}); err != nil {
-		t.Fatalf("create %s: %v", popup, err)
-	}
-	added := []string{
-		openedfiles.WindowKeyPrefix + "1",
-		ade.FilesWindowKeyPrefix + "1",
-		proof.WindowKeyPrefix + "1",
-	}
-	for i, key := range added {
-		if err := repos.Windows.Create(model.WindowRecord{Key: key, Order: 100 + i}); err != nil {
-			t.Fatalf("create %s: %v", key, err)
+	app := f.app
+	reviewKey := openedWindow(t, app, func() { openReviewTarget(t, app, br.ID) })
+	filesKey := openedWindow(t, app, func() {
+		if _, err := app.W.AdeTask.OpenFilesWindow(ctx, adewire.FilesWindowArgs{BranchID: br.ID}); err != nil {
+			t.Fatal(err)
 		}
+	})
+	loose := filepath.Join(app.Root, "loose.go")
+	if err := os.WriteFile(loose, []byte("package loose\n"), 0o644); err != nil {
+		t.Fatal(err)
 	}
-	boot := &appboot.Boot{Repos: repos}
-	listed := func(restarted bool) []string {
-		got := []string{}
-		for _, r := range boot.FirstWindows(restarted) {
-			got = append(got, r.Key)
+	openedKey := openedWindow(t, app, func() {
+		if err := app.W.OpenedFilesSvc.TerminalOpen(bridge.OpenedFilesTerminalOpenArgs{TerminalID: "restart", Path: loose}); err != nil {
+			t.Fatal(err)
 		}
-		return got
+	})
+	proofKey := openedWindow(t, app, func() { openProofWindow(t, app, f.taskID) })
+	popup := openedWindow(t, app, func() {
+		app.Clipboard.SetText("call back about the login")
+		app.Shortcuts.Fire(t, model.DefaultCaptureHotkey)
+	})
+	if !strings.HasPrefix(popup, bridge.CaptureWindowKeyPrefix) {
+		t.Fatalf("hotkey opened %s, want a capture popup", popup)
 	}
+	want := []string{reviewKey, filesKey, openedKey, proofKey}
 
-	want := append([]string{reviewKey}, added...)
-	got := listed(true)
+	app.Kill(t)
+	app.Revive()
+	stored := storedWindows(t, app)
 	for _, key := range want {
-		if !slices.Contains(got, key) {
-			t.Fatalf("restarted: %v lacks %s", got, key)
+		if !slices.Contains(stored, key) || !app.WindowMgr.Live(key) {
+			t.Fatalf("restarted: %v lacks %s", stored, key)
 		}
 	}
-	if slices.Contains(got, popup) {
-		t.Fatalf("restarted: %v still has the popup the shell closes", got)
+	if slices.Contains(stored, popup) || app.WindowMgr.Live(popup) {
+		t.Fatalf("restarted: %v still has the popup the shell closes", stored)
 	}
 	// The backend registers what it listed, so a kept window with an unsaved file holds its close.
-	windows := hostadapter.NewWindows(hostadapter.WindowsDeps{Host: shellStub{}, Lifecycle: shell.Lifecycle{
-		Windows: app.W.Windows, CloseFlush: app.W.CloseFlush, Quitter: app.W.Quitter,
-		Terminal: app.W.TermRegistry, Repo: repos.Windows, Ephemeral: boot.Ephemeral,
-	}})
-	for _, r := range boot.FirstWindows(true) {
-		windows.Open(hostcall.WindowNormal, shell.ToWindowRecord(r.Key, r.Order, r.Bounds))
+	unsaved := func(key string, n int) {
+		t.Helper()
+		if err := app.W.Lifecycle.SetUnsaved(bridge.LifecycleSetUnsavedArgs{WindowKey: key, Count: n}); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for _, key := range want {
-		app.W.CloseFlush.SetUnsaved(key, 1)
-		var answer any
-		windows.Report(hostcall.WindowState{Event: hostcall.WindowClosing, Key: key}, func(v any) { answer = v })
-		if answer != (hostcall.CloseAnswer{Action: hostcall.CloseHeld}) {
-			t.Fatalf("close of %s answered %+v, want held", key, answer)
+		unsaved(key, 1)
+		if action := app.WindowMgr.Close(t, key); action != hostcall.CloseHeld {
+			t.Fatalf("close of %s answered %+v, want held", key, action)
 		}
-		app.W.CloseFlush.Drop(key)
+		unsaved(key, 0)
 	}
 	// A window the backend does not know is held all the same while it has unsaved files.
-	for unsaved, action := range map[int]hostcall.CloseAction{1: hostcall.CloseHeld, 0: hostcall.CloseClose} {
-		app.W.CloseFlush.SetUnsaved("unknown", unsaved)
-		var answer any
-		windows.Report(hostcall.WindowState{Event: hostcall.WindowClosing, Key: "unknown"}, func(v any) { answer = v })
-		if answer != (hostcall.CloseAnswer{Action: action}) {
-			t.Fatalf("close of an unknown window with %d unsaved answered %+v, want %v", unsaved, answer, action)
+	for n, action := range map[int]hostcall.CloseAction{1: hostcall.CloseHeld, 0: hostcall.CloseClose} {
+		unsaved("unknown", n)
+		if got := app.WindowMgr.Close(t, "unknown"); got != action {
+			t.Fatalf("close of an unknown window with %d unsaved answered %+v, want %v", n, got, action)
 		}
 	}
 
-	got = listed(false)
+	app.Restart()
+	stored = storedWindows(t, app)
 	for _, key := range want {
-		if slices.Contains(got, key) {
-			t.Fatalf("fresh start: %v still has %s", got, key)
+		if slices.Contains(stored, key) || app.WindowMgr.Live(key) {
+			t.Fatalf("fresh start: %v still has %s", stored, key)
 		}
 	}
 }

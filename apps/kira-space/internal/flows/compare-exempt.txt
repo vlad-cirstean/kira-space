@@ -1,7 +1,19 @@
 # Flow test checks allowed to differ from the chapter start: `package.Test: reason`, or
 # `contract/<file>: reason` for a changed contract file. A line with nothing to excuse fails.
 # Read by `bun run flows:compare`.
+adeflow.TestAgentStatusRefused: InsertTUI is gone: the test's sessions are real ones, started and spawned through the app.
+adeflow.TestFirstWindowsAfterRestart: no window row is written by hand: each window is opened through the app.
+adeflow.TestKiraTimelineGateReminder: InsertTUI is gone: the test's sessions are real ones, started and spawned through the app.
+adeflow.TestQuitEndsPendingAgentSpawn: App.Quit returns only once the quit ended the wait for the window, and fails the test otherwise.
+adeflow.TestQuitEndsPendingRestart: App.Quit returns only once the quit ended the wait for the window, and fails the test otherwise.
+adeflow.TestRAMProbeAgents: the probe reads the backend process from outside, so the three profile write checks are gone.
+adeflow.TestStepDecisions: InsertTUI is gone: the test's sessions are real ones, started and spawned through the app.
+adeflow.TestStopGate: InsertTUI is gone: the test's sessions are real ones, started and spawned through the app.
+adeflow.TestStopGateHelperOwnsNoStep: InsertTUI is gone: the test's sessions are real ones, started and spawned through the app.
+adeflow.TestStopGateNamedAgentFinishesOnlyOwnStep: InsertTUI is gone: the test's sessions are real ones, started and spawned through the app.
+adeflow.TestStopGateSetting: InsertTUI is gone: the test's sessions are real ones, started and spawned through the app.
+adeflow.TestSyncReminder: InsertTUI is gone: the test's sessions are real ones, started and spawned through the app.
 dbmcpflow.TestDbMcpListConnectionsExpensiveQuery: the app's check state is no longer read in process; internal/dbmcp's contract tables test holds the product table to the contract this flow writes
-gitflow.TestStalledStreamBlocksOnlyItsOwnConnection: the stream's hold of its walk is shown by its first chunk, not by a goroutine of the test process, so the other stream reads 600 rows, not 3.
 gitflow.TestG8PerfBaseline: the inotify watches are counted in the backend process, so the /proc read error names its folder.
+gitflow.TestStalledStreamBlocksOnlyItsOwnConnection: the stream's hold of its walk is shown by its first chunk, not by a goroutine of the test process, so the other stream reads 600 rows, not 3.
 repoflow.TestRepoConfigFile: Compared with an earlier snapshot, not with `model.DefaultGitRepoSettings()`. Snapshot has the fields a client sees; the contract of `repoSettings.get` holds the values

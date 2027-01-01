@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"fmt"
@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -22,7 +21,7 @@ func TestStartupProbe(t *testing.T) {
 		return
 	}
 	testx.SkipWithoutGit(t)
-	app := flowharness.New(t)
+	app := newApp(t)
 	var ids []string
 	for i := range 5 {
 		repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"+strconv.Itoa(i)))

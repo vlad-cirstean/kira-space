@@ -1,12 +1,10 @@
-package adeflow_test
+package adeflow
 
 import (
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
-	"runtime/pprof"
 	"sort"
 	"strconv"
 	"strings"
@@ -14,10 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -30,8 +27,8 @@ const (
 	ramFrameMB  = 2
 )
 
-// ramClass: PSS splits pages the claude-fake test binary shares with the app, so AnonMb is the
-// stable figure.
+// ramClass: PSS splits shared pages between the processes that map them, so AnonMb is the stable
+// figure; the app class's AnonMb is the backend's own memory.
 type ramClass struct {
 	Count  int     `json:"count"`
 	PssMb  float64 `json:"pssMb"`
@@ -40,12 +37,6 @@ type ramClass struct {
 
 type ramRecord struct {
 	Checkpoint string              `json:"checkpoint"`
-	HeapAlloc  float64             `json:"heapAllocMb"`
-	HeapInuse  float64             `json:"heapInuseMb"`
-	StackInuse float64             `json:"stackInuseMb"`
-	Sys        float64             `json:"sysMb"`
-	NumGC      uint32              `json:"numGC"`
-	Goroutines int                 `json:"goroutines"`
 	Classes    map[string]ramClass `json:"classes"`
 	Peak       map[string]ramClass `json:"peak,omitempty"`
 }
@@ -80,29 +71,28 @@ func procPss(pid int) (pss, anon float64) {
 		if len(f) < 2 {
 			continue
 		}
-		kb, _ := strconv.ParseFloat(f[1], 64)
+		kb, _ := strconv.ParseUint(f[1], 10, 64)
 		switch f[0] {
 		case "Pss:":
-			pss = kb / 1024
+			pss = mb(kb << 10)
 		case "Anonymous:":
-			anon = kb / 1024
+			anon = mb(kb << 10)
 		}
 	}
 	return pss, anon
 }
 
-// classify names one descendant: shell, claude-fake (the re-executed test binary standing in for
-// claude), git or other.
-func classify(pid, self int, selfExe string) string {
-	if pid == self {
-		return "app"
-	}
+// classify names one descendant: app (the backend, by program name), shell, claude-fake (the
+// re-executed test binary standing in for claude), git or other.
+func classify(pid int, selfExe string) string {
 	comm, _ := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/comm")
 	cmdRaw, _ := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/cmdline")
 	name := strings.TrimSpace(string(comm))
 	cmd := strings.ReplaceAll(string(cmdRaw), "\x00", " ")
 	exe, _ := os.Readlink("/proc/" + strconv.Itoa(pid) + "/exe")
 	switch {
+	case strings.HasPrefix(filepath.Base(exe), "kira-"):
+		return "app"
 	case name == "git" && strings.Contains(cmd, "cat-file"):
 		return "git-cat-file"
 	case name == "git":
@@ -115,7 +105,7 @@ func classify(pid, self int, selfExe string) string {
 	return "other"
 }
 
-// processTable sums PSS per class over self and every descendant.
+// processTable sums PSS per class over every descendant of the test process.
 func processTable() map[string]ramClass {
 	self := os.Getpid()
 	selfExe, _ := os.Readlink("/proc/self/exe")
@@ -132,14 +122,14 @@ func processTable() map[string]ramClass {
 	}
 	out := map[string]ramClass{}
 	for pid := range parent {
-		mine := pid == self
+		mine := false
 		for p := pid; !mine && p > 1; p = parent[p] {
 			mine = parent[p] == self
 		}
 		if !mine {
 			continue
 		}
-		c := classify(pid, self, selfExe)
+		c := classify(pid, selfExe)
 		cur := out[c]
 		cur.Count++
 		pss, anon := procPss(pid)
@@ -161,31 +151,10 @@ type ramProbe struct {
 
 func (p *ramProbe) checkpoint(cp string, peak map[string]ramClass) {
 	p.t.Helper()
-	runtime.GC()
-	runtime.GC()
-	var m runtime.MemStats
-	runtime.ReadMemStats(&m)
-	rec := ramRecord{
-		Checkpoint: cp, HeapAlloc: round2(mb(m.HeapAlloc)), HeapInuse: round2(mb(m.HeapInuse)),
-		StackInuse: round2(mb(m.StackInuse)), Sys: round2(mb(m.Sys)), NumGC: m.NumGC,
-		Goroutines: runtime.NumGoroutine(), Classes: processTable(), Peak: peak,
+	rec := ramRecord{Checkpoint: cp, Classes: processTable(), Peak: peak}
+	if rec.Classes["app"].Count != 1 {
+		p.t.Fatalf("app processes at %s = %d, want the one backend", cp, rec.Classes["app"].Count)
 	}
-	heap, err := os.Create(filepath.Join(p.out, "heap-"+cp+".pb.gz"))
-	if err != nil {
-		p.t.Fatal(err)
-	}
-	if err := pprof.Lookup("heap").WriteTo(heap, 0); err != nil {
-		p.t.Fatal(err)
-	}
-	_ = heap.Close()
-	gr, err := os.Create(filepath.Join(p.out, "goroutine-"+cp+".txt"))
-	if err != nil {
-		p.t.Fatal(err)
-	}
-	if err := pprof.Lookup("goroutine").WriteTo(gr, 1); err != nil {
-		p.t.Fatal(err)
-	}
-	_ = gr.Close()
 	line, _ := json.Marshal(rec)
 	fmt.Printf("GORAM %s %s\n", cp, line)
 	f, err := os.OpenFile(filepath.Join(p.out, "space-go.jsonl"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
@@ -276,16 +245,14 @@ func TestRAMProbeAgents(t *testing.T) {
 	if os.Getenv("KIRA_RAM_PROBE") != "1" {
 		t.Skip("set KIRA_RAM_PROBE=1 to run the P693 Go RAM probe")
 	}
-	runtime.MemProfileRate = 32 << 10
 	probe := &ramProbe{t: t, out: ramOutDir(t)}
 	dir := t.TempDir()
 	never := filepath.Join(dir, "never")
 	t.Cleanup(func() { _ = os.WriteFile(never, nil, 0o644) })
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{Emit: ramFrames(t, dir, ramFrameMB), WaitFile: never}}})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
 	board(t, app)
 	probe.checkpoint("boot", nil)

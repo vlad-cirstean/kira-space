@@ -28,3 +28,9 @@ One section per session, append only.
   it goes only with P1010's conversion of that module. `docker.WithRestoreTiming` and `docker.WithBootProbe` are not
   dead: `testseam/testbackend` calls them, but `deadcode` runs without the `kiratest` tag, so
   `scripts/checks/deadcode.ts` needs a pass with that tag. All these files are Session 1's; nothing was changed.
+
+## P1009 writer
+
+- `Test.StartOperation({taskId, category, kind, subject, trigger, module})` returning the op id, starting an op on the app's log
+  whose cancel finishes it as cancelled. `adeflow/spaceops_test.go` stays on the old harness until then: a fake git can hold
+  only `worktree add` and `remove`, and no real held op records kind `fetch`, subject `origin`, trigger `mcp` with no repo.
