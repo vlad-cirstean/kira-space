@@ -7,14 +7,24 @@ import (
 
 // Messages of the core's calls.
 
-// LifeStart hands the block its home, the storage key and the user's prompt texts.
+// LifeStart hands the block its home, the storage key and the user's prompt texts. Key is the 32
+// raw bytes in base64, empty when the store is not available.
 type LifeStart struct {
-	Home  string `json:"home"`
-	Key   Secret `json:"key"`
-	Texts Texts  `json:"texts"`
+	Home  string      `json:"home"`
+	Key   Secret      `json:"key"`
+	Texts Texts       `json:"texts"`
+	Store StoreStatus `json:"store"`
 }
 
 func (s LifeStart) LogValue() slog.Value { return printed(s) }
+
+// StoreStatus is the state of the core's secret store, which the block shows but cannot derive.
+type StoreStatus struct {
+	Available        bool    `json:"available"`
+	Backend          string  `json:"backend"`
+	InsecureFallback bool    `json:"insecureFallback"`
+	Reason           *string `json:"reason"`
+}
 
 // Texts is the user's prompt text overrides by prompt id; revision 0 when there is no file.
 type Texts struct {

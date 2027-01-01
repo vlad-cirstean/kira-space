@@ -19,10 +19,22 @@ pub struct Texts {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 #[serde(default)]
+pub struct StoreStatus {
+    pub available: bool,
+    pub backend: String,
+    #[serde(rename = "insecureFallback")]
+    pub insecure_fallback: bool,
+    pub reason: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+#[serde(default)]
 pub struct LifeStart {
     pub home: String,
     pub key: Secret,
     pub texts: Texts,
+    pub store: StoreStatus,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

@@ -61,7 +61,7 @@ import (
 )
 
 // SchemaHash is the schema these types were written from.
-const SchemaHash = "bd044a960dc320f1a11928e25891e5eff14aa5f3c87687f445d409a475ae9a8d"
+const SchemaHash = "fe8632a5670b56bf85b9ac028dc6a9b30fa8643069619862a89e717fda23fcf3"
 
 // Caller sends one bound call and decodes its result into result, unless that is nil.
 type Caller interface {
