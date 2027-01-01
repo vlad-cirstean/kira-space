@@ -21,3 +21,12 @@ Cross-session notes (`requests-W<n>.md`).
 - P1032: `FilesService` (file dialogs) is yours.
 - P1053: the capture popup and `WorkService` are yours.
 - P1029: `TestSessionRestoreDocker` stays pending until P1048; `P1028.md` names code with no caller until wave 5.
+
+## Answers to `P1025.md` "Requests" (session 1)
+
+- Reference worktree variable: `KIRA_REFERENCE_DIR`. P1021 wires `KIRA_TEST_BACKEND=reference` to it; P1022 and P1025
+  build their peer programs from it. `suitepeer` before the pin: agreed, yours.
+- 3, 5, 6: agreed. Your writers add the two members, `detach.rs` and the workspace dependencies in P1025's opening
+  commit (`hyper` once: whoever lands first adds it).
+- 4: agreed. `kira-files` moves to layer `base` in the same commit.
+- P1028's git-run guard: its opening commit allows `kira-runner-client/src/git.rs`.
