@@ -5,11 +5,24 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"testing"
 	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 )
 
-// dbCallLimit is how long these database sessions wait on a call, as an agent's own client does.
-const dbCallLimit = 30 * time.Second
+// dialSession connects to the database tools like an agent's own client, which gives up on a call.
+func dialSession(t *testing.T, app *wireapp.App, g testseam.Grant) *mcp.ClientSession {
+	t.Helper()
+	sess, err := app.DbToolsWithin(g, 30*time.Second)
+	if err != nil {
+		t.Fatalf("connect %s: %v", g.URL, err)
+	}
+	return sess
+}
 
 // dbHelperToken reads the token the external server's headers helper hands out; ok is false
 // without one.

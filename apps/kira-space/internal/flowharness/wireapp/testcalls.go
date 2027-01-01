@@ -68,29 +68,32 @@ func (a *App) DbTools(grant testseam.Grant) *mcp.ClientSession {
 	return a.tools(grant)
 }
 
-// DbToolsWithin is DbTools as an agent's own client that gives up on a request after limit.
-func (a *App) DbToolsWithin(grant testseam.Grant, limit time.Duration) *mcp.ClientSession {
-	a.t.Helper()
+// DbToolsWithin is DbTools as an agent's own client that gives up on a request after limit. The
+// caller judges the connect.
+func (a *App) DbToolsWithin(grant testseam.Grant, limit time.Duration) (*mcp.ClientSession, error) {
 	return a.connect(grant, limit)
 }
 
 func (a *App) tools(grant testseam.Grant) *mcp.ClientSession {
 	a.t.Helper()
 	// No client timeout: it would cut the event stream, and a held call ends with its own context.
-	return a.connect(grant, 0)
+	session, err := a.connect(grant, 0)
+	if err != nil {
+		a.t.Fatalf("connect %s: %v", grant.URL, err)
+	}
+	return session
 }
 
-func (a *App) connect(grant testseam.Grant, limit time.Duration) *mcp.ClientSession {
-	a.t.Helper()
+func (a *App) connect(grant testseam.Grant, limit time.Duration) (*mcp.ClientSession, error) {
 	client := mcp.NewClient(&mcp.Implementation{Name: "flow-session", Version: "1"}, nil)
 	session, err := client.Connect(context.Background(), &mcp.StreamableClientTransport{
 		Endpoint: grant.URL, HTTPClient: &http.Client{Transport: bearer(grant.Token), Timeout: limit},
 	}, nil)
 	if err != nil {
-		a.t.Fatalf("connect %s: %v", grant.URL, err)
+		return nil, err
 	}
 	a.t.Cleanup(func() { _ = session.Close() })
-	return session
+	return session, nil
 }
 
 // CallTool calls one MCP tool and decodes its structured reply into out.

@@ -100,7 +100,7 @@ func TestDbAuditTrail(t *testing.T) {
 	}
 	openLaunch(t, app, launch)
 	waitSession(t, app, launch.SessionID, "running")
-	sess := app.DbToolsWithin(e.grant(), dbCallLimit)
+	sess := dialSession(t, app, e.grant())
 	defer sess.Close()
 	args := func(sqlText, mode string, extra map[string]any) map[string]any {
 		a := map[string]any{"connectionId": conn.ID, "sql": sqlText, "path": "", "mode": mode}
@@ -222,7 +222,7 @@ func TestDbAuditTrail(t *testing.T) {
 	if url == nil || err != nil || !hok {
 		t.Fatalf("external server: %v %v %v", url, hok, err)
 	}
-	ext := app.DbToolsWithin(testseam.Grant{URL: url[1], Token: helper}, dbCallLimit)
+	ext := dialSession(t, app, testseam.Grant{URL: url[1], Token: helper})
 	defer ext.Close()
 	if res := await(t, callTool(ext, "run_query", args("SELECT 1", "read", nil))); res.IsError {
 		t.Fatalf("external read = %s", wireapp.ToolText(res))
