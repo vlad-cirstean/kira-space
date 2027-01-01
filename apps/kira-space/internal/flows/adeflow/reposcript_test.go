@@ -1,22 +1,22 @@
-package adeflow_test
+package adeflow
 
 import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/scripts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // Contract ade-repo-script: tests/ui/ade-v2-repo-script.spec.ts reads these.
 
-func installDeps(t *testing.T, app *flowharness.App, useAdeDir bool) {
+func installDeps(t *testing.T, app *wireapp.App, useAdeDir bool) {
 	t.Helper()
 	tok := secretValue
 	normalScript(t, app, scripts.CustomScriptFields{
@@ -33,7 +33,7 @@ func installDeps(t *testing.T, app *flowharness.App, useAdeDir bool) {
 func TestRepoScriptPrepareRun(t *testing.T) {
 	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
 	installDeps(t, f.app, true)
-	setPrepareRun(t, f.app, f.repoID, runRef("Install deps", map[string]model.ParamValues{"mode": {"ci"}}))
+	setPrepareRun(t, f.app, f.repoID, runRef("Install deps", map[string]paramValues{"mode": {"ci"}}))
 	f.start(t, "feat/api-work")
 	br := waitSetup(t, f, "ready")
 	out := logText(t, f.app, "setup", br.ID)
@@ -94,10 +94,10 @@ func TestRepoScriptPrepareRunErrors(t *testing.T) {
 	failedWith("a repo file runs a normal script")
 
 	installDeps(t, f.app, true)
-	setPrepareRun(t, f.app, f.repoID, runRef("Install deps", map[string]model.ParamValues{"mode": {"ci"}, "token": {"plaintext"}}))
+	setPrepareRun(t, f.app, f.repoID, runRef("Install deps", map[string]paramValues{"mode": {"ci"}, "token": {"plaintext"}}))
 	failedWith("token is a secret param")
 
-	setPrepareRun(t, f.app, f.repoID, runRef("Install deps", map[string]model.ParamValues{"mode": {"ci"}}))
+	setPrepareRun(t, f.app, f.repoID, runRef("Install deps", map[string]paramValues{"mode": {"ci"}}))
 	retry()
 	waitSetup(t, f, "ready")
 }
@@ -105,7 +105,7 @@ func TestRepoScriptPrepareRunErrors(t *testing.T) {
 func TestRepoScriptPrepareRunScriptDir(t *testing.T) {
 	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
 	installDeps(t, f.app, false)
-	setPrepareRun(t, f.app, f.repoID, runRef("Install deps", map[string]model.ParamValues{"mode": {"ci"}}))
+	setPrepareRun(t, f.app, f.repoID, runRef("Install deps", map[string]paramValues{"mode": {"ci"}}))
 	f.start(t, "feat/api-work")
 	br := waitSetup(t, f, "ready")
 	out := logText(t, f.app, "setup", br.ID)
@@ -118,7 +118,7 @@ func TestRepoScriptPrepareRunScriptDir(t *testing.T) {
 }
 
 func TestRepoScriptDeployedShaRun(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo, _ := cloneWithMain(app, app.Work+"/envs")
 	rec := importRepo(t, app, repo.Dir)
 	repo.Git("checkout", "-q", "-b", "feat")
@@ -135,9 +135,9 @@ func TestRepoScriptDeployedShaRun(t *testing.T) {
 		Params:    []scripts.Param{{Name: "tag", Type: scripts.ParamText, Required: true}},
 	}, nil)
 	env := func(tag string) {
-		setRepoFile(t, app, rec.ID, func(rf *repocfg.File) {
-			rf.Environments = []repocfg.Environment{
-				{Name: "staging", DeployedSHARun: runRef("Staging sha", map[string]model.ParamValues{"tag": {tag}})},
+		setRepoFile(t, app, rec.ID, func(rf *repoFile) {
+			rf.Environments = []repoEnv{
+				{Name: "staging", DeployedSHARun: runRef("Staging sha", map[string]paramValues{"tag": {tag}})},
 				{Name: "qa", DeployedSHARun: runRef("Missing sha", nil)},
 			}
 		})
@@ -176,7 +176,7 @@ func TestRepoScriptDeployedShaRun(t *testing.T) {
 	if d := got["staging"]; d.Status != "deployed" || d.Error != "" {
 		t.Fatalf("staging = %+v, want deployed at %s", d, head)
 	}
-	app.Contract(t, "ade-repo-script", "AdeTaskService.Branch#deployments", []adewire.Deployment{got["staging"], got["qa"]}, flowharness.Mask("checkedAt", "deployedSha"))
+	app.Contract(t, "ade-repo-script", "AdeTaskService.Branch#deployments", []adewire.Deployment{got["staging"], got["qa"]}, flowtest.Mask("checkedAt", "deployedSha"))
 }
 
 // A referenced script keeps its own environment binding: the prepare hook gets the variables, the
@@ -184,8 +184,8 @@ func TestRepoScriptDeployedShaRun(t *testing.T) {
 func TestRepoScriptPrepareRunEnvironment(t *testing.T) {
 	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
 	f.app.SeedEnvironment(t, "Staging",
-		flowharness.APIVar{Name: "region", Value: "eu"},
-		flowharness.APIVar{Name: "api_key", Value: "p862-env-secret", Secret: true})
+		wireapp.APIVar{Name: "region", Value: "eu"},
+		wireapp.APIVar{Name: "api_key", Value: "p862-env-secret", Secret: true})
 	normalScript(t, f.app, scripts.CustomScriptFields{
 		Name: "Env hook", Environment: "staging", UseAdeDir: true,
 		Command: "echo \"region=$region\"\necho \"key=$api_key\"\n[ \"$api_key\" = p862-env-secret ] && echo reached",

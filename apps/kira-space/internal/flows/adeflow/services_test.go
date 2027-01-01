@@ -1,14 +1,12 @@
-package adeflow_test
+package adeflow
 
 import (
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -21,9 +19,9 @@ func TestRequiredServices(t *testing.T) {
 		Params: []scripts.Param{{Name: "port", Type: scripts.ParamText}},
 	})
 	srv := f.script(t, scripts.CustomScriptFields{Name: "Dev server", Command: `echo "server up"; read x`, UseAdeDir: true})
-	setRepoFile(t, f.app, f.api, func(rf *repocfg.File) {
-		rf.Services = []model.ScriptRef{
-			{Script: "Dev DB", Params: map[string]model.ParamValues{"port": {"5432"}}},
+	setRepoFile(t, f.app, f.api, func(rf *repoFile) {
+		rf.Services = []scriptRef{
+			{Script: "Dev DB", Params: map[string]paramValues{"port": {"5432"}}},
 			{Script: "Dev server"},
 			{Script: "Ghost"},
 		}
@@ -51,7 +49,7 @@ func TestRequiredServices(t *testing.T) {
 	}
 	// The worktree script counts per task and branch only.
 	startInTerminal(t, f, srv, scriptruns.RunArgs{ScriptID: srv.ID, TaskID: f.task, BranchID: f.apiBr.ID}, "w-srv", "t-srv")
-	setRepoFile(t, f.app, f.api, func(rf *repocfg.File) { rf.Services = rf.Services[:2] })
+	setRepoFile(t, f.app, f.api, func(rf *repoFile) { rf.Services = rf.Services[:2] })
 	running := requiredServices(t, f, f.task)
 	if len(running.Items) != 2 || serviceOf(t, running, "Dev server", f.apiBr.ID).State != adewire.ServiceRunning {
 		t.Fatalf("items = %+v, want both running", running.Items)

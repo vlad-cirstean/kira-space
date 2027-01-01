@@ -1,17 +1,17 @@
-package adeflow_test
+package adeflow
 
 import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 func TestRepoEnvironments(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo, _ := cloneWithMain(app, app.Work+"/envs")
 	rec := importRepo(t, app, repo.Dir)
 	repo.Git("checkout", "-q", "-b", "feat")
@@ -23,8 +23,8 @@ func TestRepoEnvironments(t *testing.T) {
 	// main now holds the branch tip, so the prod script's HEAD contains it.
 	repo.Git("merge", "-q", "--ff-only", "feat")
 
-	setRepoFile(t, app, rec.ID, func(rf *repocfg.File) {
-		rf.Environments = []repocfg.Environment{
+	setRepoFile(t, app, rec.ID, func(rf *repoFile) {
+		rf.Environments = []repoEnv{
 			{Name: "prod", DeployedSHAScript: "git rev-parse HEAD"},
 			{Name: "broken", DeployedSHAScript: "true"},
 		}
@@ -50,5 +50,5 @@ func TestRepoEnvironments(t *testing.T) {
 	if d := byEnv["broken"]; !strings.Contains(d.Error, "the script printed no commit sha") {
 		t.Fatalf("broken = %+v, want the no-sha error", d)
 	}
-	app.Contract(t, "repo-env", "AdeTaskService.Branch#deployments", br.Deployments, flowharness.Mask("checkedAt", "deployedSha"))
+	app.Contract(t, "repo-env", "AdeTaskService.Branch#deployments", br.Deployments, flowtest.Mask("checkedAt", "deployedSha"))
 }

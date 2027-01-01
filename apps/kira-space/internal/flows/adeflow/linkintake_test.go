@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"slices"
@@ -6,9 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 )
 
 // Contract link-intake: tests/ui/capture.spec.ts and ade-v2-add.spec.ts read these; the popup
@@ -47,17 +48,17 @@ func TestLinkIntakeGitHubIssue(t *testing.T) {
 				t.Fatalf("hotkey item = %+v", it)
 			}
 			if c.name == "canonical" {
-				app.Contract(t, linkIntake, "CaptureService.WindowItem#githubIssue", it, flowharness.Mask("id"))
+				app.Contract(t, linkIntake, "CaptureService.WindowItem#githubIssue", it, flowtest.Mask("id"))
 				app.Contract(t, linkIntake, "args:CaptureService.Confirm#githubIssue", bridge.CaptureConfirmArgs{
 					WindowKey: key, ItemID: it.ID, Title: it.Title,
-				}, flowharness.Mask("windowKey", "itemId"))
+				}, flowtest.Mask("windowKey", "itemId"))
 			}
 			res := f.confirm(t, key, it)
-			if res.Notice != "" || !slices.Contains(app.WindowMgr.Closed, key) {
-				t.Fatalf("Confirm = %+v, closed %v", res, app.WindowMgr.Closed)
+			if res.Notice != "" || !slices.Contains(app.WindowMgr.Log().Closed, key) {
+				t.Fatalf("Confirm = %+v, closed %v", res, app.WindowMgr.Log().Closed)
 			}
 			if c.name == "canonical" {
-				app.Contract(t, linkIntake, "CaptureService.Confirm#githubIssue", res, flowharness.Mask("taskId"))
+				app.Contract(t, linkIntake, "CaptureService.Confirm#githubIssue", res, flowtest.Mask("taskId"))
 			}
 			hot := taskOf(t, board(t, app), res.TaskID)
 			wantLinked(t, "hotkey", hot, issueTitle, issueURL, "issue")

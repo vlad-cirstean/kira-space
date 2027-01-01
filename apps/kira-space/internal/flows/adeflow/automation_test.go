@@ -1,15 +1,16 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
 // TestAutomationSmartRun runs a smart script on a task branch: the run binds to the task and
@@ -31,14 +32,14 @@ func TestAutomationSmartRun(t *testing.T) {
 		t.Fatalf("dir = %+v, want the api worktree", pv.Dir)
 	}
 	f.app.Contract(t, "ade-automation", "CustomScriptsService.Create", rec)
-	f.app.Contract(t, "ade-automation", "ScriptRunsService.Preview", pv, flowharness.Mask("hash"))
+	f.app.Contract(t, "ade-automation", "ScriptRunsService.Preview", pv, flowtest.Mask("hash"))
 
 	started, err := f.app.W.ScriptRuns.Start(scriptruns.StartArgs{RunArgs: args, Hash: pv.Hash})
 	if err != nil {
 		t.Fatalf("Start: %v", err)
 	}
 	running := f.run(t, started.RunID, "running")
-	f.app.Contract(t, "ade-automation", "ScriptRunsService.Get#running", running, flowharness.Mask("createdAt", "startedAt", "finishedAt", "hash", "sessionId", "costUsd"))
+	f.app.Contract(t, "ade-automation", "ScriptRunsService.Get#running", running, flowtest.Mask("createdAt", "startedAt", "finishedAt", "hash", "sessionId", "costUsd"))
 	if running.Trigger != scriptruns.TriggerADE || running.TaskID != f.task || running.BranchID != f.apiBr.ID || running.Cwd != f.apiBr.Worktree {
 		t.Fatalf("run = %+v", running)
 	}
@@ -46,5 +47,5 @@ func TestAutomationSmartRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	done := f.run(t, started.RunID, "done")
-	f.app.Contract(t, "ade-automation", "ScriptRunsService.Get#done", done, flowharness.Mask("createdAt", "startedAt", "finishedAt", "hash", "sessionId", "costUsd"))
+	f.app.Contract(t, "ade-automation", "ScriptRunsService.Get#done", done, flowtest.Mask("createdAt", "startedAt", "finishedAt", "hash", "sessionId", "costUsd"))
 }

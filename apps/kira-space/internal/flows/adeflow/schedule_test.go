@@ -1,16 +1,19 @@
-package adeflow_test
+package adeflow
 
 import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeclock"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/scripts/scriptstest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -54,8 +57,8 @@ func targeted(f *autoFixture) *scripts.Schedule {
 
 func TestScheduleADE(t *testing.T) {
 	t.Run("task archived", func(t *testing.T) {
-		clock := fakeclock.New(scheduleStart)
-		f := newAutoFixture(t, flowharness.WithClock(clock))
+		f := newAutoFixture(t, wireapp.WithClock(scheduleStart))
+		clock := f.app.Clock(testseam.ClockScheduler)
 		rec := f.script(t, scripts.CustomScriptFields{Name: "audit", Command: "echo hi", UseAdeDir: true, Schedule: targeted(f)})
 		if err := f.app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: f.task}); err != nil {
 			t.Fatal(err)
@@ -67,8 +70,8 @@ func TestScheduleADE(t *testing.T) {
 	})
 
 	t.Run("normal script runs in the branch worktree", func(t *testing.T) {
-		clock := fakeclock.New(scheduleStart)
-		f := newAutoFixture(t, flowharness.WithClock(clock))
+		f := newAutoFixture(t, wireapp.WithClock(scheduleStart))
+		clock := f.app.Clock(testseam.ClockScheduler)
 		rec := f.script(t, scripts.CustomScriptFields{Name: "slow", Command: `echo "branch=$KIRA_BRANCH"`, UseAdeDir: true, Schedule: targeted(f)})
 		tick(t, clock, 30*time.Second)
 		run := scheduledRun(t, f, rec.ID, 0, "done")
@@ -86,13 +89,13 @@ func TestSchedulePickerListsTasks(t *testing.T) {
 	if len(listed.Needs.Tasks) != 1 || listed.Needs.Tasks[0].ID != f.task {
 		t.Fatalf("Needs.Tasks = %+v, want the one task", listed.Needs.Tasks)
 	}
-	f.app.Contract(t, "schedule-task-picker", "ScriptRunsService.Preview#list-tasks", listed, flowharness.Mask("hash"))
+	f.app.Contract(t, "schedule-task-picker", "ScriptRunsService.Preview#list-tasks", listed, flowtest.Mask("hash"))
 
 	fields := scripts.CustomScriptFields{
 		Name: rec.Name, Kind: rec.Kind, Command: rec.Command, Color: rec.Color,
 		Schedule: &scripts.Schedule{Cron: "0 9 * * 1-5", Timezone: "UTC", Enabled: true},
 	}
-	scriptstest.Update(t, f.app.W.CustomScripts, rec.ID, fields)
+	wiretest.Update(t, f.app.W.CustomScripts, rec.ID, fields)
 	args := bridge.CustomScriptsSetScheduleTargetArgs{ID: rec.ID, TaskID: listed.Needs.Tasks[0].ID}
 	f.app.Contract(t, "schedule-task-picker", "args:CustomScriptsService.SetScheduleTarget#task", args)
 	updated, err := f.app.W.CustomScripts.SetScheduleTarget(args)
