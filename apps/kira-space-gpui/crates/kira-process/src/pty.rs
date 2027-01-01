@@ -10,7 +10,7 @@ use std::task::{Context, Poll, ready};
 
 use rustix::io::Errno;
 use rustix::process::Pid;
-use rustix::termios::{Winsize, tcsetwinsize};
+use rustix::termios::{Winsize, tcgetpgrp, tcsetwinsize};
 use tokio::io::{AsyncRead, ReadBuf};
 use tokio::process::Child;
 
@@ -46,6 +46,11 @@ impl Resizer {
         };
         Ok(tcsetwinsize(&self.0, size)?)
     }
+
+    /// The process group that has the terminal. `None` when the system names none.
+    pub fn foreground(&self) -> Option<Pid> {
+        tcgetpgrp(&self.0).ok()
+    }
 }
 
 impl AsyncRead for Output {
@@ -67,7 +72,8 @@ impl AsyncRead for Output {
 crate::forward_write!(Input, 0);
 
 /// Starts `argv` on a new terminal of `cols` by `rows`. On Linux the child dies with the calling
-/// thread ([`kira_os::child::die_with_parent`]). Needs a tokio runtime.
+/// thread ([`kira_os::child::die_with_parent`]). The child takes a hang-up even when this process
+/// ignores it ([`kira_os::child::default_hangup`]). Needs a tokio runtime.
 pub fn spawn(
     argv: &[OsString],
     env: Env,
@@ -75,7 +81,8 @@ pub fn spawn(
     cols: u16,
     rows: u16,
 ) -> io::Result<Pty> {
-    let command = start::owned_command(argv, env, dir)?.into_command();
+    let mut command = start::owned_command(argv, env, dir)?.into_command();
+    kira_os::child::default_hangup(command.as_std_mut());
     let command = pty_process::Command::from(command);
     // Held from the opening of the terminal: it is not close-on-exec at once.
     let _starting = start::lock();

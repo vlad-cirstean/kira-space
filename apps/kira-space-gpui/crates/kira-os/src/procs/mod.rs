@@ -1,6 +1,7 @@
 //! The processes of the machine and what each uses: `libproc` on macOS, `/proc` elsewhere.
 
 use std::io;
+use std::path::PathBuf;
 
 #[cfg(target_os = "macos")]
 #[path = "macos.rs"]
@@ -41,6 +42,11 @@ pub fn sample(pid: i32) -> Option<Reading> {
 /// also over a restart of this one. `None` when the process is gone or cannot be read.
 pub fn start_ms(pid: i32) -> Option<i64> {
     platform::start_ms(pid)
+}
+
+/// The working folder of `pid`. `None` when the process is gone or cannot be read.
+pub fn folder(pid: i32) -> Option<PathBuf> {
+    platform::folder(pid)
 }
 
 /// This process's id.

@@ -1,6 +1,7 @@
 //! Serves tests and development: the app ships on macOS.
 
 use std::io;
+use std::path::PathBuf;
 
 use procfs::process::{Process, all_processes};
 
@@ -21,6 +22,10 @@ pub(super) fn list() -> io::Result<Vec<Entry>> {
             })
         })
         .collect())
+}
+
+pub(super) fn folder(pid: i32) -> Option<PathBuf> {
+    Process::new(pid).ok()?.cwd().ok()
 }
 
 /// Boot time plus start ticks: a step of the system clock moves the result.

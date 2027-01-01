@@ -1,6 +1,9 @@
 use std::collections::HashSet;
+use std::ffi::OsString;
 use std::io;
 use std::mem::{size_of, zeroed};
+use std::os::unix::ffi::OsStringExt as _;
+use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
 
 use mach2::mach_time::{mach_timebase_info, mach_timebase_info_data_t};
@@ -30,6 +33,35 @@ fn exe(pid: i32) -> Option<String> {
     let read = usize::try_from(read).ok().filter(|read| *read > 0)?;
     path.truncate(read);
     Some(String::from_utf8_lossy(&path).into_owned())
+}
+
+pub(super) fn folder(pid: i32) -> Option<PathBuf> {
+    // SAFETY: a plain C struct, for which zeroes are a value.
+    let mut info: libc::proc_vnodepathinfo = unsafe { zeroed() };
+    let size = size_of::<libc::proc_vnodepathinfo>() as i32;
+    // SAFETY: the buffer is `size` bytes long and the call writes no more.
+    let read = unsafe {
+        libc::proc_pidinfo(
+            pid,
+            libc::PROC_PIDVNODEPATHINFO,
+            0,
+            (&raw mut info).cast(),
+            size,
+        )
+    };
+    if read != size {
+        return None;
+    }
+    // `libc` splits the path array in pieces; it ends at the first zero.
+    let path: Vec<u8> = info
+        .pvi_cdir
+        .vip_path
+        .iter()
+        .flatten()
+        .take_while(|c| **c != 0)
+        .map(|c| c.cast_unsigned())
+        .collect();
+    (!path.is_empty()).then(|| PathBuf::from(OsString::from_vec(path)))
 }
 
 pub(super) fn list() -> io::Result<Vec<Entry>> {
