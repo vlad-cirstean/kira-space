@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use super::fsys::{Fsys, Meta};
 use super::{FileKind, Service, Symlinks};
 use crate::error::{FileError, Kind};
+pub(crate) use kira_base::path::clean;
 
 /// A checked name, ready for a call.
 pub(super) struct Target {
@@ -56,32 +57,6 @@ pub(super) fn quote(name: &OsStr) -> String {
         }
     }
     out.push('"');
-    out
-}
-
-/// The shortest spelling of a slash path by its text alone, as Go's `path.Clean`.
-pub(crate) fn clean(path: &[u8]) -> Vec<u8> {
-    let rooted = path.first() == Some(&b'/');
-    let mut parts: Vec<&[u8]> = Vec::new();
-    for part in path.split(|&b| b == b'/') {
-        match part {
-            b"" | b"." => {}
-            b".." => match parts.last() {
-                Some(&last) if last != b".." => {
-                    parts.pop();
-                }
-                _ if rooted => {}
-                _ => parts.push(part),
-            },
-            _ => parts.push(part),
-        }
-    }
-    let mut out = parts.join(&b'/');
-    if rooted {
-        out.insert(0, b'/');
-    } else if out.is_empty() {
-        out.push(b'.');
-    }
     out
 }
 

@@ -8,6 +8,7 @@ pub mod credshape;
 pub mod ids;
 pub mod json;
 pub mod palette;
+pub mod path;
 pub mod random;
 pub mod sync;
 pub mod time;
