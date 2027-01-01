@@ -59,11 +59,13 @@ impl Proc {
         daemon_pid(&self.state).ok_or_else(|| io::Error::other("state.json has no pid"))
     }
 
-    /// kill -9 of the daemon, then waits until its lock is free.
+    /// kill -9 of the daemon, then waits until it let go of its lock. A client that redialled may
+    /// have started a successor already, which then holds the lock under its own pid.
     pub async fn kill(&self) -> io::Result<()> {
-        signal(self.pid()?, Signal::KILL)?;
+        let pid = self.pid()?;
+        signal(pid, Signal::KILL)?;
         wait_for(STOP_LIMIT, "the killed daemon to release its lock", || {
-            lock_free(&self.state)
+            lock_free(&self.state) || daemon_pid(&self.state).is_some_and(|now| now != pid)
         })
         .await
     }
