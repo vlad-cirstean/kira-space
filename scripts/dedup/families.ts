@@ -705,6 +705,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /kira_git_porcelain::/ },
   },
   {
+    // One desktop side of the runner link: a second one would shake hands itself.
+    id: 'runner-client',
+    rs: {
+      body: /\bclient_handshake\(/,
+      notIn: /(?:^|\/)crates\/kira-runner-(?:client|testkit|proto)\//,
+    },
+    lib: { rs: /kira_runner_client::/ },
+  },
+  {
     id: 'pty-master',
     go: { body: /pty\.Setsize\(/, notIn: /(?:^|\/)internal\/ptyfile\// },
     lib: { go: /ptyfile\./ },

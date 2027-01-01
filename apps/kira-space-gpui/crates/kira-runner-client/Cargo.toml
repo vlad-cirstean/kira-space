@@ -5,6 +5,18 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+backon.workspace = true
+futures-util = { workspace = true, features = ["alloc"] }
+kira-base.workspace = true
+kira-files.workspace = true
+kira-process.workspace = true
+kira-runner-proto.workspace = true
+tokio = { workspace = true, features = ["io-util", "net", "sync", "time", "macros"] }
+tokio-util.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }
 
 [lints]
 workspace = true

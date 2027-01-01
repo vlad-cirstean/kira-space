@@ -4719,6 +4719,17 @@ dependencies = [
 [[package]]
 name = "kira-runner-client"
 version = "0.0.0"
+dependencies = [
+ "backon",
+ "futures-util",
+ "kira-base",
+ "kira-files",
+ "kira-process",
+ "kira-runner-proto",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
 
 [[package]]
 name = "kira-runner-journal"
