@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
+use kira_base::json::go_readable;
 use regex::Regex;
 use serde_json::value::RawValue;
 
@@ -77,15 +78,17 @@ fn redact_key_value(pair: &str) -> String {
 }
 
 /// Renders JSON tool arguments for display: secret-keyed strings and URL credentials masked, `args`
-/// through [`redact_argv`], cut to `max` bytes. Numbers keep their text; keys are sorted.
+/// through [`redact_argv`], cut to `max` bytes. Numbers keep their text; keys are sorted. A text
+/// that cannot be decoded has keys nothing can check, so none of it is kept.
 pub fn redact_json(raw: &[u8], max: usize) -> String {
-    let mut values = serde_json::Deserializer::from_slice(raw).into_iter::<Box<RawValue>>();
+    let readable = go_readable(raw);
+    let mut values = serde_json::Deserializer::from_str(&readable).into_iter::<Box<RawValue>>();
     let rendered = match values.next() {
         Some(Ok(value)) => redact_value("", value.get()),
-        _ => None,
+        None => Some(String::new()),
+        Some(Err(_)) => None,
     };
-    let text = rendered.unwrap_or_else(|| redact_text(&String::from_utf8_lossy(raw)));
-    truncate_runes(&text, max)
+    truncate_runes(&rendered.unwrap_or_else(|| REDACTED.to_owned()), max)
 }
 
 fn redact_value(key: &str, raw: &str) -> Option<String> {
@@ -204,6 +207,19 @@ mod tests {
             assert!(!got.contains(leak), "leaked {leak} in {got}");
         }
         assert!(got.contains(r#""n":5"#), "{got}");
+        let odd: [&[u8]; 3] = [
+            br#"{"password":"hunter2","note":"\ud83d"}"#,
+            b"{\"password\":\"hunter2\",\"note\":\"\xff\"}",
+            br#"{"password":"hunter2""#,
+        ];
+        for raw in odd {
+            let got = redact_json(raw, 4096);
+            assert!(!got.contains("hunter2"), "{got}");
+        }
+        assert_eq!(
+            redact_json(odd[0], 4096),
+            "{\"note\":\"\u{fffd}\",\"password\":\"***\"}"
+        );
         let cut = redact_json(r#"{"a":"ééééé"}"#.as_bytes(), 8);
         assert!(cut.ends_with('…'), "{cut}");
     }

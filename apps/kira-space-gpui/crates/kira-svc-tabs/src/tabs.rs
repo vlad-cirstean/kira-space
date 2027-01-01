@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 
+use kira_base::json::go_readable;
 use kira_service::ServiceError;
 use kira_svc_store::{Connection, Transaction};
 use kira_wire::Json;
@@ -32,7 +33,8 @@ pub fn list(conn: &Connection, window: &str) -> Result<Vec<TabRecord>, ServiceEr
     check_window(conn, window)?;
     let mut statement = conn.prepare_cached(sql::TABS_OF_WINDOW)?;
     let rows = statement.query_map([window], |row| {
-        let state: String = row.get(4)?;
+        // Bytes: the old app may have stored text that is not UTF-8.
+        let state = go_readable(row.get_ref(4)?.as_bytes()?);
         Ok((
             TabRecord {
                 id: row.get(0)?,
@@ -292,6 +294,17 @@ mod tests {
         assert_eq!(error.message, ELSEWHERE);
         assert_eq!(home.ids("main"), ["t1"]);
         assert_eq!(home.ids("other"), ["t3"]);
+    }
+
+    #[test]
+    fn a_tab_holding_half_an_emoji_is_kept() {
+        let mut home = Home::new();
+        home.save("main", &[record("t1")]).unwrap();
+        home.0
+            .execute_batch(r#"UPDATE tabs SET state_json = '{"text":"a\ud83d"}'"#)
+            .unwrap();
+        let tabs = list(&home.0, "main").unwrap();
+        assert_eq!(tabs[0].state, serde_json::json!({ "text": "a\u{fffd}" }));
     }
 
     #[test]

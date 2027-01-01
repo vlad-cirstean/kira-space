@@ -6,6 +6,7 @@ pub mod byte_lru;
 pub mod clock;
 pub mod credshape;
 pub mod ids;
+pub mod json;
 pub mod palette;
 pub mod random;
 pub mod time;
