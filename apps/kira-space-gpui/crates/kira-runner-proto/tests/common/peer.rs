@@ -12,8 +12,8 @@ fn peer_binary() -> &'static PathBuf {
         let status = std::process::Command::new("go")
             .args(["build", "-o"])
             .arg(&tmp)
-            .arg("../muxpeer")
-            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .arg("./internal/runner/runnertest/muxpeer")
+            .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../.."))
             .status()
             .expect("go build");
         assert!(status.success(), "go build muxpeer");
@@ -23,7 +23,7 @@ fn peer_binary() -> &'static PathBuf {
 }
 
 /// The Go peer on the socket at `sock`, killed when dropped.
-pub fn peer(sock: &Path) -> Command {
+pub(crate) fn peer(sock: &Path) -> Command {
     let mut command = Command::new(peer_binary());
     command.arg("-sock").arg(sock).kill_on_drop(true);
     command

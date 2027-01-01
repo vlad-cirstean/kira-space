@@ -3,15 +3,15 @@ use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::Arc;
 
+use kira_runner_proto::mux::{Config, Session, Stream};
 use sha2::{Digest, Sha256};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::process::Child;
-use trial_mux::{Config, Session, Stream};
 
 use super::peer::peer;
 
-pub fn side(conn: UnixStream, client: bool) -> Arc<Session> {
+pub(crate) fn side(conn: UnixStream, client: bool) -> Arc<Session> {
     let config = Config::default();
     Arc::new(if client {
         Session::client(conn, config)
@@ -27,7 +27,7 @@ fn socket_path() -> PathBuf {
 }
 
 /// Starts the Go peer in the role opposite to `client` and returns it with the Rust session.
-pub async fn connect(client: bool, extra: &[&str]) -> (Arc<Session>, Child) {
+pub(crate) async fn connect(client: bool, extra: &[&str]) -> (Arc<Session>, Child) {
     let path = socket_path();
     let _ = std::fs::remove_file(&path);
     let listener = UnixListener::bind(&path).expect("bind");
@@ -44,7 +44,7 @@ pub async fn connect(client: bool, extra: &[&str]) -> (Arc<Session>, Child) {
 
 /// The client opens the first stream, so the Rust side opens it as client and accepts it
 /// as server.
-pub async fn control_stream(side: &Session, client: bool) -> Stream {
+pub(crate) async fn control_stream(side: &Session, client: bool) -> Stream {
     let stream = if client {
         side.open()
     } else {
@@ -66,7 +66,7 @@ fn block() -> Vec<u8> {
 }
 
 /// Writes the same bytes the Go peer's `send` does and returns their checksum.
-pub async fn send(stream: &mut Stream, size: usize) -> io::Result<String> {
+pub(crate) async fn send(stream: &mut Stream, size: usize) -> io::Result<String> {
     let mut buf = block();
     let mut hash = Sha256::new();
     let mut left = size;
@@ -82,7 +82,7 @@ pub async fn send(stream: &mut Stream, size: usize) -> io::Result<String> {
     Ok(hex(&hash.finalize()))
 }
 
-pub async fn read_all(stream: &mut Stream) -> io::Result<Vec<u8>> {
+pub(crate) async fn read_all(stream: &mut Stream) -> io::Result<Vec<u8>> {
     let mut out = Vec::new();
     let mut buf = vec![0u8; 64 << 10];
     loop {
@@ -94,6 +94,6 @@ pub async fn read_all(stream: &mut Stream) -> io::Result<Vec<u8>> {
     }
 }
 
-pub fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }

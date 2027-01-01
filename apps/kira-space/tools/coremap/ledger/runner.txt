@@ -81,6 +81,8 @@ internal/runner/proto.TestReadFrameRejects: P1017 port
 internal/runner/proto.TestReadFrameUnknownTypeKeepsLink: P1017 port
 internal/runner/proto.TestSlowStreamDoesNotStallControl: P1017 port
 internal/runner/proto.TestUnknownFieldsIgnored: P1017 port
+internal/runner/runnertest/muxpeer.TestRefusedFrames: P1017 drop recorder of the frames both multiplexers refuse, the Rust test stays
+internal/runner/runnertest/muxpeer.TestVectors: P1017 drop recorder of the bytes the Rust multiplexer is checked against, the data stays
 internal/runner/transport.TestProcStdioLink: P1017 port
 internal/runner/transport.TestProcStdioLinkFaults: P1017 port
 

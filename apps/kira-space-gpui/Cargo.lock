@@ -4573,6 +4573,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-runner-proto"
+version = "0.0.0"
+dependencies = [
+ "bytes",
+ "sha2 0.10.9",
+ "tokio",
+]
+
+[[package]]
 name = "kira-service"
 version = "0.0.0"
 dependencies = [

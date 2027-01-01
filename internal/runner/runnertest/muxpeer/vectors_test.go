@@ -17,6 +17,9 @@ import (
 
 var update = flag.Bool("update", false, "rewrite the recorded vectors")
 
+// The bytes the Rust multiplexer is checked against.
+const vectorDir = "../../../../apps/kira-space-gpui/crates/kira-runner-proto/testdata/mux"
+
 func raw(cmd byte, sid uint32, payload []byte) []byte {
 	f := []byte{2, cmd, byte(len(payload)), byte(len(payload) >> 8)}
 	return append(binary.LittleEndian.AppendUint32(f, sid), payload...)
@@ -129,7 +132,7 @@ func recordNop(t *testing.T) []byte {
 
 func TestVectors(t *testing.T) {
 	for name, got := range map[string][]byte{"client.bin": record(t, true), "server.bin": record(t, false), "nop.bin": recordNop(t)} {
-		path := filepath.Join("..", "mux", "testdata", name)
+		path := filepath.Join(vectorDir, name)
 		if *update {
 			if err := os.WriteFile(path, got, 0o644); err != nil {
 				t.Fatal(err)

@@ -9,47 +9,47 @@ use bytes::{Bytes, BytesMut};
 use tokio::sync::{Notify, watch};
 use tokio::time::Instant;
 
-use crate::session::Config;
+use super::session::Config;
 
 /// Window a peer is assumed to have until its first update.
-pub const INITIAL_PEER_WINDOW: u32 = 256 << 10;
+pub(crate) const INITIAL_PEER_WINDOW: u32 = 256 << 10;
 /// Frames a stream may hold in the send queue before its writer waits.
-pub const QUEUED_FRAMES: usize = 2;
+pub(crate) const QUEUED_FRAMES: usize = 2;
 /// Streams the peer may open before we accept them.
-pub const ACCEPT_BACKLOG: usize = 1024;
+pub(crate) const ACCEPT_BACKLOG: usize = 1024;
 /// Received chunks shorter than this are merged, so tiny frames cost no allocation each.
 const MERGE_BELOW: usize = 4 << 10;
 
 #[derive(Default)]
-pub struct Slot {
-    pub received: VecDeque<BytesMut>,
-    pub peer_fin: bool,
-    pub read_waker: Option<Waker>,
+pub(crate) struct Slot {
+    pub(crate) received: VecDeque<BytesMut>,
+    pub(crate) peer_fin: bool,
+    pub(crate) read_waker: Option<Waker>,
     /// Bytes the application took, in total and since the last window update.
-    pub read_total: u32,
-    pub unreported: u32,
+    pub(crate) read_total: u32,
+    pub(crate) unreported: u32,
 
-    pub syn_pending: bool,
-    pub update_pending: bool,
-    pub queued: VecDeque<Bytes>,
+    pub(crate) syn_pending: bool,
+    pub(crate) update_pending: bool,
+    pub(crate) queued: VecDeque<Bytes>,
     /// Bytes handed to the send queue, and what the peer says it consumed of them.
-    pub written: u32,
-    pub consumed: u32,
-    pub window: u32,
-    pub write_closed: bool,
-    pub fin_sent: bool,
+    pub(crate) written: u32,
+    pub(crate) consumed: u32,
+    pub(crate) window: u32,
+    pub(crate) write_closed: bool,
+    pub(crate) fin_sent: bool,
     /// Frames queued or being written to the transport.
-    pub unwritten: usize,
-    pub write_waker: Option<Waker>,
-    pub flush_waker: Option<Waker>,
+    pub(crate) unwritten: usize,
+    pub(crate) write_waker: Option<Waker>,
+    pub(crate) flush_waker: Option<Waker>,
 
-    pub in_control: bool,
-    pub in_ready: bool,
-    pub dropped: bool,
+    pub(crate) in_control: bool,
+    pub(crate) in_ready: bool,
+    pub(crate) dropped: bool,
 }
 
 impl Slot {
-    pub fn new() -> Slot {
+    pub(crate) fn new() -> Slot {
         Slot {
             window: INITIAL_PEER_WINDOW,
             ..Slot::default()
@@ -57,7 +57,7 @@ impl Slot {
     }
 
     /// Appends received bytes.
-    pub fn push(&mut self, data: BytesMut) {
+    pub(crate) fn push(&mut self, data: BytesMut) {
         match self.received.back_mut() {
             Some(last) if last.len() < MERGE_BELOW && data.len() < MERGE_BELOW => {
                 last.extend_from_slice(&data);
@@ -67,42 +67,42 @@ impl Slot {
     }
 
     /// Dropped by the application and nothing left to send.
-    pub fn finished(&self) -> bool {
+    pub(crate) fn finished(&self) -> bool {
         self.dropped && self.fin_sent
     }
 }
 
-pub struct State {
-    pub streams: HashMap<u32, Slot>,
+pub(crate) struct State {
+    pub(crate) streams: HashMap<u32, Slot>,
     /// The last id this side used. Clients use odd ids and servers even ones.
-    pub last_id: u32,
-    pub accept: VecDeque<u32>,
+    pub(crate) last_id: u32,
+    pub(crate) accept: VecDeque<u32>,
     /// Streams with a SYN or a window update to send; these go before data.
-    pub control: VecDeque<u32>,
+    pub(crate) control: VecDeque<u32>,
     /// Streams with data or a FIN to send, served in turn.
-    pub ready: VecDeque<u32>,
-    pub nop: bool,
+    pub(crate) ready: VecDeque<u32>,
+    pub(crate) nop: bool,
     /// Received bytes no stream has read.
-    pub buffered: usize,
-    pub last_received: Instant,
+    pub(crate) buffered: usize,
+    pub(crate) last_received: Instant,
     /// The receive task is waiting for the application, so silence means nothing.
-    pub paused: bool,
-    pub error: Option<(io::ErrorKind, &'static str)>,
+    pub(crate) paused: bool,
+    pub(crate) error: Option<(io::ErrorKind, &'static str)>,
 }
 
-pub struct Shared {
+pub(crate) struct Shared {
     state: Mutex<State>,
-    pub config: Config,
+    pub(crate) config: Config,
     /// Wakes the send task.
-    pub sendable: Notify,
+    pub(crate) sendable: Notify,
     /// Wakes the receive task when buffer or backlog room appears.
-    pub room: Notify,
-    pub accepted: Notify,
-    pub closed: watch::Sender<bool>,
+    pub(crate) room: Notify,
+    pub(crate) accepted: Notify,
+    pub(crate) closed: watch::Sender<bool>,
 }
 
 impl Shared {
-    pub fn new(config: Config, first_id: u32) -> Shared {
+    pub(crate) fn new(config: Config, first_id: u32) -> Shared {
         Shared {
             state: Mutex::new(State {
                 streams: HashMap::new(),
@@ -124,12 +124,12 @@ impl Shared {
         }
     }
 
-    pub fn lock(&self) -> MutexGuard<'_, State> {
+    pub(crate) fn lock(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Ends the session. The first reason wins.
-    pub fn fail(&self, kind: io::ErrorKind, reason: &'static str) {
+    pub(crate) fn fail(&self, kind: io::ErrorKind, reason: &'static str) {
         let mut wakers = Vec::new();
         {
             let mut state = self.lock();
@@ -150,14 +150,14 @@ impl Shared {
 }
 
 impl State {
-    pub fn check(&self) -> io::Result<()> {
+    pub(crate) fn check(&self) -> io::Result<()> {
         match self.error {
             Some((kind, reason)) => Err(io::Error::new(kind, reason)),
             None => Ok(()),
         }
     }
 
-    pub fn queue_control(&mut self, id: u32) {
+    pub(crate) fn queue_control(&mut self, id: u32) {
         if let Some(slot) = self.streams.get_mut(&id)
             && !slot.in_control
         {
@@ -166,7 +166,7 @@ impl State {
         }
     }
 
-    pub fn queue_ready(&mut self, id: u32) {
+    pub(crate) fn queue_ready(&mut self, id: u32) {
         if let Some(slot) = self.streams.get_mut(&id)
             && !slot.in_ready
         {
@@ -176,7 +176,7 @@ impl State {
     }
 
     /// Queues the FIN after the stream's data, once.
-    pub fn close_write(&mut self, id: u32) {
+    pub(crate) fn close_write(&mut self, id: u32) {
         let Some(slot) = self.streams.get_mut(&id) else {
             return;
         };

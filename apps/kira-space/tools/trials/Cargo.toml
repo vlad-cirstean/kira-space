@@ -1,7 +1,7 @@
 # Trial code only, outside the app workspace (that one is `harness` and `crates/*`).
 [workspace]
 resolver = "3"
-members = ["mux", "static", "proc", "sqlite", "docker", "mac"]
+members = ["static", "proc", "sqlite", "docker", "mac"]
 
 [workspace.package]
 edition = "2024"

@@ -8,7 +8,7 @@ use std::task::{Context, Poll};
 use bytes::{Buf, Bytes};
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
-use crate::state::{QUEUED_FRAMES, Shared};
+use super::state::{QUEUED_FRAMES, Shared};
 
 pub struct Stream {
     shared: Arc<Shared>,

@@ -1,5 +1,5 @@
-// Command muxpeer is the Go end of the multiplexer trial: a smux session with the runner's own
-// configuration, driven by line commands on the control stream.
+// Command muxpeer is the Go end of the Rust multiplexer's tests: a smux session with the runner's
+// own configuration, driven by line commands on the control stream.
 package main
 
 import (
@@ -26,32 +26,17 @@ import (
 func main() {
 	sock := flag.String("sock", "", "unix socket path")
 	role := flag.String("role", "server", "smux role: server or client")
-	listen := flag.Bool("listen", false, "listen on the socket instead of dialing it")
-	bench := flag.Int("bench", 0, "client only: move this many MiB each way and print the seconds")
 	fault := flag.String("fault", "", "fault on bytes this side writes: cut, truncate or flip")
 	after := flag.Int("after", 0, "bytes written before the fault fires")
 	flag.Parse()
-	if err := run(*sock, *role, *listen, *bench, *fault, *after); err != nil {
+	if err := run(*sock, *role, *fault, *after); err != nil {
 		fmt.Fprintln(os.Stderr, "muxpeer:", err)
 		os.Exit(1)
 	}
 }
 
-func dial(sock string, listen bool) (net.Conn, error) {
-	if !listen {
-		return net.Dial("unix", sock)
-	}
-	l, err := net.Listen("unix", sock)
-	if err != nil {
-		return nil, err
-	}
-	defer l.Close()
-	fmt.Println("listening")
-	return l.Accept()
-}
-
-func run(sock, role string, listen bool, bench int, fault string, after int) error {
-	conn, err := dial(sock, listen)
+func run(sock, role, fault string, after int) error {
+	conn, err := net.Dial("unix", sock)
 	if err != nil {
 		return err
 	}
@@ -73,10 +58,6 @@ func run(sock, role string, listen bool, bench int, fault string, after int) err
 		return err
 	}
 	defer sess.Close()
-
-	if bench > 0 {
-		return benchmark(sess, bench)
-	}
 
 	var control *smux.Stream
 	if role == "client" {
@@ -304,41 +285,4 @@ func openEcho(sess *smux.Session, streams, size int) int {
 	}
 	wg.Wait()
 	return ok
-}
-
-func benchmark(sess *smux.Session, mib int) error {
-	size := mib << 20
-	// The server takes the first stream as its control stream. An unreferenced stream is closed
-	// by the garbage collector, which would end the server.
-	control, err := proto.OpenControl(sess)
-	if err != nil {
-		return err
-	}
-	defer control.Close()
-	up, err := sess.OpenStream()
-	if err != nil {
-		return err
-	}
-	start := time.Now()
-	fmt.Fprintf(up, "sink\n")
-	if _, err := send(up, size); err != nil {
-		return err
-	}
-	_ = up.CloseWrite()
-	if _, err := io.ReadAll(up); err != nil {
-		return err
-	}
-	upTook := time.Since(start)
-
-	down, err := sess.OpenStream()
-	if err != nil {
-		return err
-	}
-	start = time.Now()
-	fmt.Fprintf(down, "source %d\n", size)
-	if n, err := io.Copy(io.Discard, down); err != nil || n != int64(size) {
-		return fmt.Errorf("download: %d bytes: %v", n, err)
-	}
-	fmt.Printf("%.3f %.3f\n", upTook.Seconds(), time.Since(start).Seconds())
-	return nil
 }

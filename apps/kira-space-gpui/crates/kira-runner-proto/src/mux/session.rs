@@ -9,9 +9,9 @@ use bytes::BytesMut;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
 use tokio::time::{Instant, MissedTickBehavior, interval};
 
-use crate::frame::{self, Command, HEADER, Header, UPD_LEN};
-use crate::state::{ACCEPT_BACKLOG, Shared, Slot};
-use crate::stream::Stream;
+use super::frame::{self, Command, HEADER, Header, UPD_LEN};
+use super::state::{ACCEPT_BACKLOG, Shared, Slot};
+use super::stream::Stream;
 
 /// Bytes of data frames gathered into one transport write.
 const BATCH: usize = 64 << 10;
@@ -111,12 +111,9 @@ impl Session {
     }
 
     pub async fn closed(&self) {
-        let _ = self
-            .shared
-            .closed
-            .subscribe()
-            .wait_for(|closed| *closed)
-            .await;
+        let mut closed = self.shared.closed.subscribe();
+        // The sender lives as long as `self`, so the wait cannot fail.
+        closed.wait_for(|closed| *closed).await.ok();
     }
 
     /// Received bytes no stream has read yet.
@@ -138,6 +135,8 @@ impl Drop for Session {
 
 /// Runs a task until it ends or the session does, so a blocked transport call cannot outlive it.
 async fn until_closed(shared: Arc<Shared>, task: impl Future<Output = io::Result<()>>) {
+    // A panic unwinds past the match below; without this every stream would wait forever.
+    let _guard = CloseOnDrop(shared.clone());
     let mut closed = shared.closed.subscribe();
     tokio::select! {
         result = task => match result {
@@ -148,6 +147,15 @@ async fn until_closed(shared: Arc<Shared>, task: impl Future<Output = io::Result
             Err(e) => shared.fail(e.kind(), "transport failed"),
         },
         _ = closed.wait_for(|closed| *closed) => {}
+    }
+}
+
+struct CloseOnDrop(Arc<Shared>);
+
+impl Drop for CloseOnDrop {
+    fn drop(&mut self) {
+        // The first reason wins, so a task that ended normally keeps its own.
+        self.0.fail(io::ErrorKind::BrokenPipe, "session task ended");
     }
 }
 
