@@ -339,3 +339,5 @@ Performance:
   until the first pass. GitHub and Azure both have an index once the first load ends.
 - **`task.yaml` copies on a host that never starts stay (v0.4.9).** `ade/taskyamlcleanup.go` deletes them at start and
   skips a stopped host. Delete at v0.5.0.
+- **A file upload given up halfway leaves a `.d` temp file in the listing (P1025).** The runner discards an unfinished
+  chunked write only when its link closes, and a link holds at most 16. The Go client does the same.
