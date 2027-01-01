@@ -14,7 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentnotify"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
 	goblock "github.com/kirathecat/kira-studio/apps/kira-space/internal/block"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/azure"
@@ -101,10 +100,7 @@ func (b *Backend) Options(o *appwire.Options) error {
 	o.ConfigSyncWrite = b.configSyncWrite
 	b.clocks(o)
 	b.limits(o)
-	o.DbMcpPort = d.DbMcp.Port
-	if o.DbMcpPort == 0 {
-		o.DbMcpPort = dbmcp.EphemeralPort
-	}
+	o.DbMcpPort = blocktest.Port(d.DbMcp)
 	if d.Sandbox.Mode == testopts.SandboxFake {
 		b.sandbox = &sandboxtest.Fake{Dir: d.Sandbox.Dir, NotEnforced: !d.Sandbox.Enforced}
 		o.Sandbox = b.sandbox

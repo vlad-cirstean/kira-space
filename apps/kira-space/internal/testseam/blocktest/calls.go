@@ -14,6 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles/apifilestest"
 	goblock "github.com/kirathecat/kira-studio/apps/kira-space/internal/block"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
@@ -43,6 +44,14 @@ func Duration(ms *int64) time.Duration {
 		return time.Nanosecond
 	}
 	return time.Duration(*ms) * time.Millisecond
+}
+
+// Port is the port the test's block listens on: the document's, else a free one.
+func Port(m testopts.DbMcp) int {
+	if m.Port != 0 {
+		return m.Port
+	}
+	return dbmcp.EphemeralPort
 }
 
 // Wire puts the document's database MCP settings and the exec overrides on the block, before

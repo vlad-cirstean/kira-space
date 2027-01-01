@@ -219,6 +219,8 @@ var Shared = map[string]string{
 var Composition = map[string][]string{
 	AppPrefix + "appwire": composed,
 	AppPrefix + "appboot": composed,
+	// The block in its own program.
+	"apps/kira-space/cmd/kira-data": composed,
 	// The channel table and the writer of the doors' Rust types.
 	AppPrefix + "bridge/channeltypes": {AppPrefix + "bridge", AppPrefix + "storage/model"},
 	Generator:                         nil,

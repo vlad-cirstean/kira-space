@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 
+	goblock "github.com/kirathecat/kira-studio/apps/kira-space/internal/block"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/datastore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -30,7 +31,7 @@ func (k keyDoor) Read(_ context.Context, args door.KeyRead) (door.StorageKey, er
 		return door.StorageKey{}, errKeyTooLate()
 	}
 	// Each side checks its own file, so a new item never hides values either one holds.
-	create := args.MayCreate && !datastore.HoldsSealed(args.Home)
+	create := args.MayCreate && !goblock.HoldsSealed(filepath.Join(args.Home, datastore.File))
 	key, state, err := readGuarded(k.p.readKey, create)
 	defer clear(key)
 	if state == "" {

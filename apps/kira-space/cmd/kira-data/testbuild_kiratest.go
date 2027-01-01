@@ -7,7 +7,6 @@ import (
 	"os"
 
 	goblock "github.com/kirathecat/kira-studio/apps/kira-space/internal/block"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/blocktest"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/testdoc"
@@ -32,12 +31,7 @@ func options() testopts.DbMcp {
 	return doc.DbMcp
 }
 
-func blockPort() int {
-	if port := options().Port; port != 0 {
-		return port
-	}
-	return dbmcp.EphemeralPort
-}
+func blockPort() int { return blocktest.Port(options()) }
 
 // extraServices applies the document to the block and adds the block's test calls.
 func extraServices(b *goblock.Block) []any {

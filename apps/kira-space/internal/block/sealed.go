@@ -1,10 +1,9 @@
-package datastore
+package block
 
 import (
 	"errors"
 	"io/fs"
 	"os"
-	"path/filepath"
 
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
@@ -17,10 +16,9 @@ var sealedQueries = []string{
 	`SELECT EXISTS(SELECT 1 FROM environment_variable_history WHERE secret_value != '')`,
 }
 
-// HoldsSealed reports whether home's data.db holds a sealed value. It takes no lock and writes
-// nothing. No file holds none; one that cannot be read counts as holding some.
-func HoldsSealed(home string) bool {
-	path := filepath.Join(home, File)
+// HoldsSealed reports whether the database at path holds a sealed value. It takes no lock and
+// writes nothing. No file holds none; one that cannot be read counts as holding some.
+func HoldsSealed(path string) bool {
 	if _, err := os.Stat(path); err != nil {
 		return !errors.Is(err, fs.ErrNotExist)
 	}

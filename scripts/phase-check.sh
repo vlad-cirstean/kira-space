@@ -48,7 +48,7 @@ TESTDIRS="$(echo $DIRS | tr ' ' '\n' | grep . | grep -Ev '/internal/adapters/|/i
 # The test build's packages hold no file without their tag, so a plain run refuses them.
 SEAM=./apps/kira-space/internal/testseam
 DOORPEER=./apps/kira-space/internal/doorwire/doorpeer
-PLAINDIRS="$(echo $TESTDIRS | tr ' ' '\n' | grep . | grep -Ev "^($SEAM/(testbackend|testdoc)|$DOORPEER)$" | tr '\n' ' ' || true)"
+PLAINDIRS="$(echo $TESTDIRS | tr ' ' '\n' | grep . | grep -Ev "^($SEAM/[a-z]+|$DOORPEER)$" | tr '\n' ' ' || true)"
 GOTEST=""
 [ -z "$PLAINDIRS" ] || GOTEST="go test -p 1 $PLAINDIRS"
 case " $TESTDIRS" in
