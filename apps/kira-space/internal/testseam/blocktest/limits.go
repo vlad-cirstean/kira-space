@@ -1,6 +1,6 @@
 //go:build kiratest
 
-package testbackend
+package blocktest
 
 import (
 	"context"

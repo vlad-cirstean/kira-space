@@ -6,45 +6,14 @@ import (
 	"context"
 	"runtime"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles/apifilestest"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/configsync"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam"
-	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 func (t *Test) Counts(context.Context) (testseam.CountsResult, error) {
 	// Finished goroutines of a dropped object end once it is collected.
 	runtime.GC()
 	return testseam.CountsResult{Goroutines: runtime.NumGoroutine(), HeldRepos: t.w().Git.Registry().Held()}, nil
-}
-
-func (t *Test) SyncApiFiles(context.Context) error {
-	t.w().Block.ApiFiles.Sync()
-	t.w().Block.EnvFiles.Sync()
-	return nil
-}
-
-func (t *Test) seeder() apifilestest.Seeder {
-	return apifilestest.Seeder{Store: t.w().Block.ApiFiles, Env: t.w().Block.EnvFiles}
-}
-
-func seedVars(in []testseam.SeedVariable) []apifilestest.Var {
-	out := make([]apifilestest.Var, len(in))
-	for i, v := range in {
-		out[i] = apifilestest.Var(v)
-	}
-	return out
-}
-
-func (t *Test) SeedCollection(_ context.Context, a testseam.SeedCollectionArgs) (testseam.SeedResult, error) {
-	file, err := t.seeder().AddCollection(a.Name, environments.Binding(a.Binding), seedVars(a.Variables)...)
-	return testseam.SeedResult{File: file}, ipcerr.Wrap(err)
-}
-
-func (t *Test) SeedEnvironment(_ context.Context, a testseam.SeedEnvironmentArgs) (testseam.SeedResult, error) {
-	file, err := t.seeder().AddEnvironment(a.Name, seedVars(a.Variables)...)
-	return testseam.SeedResult{File: file}, ipcerr.Wrap(err)
 }
 
 // writeHold stops one file write of a shared config apply until it is released.

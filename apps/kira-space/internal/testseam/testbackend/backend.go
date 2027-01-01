@@ -7,12 +7,12 @@ package testbackend
 import (
 	"strconv"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentnotify"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
+	goblock "github.com/kirathecat/kira-studio/apps/kira-space/internal/block"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
@@ -20,6 +20,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/github"
 	githostproviders "github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/providers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/blocktest"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/standin"
 	"github.com/kirathecat/kira-studio/internal/agentsandbox/sandboxtest"
 	"github.com/kirathecat/kira-studio/internal/appupdate"
@@ -49,9 +50,8 @@ type Backend struct {
 	standIn *standin.Host
 
 	wired *appwire.Wired
-	// execScale and execPath are the test's exec time cap scale and search path.
-	execScale atomic.Pointer[float64]
-	execPath  atomic.Pointer[string]
+	// blocks serves the calls that reach into the block.
+	blocks *blocktest.Test
 
 	mu     sync.Mutex
 	holds  map[string]func()
@@ -66,7 +66,9 @@ type Backend struct {
 
 // New builds the seams of doc, which may be nil; host answers the host calls.
 func New(doc *testopts.Document, host hostadapter.Caller) *Backend {
-	return &Backend{doc: doc, host: host, holds: map[string]func(){}, repos: map[string]*followed{}, reached: map[string]chan string{}}
+	b := &Backend{doc: doc, host: host, holds: map[string]func(){}, repos: map[string]*followed{}, reached: map[string]chan string{}}
+	b.blocks = blocktest.New(func() *goblock.Block { return b.wired.Block })
+	return b
 }
 
 // Options applies the document to what appwire.Build takes.
@@ -124,27 +126,15 @@ func (b *Backend) clocks(o *appwire.Options) {
 	o.TaskNow, o.MobileNow = b.tasks.Now, b.phone.Now
 }
 
-// duration is a document value the app reads 0 of as its own default: a written 0 is 1 ns, no
-// wait. nil stays 0.
-func duration(ms *int64) time.Duration {
-	switch {
-	case ms == nil:
-		return 0
-	case *ms == 0:
-		return time.Nanosecond
-	}
-	return time.Duration(*ms) * time.Millisecond
-}
-
 func (b *Backend) limits(o *appwire.Options) {
 	l := b.doc.Limits
-	o.TrackerGrace = duration(l.TrackerGraceMs)
-	o.SessionRestoreWindow = duration(l.SessionRestoreWindowMs)
-	o.TaskRequestWait = duration(l.TaskRequestWaitMs)
-	o.SmartTimeout = duration(l.SmartTimeoutMs)
-	o.ScheduleTimeout = duration(l.ScheduleTimeoutMs)
+	o.TrackerGrace = blocktest.Duration(l.TrackerGraceMs)
+	o.SessionRestoreWindow = blocktest.Duration(l.SessionRestoreWindowMs)
+	o.TaskRequestWait = blocktest.Duration(l.TaskRequestWaitMs)
+	o.SmartTimeout = blocktest.Duration(l.SmartTimeoutMs)
+	o.ScheduleTimeout = blocktest.Duration(l.ScheduleTimeoutMs)
 	if v := l.NotifyCooldownMs; v != nil {
-		agentnotify.Cooldown = duration(v)
+		agentnotify.Cooldown = blocktest.Duration(v)
 	}
 	if v := l.McpListTTLMs; v != nil {
 		ttl := time.Duration(*v) * time.Millisecond
@@ -188,11 +178,11 @@ func (b *Backend) codeHosts(o *appwire.Options) {
 func (b *Backend) changeRequests(o *appwire.Options) {
 	s := b.doc.ChangeRequests.Sync
 	sync := gitsession.CRSyncConfig{
-		Disabled: !s.Enabled, StartDelay: duration(s.StartDelayMs), MinGap: duration(s.MinGapMs),
-		FocusedInterval: duration(s.FocusedIntervalMs), BlurredInterval: duration(s.BlurredIntervalMs),
-		ChecksInterval: duration(s.ChecksIntervalMs), SweepInterval: duration(s.SweepIntervalMs),
-		ContinueDelay: duration(s.ContinueDelayMs), BackoffInitial: duration(s.BackoffInitialMs),
-		BackoffMax: duration(s.BackoffMaxMs),
+		Disabled: !s.Enabled, StartDelay: blocktest.Duration(s.StartDelayMs), MinGap: blocktest.Duration(s.MinGapMs),
+		FocusedInterval: blocktest.Duration(s.FocusedIntervalMs), BlurredInterval: blocktest.Duration(s.BlurredIntervalMs),
+		ChecksInterval: blocktest.Duration(s.ChecksIntervalMs), SweepInterval: blocktest.Duration(s.SweepIntervalMs),
+		ContinueDelay: blocktest.Duration(s.ContinueDelayMs), BackoffInitial: blocktest.Duration(s.BackoffInitialMs),
+		BackoffMax: blocktest.Duration(s.BackoffMaxMs),
 	}
 	if s.PageCap != nil {
 		sync.PageCap = *s.PageCap
@@ -204,7 +194,7 @@ func (b *Backend) changeRequests(o *appwire.Options) {
 func (b *Backend) docker(o *appwire.Options) {
 	d := b.doc.Docker
 	if r := d.Restore; r != nil {
-		o.DockerExtra = append(o.DockerExtra, docker.WithRestoreTiming(duration(&r.TickMs), duration(&r.GraceMs), duration(&r.PolicyWaitMs)))
+		o.DockerExtra = append(o.DockerExtra, docker.WithRestoreTiming(blocktest.Duration(&r.TickMs), blocktest.Duration(&r.GraceMs), blocktest.Duration(&r.PolicyWaitMs)))
 	}
 	if d.BootProbe == testopts.Host {
 		o.DockerExtra = append(o.DockerExtra, docker.WithBootProbe(bootProbe(b.host)))
@@ -248,17 +238,13 @@ func (b *Backend) Wire(w *appwire.Wired) {
 	b.wired = w
 	// A held git write blocks the teardown, so every grant and hold ends first.
 	w.OnTeardown(b.releaseAll)
-	b.wireExec(w)
-	if b.doc == nil {
-		return
-	}
-	m := b.doc.DbMcp
-	w.DbMcp.Limits = append(w.DbMcp.Limits, extraLimits(m.ExtraLimits)...)
-	if m.HeldPerResultBytes != nil && m.HeldTotalBytes != nil {
-		w.DbMcp.Approvals.SetHeldCaps(*m.HeldPerResultBytes, *m.HeldTotalBytes)
-	}
-	if m.ApprovalTimeoutMs != nil {
-		w.DbMcp.Approvals.SetTimeout(duration(m.ApprovalTimeoutMs))
+	// A block in another process wires its own.
+	if w.Block != nil {
+		var m testopts.DbMcp
+		if b.doc != nil {
+			m = b.doc.DbMcp
+		}
+		blocktest.Wire(b.blocks, m)
 	}
 }
 

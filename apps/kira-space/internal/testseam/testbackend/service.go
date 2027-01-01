@@ -9,14 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/blocktest"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/agentsandbox"
 	"github.com/kirathecat/kira-studio/internal/harness"
@@ -24,11 +22,14 @@ import (
 )
 
 // Test is the bound service of the test calls (testseam.Calls): each method a few lines over an
-// exported function of the app.
-type Test struct{ b *Backend }
+// exported function of the app. The calls that reach into the block are blocktest's.
+type Test struct {
+	b *Backend
+	*blocktest.Test
+}
 
 // Service is what bind adds to the app's services; its name is testseam.Service.
-func (b *Backend) Service() *Test { return &Test{b} }
+func (b *Backend) Service() *Test { return &Test{b, b.blocks} }
 
 // followed is a repository whose entry the test holds to set follow and focus.
 type followed struct {
@@ -260,25 +261,6 @@ func (t *Test) RunnerStopping(context.Context) error {
 	return nil
 }
 
-func (t *Test) Operations(_ context.Context, a testseam.OperationsArgs) (testseam.OperationsResult, error) {
-	var out testseam.OperationsResult
-	for _, op := range t.w().Block.Router().RunningOps() {
-		out.Running = append(out.Running, testseam.Operation{
-			OpID: op.OpID, Kind: op.Kind, Source: op.Source, StartedAt: op.StartedAt, ConnectionID: op.ConnectionID,
-		})
-	}
-	slices.SortFunc(out.Running, func(a, b testseam.Operation) int { return strings.Compare(a.OpID, b.OpID) })
-	if a.ConnectionID != "" {
-		out.ReadLaneOpen = t.w().Block.Router().ReadLaneOpen(a.ConnectionID)
-	}
-	return out, nil
-}
-
-func (t *Test) CancelOperation(ctx context.Context, a testseam.CancelOperationArgs) (testseam.CancelOperationResult, error) {
-	found, err := t.w().Block.Router().Host().CancelOp(ctx, a.OpID)
-	return testseam.CancelOperationResult{Found: found}, ipcerr.Wrap(err)
-}
-
 func (t *Test) StartOperation(_ context.Context, a testseam.StartOperationArgs) (testseam.StartOperationResult, error) {
 	// The op outlives this call, so its origin goes on a context of its own.
 	op := t.w().Ops.Log.Start(oplog.WithOrigin(context.Background(), oplog.Origin{
@@ -287,61 +269,6 @@ func (t *Test) StartOperation(_ context.Context, a testseam.StartOperationArgs) 
 	// The cancel func only signals: Finish takes the log lock its caller holds.
 	op.SetCancel(func() bool { go op.Finish(oplog.StatusCancelled, ""); return true })
 	return testseam.StartOperationResult{OpID: op.ID()}, nil
-}
-
-func (t *Test) ExecuteWithoutOpID(ctx context.Context, a testseam.ExecuteWithoutOpIDArgs) error {
-	_, err := t.w().Block.Router().Execute(ctx, adapterhost.ExecuteRequestWire{
-		ConnectionID: a.ConnectionID, Statements: a.Statements,
-	})
-	return ipcerr.Wrap(err)
-}
-
-// wireExec puts the exec tool's limits behind the override, before anything serves.
-func (b *Backend) wireExec(w *appwire.Wired) {
-	w.DbMcp.ExecTimeCapScale = func() float64 {
-		if scale := b.execScale.Load(); scale != nil {
-			return *scale
-		}
-		return 0
-	}
-	env := w.DbMcp.ExecEnv
-	if env == nil {
-		return
-	}
-	w.DbMcp.ExecEnv = func() execcmd.Env {
-		out := env()
-		if path := b.execPath.Load(); path != nil {
-			out.Path = *path
-		}
-		return out
-	}
-}
-
-func (t *Test) SetExec(_ context.Context, a testseam.SetExecArgs) error {
-	t.b.execScale.Store(a.TimeCapScale)
-	t.b.execPath.Store(a.SearchPath)
-	return nil
-}
-
-func (t *Test) SetHeldCaps(_ context.Context, a testseam.SetHeldCapsArgs) error {
-	t.w().DbMcp.Approvals.SetHeldCaps(a.PerResultBytes, a.TotalBytes)
-	return nil
-}
-
-func (t *Test) KeepVariable(_ context.Context, a testseam.KeepVariableArgs) (keptvars.Meta, error) {
-	meta, err := t.w().Block.Kept.Put(keptvars.Put{
-		Scope: a.Scope, Name: a.Name, Value: a.Value, Secret: a.Secret, Source: a.Source, Origin: a.Origin,
-		TTL: time.Duration(a.TTLMs) * time.Millisecond,
-	})
-	return meta, ipcerr.Wrap(err)
-}
-
-func (t *Test) WaitMaskReview(ctx context.Context, a testseam.WaitMaskReviewArgs) (testseam.WaitMaskReviewResult, error) {
-	review := t.w().Block.MaskReview()
-	if err := await(ctx, review.Wait); err != nil {
-		return testseam.WaitMaskReviewResult{}, err
-	}
-	return testseam.WaitMaskReviewResult{Pending: review.PendingCount(a.ConnectionID)}, nil
 }
 
 // HoldRepoWrite takes the write lane of the repository at Dir until Release.
