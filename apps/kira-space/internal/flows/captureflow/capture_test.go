@@ -2,21 +2,22 @@ package captureflow_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakeaz"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/azure"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeclock"
-	"github.com/kirathecat/kira-studio/internal/shell"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/ipcerr"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/shell"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 var ctx = context.Background()
@@ -31,31 +32,30 @@ const (
 	forgeLink = "https://forge.test/acme/api/-/merge_requests/12"
 )
 
-type rig struct {
-	app *flowharness.App
+type fixture struct {
+	app *wireapp.App
 }
 
-func newRig(t *testing.T, opts ...flowharness.Opt) *rig {
+func newRig(t *testing.T, opts ...wireapp.Opt) *fixture {
 	t.Helper()
 	forge := fakehost.New()
 	az := fakeaz.New()
 	az.SetDefaults("https://dev.azure.com/acme", "Web App")
-	clock := fakeclock.New(time.Now())
-	all := append([]flowharness.Opt{
-		flowharness.WithGitHost(forge), flowharness.WithClock(clock),
-		flowharness.WithAzure(azure.Options{Locator: az, Runner: az, Clock: clock}),
+	all := append([]wireapp.Opt{
+		wireapp.WithGitHost(forge), wireapp.WithClock(time.Now()),
+		wireapp.WithAzure(az),
 	}, opts...)
-	return &rig{app: flowharness.New(t, all...)}
+	return &fixture{app: wireapp.New(t, all...)}
 }
 
 // press copies text and presses the default hotkey; it returns the popup key and item.
-func (r *rig) press(t *testing.T, text string) (string, bridge.CaptureItem) {
+func (r *fixture) press(t *testing.T, text string) (string, bridge.CaptureItem) {
 	t.Helper()
 	r.app.Clipboard.SetText(text)
 	return r.fire(t)
 }
 
-func (r *rig) fire(t *testing.T) (string, bridge.CaptureItem) {
+func (r *fixture) fire(t *testing.T) (string, bridge.CaptureItem) {
 	t.Helper()
 	r.app.Shortcuts.Fire(t, model.DefaultCaptureHotkey)
 	opened := r.app.WindowMgr.OpenedPopups
@@ -66,7 +66,7 @@ func (r *rig) fire(t *testing.T) (string, bridge.CaptureItem) {
 	return key, r.item(t, key)
 }
 
-func (r *rig) item(t *testing.T, key string) bridge.CaptureItem {
+func (r *fixture) item(t *testing.T, key string) bridge.CaptureItem {
 	t.Helper()
 	item, err := r.app.W.Capture.WindowItem(ctx, bridge.CaptureWindowArgs{WindowKey: key})
 	if err != nil || item == nil {
@@ -75,7 +75,7 @@ func (r *rig) item(t *testing.T, key string) bridge.CaptureItem {
 	return *item
 }
 
-func (r *rig) confirm(t *testing.T, key string, it bridge.CaptureItem, title string, day *string) bridge.CaptureResult {
+func (r *fixture) confirm(t *testing.T, key string, it bridge.CaptureItem, title string, day *string) bridge.CaptureResult {
 	t.Helper()
 	res, err := r.app.W.Capture.Confirm(ctx, bridge.CaptureConfirmArgs{WindowKey: key, ItemID: it.ID, Title: title, Day: day})
 	if err != nil {
@@ -84,7 +84,7 @@ func (r *rig) confirm(t *testing.T, key string, it bridge.CaptureItem, title str
 	return res
 }
 
-func (r *rig) task(t *testing.T, id string) adewire.Task {
+func (r *fixture) task(t *testing.T, id string) adewire.Task {
 	t.Helper()
 	board, err := r.app.W.AdeTask.Board(ctx)
 	if err != nil {
@@ -99,7 +99,7 @@ func (r *rig) task(t *testing.T, id string) adewire.Task {
 	return adewire.Task{}
 }
 
-func (r *rig) status(t *testing.T) shell.HotkeyState {
+func (r *fixture) status(t *testing.T) shell.HotkeyState {
 	t.Helper()
 	st, err := r.app.W.Capture.Status(ctx)
 	if err != nil {
@@ -108,7 +108,7 @@ func (r *rig) status(t *testing.T) shell.HotkeyState {
 	return st
 }
 
-func (r *rig) setCapture(p model.CapturePatch) error {
+func (r *fixture) setCapture(p model.CapturePatch) error {
 	_, err := r.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{Capture: &p}})
 	return err
 }
@@ -116,7 +116,7 @@ func (r *rig) setCapture(p model.CapturePatch) error {
 func str(s string) *string { return &s }
 func yes(b bool) *bool     { return &b }
 
-func isOpen(t *testing.T, r *rig, key string, closed bool) {
+func isOpen(t *testing.T, r *fixture, key string, closed bool) {
 	t.Helper()
 	if got := slices.Contains(r.app.WindowMgr.Closed, key); got != closed {
 		t.Errorf("popup %s closed = %v, want %v", key, got, closed)
@@ -152,10 +152,10 @@ func TestChangeRequestLinks(t *testing.T) {
 				t.Fatalf("item = %+v", it)
 			}
 			if c.name == "github" {
-				r.app.Contract(t, scenario, "CaptureService.WindowItem#changeRequest", it, flowharness.Mask("id"))
+				r.app.Contract(t, scenario, "CaptureService.WindowItem#changeRequest", it, flowtest.Mask("id"))
 				r.app.Contract(t, scenario, "args:CaptureService.Confirm", bridge.CaptureConfirmArgs{
 					WindowKey: key, ItemID: it.ID, Title: it.Title, Day: str("2026-03-02"),
-				}, flowharness.Mask("windowKey", "itemId"))
+				}, flowtest.Mask("windowKey", "itemId"))
 			}
 		})
 	}
@@ -167,7 +167,7 @@ func TestIssueKeyAndLink(t *testing.T) {
 	if it.Kind != bridge.CaptureKindIssue || it.Label != "Jira PROJ-12" {
 		t.Fatalf("item = %+v", it)
 	}
-	r.app.Contract(t, scenario, "CaptureService.WindowItem#issue", it, flowharness.Mask("id"))
+	r.app.Contract(t, scenario, "CaptureService.WindowItem#issue", it, flowtest.Mask("id"))
 	_, it2 := r.press(t, jiraLink)
 	if it2.Kind != bridge.CaptureKindIssue || it2.Label != it.Label {
 		t.Fatalf("link item = %+v", it2)
@@ -182,13 +182,13 @@ func TestTextToLater(t *testing.T) {
 	if it.Kind != bridge.CaptureKindText || it.Title != "Fix the export header" {
 		t.Fatalf("item = %+v", it)
 	}
-	r.app.Contract(t, scenario, "CaptureService.WindowItem#text", it, flowharness.Mask("id"))
+	r.app.Contract(t, scenario, "CaptureService.WindowItem#text", it, flowtest.Mask("id"))
 	older, err := r.app.W.AdeTask.CaptureTask(ctx, adewire.CaptureTaskArgs{Title: "Older"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	res := r.confirm(t, key, it, "  Export header  ", nil)
-	r.app.Contract(t, scenario, "CaptureService.Confirm#later", res, flowharness.Mask("taskId"))
+	r.app.Contract(t, scenario, "CaptureService.Confirm#later", res, flowtest.Mask("taskId"))
 	tk := r.task(t, res.TaskID)
 	if tk.Title != "Export header" || tk.Notes != strings.TrimSpace(text) || tk.HostURL != "" || tk.Jira != nil {
 		t.Fatalf("task = %+v", tk)
@@ -243,7 +243,7 @@ func TestChangeRequestUnknownRepo(t *testing.T) {
 	if !strings.Contains(res.Notice, "No repo in your workspace") {
 		t.Fatalf("notice = %q", res.Notice)
 	}
-	r.app.Contract(t, scenario, "CaptureService.Confirm#noBranch", res, flowharness.Mask("taskId"))
+	r.app.Contract(t, scenario, "CaptureService.Confirm#noBranch", res, flowtest.Mask("taskId"))
 	tk := r.task(t, res.TaskID)
 	if tk.HostURL != ghLink || tk.Notes != ghLink || tk.HostLink == nil || len(tk.BranchIDs) != 0 {
 		t.Fatalf("PR task = %+v", tk)
@@ -268,7 +268,7 @@ func TestEmptyClipboard(t *testing.T) {
 	if it.Kind != bridge.CaptureKindEmpty {
 		t.Fatalf("item = %+v", it)
 	}
-	r.app.Contract(t, scenario, "CaptureService.WindowItem#empty", it, flowharness.Mask("id"))
+	r.app.Contract(t, scenario, "CaptureService.WindowItem#empty", it, flowtest.Mask("id"))
 	if _, err := r.app.W.Capture.Confirm(ctx, bridge.CaptureConfirmArgs{WindowKey: key, ItemID: it.ID, Title: "x"}); err == nil {
 		t.Fatal("Confirm on an empty item succeeded")
 	}
@@ -294,7 +294,7 @@ func TestSecondPressReplacesItem(t *testing.T) {
 	if len(ev) != 1 || ev[0].Window != key {
 		t.Fatalf("item events = %+v", ev)
 	}
-	r.app.ContractEvent(t, scenario, ev[0], flowharness.Mask("id"))
+	r.app.ContractEvent(t, scenario, ev[0], flowtest.Mask("id"))
 	if !slices.Contains(r.app.WindowMgr.Focused, key) {
 		t.Errorf("popup not focused: %v", r.app.WindowMgr.Focused)
 	}
@@ -360,7 +360,14 @@ func TestSettingsReRegister(t *testing.T) {
 	if failed.State != shell.HotkeyFailed || !strings.Contains(failed.Reason, "held by another app") || !slices.Equal(sc.Registered(), []string{"CmdOrCtrl+Alt+K"}) {
 		t.Fatalf("Status = %+v, registered %v", failed, sc.Registered())
 	}
-	r.app.Contract(t, scenario, "CaptureService.Status#failed", failed)
+	// The shell's refusal reaches the backend as a wire error, whose text is its JSON form.
+	var refusal ipcerr.Error
+	if err := json.Unmarshal([]byte(failed.Reason), &refusal); err != nil {
+		t.Fatalf("reason %q is not a wire error: %v", failed.Reason, err)
+	}
+	unwrapped := failed
+	unwrapped.Reason = refusal.Message
+	r.app.Contract(t, scenario, "CaptureService.Status#failed", unwrapped)
 
 	if err := r.setCapture(model.CapturePatch{Enabled: yes(false), Hotkey: str("CmdOrCtrl+Alt+K")}); err != nil {
 		t.Fatal(err)
@@ -385,7 +392,7 @@ func TestSettingsReRegister(t *testing.T) {
 
 // On Wayland the portal decides the trigger, so a registered chord reads as requested.
 func TestWaylandRequested(t *testing.T) {
-	r := newRig(t, flowharness.WithWayland())
+	r := newRig(t, wireapp.WithWayland())
 	st := r.status(t)
 	if st.State != shell.HotkeyRequested || st.Accelerator != model.DefaultCaptureHotkey {
 		t.Fatalf("Status = %+v", st)
@@ -413,7 +420,7 @@ func TestReadyFocusesPopup(t *testing.T) {
 		t.Fatalf("focused before Ready: %v", r.app.WindowMgr.Focused)
 	}
 	args := bridge.CaptureWindowArgs{WindowKey: key}
-	r.app.Contract(t, "link-intake", "args:CaptureService.Ready", args, flowharness.Mask("windowKey"))
+	r.app.Contract(t, "link-intake", "args:CaptureService.Ready", args, flowtest.Mask("windowKey"))
 	if err := r.app.W.Capture.Ready(ctx, args); err != nil {
 		t.Fatal(err)
 	}
