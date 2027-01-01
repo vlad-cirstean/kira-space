@@ -741,6 +741,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bDb::open\(|\btestkit::fresh\(/ },
   },
   {
+    id: 'cipher',
+    rs: {
+      body: /\bAes256Gcm\b|\bsecurity_framework\b/,
+      // Owns the one key and cipher of the Rust backend.
+      notIn: /(?:^|\/)crates\/kira-svc-secrets\/src\//,
+    },
+    lib: { rs: /\bkira_svc_secrets::/ },
+  },
+  {
     id: 'sql-text',
     rs: {
       // A statement written at its call, outside a crate's `sql.rs`.

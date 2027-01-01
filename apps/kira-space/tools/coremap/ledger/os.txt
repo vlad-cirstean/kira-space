@@ -44,15 +44,15 @@ internal/metrics.TestSampler_Sample_ReusesFreshProcSamples_NoDoubleProbe: P1027 
 internal/releaseline.TestFormatIndex: P1027 port
 internal/releaseline.TestNextStep: P1027 port
 internal/releaseline.TestParseIndex: P1027 port
-internal/secrets.TestAnUnknownScopeIsRefusedByBothDirections: P1018 port
-internal/secrets.TestDecryptRefusesAnOlderEnvelopeEvenWithTheRightKey: P1018 port
-internal/secrets.TestEncryptUsesAFreshNoncePerCall: P1018 port
-internal/secrets.TestMasker: P1018 port
-internal/secrets.TestProbe: P1018 port
-internal/secrets.TestRealKeychainRoundTrip: P1018 port
-internal/secrets.TestScopeBindsCiphertextToItsKind: P1018 port
-internal/secrets.TestScopeStringsAndEnvelopePrefixAreFrozen: P1018 port
-internal/secrets.TestTamperDetectionFailsAuthentication: P1018 port
+internal/secrets.TestAnUnknownScopeIsRefusedByBothDirections: P1018 ported kira-svc-secrets an_unknown_scope_name_is_a_caller_bug
+internal/secrets.TestDecryptRefusesAnOlderEnvelopeEvenWithTheRightKey: P1018 ported kira-svc-secrets an_older_envelope_is_refused_even_with_the_right_key
+internal/secrets.TestEncryptUsesAFreshNoncePerCall: P1018 ported kira-svc-secrets every_encryption_uses_a_fresh_nonce
+internal/secrets.TestMasker: P1048 port
+internal/secrets.TestProbe: P1018 ported kira-svc-secrets every_place_of_the_key
+internal/secrets.TestRealKeychainRoundTrip: P1022 port
+internal/secrets.TestScopeBindsCiphertextToItsKind: P1018 ported kira-svc-secrets a_scope_binds_its_ciphertext
+internal/secrets.TestScopeStringsAndEnvelopePrefixAreFrozen: P1018 ported kira-svc-secrets scope_names_and_the_prefix_are_frozen
+internal/secrets.TestTamperDetectionFailsAuthentication: P1018 ported kira-svc-secrets a_changed_envelope_fails_authentication
 internal/shell.TestCloseDecision: P1027 port
 internal/shell.TestDropPoint: P1027 port
 internal/shell.TestFlushAckCompletesTeardown: P1027 port

@@ -158,6 +158,12 @@ describe('Rust families', () => {
       'fn rows() {\n    tx.execute("DELETE FROM tabs", []);\n}',
       [],
     ],
+    [
+      'crates/kira-svc-tabs/src/a.rs',
+      'fn seal() {\n    Aes256Gcm::new_from_slice(key);\n}',
+      ['cipher:seal'],
+    ],
+    ['crates/kira-svc-secrets/src/a.rs', 'fn seal() {\n    Aes256Gcm::new_from_slice(key);\n}', []],
     ['a.rs', 'fn prefix() {\n    value >>= 7;\n}', ['frame-prefix:prefix']],
     ['a.rs', 'fn prefix() {\n    let n = uvarint::read(from);\n}', []],
     ['crates/kira-base/src/uvarint.rs', 'fn prefix() {\n    value >>= 7;\n}', []],
