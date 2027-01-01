@@ -253,7 +253,7 @@ fn output_holder_does_not_pin_exited_child() {
                 }
                 if let Some(holder) = holder {
                     // Gone already when nothing held it.
-                    let _ = rustix::process::kill_process(holder, rustix::process::Signal::KILL);
+                    rustix::process::kill_process(holder, rustix::process::Signal::KILL).ok();
                 }
             }
         }
