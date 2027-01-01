@@ -132,6 +132,12 @@ pub fn start(options: StartOptions) -> Result<Arc<dyn Backend>, StartError> {
     )?))
 }
 
+struct HostRunning {
+    /// Ends the call's wait, or a door call's handler.
+    cancel: HostCancel,
+    door: bool,
+}
+
 #[derive(Default)]
 struct State {
     /// Calls and close requests waiting for an answer.
@@ -140,8 +146,8 @@ struct State {
     events: Option<async_channel::Sender<Event>>,
     host: Option<Arc<dyn HostCalls>>,
     doors: Option<Arc<dyn DoorCalls>>,
-    /// Host calls whose answer is still wanted, each with what ends its wait.
-    host_running: HashMap<u64, HostCancel>,
+    /// Host calls whose answer is still wanted.
+    host_running: HashMap<u64, HostRunning>,
     gone: Option<BackendGone>,
 }
 
@@ -233,7 +239,7 @@ impl Shared {
                 std::mem::take(&mut state.host_running),
             )
         };
-        host_running.values().for_each(HostCancel::cancel);
+        host_running.values().for_each(|call| call.cancel.cancel());
         self.outbound.close();
         for reply in pending.into_values() {
             // A dropped call no longer listens.
@@ -279,12 +285,7 @@ impl Shared {
             }
             Lane::Host => match serde_json::from_slice(&payload).map_err(bad)? {
                 Control::Call { method, args } => self.host_call(id, method, args),
-                Control::Cancel => {
-                    let cancel = self.state().host_running.remove(&id);
-                    if let Some(cancel) = cancel {
-                        cancel.cancel();
-                    }
-                }
+                Control::Cancel => self.host_cancel(id),
                 other => return Err(format!("unexpected host message {other:?}")),
             },
             Lane::Engine | Lane::GitGraph => {
@@ -300,16 +301,32 @@ impl Shared {
         Ok(())
     }
 
+    /// A door call stays wanted: its answer may hold what the work got before it ended.
+    fn host_cancel(&self, id: u64) {
+        let mut state = self.state();
+        let Some(call) = state.host_running.get(&id) else {
+            return;
+        };
+        call.cancel.cancel();
+        if !call.door {
+            state.host_running.remove(&id);
+        }
+    }
+
     /// Runs a host call off the reader thread.
     fn host_call(self: &Arc<Self>, id: u64, method: String, args: Json) {
         let cancel = HostCancel::default();
+        let door = is_door_call(&method);
         let (server, doors) = {
             let mut state = self.state();
-            state.host_running.insert(id, cancel.clone());
+            let running = HostRunning {
+                cancel: cancel.clone(),
+                door,
+            };
+            state.host_running.insert(id, running);
             (state.host.clone(), state.doors.clone())
         };
         let server = server.map(|server| server.cancellable(&cancel).unwrap_or(server));
-        let door = is_door_call(&method);
         let served = if door {
             doors.is_some()
         } else {
@@ -317,7 +334,7 @@ impl Shared {
         };
         let answer = move |method: &str, args| {
             if door {
-                host::answer_door(doors.as_deref(), method, args)
+                host::answer_door(doors.as_deref(), method, args, &cancel)
             } else {
                 host::answer(server.as_deref(), method, args)
             }

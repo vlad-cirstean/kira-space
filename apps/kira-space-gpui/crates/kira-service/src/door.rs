@@ -2,12 +2,13 @@
 //! [`Doors`], its notices as events on channel `Door<Group>.<Method>`, and [`Ctx::door`] calls it.
 
 use std::collections::HashMap;
+use std::pin::pin;
 use std::sync::mpsc::sync_channel;
 use std::sync::{Arc, OnceLock, Weak};
 
 use futures_util::future::BoxFuture;
 use kira_backend::message::Event;
-use kira_backend::{CallError, DoorCalls, HostResult, guard_future};
+use kira_backend::{CallError, DoorCalls, HostCancel, HostResult, guard_future};
 use kira_wire::{Json, Method};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -90,7 +91,7 @@ impl Answering {
         }
     }
 
-    fn call(&self, method: &str, args: Json) -> Result<Json, ServiceError> {
+    fn call(&self, method: &str, args: Json, cancel: &HostCancel) -> Result<Json, ServiceError> {
         let Some((&name, handler)) = self.table.calls.get_key_value(method) else {
             return Err(ServiceError::new(
                 codes::UNKNOWN_METHOD,
@@ -98,10 +99,21 @@ impl Answering {
             ));
         };
         let (done, answer) = sync_channel(1);
-        let work = handler(self.ctx(), args);
+        let ctx = self.ctx();
+        let (token, cancel) = (ctx.token.clone(), cancel.clone());
+        let work = handler(ctx, args);
         self.shared.spawner.detached(async move {
+            let mut work = pin!(guard_future(name, work));
+            let result = tokio::select! {
+                result = &mut work => result,
+                // Not dropped: it ends what it started and answers with what it got.
+                () = cancel.cancelled() => {
+                    token.cancel();
+                    work.await
+                }
+            };
             // The caller may have stopped waiting.
-            done.send(guard_future(name, work).await).ok();
+            done.send(result).ok();
         });
         match answer.recv() {
             Ok(Ok(result)) => result,
@@ -157,9 +169,9 @@ impl Doors {
 impl DoorCalls for Doors {
     /// Waits for the backend to be made, never for its services: the Go program asks while its
     /// own start is pending.
-    fn answer(&self, method: &str, args: Json) -> HostResult<Json> {
+    fn answer(&self, method: &str, args: Json, cancel: &HostCancel) -> HostResult<Json> {
         let answered = match self.0.wait().upgrade() {
-            Some(answering) => answering.call(method, args),
+            Some(answering) => answering.call(method, args, cancel),
             None => Err(ended(method)),
         };
         answered.map_err(ServiceError::into_wire)

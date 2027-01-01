@@ -12,7 +12,7 @@ use super::*;
 use crate::backend::Call;
 use crate::fake::{Fake, FakeHost};
 use crate::frame::MAX_CHUNK;
-use crate::host::{DoorCalls, HostResult};
+use crate::host::{DoorCalls, HostCancel, HostResult};
 use crate::relay::{Policy, Relay};
 use crate::{Served, serve};
 
@@ -215,7 +215,7 @@ fn a_stream_the_backend_does_not_drain_holds_up_nothing_else() {
 struct Doors;
 
 impl DoorCalls for Doors {
-    fn answer(&self, method: &str, args: Json) -> HostResult<Json> {
+    fn answer(&self, method: &str, args: Json, _: &HostCancel) -> HostResult<Json> {
         Ok(json!([method, args]))
     }
 }

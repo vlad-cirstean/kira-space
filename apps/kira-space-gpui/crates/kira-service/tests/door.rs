@@ -7,11 +7,11 @@ mod cases {
 
     use kira_backend::fake::Fake;
     use kira_backend::message::Event;
-    use kira_backend::{Backend, DoorCalls, codes};
+    use kira_backend::{Backend, DoorCalls, HostCancel, codes};
     use kira_service::{
         BoxFuture, BuildError, Config, Ctx, Doors, Registry, Service, ServiceError, Upstream, start,
     };
-    use kira_wire::door_out::{DOOR_PROCESSES_TRACK, DOOR_SETTINGS_GET};
+    use kira_wire::door_out::{DOOR_GIT_RUN, DOOR_PROCESSES_TRACK, DOOR_SETTINGS_GET};
     use kira_wire::{Json, Method, door};
     use serde_json::json;
 
@@ -108,9 +108,13 @@ mod cases {
         let (probe, _heard) = Probe::new(true);
         let doors = Doors::default();
         let backend = backend(probe, None, doors.clone());
-        let answer = doors.answer(DOOR_SETTINGS_GET.name(), json!({})).unwrap();
+        let answer = doors
+            .answer(DOOR_SETTINGS_GET.name(), json!({}), &HostCancel::default())
+            .unwrap();
         assert!(answer.is_object(), "{answer}");
-        let unknown = doors.answer("DoorSettings.Gone", json!({})).unwrap_err();
+        let unknown = doors
+            .answer("DoorSettings.Gone", json!({}), &HostCancel::default())
+            .unwrap_err();
         assert_eq!(unknown.code, codes::UNKNOWN_METHOD);
         // The app cannot call what the program calls.
         let refused = backend.call_raw(DOOR_SETTINGS_GET.name(), json!([{}]));
@@ -163,6 +167,44 @@ mod cases {
         let without = backend(probe, None, Doors::default());
         assert_eq!(ask(&without), Err(codes::UNAVAILABLE.to_owned()));
         without.shutdown();
+    }
+
+    #[test]
+    fn a_cancelled_door_call_ends_its_handler_and_keeps_its_answer() {
+        struct Git(Mutex<mpsc::Sender<()>>);
+        impl Service for Git {
+            fn name(&self) -> &'static str {
+                "Git"
+            }
+            fn register(self: Arc<Self>, to: &mut Registry) {
+                to.door(DOOR_GIT_RUN, |git: Arc<Self>, ctx: Ctx, _| async move {
+                    git.0.lock().unwrap().send(()).unwrap();
+                    ctx.cancelled().await;
+                    Ok(door::GitOutcome {
+                        stderr: "Permission denied".into(),
+                        ..door::GitOutcome::default()
+                    })
+                });
+            }
+        }
+        let (started, starts) = mpsc::channel();
+        let doors = Doors::default();
+        let backend = start(Config {
+            services: vec![Arc::new(Git(Mutex::new(started)))],
+            doors: doors.clone(),
+            ..Config::default()
+        })
+        .unwrap();
+        let cancel = HostCancel::default();
+        let (done, answered) = mpsc::channel();
+        let given = cancel.clone();
+        let args = serde_json::to_value(door::GitRunArgs::default()).unwrap();
+        std::thread::spawn(move || done.send(doors.answer(DOOR_GIT_RUN.name(), args, &given)));
+        starts.recv_timeout(WAIT).unwrap();
+        cancel.cancel();
+        let answer = answered.recv_timeout(WAIT).unwrap().unwrap();
+        assert_eq!(answer["stderr"], "Permission denied");
+        backend.shutdown();
     }
 
     #[test]

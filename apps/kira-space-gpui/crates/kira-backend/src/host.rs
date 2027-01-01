@@ -43,7 +43,8 @@ impl HostCancel {
         self.keep.is_closed()
     }
 
-    pub(crate) async fn cancelled(&self) {
+    /// Ends once cancelled.
+    pub async fn cancelled(&self) {
         // It fails once closed, which is the only way it returns.
         self.ended.recv().await.ok();
     }
@@ -51,7 +52,9 @@ impl HostCancel {
 
 /// Answers the door calls of a backend. Each runs on a thread of its own and may block.
 pub trait DoorCalls: Send + Sync + 'static {
-    fn answer(&self, method: &str, args: Json) -> HostResult<Json>;
+    /// `cancel` gives the call up: end the work and answer soon, with what it got so far. The
+    /// answer of a cancelled door call is still sent, unlike a host call's.
+    fn answer(&self, method: &str, args: Json, cancel: &HostCancel) -> HostResult<Json>;
 }
 
 pub(crate) fn wire_error(code: &str, message: impl Into<String>) -> WireError {
@@ -152,9 +155,10 @@ pub(crate) fn answer_door(
     doors: Option<&dyn DoorCalls>,
     method: &str,
     args: Json,
+    cancel: &HostCancel,
 ) -> HostResult<Json> {
     let Some(doors) = doors else {
         return Err(wire_error(codes::UNAVAILABLE, "no door call server"));
     };
-    guard(method, || doors.answer(method, args)).unwrap_or_else(Err)
+    guard(method, || doors.answer(method, args, cancel)).unwrap_or_else(Err)
 }

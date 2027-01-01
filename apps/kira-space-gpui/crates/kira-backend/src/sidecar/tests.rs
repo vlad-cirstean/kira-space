@@ -7,6 +7,8 @@ use serde_json::json;
 use super::*;
 use crate::fake::FakeHost;
 use crate::frame::{Frame, MAX_CHUNK};
+use crate::host::HostResult;
+use crate::pump::block_on;
 
 pub(super) struct NoProcess;
 
@@ -182,6 +184,32 @@ fn a_host_call_without_a_server_is_unavailable_and_with_one_is_answered() {
                 value: json!({ "text": "", "ok": false })
             }
         )
+    );
+}
+
+/// Works until cancelled, then answers with what it had by then.
+struct Stoppable;
+
+impl DoorCalls for Stoppable {
+    fn answer(&self, _: &str, _: Json, cancel: &HostCancel) -> HostResult<Json> {
+        block_on(cancel.cancelled());
+        Ok(json!({ "stdout": "part" }))
+    }
+}
+
+#[test]
+fn a_cancelled_door_call_ends_its_work_and_is_still_answered() {
+    let (sidecar, mut peer) = pair(SCHEMA_HASH, None);
+    let sidecar = sidecar.unwrap();
+    sidecar.shared.state().doors = Some(Arc::new(Stoppable));
+    peer.read();
+    let call = json!({ "t": "call", "method": "DoorGit.Run", "args": {} });
+    peer.send(Lane::Host, 7, call);
+    peer.send(Lane::Host, 7, json!({ "t": "cancel" }));
+    let value = json!({ "stdout": "part" });
+    assert_eq!(
+        within(move || peer.read()),
+        (Lane::Host, 7, Control::Result { value })
     );
 }
 

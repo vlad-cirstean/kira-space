@@ -7,8 +7,9 @@ own program. The app does not start it yet. Doors: package `door`.
 
 - Sidecar protocol, nothing else. The core's calls are bound `Door*` services; app methods and the engine stream pass
   through beside them (`doorwire`).
-- The block's calls are host calls, one message each. Cancel crosses both ways. Without a core a call fails with
-  `E_UNAVAILABLE`.
+- The block's calls are host calls, one message each. Cancel crosses both ways. A cancelled door call cancels its
+  handler's context and is still answered, with what the work got by then; a cancelled host call gets no answer.
+  Without a core a call fails with `E_UNAVAILABLE`.
 - Notices travel as events on channel `Door<Group>.<Method>`, never as calls: the event lane keeps their order, also
   against push events. The core handles them in order and passes none to a window.
 - An approval over the message limit is not sent; the program denies it.
