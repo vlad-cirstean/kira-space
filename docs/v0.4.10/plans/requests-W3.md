@@ -76,6 +76,17 @@ the key in the fallback, may prompt too.
 - Result table: a line "real item, read by a second Go program", open, Owner. If neither this nor the Rust read works, P1022
   waits for the owner.
 
+### P1006, owner's Mac session dropped
+
+The owner dropped it on 2027-01-01, with job `trials` and the Mac test app. This replaces the request above and point 12 below:
+nothing in P1006 waits for the owner. Code of the trials: git history, `f80264517c`.
+
+- For P1022: the storage key on macOS comes from `DoorKey.Read` (P1016, Key fallback). No check decides for the direct read,
+  and no check holds the phase. Neither route has read the real item yet. The P1022 row and the keychain line under
+  `SPEC.md` "Data and upgrade" still name the check: read them by this line.
+- For P1027: Touch ID takes P1006 T7's fallback, the same calls in a small Objective-C file built by `cc`; if the system
+  refuses an ad hoc signed app, the app asks for confirmation itself. The sheet was never shown.
+
 ## Session 1
 
 Cross-plan resolutions for P1018, P1019 and P1020. They win over the plan text.
