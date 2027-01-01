@@ -3,6 +3,9 @@
 use std::ffi::OsString;
 use std::path::Path;
 
+use futures_util::future::BoxFuture;
+use tokio_util::sync::CancellationToken;
+
 use crate::error::AgentError;
 
 /// Every isolation folder matches this, so a sweep finds the ones left behind.
@@ -15,5 +18,10 @@ pub fn isolation_name(stem: &str) -> String {
 
 pub trait Isolator: Send + Sync {
     /// Fills the empty Kira-owned `dir` for one launch; `environ` is its base environment.
-    fn isolate(&self, dir: &Path, environ: &[(OsString, OsString)]) -> Result<(), AgentError>;
+    fn isolate<'a>(
+        &'a self,
+        cancel: &'a CancellationToken,
+        dir: &'a Path,
+        environ: &'a [(OsString, OsString)],
+    ) -> BoxFuture<'a, Result<(), AgentError>>;
 }

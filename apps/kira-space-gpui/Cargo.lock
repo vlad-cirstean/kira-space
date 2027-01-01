@@ -5007,6 +5007,7 @@ dependencies = [
  "futures-util",
  "kira-backend",
  "kira-base",
+ "kira-config",
  "kira-files",
  "kira-messages",
  "kira-process",
