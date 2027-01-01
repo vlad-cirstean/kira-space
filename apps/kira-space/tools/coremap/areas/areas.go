@@ -188,6 +188,14 @@ func orElse(a, b string) string {
 // Doors are the packages of the only calls out of and into the block.
 var Doors = []string{AppPrefix + "door", AppPrefix + "door/in", AppPrefix + "door/out"}
 
+// Generator writes the doors' Rust types, so it stays with them.
+const Generator = "apps/kira-space/cmd/genwire"
+
+// Stays reports a package outside the block that outlives the Go core.
+func Stays(pkg string) bool {
+	return Helpers[pkg] != "" || slices.Contains(Doors, pkg) || pkg == Generator
+}
+
 // Helpers are the packages outside the block that it may import, each with why. A helper imports
 // only helpers. The block's own files of storage/model and storage/repos move with it.
 var Helpers = map[string]string{

@@ -411,8 +411,10 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
   moves to Rust, plus the `testdata` folders that move with it. Words: `port`, `ported <crate> <test>`,
   `covered <flow package>.<test>`, `drop <reason>`, `keep <reason>`. Format: `tools/coremap/ledger.go`.
 - `bun run tests:ledger` (in `lint:rules`) fails on a test without a row, a stale row, an unknown
-  phase or word, a gone flow or Rust test, or a `testdata` folder without a row. An open `port` row
-  may outlive its Go package: the reference keeps the test.
+  phase or word, a gone flow or Rust test, a Rust test that is ignored or no test, a `keep` row for a
+  package that does not stay (`areas.Stays`), or a `testdata` folder without a row. An open `port`
+  row may outlive its Go package, or in a mixed folder the last file of its area: the reference keeps
+  the test.
 - A new, renamed or deleted unit test changes its row in the same commit.
 - `-phase P1028` also fails on open rows of that phase: run it before the row is marked Done.
   `-package <folder>` prints a package's rows: run it before the package is deleted.

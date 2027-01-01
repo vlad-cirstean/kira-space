@@ -29,6 +29,7 @@ import (
 //	<package>.<Test>: <phase> keep <reason>
 //	<folder>/testdata: <phase>
 //
+// `keep` is for a package that stays: a helper, a door or the wire generator.
 // A package is its folder relative to the module.
 const ledgerDir = "apps/kira-space/tools/coremap/ledger"
 
@@ -46,7 +47,10 @@ type ledgerTree struct {
 	tests    map[string]string // moving test, "<package>.<Test>", to its area
 	testdata map[string]string // moving testdata folder to its area
 	flows    map[string]bool   // flow test, "<package below flows>.<Test>"
-	hasGo    func(folder string) bool
+	// hasGo reports whether the folder still holds code a row of area could be about: any Go
+	// file, or in a mixed folder, which keeps the block's files, one of that area.
+	hasGo    func(folder, area string) bool
+	stays    func(pkg string) bool
 	rustTest func(crate, test string) (bool, error)
 }
 
@@ -126,7 +130,7 @@ func checkLedger(rows []ledgerRow, t ledgerTree) ([]string, error) {
 				bad(r, "a testdata row holds only its phase")
 			case ok && r.file != area+".txt":
 				bad(r, "belongs in %s.txt", area)
-			case !ok && t.hasGo(path.Dir(r.name)):
+			case !ok && t.hasGo(path.Dir(r.name), strings.TrimSuffix(r.file, ".txt")):
 				bad(r, "no such testdata folder")
 			}
 			continue
@@ -143,7 +147,7 @@ func checkLedger(rows []ledgerRow, t ledgerTree) ([]string, error) {
 		}
 		pkg, _ := splitTest(r.name)
 		// An open row outlives the deleted Go package: the reference keeps the test.
-		if r.word == "keep" || r.word == "port" && t.hasGo(pkg) {
+		if r.word == "keep" || r.word == "port" && t.hasGo(pkg, strings.TrimSuffix(r.file, ".txt")) {
 			bad(r, "no such test")
 		}
 	}
@@ -170,6 +174,9 @@ func checkWord(r ledgerRow, t ledgerTree, bad func(ledgerRow, string, ...any)) e
 	case "drop", "keep":
 		if r.args == "" {
 			bad(r, "%s needs a reason", r.word)
+		}
+		if pkg, _ := splitTest(r.name); r.word == "keep" && !t.stays(pkg) {
+			bad(r, "%s is not a package that stays", pkg)
 		}
 	case "covered":
 		if !t.flows[r.args] {
@@ -250,6 +257,18 @@ func flowTestNames(root string) (map[string]bool, error) {
 
 var crateName = regexp.MustCompile(`(?m)^\[package\][^\[]*?^name\s*=\s*"([^"]+)"`)
 
+var (
+	rustComment = regexp.MustCompile(`(?m)^[ \t]*//.*$`)
+	testAttr    = regexp.MustCompile(`#\[[ \t]*(?:\w+::)*(?:test|rstest|test_case)[ \t]*[\](]`)
+	ignoreAttr  = regexp.MustCompile(`#\[[ \t]*(?:ignore\b|cfg_attr\([^\n]*\bignore\b)`)
+)
+
+// runs reports whether the attributes above a function make it a test that cargo runs.
+func runs(attributes string) bool {
+	attributes = rustComment.ReplaceAllString(attributes, "")
+	return testAttr.MatchString(attributes) && !ignoreAttr.MatchString(attributes)
+}
+
 // rustTestFinder looks for a test function by name in the sources of one crate.
 func rustTestFinder(root string) func(crate, test string) (bool, error) {
 	var crates map[string]string
@@ -274,9 +293,9 @@ func rustTestFinder(root string) func(crate, test string) (bool, error) {
 		if !ok {
 			return false, nil
 		}
-		// An attribute naming a test, further attributes, then the function.
-		re, err := regexp.Compile(`#\[[^\]]*test[^\n]*\n(?:\s*(?:#\[|//)[^\n]*\n)*\s*(?:pub\s+)?(?:async\s+)?fn\s+` +
-			regexp.QuoteMeta(test) + `\b`)
+		// The function with the attributes and comments above it.
+		re, err := regexp.Compile(`(?m)^((?:[ \t]*(?:(?:#\[|//)[^\n]*)?\n)*)[ \t]*((?:#\[[^\]]*\][ \t]*)*)` +
+			`(?:pub(?:\([^)]*\))?[ \t]+)?(?:async[ \t]+)?fn[ \t]+` + regexp.QuoteMeta(test) + `\b`)
 		if err != nil {
 			return false, err
 		}
@@ -286,7 +305,7 @@ func rustTestFinder(root string) func(crate, test string) (bool, error) {
 				return nil
 			}
 			b, err := os.ReadFile(p)
-			if re.Match(b) {
+			if slices.ContainsFunc(re.FindAllSubmatch(b, -1), func(m [][]byte) bool { return runs(string(m[1]) + string(m[2])) }) {
 				found = true
 				return fs.SkipAll
 			}
@@ -296,13 +315,23 @@ func rustTestFinder(root string) func(crate, test string) (bool, error) {
 	}
 }
 
+func goFinder(root string, areaOf *areas.Map) func(folder, area string) bool {
+	return func(folder, area string) bool {
+		files, _ := filepath.Glob(filepath.Join(root, folder, "*.go"))
+		if !areas.Mixed(folder) {
+			return len(files) > 0
+		}
+		return slices.ContainsFunc(files, func(f string) bool {
+			return !strings.HasSuffix(f, "_test.go") && areaOf.File(relTo(root, f)) == area
+		})
+	}
+}
+
 func readTree(root string) (ledgerTree, error) {
 	t := ledgerTree{tests: map[string]string{}, rustTest: rustTestFinder(root)}
-	t.hasGo = func(folder string) bool {
-		m, _ := filepath.Glob(filepath.Join(root, folder, "*.go"))
-		return len(m) > 0
-	}
 	areaOf := areas.New()
+	t.hasGo = goFinder(root, areaOf)
+	t.stays = areas.Stays
 	pkgs, err := listPackages(root)
 	if err != nil {
 		return t, err
