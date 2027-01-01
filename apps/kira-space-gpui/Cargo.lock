@@ -4897,12 +4897,19 @@ dependencies = [
 name = "kira-svc-gitclient"
 version = "0.0.0"
 dependencies = [
+ "futures-util",
+ "jiff 1.1.1",
  "kira-base",
+ "kira-files",
+ "kira-git-porcelain",
  "kira-process",
  "kira-service",
  "kira-svc-oplog",
+ "kira-wire",
+ "tempfile",
  "tokio",
  "tokio-util",
+ "tracing",
 ]
 
 [[package]]

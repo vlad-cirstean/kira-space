@@ -23,31 +23,31 @@ apps/kira-space/internal/gitclient.TestBuildArgv_WriteOmitsNoOptionalLocks: P102
 apps/kira-space/internal/gitclient.TestBuildEnv_AppendsHygieneOntoBase: P1028 ported kira-svc-gitclient build_env_appends_hygiene_onto_base
 apps/kira-space/internal/gitclient.TestBuildEnv_ExtraWinsOverHygieneOnDuplicateKey: P1028 ported kira-svc-gitclient build_env_extra_wins_over_hygiene_on_a_duplicate_key
 apps/kira-space/internal/gitclient.TestBuildEnv_StripsGitRedirectEnvKeys: P1028 ported kira-svc-gitclient build_env_strips_git_redirect_keys
-apps/kira-space/internal/gitclient.TestClassify: P1028 port
+apps/kira-space/internal/gitclient.TestClassify: P1028 ported kira-svc-gitclient changed_paths_raise_their_signal
 apps/kira-space/internal/gitclient.TestClassify_CancelledBeforeExitCode: P1028 ported kira-svc-gitclient classify_cancelled_before_exit_code
 apps/kira-space/internal/gitclient.TestClassify_DeadlineExceeded: P1028 ported kira-svc-gitclient classify_deadline_exceeded
-apps/kira-space/internal/gitclient.TestClassify_NFDEventPathMatchesNFCCommonDir: P1028 port
+apps/kira-space/internal/gitclient.TestClassify_NFDEventPathMatchesNFCCommonDir: P1028 ported kira-svc-gitclient a_decomposed_event_path_matches_composed_folders
 apps/kira-space/internal/gitclient.TestClassify_NotARepository: P1028 ported kira-svc-gitclient classify_not_a_repository
 apps/kira-space/internal/gitclient.TestClassify_PermissionDenied: P1028 ported kira-svc-gitclient classify_permission_denied
 apps/kira-space/internal/gitclient.TestClassify_SpawnFailure: P1028 ported kira-svc-gitclient classify_spawn_failure
 apps/kira-space/internal/gitclient.TestClassify_Success: P1028 ported kira-svc-gitclient classify_success
 apps/kira-space/internal/gitclient.TestClassify_UnknownFallsThrough: P1028 ported kira-svc-gitclient classify_unknown_falls_through
-apps/kira-space/internal/gitclient.TestDarwinLocator_ConfiguredPathWins: P1028 port
-apps/kira-space/internal/gitclient.TestDarwinLocator_HomebrewBeforeUsrLocalBeforeShim: P1028 port
-apps/kira-space/internal/gitclient.TestDarwinLocator_NeverStatsShimWhenCLToolsMissing: P1028 port
-apps/kira-space/internal/gitclient.TestDarwinLocator_NotFoundListsEveryStepProbed: P1028 port
-apps/kira-space/internal/gitclient.TestDarwinLocator_PATHResolvingToShimDoesNotShortCircuit: P1028 port
-apps/kira-space/internal/gitclient.TestDarwinLocator_PATHWins: P1028 port
-apps/kira-space/internal/gitclient.TestDiscovery_CachesWithinTTL: P1028 port
-apps/kira-space/internal/gitclient.TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable: P1028 port
-apps/kira-space/internal/gitclient.TestDiscovery_ConfiguredPathChangeBypassesCache: P1028 port
-apps/kira-space/internal/gitclient.TestDiscovery_NotFound: P1028 port
-apps/kira-space/internal/gitclient.TestDiscovery_OK: P1028 port
-apps/kira-space/internal/gitclient.TestDiscovery_ReprobesAfterTTL: P1028 port
-apps/kira-space/internal/gitclient.TestDiscovery_TooOld: P1028 port
-apps/kira-space/internal/gitclient.TestDiscovery_UnusableOnSpawnFailure: P1028 port
-apps/kira-space/internal/gitclient.TestDiscovery_UnusableOnUnparseableVersion: P1028 port
-apps/kira-space/internal/gitclient.TestDiscovery_VersionProbeTimesOut: P1028 port
+apps/kira-space/internal/gitclient.TestDarwinLocator_ConfiguredPathWins: P1028 ported kira-svc-gitclient the_configured_path_wins
+apps/kira-space/internal/gitclient.TestDarwinLocator_HomebrewBeforeUsrLocalBeforeShim: P1028 ported kira-svc-gitclient homebrew_comes_before_the_shim
+apps/kira-space/internal/gitclient.TestDarwinLocator_NeverStatsShimWhenCLToolsMissing: P1028 ported kira-svc-gitclient the_shim_is_left_alone_without_the_command_line_tools
+apps/kira-space/internal/gitclient.TestDarwinLocator_NotFoundListsEveryStepProbed: P1028 ported kira-svc-gitclient a_miss_lists_every_step
+apps/kira-space/internal/gitclient.TestDarwinLocator_PATHResolvingToShimDoesNotShortCircuit: P1028 ported kira-svc-gitclient a_path_hit_on_the_shim_falls_to_the_gated_step
+apps/kira-space/internal/gitclient.TestDarwinLocator_PATHWins: P1028 ported kira-svc-gitclient a_path_hit_wins
+apps/kira-space/internal/gitclient.TestDiscovery_CachesWithinTTL: P1028 ported kira-svc-gitclient a_status_is_reused_within_its_time_to_live
+apps/kira-space/internal/gitclient.TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable: P1028 ported kira-svc-gitclient a_cancelled_caller_is_not_cached_as_unusable
+apps/kira-space/internal/gitclient.TestDiscovery_ConfiguredPathChangeBypassesCache: P1028 ported kira-svc-gitclient a_changed_configured_path_probes_again
+apps/kira-space/internal/gitclient.TestDiscovery_NotFound: P1028 ported kira-svc-gitclient not_found_lists_what_was_probed
+apps/kira-space/internal/gitclient.TestDiscovery_OK: P1028 ported kira-svc-gitclient a_recent_git_is_ok
+apps/kira-space/internal/gitclient.TestDiscovery_ReprobesAfterTTL: P1028 ported kira-svc-gitclient a_status_is_probed_again_after_its_time_to_live
+apps/kira-space/internal/gitclient.TestDiscovery_TooOld: P1028 ported kira-svc-gitclient a_git_below_the_floor_is_too_old
+apps/kira-space/internal/gitclient.TestDiscovery_UnusableOnSpawnFailure: P1028 ported kira-svc-gitclient a_start_failure_is_unusable
+apps/kira-space/internal/gitclient.TestDiscovery_UnusableOnUnparseableVersion: P1028 ported kira-svc-gitclient an_unreadable_version_is_unusable
+apps/kira-space/internal/gitclient.TestDiscovery_VersionProbeTimesOut: P1028 ported kira-svc-gitclient a_silent_version_probe_times_out
 apps/kira-space/internal/gitclient.TestError_SummaryFallsBackToExitCodeWhenStderrEmpty: P1028 ported kira-svc-gitclient summary_falls_back_to_the_exit_code
 apps/kira-space/internal/gitclient.TestError_SummaryIsFirstNonEmptyStderrLine: P1028 ported kira-svc-gitclient summary_is_the_first_non_empty_stderr_line
 apps/kira-space/internal/gitclient.TestExecProcess_CloseIsIdempotentAndSafeAfterWait: P1028 port
@@ -60,16 +60,16 @@ apps/kira-space/internal/gitclient.TestIdentify_LinkedWorktree: P1028 port
 apps/kira-space/internal/gitclient.TestIdentify_NotARepository: P1028 port
 apps/kira-space/internal/gitclient.TestIdentify_OrdinaryRepoOnBranch: P1028 port
 apps/kira-space/internal/gitclient.TestIdentify_UnbornBranch: P1028 port
-apps/kira-space/internal/gitclient.TestRepoWatcher_AddProducesWorktreeChanged: P1028 port
-apps/kira-space/internal/gitclient.TestRepoWatcher_BurstCoalesces: P1028 port
-apps/kira-space/internal/gitclient.TestRepoWatcher_Close_StopsSignals: P1028 port
-apps/kira-space/internal/gitclient.TestRepoWatcher_CommitProducesRefsChanged: P1028 port
-apps/kira-space/internal/gitclient.TestRepoWatcher_DetachedWorktreeAddProducesRefsChanged: P1028 port
-apps/kira-space/internal/gitclient.TestRepoWatcher_LinkedWorktreeHeadChangeProducesRefsChanged: P1028 port
-apps/kira-space/internal/gitclient.TestRepoWatcher_NewRefNamespaceSeenOnSecondUpdateToo: P1028 port
-apps/kira-space/internal/gitclient.TestRepoWatcher_RescanRaisesBothSignals: P1028 port
-apps/kira-space/internal/gitclient.TestRepoWatcher_SecondDetachedWorktreeAlsoProducesRefsChanged: P1028 port
-apps/kira-space/internal/gitclient.TestRepoWatcher_SymlinkedRepoStillClassifies: P1028 port
+apps/kira-space/internal/gitclient.TestRepoWatcher_AddProducesWorktreeChanged: P1028 ported kira-svc-gitclient an_add_raises_worktree_changed
+apps/kira-space/internal/gitclient.TestRepoWatcher_BurstCoalesces: P1028 ported kira-svc-gitclient a_burst_of_writes_is_coalesced
+apps/kira-space/internal/gitclient.TestRepoWatcher_Close_StopsSignals: P1028 ported kira-svc-gitclient closing_the_receiver_ends_the_watch
+apps/kira-space/internal/gitclient.TestRepoWatcher_CommitProducesRefsChanged: P1028 ported kira-svc-gitclient a_commit_raises_refs_changed
+apps/kira-space/internal/gitclient.TestRepoWatcher_DetachedWorktreeAddProducesRefsChanged: P1028 ported kira-svc-gitclient a_worktree_add_raises_refs_changed
+apps/kira-space/internal/gitclient.TestRepoWatcher_LinkedWorktreeHeadChangeProducesRefsChanged: P1028 ported kira-svc-gitclient a_head_change_in_a_linked_worktree_raises_refs_changed
+apps/kira-space/internal/gitclient.TestRepoWatcher_NewRefNamespaceSeenOnSecondUpdateToo: P1028 ported kira-svc-gitclient a_new_ref_namespace_is_seen_on_the_next_update_too
+apps/kira-space/internal/gitclient.TestRepoWatcher_RescanRaisesBothSignals: P1028 ported kira-svc-gitclient a_rescan_raises_both_signals
+apps/kira-space/internal/gitclient.TestRepoWatcher_SecondDetachedWorktreeAlsoProducesRefsChanged: P1028 ported kira-svc-gitclient a_second_worktree_add_is_seen_too
+apps/kira-space/internal/gitclient.TestRepoWatcher_SymlinkedRepoStillClassifies: P1028 ported kira-svc-gitclient a_symlinked_repository_still_classifies
 apps/kira-space/internal/gitclient.TestRepo_PendingWriteBlocksNewReadAdmission: P1028 port
 apps/kira-space/internal/gitclient.TestRepo_ReadAndWriteAreMutuallyExclusive: P1028 port
 apps/kira-space/internal/gitclient.TestRepo_ReadBoundsConcurrency: P1028 port
@@ -83,7 +83,7 @@ apps/kira-space/internal/gitclient.TestStart_CancellationKillsAndUnblocksReader:
 apps/kira-space/internal/gitclient.TestStart_CancellationStopsEscalationTimerAfterCleanExit: P1028 ported kira-process cancel_after_clean_exit_leaves_no_escalation
 apps/kira-space/internal/gitclient.TestStart_GrandchildDoesNotHoldPipeOpen: P1028 port
 apps/kira-space/internal/gitclient.TestStart_StdoutStreamsBeforeWait: P1028 port
-apps/kira-space/internal/gitclient.TestStripLockSuffix: P1028 port
+apps/kira-space/internal/gitclient.TestStripLockSuffix: P1028 ported kira-svc-gitclient a_lock_suffix_is_cut
 apps/kira-space/internal/gitclient.TestTailWriter: P1028 ported kira-process tail_buffer
 apps/kira-space/internal/gitclient/catfile.TestBatchFraming_Ambiguous: P1028 port
 apps/kira-space/internal/gitclient/catfile.TestBatchFraming_ContentMissingTrailingLF: P1028 port

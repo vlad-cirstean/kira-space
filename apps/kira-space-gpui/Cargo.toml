@@ -27,6 +27,7 @@ kira-editor = { path = "crates/kira-editor" }
 kira-config = { path = "crates/kira-config" }
 kira-files = { path = "crates/kira-files" }
 kira-git = { path = "crates/kira-git" }
+kira-git-porcelain = { path = "crates/kira-git-porcelain" }
 kira-git-state = { path = "crates/kira-git-state" }
 kira-graph = { path = "crates/kira-graph" }
 kira-grid = { path = "crates/kira-grid" }

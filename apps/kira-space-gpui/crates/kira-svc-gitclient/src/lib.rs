@@ -4,11 +4,17 @@
 
 #![forbid(unsafe_code)]
 
+mod discovery;
 mod errors;
 mod run;
+mod watcher;
 
+pub use discovery::{
+    DarwinLocator, Discovery, GitLocator, REQUIRED_VERSION, host_locator, platform_locator,
+};
 pub use errors::{ErrorKind, RunError, Stop, checked, classify};
 pub use run::{
     Call, End, Input, OnStderr, Output, Process, Reader, Runner, Spec, UserRunner, Writer,
     host_argv, pin_common_dir,
 };
+pub use watcher::{Signal, watch};

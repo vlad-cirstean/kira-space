@@ -6,11 +6,21 @@ publish.workspace = true
 
 [dependencies]
 kira-base.workspace = true
+kira-files.workspace = true
+kira-git-porcelain.workspace = true
 kira-process.workspace = true
 kira-service.workspace = true
 kira-svc-oplog.workspace = true
-tokio.workspace = true
+kira-wire.workspace = true
 tokio-util.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+futures-util.workspace = true
+jiff.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "time"] }
 
 [lints]
 workspace = true
