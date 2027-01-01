@@ -5021,6 +5021,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-svc-datamove"
+version = "0.0.0"
+dependencies = [
+ "backon",
+ "jiff 1.1.1",
+ "kira-files",
+ "kira-svc-store",
+ "rusqlite",
+ "tempfile",
+ "tracing",
+]
+
+[[package]]
 name = "kira-svc-docker"
 version = "0.0.0"
 dependencies = [
