@@ -6,21 +6,27 @@ publish.workspace = true
 
 [dependencies]
 bytes.workspace = true
+futures-util.workspace = true
 fastrand.workspace = true
 http-body-util.workspace = true
 hyper.workspace = true
 hyper-util.workspace = true
 kira-base.workspace = true
 kira-process.workspace = true
+kira-runner-client.workspace = true
 kira-runner-journal.workspace = true
 kira-runner-proto.workspace = true
+nix.workspace = true
+rustix = { workspace = true, features = ["process"] }
 serde.workspace = true
 serde_json.workspace = true
+sysinfo.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 
 [lints]
 workspace = true
