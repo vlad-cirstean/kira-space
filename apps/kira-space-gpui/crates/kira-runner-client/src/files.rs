@@ -273,7 +273,7 @@ fn done(reply: Message) -> Result<(), Error> {
     }
 }
 
-/// Fills `buffer`. A source that ends before its first byte says `EOF`, a later one an unexpected one.
+/// Fills `buffer`. A source that ends before any byte says `EOF`, later an unexpected one.
 async fn fill<R>(source: &mut R, buffer: &mut [u8]) -> io::Result<()>
 where
     R: AsyncRead + Unpin + ?Sized,
