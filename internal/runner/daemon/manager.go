@@ -199,26 +199,37 @@ func (m *Manager) reopen(id string) (*Session, error) {
 	return s, nil
 }
 
-// journaledExit returns the exit payload when the journal's newest record is the exit record.
+// journaledExit returns the exit payload when the journal's newest record is the exit record, gaps
+// aside: recovery appends one behind a corrupt tail, and a power loss can leave that in the output
+// log after the exit was synced.
 func journaledExit(j *journal.Session) (proto.ExitPayload, bool) {
-	last := j.LastSeq()
-	if last == 0 {
-		return proto.ExitPayload{}, false
+	for seq := j.LastSeq(); seq > 0; seq-- {
+		rec, err := readAt(j, seq)
+		switch {
+		case err != nil:
+			return proto.ExitPayload{}, false
+		case rec.Kind == journal.KindGap:
+			continue
+		case rec.Kind != journal.KindExit || rec.Seq != seq:
+			return proto.ExitPayload{}, false
+		}
+		var e proto.ExitPayload
+		if proto.Decode(rec.Payload, &e) != nil {
+			return proto.ExitPayload{}, false
+		}
+		return e, true
 	}
-	r, err := j.Read(last)
+	return proto.ExitPayload{}, false
+}
+
+// readAt returns the first record at or after seq.
+func readAt(j *journal.Session, seq uint64) (journal.Record, error) {
+	r, err := j.Read(seq)
 	if err != nil {
-		return proto.ExitPayload{}, false
+		return journal.Record{}, err
 	}
 	defer r.Close()
-	rec, err := r.Next()
-	if err != nil || rec.Kind != journal.KindExit || rec.Seq != last {
-		return proto.ExitPayload{}, false
-	}
-	var e proto.ExitPayload
-	if proto.Decode(rec.Payload, &e) != nil {
-		return proto.ExitPayload{}, false
-	}
-	return e, true
+	return r.Next()
 }
 
 func exitOrLost(e *proto.ExitPayload) *proto.ExitPayload {

@@ -458,9 +458,16 @@ func TestRestartEndsLeftoverSession(t *testing.T) {
 
 // A kill between journaling the exit and writing meta must not add a Lost exit behind the real one.
 func TestRestartKeepsJournaledExit(t *testing.T) {
+	t.Run("last record", func(t *testing.T) { restartKeepsExit(t, false) })
+	// A corrupt tail in the other log: recovery marks it with a gap behind the exit.
+	t.Run("gap behind it", func(t *testing.T) { restartKeepsExit(t, true) })
+}
+
+func restartKeepsExit(t *testing.T, corrupt bool) {
+	t.Helper()
 	dir := t.TempDir()
 	a := newManager(t, dir, nil)
-	sa := spawn(t, a, sh("done", proto.ModePipe, `echo hi; exit 3`))
+	sa := spawn(t, a, sh("done", proto.ModePTY, `echo hi; exit 3`))
 	select {
 	case <-sa.Done():
 	case <-time.After(10 * time.Second):
@@ -471,6 +478,21 @@ func TestRestartKeepsJournaledExit(t *testing.T) {
 	}
 	if err := writeMeta(filepath.Join(dir, "journal", "done"), func(m *meta) { m.Exited, m.Exit = false, nil }); err != nil {
 		t.Fatal(err)
+	}
+	if corrupt {
+		segs, err := filepath.Glob(filepath.Join(dir, "journal", "done", "output", "*.seg"))
+		if err != nil || len(segs) == 0 {
+			t.Fatalf("output segments %v, %v", segs, err)
+		}
+		f, err := os.OpenFile(segs[len(segs)-1], os.O_APPEND|os.O_WRONLY, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// A zero length is a bad record that is not at the end, so not a torn tail.
+		_, werr := f.Write(make([]byte, 16))
+		if err := errors.Join(werr, f.Close()); err != nil {
+			t.Fatal(err)
+		}
 	}
 	b := newManager(t, dir, nil)
 	sb, ok := b.Session("done")
@@ -490,7 +512,11 @@ func TestRestartKeepsJournaledExit(t *testing.T) {
 			exits++
 		}
 	}
-	if exits != 1 || journal.Kind(recs[len(recs)-1].Kind) != journal.KindExit {
+	last := journal.KindExit
+	if corrupt {
+		last = journal.KindGap
+	}
+	if exits != 1 || journal.Kind(recs[len(recs)-1].Kind) != last {
 		t.Fatalf("%d exit records, last %+v", exits, recs[len(recs)-1])
 	}
 }
