@@ -2,11 +2,8 @@ package adeflow_test
 
 import (
 	"os"
-	"slices"
-	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -15,14 +12,6 @@ import (
 // tests/ui/ade-v2-agent-multi-worktree.spec.ts.
 
 const multiScenario = "ade-agent-multi-worktree"
-
-// sortedRows are the task's rows by name, the order the contract stores.
-func (f *brFixture) sortedRows(t *testing.T) []adewire.Branch {
-	t.Helper()
-	rows := branchesOf(t, f.app, f.task.ID)
-	slices.SortFunc(rows, func(a, b adewire.Branch) int { return strings.Compare(a.Name, b.Name) })
-	return rows
-}
 
 // The agent removes one of two branches of one repo in Bash; Kira drops its row.
 func TestAgentMultiWorktree(t *testing.T) {

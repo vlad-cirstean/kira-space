@@ -23,27 +23,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// repoRow is the state.yaml repos[] entry of the repo nickname.
-func repoRow(d map[string]any, repo string) map[string]any {
-	repos, _ := d["repos"].([]any)
-	for _, r := range repos {
-		if row, _ := r.(map[string]any); row["repo"] == repo {
-			return row
-		}
-	}
-	return nil
-}
-
-// waitRow waits until the repo's state.yaml row satisfies ok, then returns it and the file's rev.
-func waitRow(t *testing.T, app *flowharness.App, taskID, repo string, ok func(map[string]any) bool) (map[string]any, int) {
-	t.Helper()
-	d := stateYAML(t, app, taskID, func(d map[string]any) bool {
-		row := repoRow(d, repo)
-		return row != nil && ok(row)
-	})
-	return repoRow(d, repo), revOf(d)
-}
-
 // settledRev is the rev once the writer had time to render every change made so far.
 func settledRev(t *testing.T, app *flowharness.App, taskID string) int {
 	t.Helper()

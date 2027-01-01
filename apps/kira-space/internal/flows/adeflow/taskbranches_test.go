@@ -13,17 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-func branchesOf(t *testing.T, app *flowharness.App, taskID string) []adewire.Branch {
-	t.Helper()
-	var out []adewire.Branch
-	for _, br := range board(t, app).Branches {
-		if br.TaskID == taskID {
-			out = append(out, br)
-		}
-	}
-	return out
-}
-
 func gone(t *testing.T, path string) {
 	t.Helper()
 	if _, err := os.Stat(path); !os.IsNotExist(err) {

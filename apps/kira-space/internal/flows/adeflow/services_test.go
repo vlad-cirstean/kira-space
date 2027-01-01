@@ -14,63 +14,6 @@ import (
 
 // Contract ade-required-services: tests/ui/ade-v2-required-services.spec.ts reads these.
 
-func (f *autoFixture) start(t *testing.T, args scriptruns.RunArgs) scriptruns.Started {
-	t.Helper()
-	started, err := f.app.W.ScriptRuns.Start(scriptruns.StartArgs{RunArgs: args, Hash: f.preview(t, args).Hash})
-	if err != nil {
-		t.Fatalf("Start: %v", err)
-	}
-	return started
-}
-
-func requiredServices(t *testing.T, f *autoFixture, taskID string) adewire.RequiredServices {
-	t.Helper()
-	got, err := f.app.W.AdeTask.RequiredServices(ctx, adewire.TaskArgs{TaskID: taskID})
-	if err != nil {
-		t.Fatalf("RequiredServices: %v", err)
-	}
-	return got
-}
-
-func serviceOf(t *testing.T, got adewire.RequiredServices, script, branchID string) adewire.RequiredService {
-	t.Helper()
-	for _, s := range got.Items {
-		if s.Script == script && s.BranchID == branchID {
-			return s
-		}
-	}
-	t.Fatalf("no service %q on branch %q in %+v", script, branchID, got.Items)
-	return adewire.RequiredService{}
-}
-
-// startInTerminal starts a normal script run and opens its terminal, like the Run dialog; the run
-// row appears when the terminal opens.
-func startInTerminal(t *testing.T, f *autoFixture, rec scripts.CustomScript, args scriptruns.RunArgs, win, term string) scriptruns.Run {
-	t.Helper()
-	started := f.start(t, args)
-	if started.Terminal == nil {
-		t.Fatalf("Start = %+v, want a terminal launch", started)
-	}
-	if _, err := f.app.W.Terminal.Open(terminal.OpenArgs{
-		TerminalID: term, WindowKey: win, Cols: 80, Rows: 24, LaunchKind: terminal.LaunchKindScript,
-		ScriptID: rec.ID, ScriptLaunchToken: started.Terminal.Token,
-	}); err != nil {
-		t.Fatal(err)
-	}
-	var run scriptruns.Run
-	testx.WaitUntil(t, waitFor, func() bool {
-		runs, err := f.app.W.ScriptRuns.List(scriptruns.ListArgs{})
-		for _, r := range runs {
-			if err == nil && r.TerminalID == term && r.State == "running" {
-				run = r
-				return true
-			}
-		}
-		return false
-	})
-	return run
-}
-
 func TestRequiredServices(t *testing.T) {
 	f := newAutoFixture(t)
 	db := f.script(t, scripts.CustomScriptFields{

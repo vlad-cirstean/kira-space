@@ -17,12 +17,6 @@ import (
 
 // Details auto-update: any task folder save pushes that board, so panels refetch with no Refresh.
 
-const (
-	duScenario  = "ade-details-autoupdate"
-	duQuiet     = 300 * time.Millisecond // the watch debounce
-	boardWindow = 30 * time.Millisecond  // the board push coalescing window
-)
-
 func duMask(taskID string) []flowharness.ContractOption {
 	return []flowharness.ContractOption{dfMask, flowharness.Mask("closedAt"), flowharness.Replace(taskID, "T_alerts")}
 }

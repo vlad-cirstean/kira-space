@@ -9,7 +9,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
 // Contract link-intake: tests/ui/capture.spec.ts and ade-v2-add.spec.ts read these; the popup
@@ -20,29 +19,6 @@ const (
 	issueURL   = "https://github.com/acme/api/issues/7"
 	issueTitle = "Export fails on empty rows"
 )
-
-// press copies text, presses the hotkey and returns the popup key and its item.
-func (f *hostLinkFixture) press(t *testing.T, text string) (string, bridge.CaptureItem) {
-	t.Helper()
-	f.app.Clipboard.SetText(text)
-	f.app.Shortcuts.Fire(t, model.DefaultCaptureHotkey)
-	opened := f.app.WindowMgr.OpenedPopups
-	key := opened[len(opened)-1]
-	item, err := f.app.W.Capture.WindowItem(ctx, bridge.CaptureWindowArgs{WindowKey: key})
-	if err != nil || item == nil {
-		t.Fatalf("WindowItem = %+v, %v", item, err)
-	}
-	return key, *item
-}
-
-func (f *hostLinkFixture) confirm(t *testing.T, key string, it bridge.CaptureItem) bridge.CaptureResult {
-	t.Helper()
-	res, err := f.app.W.Capture.Confirm(ctx, bridge.CaptureConfirmArgs{WindowKey: key, ItemID: it.ID, Title: it.Title})
-	if err != nil {
-		t.Fatalf("Confirm = %v", err)
-	}
-	return res
-}
 
 func wantLinked(t *testing.T, what string, task adewire.Task, title, hostURL, kind string) {
 	t.Helper()

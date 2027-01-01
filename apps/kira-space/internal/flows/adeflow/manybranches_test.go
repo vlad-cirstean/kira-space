@@ -15,17 +15,6 @@ import (
 
 const manyScenario = "ade-many-branches"
 
-func (f *brFixture) rowNamed(t *testing.T, name string) adewire.Branch {
-	t.Helper()
-	for _, r := range branchesOf(t, f.app, f.task.ID) {
-		if r.Name == name {
-			return r
-		}
-	}
-	t.Fatalf("no row %s", name)
-	return adewire.Branch{}
-}
-
 func TestManyBranches(t *testing.T) {
 	f := newRemoveFixture(t, []fakeagent.Action{{Name: "done"}})
 	f.agentCreate(t, "api", "feat/main")

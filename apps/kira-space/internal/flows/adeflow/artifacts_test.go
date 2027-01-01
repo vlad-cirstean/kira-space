@@ -53,24 +53,6 @@ func artItem(kind, title, url, ref string) map[string]any {
 	return map[string]any{"kind": kind, "title": title, "url": url, "ref": ref}
 }
 
-func artifactsOf(t *testing.T, app *flowharness.App, taskID string) adewire.ArtifactsResult {
-	t.Helper()
-	res, err := app.W.AdeTask.Artifacts(ctx, adewire.TaskArgs{TaskID: taskID})
-	if err != nil {
-		t.Fatalf("Artifacts: %v", err)
-	}
-	return res
-}
-
-func findArtifact(res adewire.ArtifactsResult, kind, title string) (adewire.Artifact, bool) {
-	for _, a := range res.Artifacts {
-		if a.Kind == kind && a.Title == title {
-			return a, true
-		}
-	}
-	return adewire.Artifact{}, false
-}
-
 func TestTaskArtifacts(t *testing.T) {
 	dir := t.TempDir()
 	hold1, hold2 := filepath.Join(dir, "hold1"), filepath.Join(dir, "hold2")

@@ -19,21 +19,6 @@ const removeScenario = "ade-worktree-remove"
 
 var rowMask = flowharness.Mask("id", "taskId", "codeRepoId", "worktree", "addedAt", "tip", "base", "setup", "createdAt", "dirtyToken")
 
-// agentCreate adds name for the task as the agent does, through Bash, and returns its row.
-func (f *brFixture) agentCreate(t *testing.T, repo, name string) adewire.Branch {
-	t.Helper()
-	r := f.repo.Dir
-	if repo == "web" {
-		r = f.webRepo.Dir
-	}
-	return bashWorktree(t, f.app, r, f.task.ID, name, "main")
-}
-
-func newRemoveFixture(t *testing.T, actions []fakeagent.Action, opts ...flowharness.Opt) *brFixture {
-	t.Helper()
-	return newBRFixture(t, actions, true, opts...)
-}
-
 // The user removes without a confirm dialog: clean goes at once; changes need the labelled discard.
 func TestUserWorktreeRemoveNoConfirm(t *testing.T) {
 	f := newRemoveFixture(t, []fakeagent.Action{{Name: "done"}})

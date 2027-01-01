@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/harness"
@@ -73,29 +72,6 @@ func dwWaitNoError(t *testing.T, f *brFixture, path string) {
 	})
 }
 
-// dwNotes writes another agent's note, then a newer user note; returns the older and newer rels.
-func dwNotes(t *testing.T, app *flowharness.App, taskID, folder, agentBody string) (older, newer string) {
-	t.Helper()
-	older = "notes/20261101T100000-s2.md"
-	dfWrite(t, folder, older, agentBody)
-	if reply := dfSyncAs(t, app, taskID, "session-2", older); !strings.HasPrefix(reply, "accepted 1, invalid 0") {
-		t.Fatalf("session-2 note reply = %q", reply)
-	}
-	const newBody = "Newer note."
-	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: taskID, Body: newBody}); err != nil {
-		t.Fatal(err)
-	}
-	for _, rel := range dfNotes(t, folder) {
-		if dfRead(t, folder, rel) == newBody {
-			newer = rel
-		}
-	}
-	if newer == "" {
-		t.Fatalf("notes = %v, want the newer note", dfNotes(t, folder))
-	}
-	return older, newer
-}
-
 // dwChange writes files in path order, as the agent saves them; an empty body deletes.
 func dwChange(t *testing.T, folder string, files map[string]string) {
 	t.Helper()
@@ -111,13 +87,6 @@ func dwChange(t *testing.T, folder string, files map[string]string) {
 		}
 		dfWrite(t, folder, rel, files[rel])
 	}
-}
-
-func dwHold(t *testing.T) string {
-	t.Helper()
-	gate := filepath.Join(t.TempDir(), "gate")
-	t.Cleanup(func() { _ = os.WriteFile(gate, nil, 0o644) })
-	return gate
 }
 
 func TestDetailsWatch(t *testing.T) {

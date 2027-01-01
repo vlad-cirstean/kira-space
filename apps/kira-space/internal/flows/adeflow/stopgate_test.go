@@ -5,9 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
@@ -347,13 +345,6 @@ func TestStepDecisions(t *testing.T) {
 
 const reminderScenario = "ade-stop-reminder"
 
-func setAgentRules(t *testing.T, app *flowharness.App, p model.AgentPatch) {
-	t.Helper()
-	if _, err := app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{Agent: &p}}); err != nil {
-		t.Fatalf("Settings.Set: %v", err)
-	}
-}
-
 func stopReminders(t *testing.T, f *tlFixture) []adewire.TimelineEvent {
 	t.Helper()
 	var out []adewire.TimelineEvent
@@ -405,5 +396,3 @@ func TestStopGateSetting(t *testing.T) {
 		t.Fatalf("%d reminders with the gate on, want no new one", n)
 	}
 }
-
-func ptr[T any](v T) *T { return &v }

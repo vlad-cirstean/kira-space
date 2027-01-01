@@ -2,7 +2,6 @@ package adeflow_test
 
 import (
 	"database/sql"
-	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -27,21 +26,7 @@ import (
 // Studio tools in agent sessions: each launch gets a session-scoped server; its token works only
 // there.
 
-const dbSrvName = "kira-studio-session"
-
 var dbURLRe = regexp.MustCompile(`"url":"([^"]+)"`)
-
-func mcpEntry(t *testing.T, raw, name string) (sessionEntry, bool) {
-	t.Helper()
-	var doc struct {
-		Servers map[string]sessionEntry `json:"mcpServers"`
-	}
-	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
-		t.Fatalf("mcp config %q: %v", raw, err)
-	}
-	e, ok := doc.Servers[name]
-	return e, ok
-}
 
 // postStatus POSTs an MCP initialize with the bearer token and returns the HTTP status.
 func postStatus(t *testing.T, url, token string) int {
@@ -51,23 +36,6 @@ func postStatus(t *testing.T, url, token string) int {
 		t.Fatalf("POST %s: %v", url, err)
 	}
 	return got
-}
-
-func tryPost(url, token string) (int, error) {
-	body := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"flow","version":"1"}}}`
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, strings.NewReader(body))
-	if err != nil {
-		return 0, err
-	}
-	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json, text/event-stream")
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return 0, err
-	}
-	_ = res.Body.Close()
-	return res.StatusCode, nil
 }
 
 var cfgFlag = regexp.MustCompile(`'?--mcp-config'?\s+'?([^'\s]+)'?`)

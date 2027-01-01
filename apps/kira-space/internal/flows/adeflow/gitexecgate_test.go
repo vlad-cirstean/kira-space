@@ -18,48 +18,6 @@ import (
 
 // Auth git in exec; worktrees and branches in Bash.
 
-// gateFixture is gitFixture plus a second repo (web) and an origin for api.
-type gateFixture struct {
-	*gitFixture
-	web     string
-	webRepo *flowharness.Repo
-	bare    *flowharness.Bare
-}
-
-func newGateFixture(t *testing.T) *gateFixture {
-	t.Helper()
-	app := flowharness.New(t)
-	repo, bare := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	webRepo, _ := cloneWithMain(app, filepath.Join(app.Work, "web"))
-	api, web := importRepo(t, app, repo.Dir), importRepo(t, app, webRepo.Dir)
-	task := createTask(t, app, "Fix login", api.ID)
-	f := &gitFixture{app: app, repo: repo, api: api.ID, task: task}
-	f.sess = grantGit(t, app, "git-session", task.ID, repo.Dir)
-	return &gateFixture{gitFixture: f, web: web.ID, webRepo: webRepo, bare: bare}
-}
-
-func (f *gitFixture) rows(t *testing.T) map[string]adewire.Branch {
-	t.Helper()
-	out := map[string]adewire.Branch{}
-	for _, br := range board(t, f.app).Branches {
-		if br.TaskID == f.task.ID && br.Name != "" {
-			out[br.Name] = br
-		}
-	}
-	return out
-}
-
-func (f *gitFixture) noApprovalItems(t *testing.T) {
-	t.Helper()
-	items, err := f.app.W.ApprovalsSvc.List()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(items) != 0 {
-		t.Fatalf("approval items = %d, want none", len(items))
-	}
-}
-
 func TestGitExecGate(t *testing.T) {
 	f := newGateFixture(t)
 	f.repo.Branch("feat/existing", "main")

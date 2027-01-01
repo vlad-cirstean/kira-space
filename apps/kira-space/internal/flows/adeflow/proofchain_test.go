@@ -17,35 +17,6 @@ const proofChainScenario = "ade-proof-chain"
 
 var proofChainMask = flowharness.Mask("id", "proofId", "taskId", "sessionId", "createdAt", "updatedAt", "closedAt", "linkedAt")
 
-const proofTable = `{"columns":[{"name":"id","type":"number"}],"rows":[[1]]}`
-
-// writeProof writes proofs/<slug>/proof.md with one table step per name in views and a markdown
-// step with a mermaid fence for "markdown".
-func writeProof(t *testing.T, folder, slug, name string, views ...string) {
-	t.Helper()
-	var b strings.Builder
-	b.WriteString("---\nname: " + name + "\nsummary: Checks " + name + "\nsteps:\n")
-	for i, v := range views {
-		id := "s" + string(rune('1'+i))
-		if v == "markdown" {
-			b.WriteString("  - id: " + id + "\n    description: " + name + " flow\n    view: markdown\n    source: mermaid\n    inline: |\n      The flow of the form.\n\n      ```mermaid\n      flowchart TD\n        Form --> Check\n        Check --> Saved\n      ```\n")
-			continue
-		}
-		b.WriteString("  - id: " + id + "\n    description: " + name + " rows\n    view: table\n    language: sql\n    source: postgres\n    query: select id from users\n    inline: " + proofTable + "\n")
-	}
-	b.WriteString("---\n")
-	dfWrite(t, folder, "proofs/"+slug+"/proof.md", b.String())
-}
-
-func taskProofs(t *testing.T, app *flowharness.App, taskID string) []adewire.TaskProof {
-	t.Helper()
-	res, err := app.W.AdeTask.TaskProofs(ctx, adewire.TaskArgs{TaskID: taskID})
-	if err != nil {
-		t.Fatalf("TaskProofs: %v", err)
-	}
-	return res.Proofs
-}
-
 func TestProofChain(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))

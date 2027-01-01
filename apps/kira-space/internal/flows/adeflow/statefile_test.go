@@ -14,11 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-func revOf(doc map[string]any) int {
-	n, _ := doc["rev"].(int)
-	return n
-}
-
 // state.yaml follows the board: a branch made via git exec reaches the file with its prepare
 // status; an agent's edit is restored.
 func TestDetailsStateFile(t *testing.T) {

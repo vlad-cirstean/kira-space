@@ -1,8 +1,6 @@
 package adeflow_test
 
 import (
-	"io/fs"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -10,66 +8,12 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
 // task files: every agent write lands. Contract ade-details-files:
 // tests/ui/ade-v2-details-files.spec.ts reads these and runs the same scenario through the UI.
 
 const dfScenario = "ade-details-files"
-
-var dfMask = flowharness.Mask("id", "taskId", "createdAt", "updatedAt", "sessionId", "expiresAt", "linkedAt", "addedAt")
-
-func dfFolder(t *testing.T, app *flowharness.App, taskID string) string {
-	t.Helper()
-	res, err := app.W.AdeTask.DetailsFolder(ctx, adewire.TaskArgs{TaskID: taskID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return res.Path
-}
-
-func dfRead(t *testing.T, folder, rel string) string {
-	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(folder, rel))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(raw)
-}
-
-func dfWrite(t *testing.T, folder, rel, body string) {
-	t.Helper()
-	path := filepath.Join(folder, rel)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func dfNotes(t *testing.T, folder string) []string {
-	t.Helper()
-	files, err := filepath.Glob(filepath.Join(folder, "notes", "*.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for i := range files {
-		files[i], _ = filepath.Rel(folder, files[i])
-	}
-	return files
-}
-
-// dfNoApproval reports whether the approvals queue is empty: task file writes never queue one.
-func dfNoApproval(t *testing.T, app *flowharness.App) bool {
-	t.Helper()
-	all, err := app.W.ApprovalsSvc.List()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return len(all) == 0
-}
 
 func dfNote(t *testing.T, app *flowharness.App, taskID string) string {
 	t.Helper()
@@ -86,15 +30,6 @@ func dfNote(t *testing.T, app *flowharness.App, taskID string) string {
 	return body
 }
 
-func dfHandoverBodies(t *testing.T, app *flowharness.App, taskID string) []string {
-	t.Helper()
-	var out []string
-	for _, h := range handovers(t, app, taskID) {
-		out = append(out, h.State+": "+h.Body)
-	}
-	return out
-}
-
 // userNoteID is the oldest user note's id.
 func userNoteID(t *testing.T, app *flowharness.App, taskID string) string {
 	t.Helper()
@@ -108,37 +43,6 @@ func userNoteID(t *testing.T, app *flowharness.App, taskID string) string {
 		t.Fatal("no user note in the chain")
 	}
 	return id
-}
-
-// dfSync is the watcher's pass as session-1: named files, or every task file.
-func dfSync(t *testing.T, app *flowharness.App, taskID string, rels ...string) string {
-	t.Helper()
-	return dfSyncAs(t, app, taskID, "session-1", rels...)
-}
-
-// dfSyncAs is dfSync as the named agent session.
-func dfSyncAs(t *testing.T, app *flowharness.App, taskID, session string, rels ...string) string {
-	t.Helper()
-	if len(rels) == 0 {
-		folder := dfFolder(t, app, taskID)
-		_ = filepath.WalkDir(folder, func(p string, d fs.DirEntry, err error) error {
-			rel, rerr := filepath.Rel(folder, p)
-			if err != nil || rerr != nil || d.IsDir() || strings.HasPrefix(rel, ".") || strings.Contains(rel, "/.") {
-				return nil
-			}
-			switch rel {
-			case "README.md", "state.yaml":
-			default:
-				rels = append(rels, filepath.ToSlash(rel))
-			}
-			return nil
-		})
-	}
-	reply, err := app.W.AdeBoard.SyncTaskFiles(ctx, agentmcp.SpaceCall{TaskID: taskID, SessionID: session}, rels)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return reply
 }
 
 func TestDetailsFiles(t *testing.T) {

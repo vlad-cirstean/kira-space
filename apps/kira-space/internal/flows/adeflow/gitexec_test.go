@@ -2,42 +2,17 @@ package adeflow_test
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
-	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/testx"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // Network git through exec, local git and worktrees in Bash.
 
-const gitScenario = "ade-git-exec"
-
 var adoptMask = flowharness.Mask("id", "taskId", "branchId", "codeRepoId", "worktree", "addedAt", "tip", "base", "setup", "createdAt", "expiresAt", "session")
-
-func gitIn(t *testing.T, dir string, args ...string) string {
-	t.Helper()
-	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
-	if err != nil {
-		t.Fatalf("git %s in %s: %v\n%s", strings.Join(args, " "), dir, err, out)
-	}
-	return strings.TrimSpace(string(out))
-}
-
-type gitFixture struct {
-	app  *flowharness.App
-	repo *flowharness.Repo
-	api  string
-	task adewire.Task
-	sess *mcp.ClientSession
-}
 
 func newGitFixture(t *testing.T) *gitFixture {
 	t.Helper()
@@ -46,71 +21,6 @@ func newGitFixture(t *testing.T) *gitFixture {
 	api := importRepo(t, app, repo.Dir)
 	task := createTask(t, app, "Fix login", api.ID)
 	return &gitFixture{app: app, repo: repo, api: api.ID, task: task, sess: grantGit(t, app, "git-session", task.ID, repo.Dir)}
-}
-
-// grantGit opens a git-scope session client, as a session without db_mcp gets.
-func grantGit(t *testing.T, app *flowharness.App, id, taskID, cwd string) *mcp.ClientSession {
-	t.Helper()
-	entry, release, err := app.W.DbMcpSessions.Grant(dbmcp.SessionIdentity{SessionID: id, TaskID: taskID, Cwd: cwd, Scope: dbmcp.ScopeGit})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(release)
-	sess := sessionClient(t, sessionEntry{URL: entry.URL, Headers: entry.Headers})
-	t.Cleanup(func() { _ = sess.Close() })
-	return sess
-}
-
-// git runs one command through exec and returns its result text and refusal or failure.
-func (f *gitFixture) git(t *testing.T, command string) (string, bool) {
-	t.Helper()
-	res := await(t, callTool(f.sess, "exec", map[string]any{"command": command, "intent": "flow test"}))
-	return resultText(res), res.IsError
-}
-
-func (f *gitFixture) mustGit(t *testing.T, command string) string {
-	t.Helper()
-	out, bad := f.git(t, command)
-	if bad || strings.Contains(out, `"exitCode":`) && !strings.Contains(out, `"exitCode":0`) {
-		t.Fatalf("%s = %s", command, out)
-	}
-	return out
-}
-
-// ask answers a rule-gated command's exec.run item, optionally recording it as contract key.
-func (f *gitFixture) ask(t *testing.T, command, key string, approve bool) (string, bool) {
-	t.Helper()
-	ch := callTool(f.sess, "exec", map[string]any{"command": command, "intent": "flow test"})
-	var it approvals.Item
-	testx.WaitUntil(t, waitFor, func() bool {
-		items, _ := f.app.W.ApprovalsSvc.List()
-		for _, i := range items {
-			if i.Kind == approvals.KindExecRun {
-				it = i
-				return true
-			}
-		}
-		return false
-	})
-	if key != "" {
-		f.app.Contract(t, gitScenario, key, it, flowharness.Mask("id", "requestId", "expiresAtMs", "createdAt", "expiresAt", "startedAt", "durationMs"))
-	}
-	answerItem(t, f.app, it, approve)
-	res := await(t, ch)
-	return resultText(res), res.IsError
-}
-
-func (f *gitFixture) call() agentmcp.SpaceCall { return agentmcp.SpaceCall{TaskID: f.task.ID} }
-
-// addWorktree adds the task's worktree through Bash and returns its folder.
-func (f *gitFixture) addWorktree(t *testing.T, branch, base string) string {
-	t.Helper()
-	return bashWorktree(t, f.app, filepath.Join(f.app.Work, "api"), f.task.ID, branch, base).Worktree
-}
-
-func (f *gitFixture) row(t *testing.T) adewire.Branch {
-	t.Helper()
-	return branchOf(t, board(t, f.app), f.task.ID, f.api)
 }
 
 // Local git and worktrees are plain Bash; Kira follows. Contract ade-git-exec:

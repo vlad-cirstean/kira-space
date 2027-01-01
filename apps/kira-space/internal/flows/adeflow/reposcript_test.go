@@ -16,16 +16,6 @@ import (
 
 // Contract ade-repo-script: tests/ui/ade-v2-repo-script.spec.ts reads these.
 
-const secretValue = "p513-saved-token"
-
-func normalScript(t *testing.T, app *flowharness.App, fields scripts.CustomScriptFields, secret map[string]*string) {
-	t.Helper()
-	fields.Kind, fields.Color = scripts.KindScript, "blue"
-	if _, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: fields, SecretValues: secret}); err != nil {
-		t.Fatalf("create script %q: %v", fields.Name, err)
-	}
-}
-
 func installDeps(t *testing.T, app *flowharness.App, useAdeDir bool) {
 	t.Helper()
 	tok := secretValue
@@ -38,25 +28,6 @@ func installDeps(t *testing.T, app *flowharness.App, useAdeDir bool) {
 			{Name: "token", Type: scripts.ParamText, Secret: true},
 		},
 	}, map[string]*string{"token": &tok})
-}
-
-func setPrepareRun(t *testing.T, app *flowharness.App, repoID string, ref *model.ScriptRef) {
-	t.Helper()
-	setRepoFile(t, app, repoID, func(f *repocfg.File) { f.Worktree = &repocfg.Worktree{PrepareRun: ref} })
-}
-
-func runRef(script string, params map[string]model.ParamValues) *model.ScriptRef {
-	return &model.ScriptRef{Script: script, Params: params}
-}
-
-func waitSetup(t *testing.T, f *taskFixture, state string) adewire.Branch {
-	t.Helper()
-	var br adewire.Branch
-	testx.WaitUntil(t, waitFor, func() bool {
-		br = branchOf(t, board(t, f.app), f.taskID, f.repoID)
-		return br.Setup != nil && br.Setup.State == state
-	})
-	return br
 }
 
 func TestRepoScriptPrepareRun(t *testing.T) {

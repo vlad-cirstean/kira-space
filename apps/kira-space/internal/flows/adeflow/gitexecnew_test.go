@@ -6,24 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
-
-// askOnPush sets the owner exec rule that makes every git push ask, until the test ends.
-func (f *gitFixture) askOnPush(t *testing.T) {
-	t.Helper()
-	set := func(rules []execrules.Rule) {
-		if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &rules}}}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	set([]execrules.Rule{{Action: execcmd.Ask, Tool: "git", Verbs: []string{"push"}, Targets: []string{"*"}, Effects: []string{"*"}}})
-	t.Cleanup(func() { set([]execrules.Rule{}) })
-}
 
 // A push follows the owner's exec rules (here: git push asks), a plain --force passes through
 // to git, and git's own lease check still refuses a remote commit the agent never fetched.

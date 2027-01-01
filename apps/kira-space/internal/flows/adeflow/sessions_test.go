@@ -13,56 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/shell"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
-
-const sessionWindow = "w-main"
-
-// openLaunch opens the agent terminal a Launch describes, as the renderer does.
-func openLaunch(t *testing.T, app *flowharness.App, l adewire.Launch) {
-	t.Helper()
-	app.OpenAgent(t, terminal.OpenArgs{
-		TerminalID: l.TerminalID, Cwd: l.Cwd, Cols: 100, Rows: 30, WindowKey: sessionWindow,
-		Command: l.Command, LaunchKind: terminal.LaunchKindAgent,
-	})
-}
-
-func sessionByID(t *testing.T, app *flowharness.App, id string) adewire.Session {
-	t.Helper()
-	res, err := app.W.AdeTask.Sessions(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, s := range res.Sessions {
-		if s.ID == id {
-			return s
-		}
-	}
-	t.Fatalf("no session %s in %+v", id, res.Sessions)
-	return adewire.Session{}
-}
-
-// A stopped state waits out the tracker's grace window, shortened by the test.
-func waitSession(t *testing.T, app *flowharness.App, id, state string) adewire.Session {
-	t.Helper()
-	var got adewire.Session
-	wait := waitFor
-	if state == "stopped" {
-		wait = 10 * time.Second
-	}
-	testx.WaitUntil(t, wait, func() bool {
-		res, _ := app.W.AdeTask.Sessions(ctx)
-		for _, s := range res.Sessions {
-			if s.ID == id {
-				got = s
-				return s.State == state
-			}
-		}
-		return false
-	})
-	return got
-}
 
 func TestInteractiveSessions(t *testing.T) {
 	dir := t.TempDir()

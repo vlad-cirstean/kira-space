@@ -25,14 +25,6 @@ const (
 	itPR7     = "https://forge.test/acme/api/-/merge_requests/7"
 )
 
-func refresh(t *testing.T, app *flowharness.App) {
-	t.Helper()
-	if _, err := app.W.AdeTask.Refresh(ctx, adewire.RefreshArgs{}); err != nil {
-		t.Fatalf("Refresh: %v", err)
-	}
-	app.W.AdeBoard.WaitRefreshTails() // the change request watch runs after Refresh returns
-}
-
 var ktMask = flowharness.Mask("id", "taskId", "at", "sessionId", "branchId", "startedAt", "lastActiveAt", "terminalId", "cwd", "agentSessionId",
 	"deliveredAt", "sentAt")
 
@@ -59,14 +51,6 @@ func kiraEventsNow(t *testing.T, app *flowharness.App, taskID string) []adewire.
 		if e.Actor.Role == model.AdeActorKira && e.Kind != adewire.EventPush {
 			out = append(out, e)
 		}
-	}
-	return out
-}
-
-func kinds(evs []adewire.TimelineEvent) []string {
-	out := make([]string, len(evs))
-	for i, e := range evs {
-		out[i] = e.Kind
 	}
 	return out
 }

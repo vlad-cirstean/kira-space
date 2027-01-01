@@ -16,82 +16,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// gate is the test side of flowharness.WithGitGate: it holds worktree add and remove until
-// released and reads what ran together from the log.
-type gate struct {
-	dir  string
-	base int // log lines before the part under test
-}
-
 func newGate(t *testing.T) *gate {
 	g := &gate{dir: t.TempDir()}
 	g.release(t) // open until a test closes it
 	return g
-}
-
-func (g *gate) release(t *testing.T) {
-	t.Helper()
-	if err := os.WriteFile(filepath.Join(g.dir, "release"), nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
-}
-
-// hold closes the gate and marks the log position: only lines after it count.
-func (g *gate) hold(t *testing.T) {
-	t.Helper()
-	if err := os.Remove(filepath.Join(g.dir, "release")); err != nil {
-		t.Fatal(err)
-	}
-	raw, _ := os.ReadFile(filepath.Join(g.dir, "log"))
-	g.base = strings.Count(string(raw), "\n")
-}
-
-// events are the log's `start|end <repo> <op>` entries after hold.
-func (g *gate) events() [][3]string {
-	raw, _ := os.ReadFile(filepath.Join(g.dir, "log"))
-	var out [][3]string
-	for i, l := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
-		f := strings.Fields(l)
-		if len(f) == 3 && i >= g.base {
-			out = append(out, [3]string{f[0], f[1], f[2]})
-		}
-	}
-	return out
-}
-
-func (g *gate) started(op string) int {
-	n := 0
-	for _, e := range g.events() {
-		if e[0] == "start" && e[2] == op {
-			n++
-		}
-	}
-	return n
-}
-
-// waitStarts waits until n ops started, so n ops ran together held by the gate.
-func (g *gate) waitStarts(t *testing.T, op string, n int) {
-	t.Helper()
-	testx.WaitUntil(t, waitFor, func() bool { return g.started(op) >= n })
-}
-
-// maxConcurrent is the most ops of op running at once, overall and in one repo.
-func (g *gate) maxConcurrent(op string) (overall, perRepo int) {
-	live := map[string]int{}
-	total := 0
-	for _, e := range g.events() {
-		if e[2] != op {
-			continue
-		}
-		d := 1
-		if e[0] == "end" {
-			d = -1
-		}
-		live[e[1]] += d
-		total += d
-		overall, perRepo = max(overall, total), max(perRepo, live[e[1]])
-	}
-	return overall, perRepo
 }
 
 // gatedApp boots an app with `n` imported repos named r0.. and a done-at-once fake agent.

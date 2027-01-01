@@ -25,16 +25,6 @@ const (
 	flB      = "https://ex.test/b"
 )
 
-func found(res adewire.ArtifactsResult) map[string]adewire.Artifact {
-	out := map[string]adewire.Artifact{}
-	for _, a := range res.Artifacts {
-		if a.Source == "notes" {
-			out[a.URL] = a
-		}
-	}
-	return out
-}
-
 func foundURLs(res adewire.ArtifactsResult) []string {
 	var urls []string
 	for url := range found(res) {

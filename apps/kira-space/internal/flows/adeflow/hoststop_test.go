@@ -13,16 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// startAgent opens an interactive agent on a named branch of the host task.
-func (f *hostFixture) startAgent(t *testing.T, branch string) adewire.Launch {
-	t.Helper()
-	f.app.W.Windows.Add(sessionWindow, 0, nil, func() {})
-	l := f.app.LaunchAgentOn(t, f.taskID, f.repoID, branch)
-	f.app.OpenLaunch(t, l)
-	waitSession(t, f.app, l.SessionID, "running")
-	return l
-}
-
 // Stopping a host in Settings ends its agents: the session never keeps reading running, and its
 // grants go.
 func TestHostStopSettlesAgents(t *testing.T) {

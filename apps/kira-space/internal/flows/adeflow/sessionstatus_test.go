@@ -2,7 +2,6 @@ package adeflow_test
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -14,26 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
-
-func hook(t *testing.T, app *flowharness.App, terminalID, payload string) string {
-	t.Helper()
-	_, env, _ := app.W.AgentHooks.Compose("claude", terminalID, "", "claude", "", nil)
-	st := app.W.AgentHooks.Status("claude")
-	if !st.Running || len(env) == 0 {
-		t.Fatalf("hooks not running: %+v", st)
-	}
-	cmd := exec.Command(filepath.Join(filepath.Dir(st.SettingsPath), "hook"))
-	cmd.Env = append(os.Environ(), env...)
-	cmd.Stdin = strings.NewReader(payload)
-	var stderr strings.Builder
-	cmd.Stderr = &stderr
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("hook shim: %v\n%s%s", err, out, stderr.String())
-	}
-	app.W.AgentHooks.Flush()
-	return string(out)
-}
 
 func unseenAt(t *testing.T, app *flowharness.App, id string) int64 {
 	t.Helper()

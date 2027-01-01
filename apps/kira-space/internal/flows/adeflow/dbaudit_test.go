@@ -11,8 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
-
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
@@ -44,39 +42,6 @@ func (bigLimit) Check(_ context.Context, c dbmcp.LimitCall) (*dbmcp.LimitHit, er
 	return &dbmcp.LimitHit{Limit: dbmcp.LimitExpensiveQuery, Measured: 5000, Max: 1000, Unit: dbmcp.UnitRows}, nil
 }
 
-func callTool(sess *mcp.ClientSession, tool string, args map[string]any) chan *mcp.CallToolResult {
-	ch := make(chan *mcp.CallToolResult, 1)
-	go func() {
-		res, _ := sess.CallTool(ctx, &mcp.CallToolParams{Name: tool, Arguments: args})
-		ch <- res
-	}()
-	return ch
-}
-
-func resultText(res *mcp.CallToolResult) string {
-	var b strings.Builder
-	for _, c := range res.Content {
-		if tc, ok := c.(*mcp.TextContent); ok {
-			b.WriteString(tc.Text)
-		}
-	}
-	return b.String()
-}
-
-func await(t *testing.T, ch chan *mcp.CallToolResult) *mcp.CallToolResult {
-	t.Helper()
-	select {
-	case res := <-ch:
-		if res == nil {
-			t.Fatal("tool call failed at the transport")
-		}
-		return res
-	case <-time.After(waitFor):
-		t.Fatal("tool call did not return")
-		return nil
-	}
-}
-
 // pendingItem waits for one open db.* approval and returns its id.
 func pendingItem(t *testing.T, app *flowharness.App) approvals.Item {
 	t.Helper()
@@ -92,14 +57,6 @@ func pendingItem(t *testing.T, app *flowharness.App) approvals.Item {
 		return false
 	})
 	return it
-}
-
-func answerItem(t *testing.T, app *flowharness.App, it approvals.Item, approve bool) {
-	t.Helper()
-	res, err := app.W.ApprovalsSvc.Answer(approvals.AnswerArgs{IDs: []string{it.ID}, Approve: approve})
-	if err != nil || len(res) != 1 || res[0].Error != "" {
-		t.Fatalf("answer %s = %+v, %v", it.ID, res, err)
-	}
 }
 
 func dbAudit(t *testing.T, app *flowharness.App, taskID string) adewire.DbAuditResult {

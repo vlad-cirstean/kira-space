@@ -1,72 +1,14 @@
 package adeflow_test
 
 import (
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
-
-type rbFx struct {
-	app    *flowharness.App
-	repo   *flowharness.Repo
-	repoID string
-}
-
-// newRbFx is an app with clone "api" holding pushed task branch feat/a with a worktree, and a main
-// that moved on.
-func newRbFx(t *testing.T, opts ...flowharness.Opt) (*rbFx, adewire.Task, adewire.Branch) {
-	t.Helper()
-	app := flowharness.New(t, opts...)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	f := &rbFx{app: app, repo: repo, repoID: importRepo(t, app, repo.Dir).ID}
-	repo.Git("checkout", "-q", "-b", "feat/a", "main")
-	repo.Commit("work a", map[string]string{"a.txt": "a\n"})
-	repo.Git("push", "-q", "origin", "feat/a")
-	repo.Checkout("main")
-	added, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: f.repoID, Name: "feat/a"})
-	if err != nil {
-		t.Fatalf("AddExistingBranch: %v", err)
-	}
-	f.advanceMain(t, "m1.txt", "m1\n")
-	return f, added.Task, branchOf(t, board(t, app), added.Task.ID, f.repoID)
-}
-
-func (f *rbFx) advanceMain(t *testing.T, file, body string) {
-	t.Helper()
-	f.repo.Checkout("main")
-	f.repo.Commit("main "+file, map[string]string{file: body})
-	f.repo.Git("push", "-q", "origin", "main")
-}
-
-// waitBoardBehind waits until the board shows the branch n commits behind.
-func (f *rbFx) waitBoardBehind(t *testing.T, taskID string, n int) {
-	t.Helper()
-	testx.WaitUntil(t, waitFor, func() bool { return f.branch(t, taskID).Behind == n })
-}
-
-func (f *rbFx) branch(t *testing.T, taskID string) adewire.Branch {
-	t.Helper()
-	return branchOf(t, board(t, f.app), taskID, f.repoID)
-}
-
-func (f *rbFx) ask(t *testing.T, br adewire.Branch, args adewire.AskArgs) adewire.AskResult {
-	t.Helper()
-	args.BranchID = br.ID
-	if args.Request == "" {
-		args.Request = adewire.RequestRebase
-	}
-	res, err := f.app.W.AdeTask.AskOrchestrator(ctx, args)
-	if err != nil {
-		t.Fatalf("AskOrchestrator: %v", err)
-	}
-	return res
-}
 
 func requestEvents(t *testing.T, f *rbFx, taskID string) []adewire.TimelineEvent {
 	t.Helper()
@@ -151,18 +93,6 @@ func TestKiraRequestRefusalsLeaveRefs(t *testing.T) {
 	if evs := requestEvents(t, f, task.ID); len(evs) != 0 {
 		t.Fatalf("refused requests posted %+v", evs)
 	}
-}
-
-// startOrchestrator launches the task's orchestrator TUI on br and opens its terminal.
-func (f *rbFx) startOrchestrator(t *testing.T, br adewire.Branch) adewire.Launch {
-	t.Helper()
-	l, err := f.app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: br.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	openLaunch(t, f.app, l)
-	waitSession(t, f.app, l.SessionID, "running")
-	return l
 }
 
 // A queued request waits, then goes to the orchestrator with its brief when it starts.

@@ -1,55 +1,13 @@
 package adeflow_test
 
 import (
-	"encoding/json"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/testx"
 )
-
-func toolCall(tool string, args map[string]any) fakeagent.MCPCall {
-	return fakeagent.MCPCall{Server: agentmcp.ServerName, Tool: tool, Tolerate: true, Args: args}
-}
-
-// stateCall is one state tool call of the fake agent; its result file is mcp-<action>-<n>.json.
-func stateCall(action string, args map[string]any) fakeagent.MCPCall {
-	return toolCall("state", map[string]any{"action": action, "args": args})
-}
-
-// stateReply reads a recorded state reply: the structured reply, or an MCP error's text.
-func stateReply(t *testing.T, app *flowharness.App, name string) (reply map[string]any, errText string) {
-	t.Helper()
-	var raw []byte
-	testx.WaitUntil(t, waitFor, func() bool {
-		var err error
-		raw, err = os.ReadFile(filepath.Join(app.FakeDir, name))
-		return err == nil && json.Valid(raw)
-	})
-	var out map[string]any
-	if err := json.Unmarshal(raw, &out); err != nil {
-		t.Fatalf("%s: %v\n%s", name, err, raw)
-	}
-	if out["isError"] == true {
-		text, _ := out["text"].(string)
-		return nil, text
-	}
-	return out, ""
-}
-
-func replyItem(t *testing.T, reply map[string]any) map[string]any {
-	t.Helper()
-	items, _ := reply["items"].([]any)
-	if len(items) == 0 {
-		t.Fatalf("reply %v has no items", reply)
-	}
-	return items[0].(map[string]any)
-}
 
 // J-RUN-032: one session calls state with valid and invalid input interleaved.
 func TestStateToolInvalidInput(t *testing.T) {

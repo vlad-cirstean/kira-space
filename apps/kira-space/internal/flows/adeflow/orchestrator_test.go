@@ -28,104 +28,8 @@ var (
 	orItemMask = flowharness.Mask("createdAt", "expiresAt", "parentTaskId", "codeRepoId", "taskId")
 )
 
-type orFixture struct {
-	app  *flowharness.App
-	api  string
-	orch adewire.Task
-}
-
-// newORFixture registers api, workflows orch, flow and manual, and a parent task without repos;
-// the fake agent's "tasks" key serves its steps. The task's orchestrator is its TUI launch, which
-// the tests stand in for by calling SpawnTask with the orchestrator role.
-func newORFixture(t *testing.T, tasks, api []fakeagent.Action, opts ...flowharness.Opt) *orFixture {
-	t.Helper()
-	app := flowharness.New(t, opts...)
-	claude(app, map[string][]fakeagent.Action{"tasks": tasks, "api": api})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
-	orch, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Ship login"})
-	if err != nil {
-		t.Fatalf("CreateTask: %v", err)
-	}
-	// The approval path is the owner's opt-in; tests of the default turn it back off.
-	setAgentRules(t, app, model.AgentPatch{ConfirmTaskCreate: ptr(true)})
-	return &orFixture{app: app, api: rec.ID, orch: orch}
-}
-
-type spawnOutcome struct {
-	res agentmcp.CreateTaskResult
-	err error
-}
-
 func createArgs(title, workflow, brief string, repos ...agentmcp.CreateTaskRepo) agentmcp.CreateTaskArgs {
 	return agentmcp.CreateTaskArgs{Title: title, Workflow: workflow, Brief: brief, Repos: repos}
-}
-
-// spawn calls create_task as the parent's orchestrator and returns the pending answer.
-func (f *orFixture) spawn(args agentmcp.CreateTaskArgs) <-chan spawnOutcome {
-	out := make(chan spawnOutcome, 1)
-	call := agentmcp.SpaceCall{TaskID: f.orch.ID, Role: agentmcp.RoleOrchestrator}
-	go func() {
-		res, err := f.app.W.AdeBoard.SpawnTask(ctx, call, args)
-		out <- spawnOutcome{res, err}
-	}()
-	return out
-}
-
-func wantSpawn(t *testing.T, out <-chan spawnOutcome) agentmcp.CreateTaskResult {
-	t.Helper()
-	o := <-out
-	if o.err != nil {
-		t.Fatalf("create_task: %v", o.err)
-	}
-	return o.res
-}
-
-// spawnApproved creates one child through an approved request and returns its id.
-func (f *orFixture) spawnApproved(t *testing.T, args agentmcp.CreateTaskArgs) string {
-	t.Helper()
-	out := f.spawn(args)
-	answerTask(t, f.app, waitTaskItem(t, f.app), true)
-	res := wantSpawn(t, out)
-	if res.Outcome != "created" || res.TaskID == "" {
-		t.Fatalf("create_task = %+v, want created", res)
-	}
-	return res.TaskID
-}
-
-func taskItems(app *flowharness.App) []approvals.Item {
-	all, err := app.W.ApprovalsSvc.List()
-	if err != nil {
-		return nil
-	}
-	var out []approvals.Item
-	for _, it := range all {
-		if it.Kind == approvals.KindTaskCreate {
-			out = append(out, it)
-		}
-	}
-	return out
-}
-
-func waitTaskItem(t *testing.T, app *flowharness.App) approvals.Item {
-	t.Helper()
-	var got approvals.Item
-	testx.WaitUntil(t, waitFor, func() bool {
-		items := taskItems(app)
-		if len(items) == 1 {
-			got = items[0]
-		}
-		return len(items) == 1
-	})
-	return got
-}
-
-func answerTask(t *testing.T, app *flowharness.App, it approvals.Item, approve bool) {
-	t.Helper()
-	res, err := app.W.ApprovalsSvc.Answer(approvals.AnswerArgs{IDs: []string{it.ID}, Approve: approve})
-	if err != nil || res[0].Error != "" {
-		t.Fatalf("answer %s = %+v, %v", it.ID, res, err)
-	}
 }
 
 type taskItemPayload struct {
@@ -255,29 +159,6 @@ func TestOrchestratorSpawn(t *testing.T) {
 func taskByID(t *testing.T, app *flowharness.App, id string) adewire.Task {
 	t.Helper()
 	return taskOf(t, board(t, app), id)
-}
-
-// live starts the parent's own TUI session, whose one tool call is agent activity: state.yaml is
-// written only for a task with a live agent.
-func (f *orFixture) live(t *testing.T) {
-	t.Helper()
-	f.app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
-	if _, err := f.app.W.AdeTask.AddTaskRepo(ctx, adewire.AddTaskRepoArgs{TaskID: f.orch.ID, CodeRepoID: f.api}); err != nil {
-		t.Fatal(err)
-	}
-	l := f.app.LaunchAgentOn(t, f.orch.ID, f.api, "feat/api-orch")
-	openLaunch(t, f.app, l)
-	waitSession(t, f.app, l.SessionID, "running")
-}
-
-func liveActions(t *testing.T) []fakeagent.Action {
-	t.Helper()
-	hold := filepath.Join(t.TempDir(), "hold")
-	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	return []fakeagent.Action{{
-		MCP:      []fakeagent.MCPCall{stateCall("steps.set", map[string]any{"steps": []any{map[string]any{"name": "Seed"}}})},
-		WaitFile: hold,
-	}}
 }
 
 // The orchestrator is a TUI launch on a top-level task; a child task's launch carries the same rows

@@ -17,15 +17,6 @@ import (
 // A Monday, 30 s before 09:00 UTC.
 var scheduleStart = time.Date(2030, 1, 7, 8, 59, 30, 0, time.UTC)
 
-// tick waits for the scheduler to sleep on its timer, then moves the clock.
-func tick(t *testing.T, clock *fakeclock.Clock, d time.Duration) {
-	t.Helper()
-	if !clock.BlockUntil(1, waitFor) {
-		t.Fatal("the scheduler never armed a timer")
-	}
-	clock.Advance(d)
-}
-
 // scheduledRun waits for a script's n-th scheduled run (0-based, oldest first) to reach state.
 func scheduledRun(t *testing.T, f *autoFixture, scriptID string, n int, state string) scriptruns.Run {
 	t.Helper()
@@ -85,13 +76,6 @@ func TestScheduleADE(t *testing.T) {
 			t.Fatalf("run = %+v, want a headless run in the api worktree of the task", run)
 		}
 	})
-}
-
-func errText(err error) string {
-	if err == nil {
-		return ""
-	}
-	return err.Error()
 }
 
 func TestSchedulePickerListsTasks(t *testing.T) {

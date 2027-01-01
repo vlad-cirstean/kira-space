@@ -9,16 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
-
-// doneFixture runs the task's single step to done, so its worktree exists.
-func doneFixture(t *testing.T, branch string) (*taskFixture, adewire.Branch) {
-	t.Helper()
-	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
-	f.run(t, branch)
-	return f, branchOf(t, board(t, f.app), f.taskID, f.repoID)
-}
 
 func TestArchiveRisk(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-risk")

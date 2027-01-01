@@ -50,8 +50,6 @@ type ramRecord struct {
 	Peak       map[string]ramClass `json:"peak,omitempty"`
 }
 
-func mb(b uint64) float64 { return float64(b) / (1 << 20) }
-
 func round2(f float64) float64 { return float64(int(f*100+0.5)) / 100 }
 
 func procPPID(pid int) (int, bool) {

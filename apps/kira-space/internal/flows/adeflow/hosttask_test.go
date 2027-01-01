@@ -6,62 +6,15 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/livework"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
-
-// notOnHostText is the named refusal of a feature a host task lacks, with the feature filled in.
-func notOnHostText(feature string) string {
-	return feature + " does not run in a Docker host yet."
-}
-
-// hostFixture is a task that runs in the stand-in Docker host, a second local runner whose work
-// volume is a temp folder.
-type hostFixture struct {
-	app    *flowharness.App
-	repoID string
-	hostID string
-	taskID string
-}
-
-func newHostFixture(t *testing.T, actions []fakeagent.Action, prepare string) *hostFixture {
-	t.Helper()
-	app := flowharness.New(t, flowharness.WithHosts(), flowharness.WithTrackerGrace(time.Second))
-	claude(app, map[string][]fakeagent.Action{"*": actions})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
-	if prepare != "" {
-		setPrepare(t, app, rec.ID, prepare)
-	}
-	store := &hosts.Store{DB: app.DB(), Dialect: app.W.Repos.HostGitOps.Dialect}
-	h, err := store.Create(hosts.Host{Name: "flow-host", Kind: hosts.KindDocker, Image: hosts.ImageSpec{Kind: hosts.ImageKiraDev}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix login", CodeRepoIDs: []string{rec.ID}, HostID: h.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return &hostFixture{app: app, repoID: rec.ID, hostID: h.ID, taskID: task.ID}
-}
-
-func (f *hostFixture) branch(t *testing.T) adewire.Branch {
-	t.Helper()
-	return branchOf(t, board(t, f.app), f.taskID, f.repoID)
-}
-
-// worktree is the host path of the task's worktree for branch name.
-func (f *hostFixture) worktree(name string) string {
-	return filepath.Join(f.app.HostWork(), "wt", f.repoID, name)
-}
 
 // agentCall reads what the fake agent recorded for its first call, wherever its cwd put the name.
 func agentCall(t *testing.T, app *flowharness.App, ext string) string {
@@ -77,13 +30,6 @@ func agentCall(t *testing.T, app *flowharness.App, ext string) string {
 		return err == nil && len(raw) > 0
 	})
 	return string(raw)
-}
-
-func wantErr(t *testing.T, err error, want string) {
-	t.Helper()
-	if err == nil || !strings.Contains(err.Error(), want) {
-		t.Fatalf("error = %v, want one saying %q", err, want)
-	}
 }
 
 // An interactive agent of a host task starts in the host and counts as the host's agent; Stop all
