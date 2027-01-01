@@ -287,6 +287,13 @@ jobs:
       - name: clippy, shipped crates, macOS code included
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: sh scripts/cargo.sh lint --profile ci --locked --all-targets --all-features -p kira-app@0.0.0
+      # System calls and the pasteboard: no Linux run reaches the macOS code.
+      - name: Rust tests, macOS code
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        timeout-minutes: 30
+        run: |
+          sh scripts/cargo.sh test --profile ci --locked -p kira-os -p kira-svc-system
+          sh scripts/cargo.sh test --profile ci --locked -p kira-app@0.0.0 --lib private_pasteboard
 
   # The staged Linux bundle, started on a virtual X server.
   app-stage:

@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, SyncSender};
 
-use gpui::{App, ClipboardItem, Image, ImageFormat, PathPromptOptions};
+use gpui::{App, ImageFormat, PathPromptOptions};
 use kira_backend::message::WireError;
 use kira_backend::{HostCalls, HostResult, codes};
 use kira_wire::hostcall::{
@@ -192,16 +192,24 @@ impl HostCalls for Host {
     }
 
     fn clipboard_set_image(&self, args: SetImageArgs) -> HostResult<Empty> {
-        let path = PathBuf::from(
-            args.paths
-                .first()
-                .ok_or_else(|| bad_request("no image path"))?,
-        );
-        let format = image_format(&path).ok_or_else(|| bad_request("not an image file"))?;
-        let bytes = std::fs::read(&path).map_err(|error| error_of(codes::INTERNAL, &error))?;
+        let paths: Vec<PathBuf> = args.paths.iter().map(PathBuf::from).collect();
+        let first = paths.first().ok_or_else(|| bad_request("no image path"))?;
+        let format = image_format(first).ok_or_else(|| bad_request("not an image file"))?;
+        // Read here: off the UI thread, and before the clipboard is touched.
+        let images = paths
+            .into_iter()
+            .map(|path| std::fs::read(&path).map(|bytes| (path, bytes)))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|error| error_of(codes::INTERNAL, &error))?;
         self.ask(move |cx, reply| {
-            cx.write_to_clipboard(ClipboardItem::new_image(&Image::from_bytes(format, bytes)));
-            reply.send(Ok(Empty::default()));
+            reply.send(if crate::platform::copy_images(format, images, cx) {
+                Ok(Empty::default())
+            } else {
+                Err(error_of(
+                    codes::INTERNAL,
+                    &"the clipboard refused the images",
+                ))
+            });
         })
     }
 

@@ -24,7 +24,9 @@ use macos as platform;
 /// The twin of `macos.rs`: GPUI's own calls do here.
 #[cfg(not(target_os = "macos"))]
 mod platform {
-    use gpui::{App, DisplayId, Pixels, Point, Window};
+    use std::path::PathBuf;
+
+    use gpui::{App, ClipboardItem, DisplayId, Image, ImageFormat, Pixels, Point, Window};
 
     pub(crate) use crate::motion::watch as watch_reduce_motion;
 
@@ -42,6 +44,18 @@ mod platform {
         if !cfg!(test) {
             window.minimize_window();
         }
+    }
+
+    /// GPUI's clipboard holds one image: the first.
+    pub(crate) fn copy_images(
+        format: ImageFormat,
+        images: Vec<(PathBuf, Vec<u8>)>,
+        cx: &mut App,
+    ) -> bool {
+        if let Some((_, bytes)) = images.into_iter().next() {
+            cx.write_to_clipboard(ClipboardItem::new_image(&Image::from_bytes(format, bytes)));
+        }
+        true
     }
 
     /// Window positions are global here, so no screen has an origin of its own.

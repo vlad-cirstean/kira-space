@@ -1,8 +1,8 @@
 # Test ledger, area os. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
 apps/kira-space/internal/bridge.TestLinkService_OpenExternal: P1027 port
-apps/kira-space/internal/imageclip.TestWriteImagesPrivatePasteboard: P1027 port
-apps/kira-space/internal/localauth.TestAuthorizeDecisionTable: P1027 port
-apps/kira-space/internal/localauth.TestConcurrentAuthorizePromptsOnce: P1027 port
+apps/kira-space/internal/imageclip.TestWriteImagesPrivatePasteboard: P1027 ported kira-app several_images_keep_their_order_on_a_private_pasteboard
+apps/kira-space/internal/localauth.TestAuthorizeDecisionTable: P1027 ported kira-svc-system a_grant_holds_for_five_minutes_without_sliding
+apps/kira-space/internal/localauth.TestConcurrentAuthorizePromptsOnce: P1027 ported kira-svc-system racing_requests_ask_once
 internal/appupdate.TestChecker_Check_BypassesCache: P1027 port
 internal/appupdate.TestChecker_Status_CacheIntervals: P1027 port
 internal/appupdate.TestChecker_Status_SingleFlight: P1027 port
@@ -13,34 +13,34 @@ internal/appupdate.TestInstaller_Stage_ReportsScriptFailure: P1027 port
 internal/appupdate.TestInstaller_Stage_WaitPID: P1027 port
 internal/appupdate.TestIsReleaseBuild: P1027 ported kira-release only_a_tagged_build_is_a_release_build
 internal/appupdate.TestNormalize: P1027 ported kira-release the_v_is_optional_on_a_running_version_and_required_on_a_tag
-internal/keepawake.TestCaffeinateArgvGolden: P1027 port
-internal/keepawake.TestCaffeinateDriverLifecycle: P1027 port
-internal/keepawake.TestCaffeinateDriverReapIgnoresSupersededChild: P1027 port
-internal/keepawake.TestControllerAgentOnOffOn: P1027 port
-internal/keepawake.TestControllerBothOffReleasesExactlyOnce: P1027 port
-internal/keepawake.TestControllerConcurrentReasonsRace: P1027 port
-internal/keepawake.TestControllerManualOn: P1027 port
-internal/keepawake.TestControllerManualOnOnOnStaysAtOneAcquire: P1027 port
-internal/keepawake.TestControllerPrematureReleaseCase: P1027 port
-internal/keepawake.TestControllerRearmWhileHeld: P1027 port
-internal/keepawake.TestControllerRearmWhileIdleIsANoop: P1027 port
-internal/keepawake.TestControllerSelfHealsAfterUnexpectedExit: P1027 port
+internal/keepawake.TestCaffeinateArgvGolden: P1027 ported kira-svc-system the_arguments_are_fixed
+internal/keepawake.TestCaffeinateDriverLifecycle: P1027 ported kira-svc-system release_ends_the_child_and_an_old_child_reports_nothing
+internal/keepawake.TestCaffeinateDriverReapIgnoresSupersededChild: P1027 ported kira-svc-system release_ends_the_child_and_an_old_child_reports_nothing
+internal/keepawake.TestControllerAgentOnOffOn: P1027 ported kira-svc-system the_hold_stays_while_any_reason_is_set_and_ends_once
+internal/keepawake.TestControllerBothOffReleasesExactlyOnce: P1027 ported kira-svc-system the_hold_stays_while_any_reason_is_set_and_ends_once
+internal/keepawake.TestControllerConcurrentReasonsRace: P1027 ported kira-svc-system racing_reasons_never_take_twice_or_release_early
+internal/keepawake.TestControllerManualOn: P1027 ported kira-svc-system one_reason_takes_one_hold_however_often_it_is_set
+internal/keepawake.TestControllerManualOnOnOnStaysAtOneAcquire: P1027 ported kira-svc-system one_reason_takes_one_hold_however_often_it_is_set
+internal/keepawake.TestControllerPrematureReleaseCase: P1027 ported kira-svc-system the_hold_stays_while_any_reason_is_set_and_ends_once
+internal/keepawake.TestControllerRearmWhileHeld: P1027 ported kira-svc-system rearm_renews_a_hold_and_does_nothing_while_idle
+internal/keepawake.TestControllerRearmWhileIdleIsANoop: P1027 ported kira-svc-system rearm_renews_a_hold_and_does_nothing_while_idle
+internal/keepawake.TestControllerSelfHealsAfterUnexpectedExit: P1027 ported kira-svc-system a_hold_that_ended_by_itself_is_reported_and_taken_again
 internal/localsock.TestCloseWaitsForAcceptedConns: P1019 ported kira-process stop_waits_for_accepted_connections
 internal/logging.TestSetLevel: P1019 ported kira-log set_level_takes_effect
 internal/logging.TestSetLevel_UnrecognizedIsNoOp: P1019 ported kira-log unrecognized_level_changes_nothing
-internal/metrics.TestCachedPIDs_DropsExitedPidBeforeNextRescan: P1027 port
-internal/metrics.TestCachedPIDs_ResolveOnlyRunsEveryRescanEvery: P1027 port
-internal/metrics.TestCpuDeltaPercent_ClampingRules: P1027 port
-internal/metrics.TestCpuDeltaPercent_NewPid_ContributesNothingThisTick: P1027 port
-internal/metrics.TestCpuDeltaPercent_NormalizesByLogicalCPUCount: P1027 port
-internal/metrics.TestCpuDeltaPercent_ReusedPidDifferentCreateTime_ContributesNothing: P1027 port
-internal/metrics.TestCpuDeltaPercent_SamePidSameProcess_ContributesDelta: P1027 port
-internal/metrics.TestCpuDeltaPercent_ZeroElapsed_ReturnsZero: P1027 port
-internal/metrics.TestCpuDeltaPercent_ZeroLogicalCPUs_ReturnsZero: P1027 port
-internal/metrics.TestDefaultProbe_CPUTimeMatchesGetrusage: P1027 port
-internal/metrics.TestGroupProcesses: P1027 port
-internal/metrics.TestSampler_Sample_FallsBackToProbeWhenNoFreshSample: P1027 port
-internal/metrics.TestSampler_Sample_ReusesFreshProcSamples_NoDoubleProbe: P1027 port
+internal/metrics.TestCachedPIDs_DropsExitedPidBeforeNextRescan: P1027 drop every tick lists the processes, so no pid cache exists
+internal/metrics.TestCachedPIDs_ResolveOnlyRunsEveryRescanEvery: P1027 drop every tick lists the processes, so no pid cache exists
+internal/metrics.TestCpuDeltaPercent_ClampingRules: P1027 ported kira-svc-system cpu_is_the_use_since_the_last_reading_over_all_processors
+internal/metrics.TestCpuDeltaPercent_NewPid_ContributesNothingThisTick: P1027 ported kira-svc-system cpu_is_the_use_since_the_last_reading_over_all_processors
+internal/metrics.TestCpuDeltaPercent_NormalizesByLogicalCPUCount: P1027 ported kira-svc-system cpu_is_the_use_since_the_last_reading_over_all_processors
+internal/metrics.TestCpuDeltaPercent_ReusedPidDifferentCreateTime_ContributesNothing: P1027 ported kira-svc-system cpu_is_the_use_since_the_last_reading_over_all_processors
+internal/metrics.TestCpuDeltaPercent_SamePidSameProcess_ContributesDelta: P1027 ported kira-svc-system cpu_is_the_use_since_the_last_reading_over_all_processors
+internal/metrics.TestCpuDeltaPercent_ZeroElapsed_ReturnsZero: P1027 ported kira-svc-system cpu_is_the_use_since_the_last_reading_over_all_processors
+internal/metrics.TestCpuDeltaPercent_ZeroLogicalCPUs_ReturnsZero: P1027 ported kira-svc-system cpu_is_the_use_since_the_last_reading_over_all_processors
+internal/metrics.TestDefaultProbe_CPUTimeMatchesGetrusage: P1027 ported kira-os this_process_is_listed_and_its_cpu_time_grows
+internal/metrics.TestGroupProcesses: P1027 ported kira-svc-system each_process_is_in_one_group
+internal/metrics.TestSampler_Sample_FallsBackToProbeWhenNoFreshSample: P1027 ported kira-svc-system a_sample_reads_each_pid_once_and_drops_one_that_fails
+internal/metrics.TestSampler_Sample_ReusesFreshProcSamples_NoDoubleProbe: P1027 ported kira-svc-system a_sample_reads_each_pid_once_and_drops_one_that_fails
 internal/releaseline.TestFormatIndex: P1027 ported kira-release format_index_filters_sorts_and_refuses
 internal/releaseline.TestNextStep: P1027 ported kira-release next_step_table
 internal/releaseline.TestParseIndex: P1027 ported kira-release parse_index_refuses_any_bad_line
@@ -65,27 +65,27 @@ internal/shell.TestSecondShouldQuitReturnsTrue: P1027 port
 internal/shell.TestWindowRegistry_Count: P1027 port
 internal/shell.TestWindowRegistry_Count_UnaffectedByRemovingAnUnknownKey: P1027 port
 internal/shell.TestWindowRegistry_MainKey: P1027 port
-internal/startupfail.TestAlertArgvDashPosition: P1027 port
-internal/startupfail.TestAlertArgvGolden: P1027 port
-internal/startupfail.TestAlertArgvHostileBody: P1027 port
-internal/startupfail.TestAlertArgvNoInterpolation: P1027 port
-internal/startupfail.TestClassifyCoversEveryStep: P1027 port
-internal/startupfail.TestClassifyExpectedColumn: P1027 port
-internal/startupfail.TestClassifyExpectedFalseIsHonest: P1027 port
-internal/startupfail.TestClassifyHeadlineNeverContainsRawError: P1027 port
-internal/startupfail.TestClassifySchemaTooNewArm: P1027 port
-internal/startupfail.TestClassifySchemaTooOldArm: P1027 port
-internal/startupfail.TestClassifyStorageGenericArm: P1027 port
-internal/startupfail.TestCollapseDetail: P1027 port
-internal/startupfail.TestCollapseDetailKeepsRuneBoundary: P1027 port
+internal/startupfail.TestAlertArgvDashPosition: P1027 drop no osascript: the app shows its own window
+internal/startupfail.TestAlertArgvGolden: P1027 drop no osascript: the app shows its own window
+internal/startupfail.TestAlertArgvHostileBody: P1027 drop no osascript: the app shows its own window
+internal/startupfail.TestAlertArgvNoInterpolation: P1027 drop no osascript: the app shows its own window
+internal/startupfail.TestClassifyCoversEveryStep: P1027 ported kira-assembly every_cause_has_words_and_an_honest_column
+internal/startupfail.TestClassifyExpectedColumn: P1027 ported kira-assembly every_cause_has_words_and_an_honest_column
+internal/startupfail.TestClassifyExpectedFalseIsHonest: P1027 ported kira-assembly every_cause_has_words_and_an_honest_column
+internal/startupfail.TestClassifyHeadlineNeverContainsRawError: P1027 ported kira-assembly every_cause_has_words_and_an_honest_column
+internal/startupfail.TestClassifySchemaTooNewArm: P1027 ported kira-assembly a_database_of_another_age_names_both_versions
+internal/startupfail.TestClassifySchemaTooOldArm: P1027 ported kira-assembly a_database_of_another_age_names_both_versions
+internal/startupfail.TestClassifyStorageGenericArm: P1027 ported kira-assembly a_database_of_another_age_names_both_versions
+internal/startupfail.TestCollapseDetail: P1027 ported kira-assembly the_detail_is_one_bounded_line_cut_at_a_character
+internal/startupfail.TestCollapseDetailKeepsRuneBoundary: P1027 ported kira-assembly the_detail_is_one_bounded_line_cut_at_a_character
 internal/startupfail.TestReportAlertOnceAtMostOneSpawnPerReporter: P1027 port
 internal/startupfail.TestReportCopyDetailsSpawnsPbcopyWithClipboardPayload: P1027 port
-internal/startupfail.TestReportEnvVarDisablesAlert: P1027 port
+internal/startupfail.TestReportEnvVarDisablesAlert: P1027 ported kira-assembly the_environment_turns_the_window_off
 internal/startupfail.TestReportLogsHeadlineAndStep: P1027 port
 internal/startupfail.TestReportOKPressedNoSecondSpawn: P1027 port
-internal/startupfail.TestReportOsascriptAbsent: P1027 port
-internal/startupfail.TestReportOsascriptNonZeroExitNoPanic: P1027 port
-internal/startupfail.TestReportOsascriptPresentSpawnsExpectedArgv: P1027 port
+internal/startupfail.TestReportOsascriptAbsent: P1027 drop no osascript: the app shows its own window
+internal/startupfail.TestReportOsascriptNonZeroExitNoPanic: P1027 drop no osascript: the app shows its own window
+internal/startupfail.TestReportOsascriptPresentSpawnsExpectedArgv: P1027 drop no osascript: the app shows its own window
 
 # testdata folders, with the phase that moves them
 internal/releaseline/testdata: P1027

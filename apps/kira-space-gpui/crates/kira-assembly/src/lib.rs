@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 mod data;
+pub mod failure;
 mod home;
 mod oplog;
 mod settings;
