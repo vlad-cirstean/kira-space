@@ -12,7 +12,7 @@ use kira_runner_client::daemon::STATE_ENV;
 const HOST_WORK_RUNNER: &str = "/kira/work/runner";
 
 /// A variable that is set and not empty.
-fn variable(name: &str) -> Option<PathBuf> {
+pub(crate) fn variable(name: &str) -> Option<PathBuf> {
     env::var_os(name)
         .filter(|value| !value.is_empty())
         .map(PathBuf::from)

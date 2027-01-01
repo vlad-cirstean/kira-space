@@ -5,6 +5,7 @@
 mod args;
 mod bridge;
 pub mod daemon;
+mod gitbridge;
 mod home;
 mod idle;
 mod kira_git;
@@ -65,6 +66,11 @@ pub fn run(args: impl IntoIterator<Item = OsString>, version: &str) -> ExitCode 
             Command::List { home } => list::run(home).await,
             Command::Stop { home, grace, below } => stop::run(home, grace, below).await,
             Command::PackBridge { service, repo } => bridge::run(&service, &repo, version).await,
+            Command::GitBridge {
+                host,
+                service,
+                repo,
+            } => gitbridge::run(host, service, repo).await,
             Command::KiraGit(args) => kira_git::run(args, version).await,
             Command::Daemon { state, idle } => {
                 daemon::run(daemon::Args { state, idle }, version).await

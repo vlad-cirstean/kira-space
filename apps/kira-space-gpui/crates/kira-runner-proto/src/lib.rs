@@ -5,6 +5,7 @@
 mod child;
 mod codec;
 mod frame;
+pub mod gitbridge;
 mod handshake;
 pub mod hook_fallback;
 pub mod message;

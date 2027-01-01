@@ -12,6 +12,7 @@ use crate::USAGE;
 
 const GRACE: Duration = Duration::from_secs(3);
 const BRIDGE_USAGE: &str = "usage: kira-runner pack-bridge <service> desktop:<repoId>";
+const GITBRIDGE_USAGE: &str = "usage: kira-runner gitbridge <host> <service> <repo>";
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Command {
@@ -36,6 +37,11 @@ pub(crate) enum Command {
         below: Option<Below>,
     },
     PackBridge {
+        service: String,
+        repo: String,
+    },
+    GitBridge {
+        host: String,
         service: String,
         repo: String,
     },
@@ -77,6 +83,7 @@ pub(crate) fn parse(mut args: Vec<OsString>) -> Command {
         Some("list") => list(args),
         Some("stop") => stop(args),
         Some("pack-bridge") => return pack_bridge(args),
+        Some("gitbridge") => return git_bridge(args),
         Some("kira-git") => Some(Command::KiraGit(text(args))),
         Some("version") => Some(Command::Version),
         _ => None,
@@ -137,6 +144,18 @@ fn stop(args: Vec<OsString>) -> Option<Command> {
         grace,
         below,
     })
+}
+
+fn git_bridge(args: Vec<OsString>) -> Command {
+    let text: Option<Vec<String>> = args.into_iter().map(|arg| arg.into_string().ok()).collect();
+    match text.map(<[String; 3]>::try_from) {
+        Some(Ok([host, service, repo])) => Command::GitBridge {
+            host,
+            service,
+            repo,
+        },
+        _ => Command::Usage(GITBRIDGE_USAGE),
+    }
 }
 
 fn pack_bridge(args: Vec<OsString>) -> Command {
@@ -263,6 +282,7 @@ mod tests {
                 programs: programs.map(PathBuf::from),
             })
         };
+        let gitbridge_usage = Command::Usage(GITBRIDGE_USAGE);
         let usage = Command::Usage(USAGE);
         let bridge_usage = Command::Usage(BRIDGE_USAGE);
         let git = |args: &[&str]| Command::KiraGit(args.iter().map(|&a| a.to_owned()).collect());
@@ -305,6 +325,15 @@ mod tests {
             ("kira-runner stop --below soon", &usage),
             ("kira-runner stop --programs /p", &usage),
             ("kira-runner stop --keep 0.4.10", &usage),
+            (
+                "kira-runner gitbridge h1 git-upload-pack /r",
+                &Command::GitBridge {
+                    host: "h1".to_owned(),
+                    service: "git-upload-pack".to_owned(),
+                    repo: "/r".to_owned(),
+                },
+            ),
+            ("kira-runner gitbridge h1 git-upload-pack", &gitbridge_usage),
             // A value is taken as it is, whatever it starts with.
             (
                 "kira-runner stop --home -home",
