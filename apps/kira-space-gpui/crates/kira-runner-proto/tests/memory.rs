@@ -41,6 +41,7 @@ mod cases {
         let path = std::env::temp_dir().join(format!("mux-mem-{}.sock", std::process::id()));
         let listener = UnixListener::bind(&path).expect("bind");
         let _peer = peer(&path)
+            .await
             .args(["-role", "server"])
             .spawn()
             .expect("spawn muxpeer");

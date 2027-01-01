@@ -45,6 +45,7 @@ pub(crate) async fn dial(client: bool, extra: &[&str]) -> (UnixStream, Child) {
     std::fs::remove_file(&path).ok();
     let listener = UnixListener::bind(&path).expect("bind");
     let child = peer(&path)
+        .await
         .args(["-role", if client { "server" } else { "client" }])
         .args(extra)
         .stdout(Stdio::piped())
