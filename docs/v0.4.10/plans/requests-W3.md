@@ -62,3 +62,6 @@ Cross-plan resolutions for P1018, P1019 and P1020. They win over the plan text.
 14. For the P1019 stream A writer: in `kira_process::run`, `Stdin::File` and `Sink::File` take the file by value, and
     `run` drops its copies right after the start (P1017 passes pipe ends and needs the end of file when the child
     leaves). Tell session 2 when `run` is on the chapter branch.
+15. P1020's opening commit has no `edit_yaml`: a signature needs a placeholder body, which `lint:skips` refuses
+    (`unimplemented!`) or which would be a stub. The one P1020 writer writes `yaml/` before the code of `folder.rs` that
+    edits: `edit_yaml(text: &str, edits: &[kira_wire::configfs::Edit]) -> Result<String, EditError>`.

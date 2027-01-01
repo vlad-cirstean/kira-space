@@ -4049,6 +4049,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-config"
+version = "0.0.0"
+dependencies = [
+ "kira-wire",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "kira-connect"
 version = "0.0.0"
 dependencies = [
@@ -4135,6 +4143,10 @@ dependencies = [
  "similar",
  "tree-sitter",
 ]
+
+[[package]]
+name = "kira-files"
+version = "0.0.0"
 
 [[package]]
 name = "kira-gallery"
