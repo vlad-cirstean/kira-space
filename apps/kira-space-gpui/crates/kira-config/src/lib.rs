@@ -24,6 +24,7 @@ mod yaml;
 pub use docs::{DOCS_FILE, DocModel, DocOption, render_agents_md};
 pub use folder::{Entry, Folder, Options as FolderOptions};
 pub use form::form;
+pub use pointer::child as child_pointer;
 pub use problem::{ConfigError, Problem};
 pub use projection::{Projection, ProjectionError};
 pub use refcheck::RefChecker;

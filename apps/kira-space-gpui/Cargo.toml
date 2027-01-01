@@ -15,6 +15,7 @@ kira-review-window = { path = "crates/kira-review-window" }
 kira-api = { path = "crates/kira-api" }
 kira-app = { path = "crates/kira-app" }
 kira-agent-texts = { path = "crates/kira-agent-texts" }
+kira-svc-agents = { path = "crates/kira-svc-agents" }
 kira-assembly = { path = "crates/kira-assembly" }
 kira-backend = { path = "crates/kira-backend" }
 kira-base = { path = "crates/kira-base" }

@@ -10,7 +10,7 @@ kira-process.workspace = true
 kira-runner-client.workspace = true
 kira-runner-journal.workspace = true
 kira-runner-proto.workspace = true
-kira-svc-agents = { path = "../kira-svc-agents" }
+kira-svc-agents.workspace = true
 rustix = { workspace = true, features = ["process"] }
 tokio = { workspace = true, features = ["macros", "sync", "time"] }
 tokio-util.workspace = true

@@ -6,7 +6,8 @@ pub(crate) fn escape(token: &str) -> String {
     token.replace('~', "~0").replace('/', "~1")
 }
 
-pub(crate) fn child(pointer: &str, token: &str) -> String {
+/// `pointer` with `token` appended, escaped.
+pub fn child(pointer: &str, token: &str) -> String {
     format!("{pointer}/{}", escape(token))
 }
 
