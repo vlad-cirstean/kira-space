@@ -155,5 +155,5 @@ Cross-plan resolutions for P1018, P1019 and P1020. They win over the plan text.
     7. Done. One text per state in `backend.core.secrets`; `Failed` keeps today's. `Secrets::status` carries it into
        `store.reason`.
     8. Done. `Key` is zeroed and prints as hidden. The wire `Secret` string of the answer is not zeroed.
-    9. No direct reader. Whoever takes the direct route after the owner's Mac check writes it as a `KeySource`.
+    9. No direct reader, and none is planned: the owner's Mac check was dropped, so the route is "Key fallback".
     10. Open, needs the owner's yes. P1022 builds it, before owner trial 1 (P1029).
