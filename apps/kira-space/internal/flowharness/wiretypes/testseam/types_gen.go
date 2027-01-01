@@ -209,6 +209,11 @@ type StartOperationResult struct {
 	OpID string `json:"opId"`
 }
 
+type ExecuteWithoutOpIDArgs struct {
+	ConnectionID string   `json:"connectionId"`
+	Statements   []string `json:"statements"`
+}
+
 type SetExecArgs struct {
 	TimeCapScale *float64 `json:"timeCapScale"`
 	SearchPath   *string  `json:"searchPath"`
@@ -599,6 +604,7 @@ const RunnerStopping = "Test.RunnerStopping"
 const Operations = "Test.Operations"
 const CancelOperation = "Test.CancelOperation"
 const StartOperation = "Test.StartOperation"
+const ExecuteWithoutOpID = "Test.ExecuteWithoutOpID"
 const SetExec = "Test.SetExec"
 const SetHeldCaps = "Test.SetHeldCaps"
 const KeepVariable = "Test.KeepVariable"

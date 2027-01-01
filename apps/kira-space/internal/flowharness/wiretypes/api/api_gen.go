@@ -3440,6 +3440,10 @@ func (s *Test) StartOperation(ctx context.Context, args testseam.StartOperationA
 	return out, err
 }
 
+func (s *Test) ExecuteWithoutOpID(ctx context.Context, args testseam.ExecuteWithoutOpIDArgs) error {
+	return s.c.Call(ctx, "Test.ExecuteWithoutOpID", []any{args}, nil)
+}
+
 func (s *Test) SetExec(ctx context.Context, args testseam.SetExecArgs) error {
 	return s.c.Call(ctx, "Test.SetExec", []any{args}, nil)
 }

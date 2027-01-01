@@ -39,6 +39,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/releaseline"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -261,6 +262,20 @@ func TestEffectStartOperation(t *testing.T) {
 		t.Fatal(err)
 	}
 	testx.WaitUntil(t, effectWait, func() bool { return row().Status == oplog.StatusCancelled })
+}
+
+func TestEffectExecuteWithoutOpID(t *testing.T) {
+	app := wireapp.New(t)
+	conn := sqliteConn(t, app)
+	must[model.ConnectionState](t)(app.W.Connections.Connect(bridge.ConnectionsIDArgs{ID: conn}))
+	args := testseam.ExecuteWithoutOpIDArgs{ConnectionID: conn, Statements: []string{"select 1"}}
+	if err := app.Test.ExecuteWithoutOpID(ctx, args); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, effectWait, func() bool {
+		rows := must[[]oplog.Record](t)(app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 50}))
+		return slices.ContainsFunc(rows, func(r oplog.Record) bool { return r.Kind == "execute" && ids.IsUUID(r.ID) })
+	})
 }
 
 func TestEffectSandboxPolicy(t *testing.T) {

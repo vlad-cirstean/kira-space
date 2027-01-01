@@ -18,47 +18,48 @@ const Service = "Test"
 // Methods of service Test. Each takes ctx and at most its row's Args; a call that waits ends with
 // ctx.
 const (
-	ClockAdvance    = Service + ".ClockAdvance"
-	ClockWait       = Service + ".ClockWait"
-	AgentGrant      = Service + ".AgentGrant"
-	DbMcpGrant      = Service + ".DbMcpGrant"
-	Release         = Service + ".Release"
-	SyncTaskFiles   = Service + ".SyncTaskFiles"
-	StopCheck       = Service + ".StopCheck"
-	StopAnswer      = Service + ".StopAnswer"
-	AgentEvent      = Service + ".AgentEvent"
-	AgentAnswer     = Service + ".AgentAnswer"
-	AgentHooks      = Service + ".AgentHooks"
-	FlushAgentHooks = Service + ".FlushAgentHooks"
-	TrackerState    = Service + ".TrackerState"
-	TrackerCompose  = Service + ".TrackerCompose"
-	TrackerAbort    = Service + ".TrackerAbort"
-	BoardState      = Service + ".BoardState"
-	WaitBoard       = Service + ".WaitBoard"
-	Terminal        = Service + ".Terminal"
-	RunnerHeld      = Service + ".RunnerHeld"
-	RunnerStopping  = Service + ".RunnerStopping"
-	Operations      = Service + ".Operations"
-	CancelOperation = Service + ".CancelOperation"
-	StartOperation  = Service + ".StartOperation"
-	SetExec         = Service + ".SetExec"
-	SetHeldCaps     = Service + ".SetHeldCaps"
-	KeepVariable    = Service + ".KeepVariable"
-	WaitMaskReview  = Service + ".WaitMaskReview"
-	HoldRepoWrite   = Service + ".HoldRepoWrite"
-	FollowChecks    = Service + ".FollowChecks"
-	CloseGitWindow  = Service + ".CloseGitWindow"
-	Sandbox         = Service + ".Sandbox"
-	InjectDenial    = Service + ".InjectDenial"
-	FakeAgent       = Service + ".FakeAgent"
-	HostLink        = Service + ".HostLink"
-	HostStart       = Service + ".HostStart"
-	HostState       = Service + ".HostState"
-	HostStop        = Service + ".HostStop"
-	Counts          = Service + ".Counts"
-	SyncApiFiles    = Service + ".SyncApiFiles"
-	SeedCollection  = Service + ".SeedCollection"
-	SeedEnvironment = Service + ".SeedEnvironment"
+	ClockAdvance       = Service + ".ClockAdvance"
+	ClockWait          = Service + ".ClockWait"
+	AgentGrant         = Service + ".AgentGrant"
+	DbMcpGrant         = Service + ".DbMcpGrant"
+	Release            = Service + ".Release"
+	SyncTaskFiles      = Service + ".SyncTaskFiles"
+	StopCheck          = Service + ".StopCheck"
+	StopAnswer         = Service + ".StopAnswer"
+	AgentEvent         = Service + ".AgentEvent"
+	AgentAnswer        = Service + ".AgentAnswer"
+	AgentHooks         = Service + ".AgentHooks"
+	FlushAgentHooks    = Service + ".FlushAgentHooks"
+	TrackerState       = Service + ".TrackerState"
+	TrackerCompose     = Service + ".TrackerCompose"
+	TrackerAbort       = Service + ".TrackerAbort"
+	BoardState         = Service + ".BoardState"
+	WaitBoard          = Service + ".WaitBoard"
+	Terminal           = Service + ".Terminal"
+	RunnerHeld         = Service + ".RunnerHeld"
+	RunnerStopping     = Service + ".RunnerStopping"
+	Operations         = Service + ".Operations"
+	CancelOperation    = Service + ".CancelOperation"
+	StartOperation     = Service + ".StartOperation"
+	ExecuteWithoutOpID = Service + ".ExecuteWithoutOpID"
+	SetExec            = Service + ".SetExec"
+	SetHeldCaps        = Service + ".SetHeldCaps"
+	KeepVariable       = Service + ".KeepVariable"
+	WaitMaskReview     = Service + ".WaitMaskReview"
+	HoldRepoWrite      = Service + ".HoldRepoWrite"
+	FollowChecks       = Service + ".FollowChecks"
+	CloseGitWindow     = Service + ".CloseGitWindow"
+	Sandbox            = Service + ".Sandbox"
+	InjectDenial       = Service + ".InjectDenial"
+	FakeAgent          = Service + ".FakeAgent"
+	HostLink           = Service + ".HostLink"
+	HostStart          = Service + ".HostStart"
+	HostState          = Service + ".HostState"
+	HostStop           = Service + ".HostStop"
+	Counts             = Service + ".Counts"
+	SyncApiFiles       = Service + ".SyncApiFiles"
+	SeedCollection     = Service + ".SeedCollection"
+	SeedEnvironment    = Service + ".SeedEnvironment"
 
 	HoldConfigSyncWrite = Service + ".HoldConfigSyncWrite"
 	WaitConfigSyncWrite = Service + ".WaitConfigSyncWrite"
@@ -278,6 +279,13 @@ type StartOperationResult struct {
 	OpID string `json:"opId"`
 }
 
+// ExecuteWithoutOpIDArgs runs Statements on a live connection under no operation id, so the host
+// mints one. The engine stream refuses such a request.
+type ExecuteWithoutOpIDArgs struct {
+	ConnectionID string   `json:"connectionId"`
+	Statements   []string `json:"statements"`
+}
+
 // SetExecArgs changes the exec tool's limits; a nil field restores the app's own.
 type SetExecArgs struct {
 	TimeCapScale *float64 `json:"timeCapScale"`
@@ -432,6 +440,7 @@ var Calls = []hostcall.Method{
 	{Name: Operations, Args: OperationsArgs{}, Result: OperationsResult{}},
 	{Name: CancelOperation, Args: CancelOperationArgs{}, Result: CancelOperationResult{}},
 	{Name: StartOperation, Args: StartOperationArgs{}, Result: StartOperationResult{}},
+	{Name: ExecuteWithoutOpID, Args: ExecuteWithoutOpIDArgs{}, Result: hostcall.Empty{}},
 	{Name: SetExec, Args: SetExecArgs{}, Result: hostcall.Empty{}},
 	{Name: SetHeldCaps, Args: SetHeldCapsArgs{}, Result: hostcall.Empty{}},
 	{Name: KeepVariable, Args: KeepVariableArgs{}, Result: keptvars.Meta{}},

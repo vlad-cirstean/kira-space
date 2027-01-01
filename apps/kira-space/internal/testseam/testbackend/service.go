@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
@@ -284,6 +285,13 @@ func (t *Test) StartOperation(_ context.Context, a testseam.StartOperationArgs) 
 	// The cancel func only signals: Finish takes the log lock its caller holds.
 	op.SetCancel(func() bool { go op.Finish(oplog.StatusCancelled, ""); return true })
 	return testseam.StartOperationResult{OpID: op.ID()}, nil
+}
+
+func (t *Test) ExecuteWithoutOpID(ctx context.Context, a testseam.ExecuteWithoutOpIDArgs) error {
+	_, err := t.w().Router.Execute(ctx, adapterhost.ExecuteRequestWire{
+		ConnectionID: a.ConnectionID, Statements: a.Statements,
+	})
+	return ipcerr.Wrap(err)
 }
 
 // wireExec puts the exec tool's limits behind the override, before anything serves.
