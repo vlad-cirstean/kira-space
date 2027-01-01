@@ -42,33 +42,33 @@ internal/runner/client.TestReconnectResumesWithoutGapsOrRepeats: P1025 ported ki
 internal/runner/client.TestSessionControls: P1025 ported kira-runner-testkit session_controls
 internal/runner/client.TestSupersedeAndForget: P1025 ported kira-runner-testkit supersede_and_forget
 internal/runner/client.TestVersionMismatchFails: P1025 ported kira-runner-testkit version_mismatch_fails
-internal/runner/daemon.TestAttachDeliversDurableOnly: P1033 port
-internal/runner/daemon.TestAttachHandoffEqualsReplay: P1033 port
-internal/runner/daemon.TestAttachRetentionGapRepaint: P1033 port
-internal/runner/daemon.TestAttachStaleLinkIgnored: P1033 port
-internal/runner/daemon.TestAttachSupersedeRace: P1033 port
-internal/runner/daemon.TestChildGetsDaemonStateDir: P1033 port
-internal/runner/daemon.TestCloseWithLiveSessionOnFullDisk: P1033 port
-internal/runner/daemon.TestCreateOnFullDiskKeepsManagerResponsive: P1033 port
-internal/runner/daemon.TestHookQueuedOnFullDiskLandsBeforeExit: P1033 port
-internal/runner/daemon.TestHookRelayDecision: P1033 port
-internal/runner/daemon.TestHookRelayOffline: P1033 port
-internal/runner/daemon.TestHookRelayOversize: P1033 port
-internal/runner/daemon.TestHookRelayPermissionRequest: P1033 port
-internal/runner/daemon.TestHookRelayStopFailsOpen: P1033 port
-internal/runner/daemon.TestHookTokenIsPerTerminal: P1033 port
-internal/runner/daemon.TestIdleExit: P1033 port
-internal/runner/daemon.TestInputResizeAckRemove: P1033 port
-internal/runner/daemon.TestKillStaleLeaderGone: P1033 port
-internal/runner/daemon.TestOutputHolderDoesNotPinExitedChild: P1033 port
-internal/runner/daemon.TestPeerUIDCheck: P1033 port
-internal/runner/daemon.TestPipeSessionLinesAndExit: P1033 port
-internal/runner/daemon.TestQueueInputNeverBlocksOnStalledChild: P1033 port
-internal/runner/daemon.TestRestartEndsLeftoverSession: P1033 port
-internal/runner/daemon.TestRestartKeepsJournaledExit: P1033 port
-internal/runner/daemon.TestSlowJournalKeepsOutputOfExitedChild: P1033 port
-internal/runner/daemon.TestSpawnIdempotentAndConflict: P1033 port
-internal/runner/daemon.TestStdioShimEquivalence: P1033 port
+internal/runner/daemon.TestAttachDeliversDurableOnly: P1033 ported kira-runner-testkit attach_delivers_durable_only
+internal/runner/daemon.TestAttachHandoffEqualsReplay: P1033 ported kira-runner-testkit attach_handoff_equals_replay
+internal/runner/daemon.TestAttachRetentionGapRepaint: P1033 ported kira-runner-testkit attach_retention_gap_repaint
+internal/runner/daemon.TestAttachStaleLinkIgnored: P1033 ported kira-runner-testkit attach_stale_link_ignored
+internal/runner/daemon.TestAttachSupersedeRace: P1033 ported kira-runner-testkit attach_supersede_race
+internal/runner/daemon.TestChildGetsDaemonStateDir: P1033 ported kira-runner-testkit child_gets_daemon_state_dir
+internal/runner/daemon.TestCloseWithLiveSessionOnFullDisk: P1033 ported kira-runner-testkit close_with_live_session_on_full_disk
+internal/runner/daemon.TestCreateOnFullDiskKeepsManagerResponsive: P1033 ported kira-runner-testkit create_on_full_disk_keeps_manager_responsive
+internal/runner/daemon.TestHookQueuedOnFullDiskLandsBeforeExit: P1033 ported kira-runner-testkit hook_queued_on_full_disk_lands_before_exit
+internal/runner/daemon.TestHookRelayDecision: P1033 ported kira-runner-testkit hook_relay_decision
+internal/runner/daemon.TestHookRelayOffline: P1033 ported kira-runner-testkit hook_relay_offline
+internal/runner/daemon.TestHookRelayOversize: P1033 ported kira-runner-testkit hook_relay_oversize
+internal/runner/daemon.TestHookRelayPermissionRequest: P1033 ported kira-runner-testkit hook_relay_permission_request
+internal/runner/daemon.TestHookRelayStopFailsOpen: P1033 ported kira-runner-testkit hook_relay_stop_fails_open
+internal/runner/daemon.TestHookTokenIsPerTerminal: P1033 ported kira-runner-testkit hook_token_is_per_terminal
+internal/runner/daemon.TestIdleExit: P1033 ported kira-runner-testkit idle_exit
+internal/runner/daemon.TestInputResizeAckRemove: P1033 ported kira-runner-testkit input_resize_ack_remove
+internal/runner/daemon.TestKillStaleLeaderGone: P1033 ported kira-runner-testkit kill_stale_leader_gone
+internal/runner/daemon.TestOutputHolderDoesNotPinExitedChild: P1033 ported kira-runner-testkit output_holder_does_not_pin_exited_child
+internal/runner/daemon.TestPeerUIDCheck: P1033 ported kira-runner-testkit peer_uid_check
+internal/runner/daemon.TestPipeSessionLinesAndExit: P1033 ported kira-runner-testkit pipe_session_lines_and_exit
+internal/runner/daemon.TestQueueInputNeverBlocksOnStalledChild: P1033 ported kira-runner-testkit queue_input_never_blocks_on_stalled_child
+internal/runner/daemon.TestRestartEndsLeftoverSession: P1033 ported kira-runner-testkit restart_ends_leftover_session
+internal/runner/daemon.TestRestartKeepsJournaledExit: P1033 ported kira-runner-testkit restart_keeps_journaled_exit
+internal/runner/daemon.TestSlowJournalKeepsOutputOfExitedChild: P1033 ported kira-runner-testkit slow_journal_keeps_output_of_exited_child
+internal/runner/daemon.TestSpawnIdempotentAndConflict: P1033 ported kira-runner-testkit spawn_idempotent_and_conflict
+internal/runner/daemon.TestStdioShimEquivalence: P1033 ported kira-runner-testkit stdio_shim_equivalence
 internal/runner/journal.TestDiskFullPause: P1017 ported kira-runner-journal a_full_disk_pauses_the_writer
 internal/runner/journal.TestRecoverMidCorruption: P1017 ported kira-runner-journal mid_corruption_ends_one_segment_and_announces_it
 internal/runner/journal.TestRecoverTornTail: P1017 ported kira-runner-journal a_torn_tail_recovers_every_whole_record
