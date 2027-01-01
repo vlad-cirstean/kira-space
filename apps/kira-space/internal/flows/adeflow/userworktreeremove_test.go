@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -7,8 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
@@ -17,7 +18,7 @@ import (
 
 const removeScenario = "ade-worktree-remove"
 
-var rowMask = flowharness.Mask("id", "taskId", "codeRepoId", "worktree", "addedAt", "tip", "base", "setup", "createdAt", "dirtyToken")
+var rowMask = flowtest.Mask("id", "taskId", "codeRepoId", "worktree", "addedAt", "tip", "base", "setup", "createdAt", "dirtyToken")
 
 // The user removes without a confirm dialog: clean goes at once; changes need the labelled discard.
 func TestUserWorktreeRemoveNoConfirm(t *testing.T) {

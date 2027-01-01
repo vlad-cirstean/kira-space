@@ -1,13 +1,15 @@
-package adeflow_test
+package adeflow
 
 import (
+	"database/sql"
 	"path/filepath"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
 	"github.com/google/uuid"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
@@ -41,23 +43,25 @@ func TestAdeIDs(t *testing.T) {
 	// A legacy v4 task (no children yet) lists, renames and archives.
 	legacy := createTask(t, f.app, "Legacy")
 	v4 := uuid.NewString()
-	tx, err := f.app.DB().Begin()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, q := range []string{
-		`CREATE TEMP TABLE legacy_task AS SELECT * FROM ade_tasks WHERE id = '` + legacy.ID + `'`,
-		`UPDATE legacy_task SET id = '` + v4 + `'`,
-		`INSERT INTO ade_tasks SELECT * FROM legacy_task`,
-		`DROP TABLE legacy_task`,
-	} {
-		if _, err := tx.Exec(q); err != nil {
-			t.Fatalf("seed v4 task: %v", err)
+	f.app.RestartAfter(func(db *sql.DB) {
+		tx, err := db.Begin()
+		if err != nil {
+			t.Fatal(err)
 		}
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatal(err)
-	}
+		for _, q := range []string{
+			`CREATE TEMP TABLE legacy_task AS SELECT * FROM ade_tasks WHERE id = '` + legacy.ID + `'`,
+			`UPDATE legacy_task SET id = '` + v4 + `'`,
+			`INSERT INTO ade_tasks SELECT * FROM legacy_task`,
+			`DROP TABLE legacy_task`,
+		} {
+			if _, err := tx.Exec(q); err != nil {
+				t.Fatalf("seed v4 task: %v", err)
+			}
+		}
+		if err := tx.Commit(); err != nil {
+			t.Fatal(err)
+		}
+	})
 	title := "Legacy renamed"
 	if _, err := f.app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: v4, Patch: adewire.TaskPatch{Title: &title}}); err != nil {
 		t.Fatalf("rename v4 task: %v", err)
@@ -69,5 +73,5 @@ func TestAdeIDs(t *testing.T) {
 		t.Fatalf("archive v4 task: %v", err)
 	}
 
-	f.app.Contract(t, "ade-ids", "AdeTaskService.Board", board(t, f.app), flowharness.Mask("addedAt", "archivedAt", "createdAt", "finishedAt", "lastCommitAt", "startedAt", "updatedAt"))
+	f.app.Contract(t, "ade-ids", "AdeTaskService.Board", board(t, f.app), flowtest.Mask("addedAt", "archivedAt", "createdAt", "finishedAt", "lastCommitAt", "startedAt", "updatedAt"))
 }

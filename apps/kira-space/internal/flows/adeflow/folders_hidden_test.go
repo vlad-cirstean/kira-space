@@ -1,23 +1,24 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 )
 
 func TestHideFolder(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	folder := filepath.Join(app.Work, "folder")
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"one", "two"} {
-		flowharness.NewRepo(t, filepath.Join(folder, name)).Commit("base", map[string]string{"a.txt": "a\n"})
+		rig.NewRepo(t, filepath.Join(folder, name)).Commit("base", map[string]string{"a.txt": "a\n"})
 	}
 	if _, err := app.W.AdeTask.AddFolder(ctx, adewire.FolderArgs{Path: folder}); err != nil {
 		t.Fatal(err)
@@ -55,7 +56,7 @@ func TestHideFolder(t *testing.T) {
 	assertHidden(map[string]bool{"one": true, "two": true})
 
 	// A rescan imports a late discovery hidden and leaves the known rows alone.
-	flowharness.NewRepo(t, filepath.Join(folder, "three")).Commit("base", map[string]string{"a.txt": "a\n"})
+	rig.NewRepo(t, filepath.Join(folder, "three")).Commit("base", map[string]string{"a.txt": "a\n"})
 	if _, err := app.W.AdeTask.AddFolder(ctx, adewire.FolderArgs{Path: folder}); err != nil {
 		t.Fatal(err)
 	}

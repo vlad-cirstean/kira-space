@@ -1,11 +1,11 @@
-package adeflow_test
+package adeflow
 
 import (
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 // J-ADE-057: contract ade-force-push: tests/ui/ade-v2-force-push.spec.ts reads the refused result.

@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -7,10 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
 func gone(t *testing.T, path string) {
@@ -22,7 +21,7 @@ func gone(t *testing.T, path string) {
 
 // Same scenario as tests/ui/ade-v2-task-branches.spec.ts, asserted on the board.
 func TestTaskReposAndBranches(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repoA, _ := cloneWithMain(app, filepath.Join(app.Work, "a"))
 	repoB, _ := cloneWithMain(app, filepath.Join(app.Work, "b"))
 	repoC, _ := cloneWithMain(app, filepath.Join(app.Work, "c"))
@@ -187,7 +186,7 @@ func TestTaskReposAndBranches(t *testing.T) {
 
 func TestTaskBranchEditRefusals(t *testing.T) {
 	t.Run("a review task", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := newApp(t)
 		repo := app.NewRepo("api")
 		repo.Commit("base", map[string]string{"a.txt": "base\n"})
 		repo.Git("checkout", "-q", "-b", "sara/topic", "main")
@@ -206,7 +205,7 @@ func TestTaskBranchEditRefusals(t *testing.T) {
 	})
 
 	t.Run("a review branch on a normal task leaves", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := newApp(t)
 		repo := app.NewRepo("api")
 		repo.Commit("base", map[string]string{"a.txt": "base\n"})
 		repo.Git("checkout", "-q", "-b", "sara/topic", "main")
@@ -229,7 +228,7 @@ func TestTaskBranchEditRefusals(t *testing.T) {
 	})
 
 	t.Run("an invalid new name", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := newApp(t)
 		repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 		rec := importRepo(t, app, repo.Dir)
 		task := createTask(t, app, "Mine", rec.ID)
@@ -247,12 +246,11 @@ func TestTaskBranchEditRefusals(t *testing.T) {
 	t.Run("a running session", func(t *testing.T) {
 		dir := t.TempDir()
 		flag := filepath.Join(dir, "hold")
-		app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+		app := newApp(t, wireapp.WithTrackerGrace(time.Second))
 		claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: flag}}})
 		repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 		rec := importRepo(t, app, repo.Dir)
 		task := createTask(t, app, "Fix login", rec.ID)
-		app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 		launch := app.LaunchAgentOn(t, task.ID, rec.ID, "feat/api-work")
 		openLaunch(t, app, launch)
 		waitSession(t, app, launch.SessionID, "running")

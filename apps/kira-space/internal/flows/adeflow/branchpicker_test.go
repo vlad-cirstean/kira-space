@@ -1,18 +1,20 @@
-package adeflow_test
+package adeflow
 
 import (
 	"path/filepath"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 // Contract branch-picker: tests/ui/ade-v2-branch-picker.spec.ts reads these.
 const branchPicker = "branch-picker"
 
-func candidatesOf(t *testing.T, app *flowharness.App, codeRepoID string) []adewire.CandidateBranch {
+func candidatesOf(t *testing.T, app *wireapp.App, codeRepoID string) []adewire.CandidateBranch {
 	t.Helper()
 	res, err := app.W.AdeTask.CandidateBranches(ctx, adewire.CandidateBranchesArgs{CodeRepoID: codeRepoID})
 	if err != nil {
@@ -32,7 +34,7 @@ func candidateNamed(list []adewire.CandidateBranch, name string) (adewire.Candid
 
 // Same scenario as tests/ui/ade-v2-branch-picker.spec.ts, asserted on the listing.
 func TestBranchPicker(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repoA, bareA := cloneWithMain(app, filepath.Join(app.Work, "a"))
 	repoB, _ := cloneWithMain(app, filepath.Join(app.Work, "b"))
 	repoA.Git("config", "user.email", "author@example.com")
@@ -80,10 +82,10 @@ func TestBranchPicker(t *testing.T) {
 		t.Errorf("candidates = %d, want 5: %+v", len(all), all)
 	}
 	app.Contract(t, branchPicker, "AdeTaskService.CandidateBranches#all", adewire.CandidateBranchesResult{Branches: all},
-		flowharness.Mask("lastCommitAt", "codeRepoId"))
+		flowtest.Mask("lastCommitAt", "codeRepoId"))
 
 	args := adewire.AddExistingBranchArgs{CodeRepoID: a.ID, Name: "feat/tracked", TaskID: ""}
-	app.Contract(t, branchPicker, "args:AdeTaskService.AddExistingBranch#picked", args, flowharness.Mask("codeRepoId"))
+	app.Contract(t, branchPicker, "args:AdeTaskService.AddExistingBranch#picked", args, flowtest.Mask("codeRepoId"))
 	if _, err := app.W.AdeTask.AddExistingBranch(ctx, args); err != nil {
 		t.Fatalf("AddExistingBranch: %v", err)
 	}

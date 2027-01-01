@@ -1,17 +1,18 @@
-package adeflow_test
+package adeflow
 
 import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 // Several branches of one repo on a task; contract ade-multi-worktree:
 // tests/ui/ade-v2-multi-worktree.spec.ts.
 func TestMultiWorktree(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repoA, _ := cloneWithMain(app, filepath.Join(app.Work, "a"))
 	a := importRepo(t, app, repoA.Dir)
 	gitOut(t, repoA.Dir, "branch", "feat/one")
@@ -32,7 +33,7 @@ func TestMultiWorktree(t *testing.T) {
 			t.Fatalf("worktree %q, want wt/a/<wt_id>", r.Worktree)
 		}
 	}
-	mask := flowharness.Mask("id", "taskId", "codeRepoId", "worktree", "addedAt", "tip", "base", "setup")
+	mask := flowtest.Mask("id", "taskId", "codeRepoId", "worktree", "addedAt", "tip", "base", "setup")
 	app.Contract(t, "ade-multi-worktree", "AdeTaskBoard.Board.branches", rows, mask)
 
 	// One waiting slot per repo: a third row is a draft, a fourth is refused.

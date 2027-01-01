@@ -1,19 +1,20 @@
-package adeflow_test
+package adeflow
 
 import (
 	"context"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // A repo whose git is busy past the board deadline shows its last good facts with updating set;
 // releasing clears the flag.
 func TestRepoUpdatingWhileGitBusy(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	slow := app.NewRepo("slow")
 	slow.Commit("base", map[string]string{"a.txt": "a\n"})
 	slow.Branch("feat-slow", "")
@@ -35,25 +36,14 @@ func TestRepoUpdatingWhileGitBusy(t *testing.T) {
 	}
 	fastBefore := branchOf(t, warm, taskIDOfBranch(t, warm, "feat-fast"), fastID)
 
-	entry, done, err := app.W.Git.Registry().Acquire(ctx, "git", slow.Dir)
+	held, err := app.Test.HoldRepoWrite(ctx, testseam.HoldRepoWriteArgs{Dir: slow.Dir})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer done()
-	held, release := make(chan struct{}), make(chan struct{})
-	writeDone := make(chan error, 1)
-	go func() {
-		writeDone <- entry.Repo.Write(context.Background(), func(context.Context) error {
-			close(held)
-			<-release
-			return nil
-		})
-	}()
-	<-held
 	released := false
 	defer func() {
 		if !released {
-			close(release)
+			_ = app.Test.Release(context.Background(), testseam.HoldArgs{ID: held.ID})
 		}
 	}()
 
@@ -77,9 +67,8 @@ func TestRepoUpdatingWhileGitBusy(t *testing.T) {
 	}
 	app.Contract(t, "ade-repo-updating", "AdeTaskService.Board#repo-updating", st)
 
-	close(release)
 	released = true
-	if err := <-writeDone; err != nil {
+	if err := app.Test.Release(ctx, testseam.HoldArgs{ID: held.ID}); err != nil {
 		t.Fatal(err)
 	}
 	testx.WaitUntil(t, waitFor, func() bool {

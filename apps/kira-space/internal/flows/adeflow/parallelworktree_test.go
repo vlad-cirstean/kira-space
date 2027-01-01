@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"fmt"
@@ -9,9 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -23,10 +24,10 @@ func newGate(t *testing.T) *gate {
 }
 
 // gatedApp boots an app with `n` imported repos named r0.. and a done-at-once fake agent.
-func gatedApp(t *testing.T, n int) (*flowharness.App, *gate, []string) {
+func gatedApp(t *testing.T, n int) (*wireapp.App, *gate, []string) {
 	t.Helper()
 	g := newGate(t)
-	app := flowharness.New(t, flowharness.WithGitGate(g.dir))
+	app := newApp(t, wireapp.WithGitGate(g.dir))
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})
 	var repoIDs []string
 	for i := range n {
@@ -88,7 +89,7 @@ func TestParallelWorktreeCreate(t *testing.T) {
 // Converting a review task creates the worktrees of different repos together, one repo's in order.
 func TestSameRepoSerial(t *testing.T) {
 	g := newGate(t)
-	app := flowharness.New(t, flowharness.WithGitGate(g.dir))
+	app := newApp(t, wireapp.WithGitGate(g.dir))
 	var recs []string
 	topic := func(dir, branch string) {
 		repo := app.NewRepo(dir)
@@ -144,7 +145,7 @@ func TestSameRepoSerial(t *testing.T) {
 }
 
 // withWorktrees names a branch on every row of a task, so each repo has a worktree.
-func withWorktrees(t *testing.T, app *flowharness.App, taskID string) []adewire.Branch {
+func withWorktrees(t *testing.T, app *wireapp.App, taskID string) []adewire.Branch {
 	t.Helper()
 	for i, r := range branchesOf(t, app, taskID) {
 		if _, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: r.ID, Name: fmt.Sprintf("feat/row-%d", i)}); err != nil {
@@ -156,7 +157,8 @@ func withWorktrees(t *testing.T, app *flowharness.App, taskID string) []adewire.
 
 // trashLeft lists what is in the worktree trash folder next to a worktree's repo folder.
 func trashLeft(worktree string) []string {
-	ents, _ := os.ReadDir(ade.TrashDir(filepath.Dir(filepath.Dir(filepath.Dir(worktree)))))
+	// worktree is <worktrees root>/<task>/<repo>/<folder>; the trash folder is beside the task folders.
+	ents, _ := os.ReadDir(filepath.Join(filepath.Dir(filepath.Dir(filepath.Dir(worktree))), ".trash"))
 	var out []string
 	for _, e := range ents {
 		out = append(out, e.Name())
@@ -235,6 +237,6 @@ func TestArchiveOneRepoFails(t *testing.T) {
 			t.Fatalf("row %d worktreeError = %q, want one only on the failed repo", i, r.WorktreeError)
 		}
 	}
-	mask := flowharness.Mask("id", "taskId", "codeRepoId", "worktree", "addedAt", "tip", "base", "setup", "baseBranchId")
+	mask := flowtest.Mask("id", "taskId", "codeRepoId", "worktree", "addedAt", "tip", "base", "setup", "baseBranchId")
 	app.Contract(t, "ade-worktree-ops", "AdeTaskBoard.Board.branches", after, mask)
 }

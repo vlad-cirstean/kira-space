@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"encoding/json"
@@ -8,9 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
@@ -18,7 +20,7 @@ import (
 func TestAdHocSession(t *testing.T) {
 	dir := t.TempDir()
 	hold := filepath.Join(dir, "hold")
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}, {Name: "sleep"}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
@@ -40,7 +42,7 @@ func TestAdHocSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	app.Contract(t, "ade-adhoc", "AdeTaskService.StartAdHoc", launch,
-		flowharness.Mask("sessionId", "terminalId", "command", "cwd"))
+		flowtest.Mask("sessionId", "terminalId", "command", "cwd"))
 	if launch.Cwd != br.Worktree {
 		t.Fatalf("launch cwd = %q, want %q", launch.Cwd, br.Worktree)
 	}
@@ -124,7 +126,7 @@ func TestAdHocSession(t *testing.T) {
 func TestOneOrchestratorPerTask(t *testing.T) {
 	dir := t.TempDir()
 	hold := filepath.Join(dir, "hold")
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}, {Name: "sleep"}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	api, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))

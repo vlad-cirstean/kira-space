@@ -1,18 +1,20 @@
-package adeflow_test
+package adeflow
 
 import (
 	"strconv"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/palette"
 )
 
 // task colours have 10 slots: the first 10 live tasks take 0-9 without repeat, each new one the
 // free slot farthest from the live colours, the 11th reuses one, a patch outside 0-9 is refused.
 func TestTaskColorSlotsTen(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	seen := map[int]bool{}
 	var last adewire.Task
 	for i := range 11 {
@@ -49,8 +51,8 @@ func TestTaskColorSlotsTen(t *testing.T) {
 // a colour while a slot is free, restore included; with all 10 live, counts stay within 1 and
 // archived history does not skew the pick.
 func TestTaskColorNoRepeat(t *testing.T) {
-	mask := flowharness.Mask("createdAt", "addedAt", "since", "startedAt", "finishedAt", "mergedAt", "exitCode")
-	create := func(t *testing.T, app *flowharness.App, title string) adewire.Task {
+	mask := flowtest.Mask("createdAt", "addedAt", "since", "startedAt", "finishedAt", "mergedAt", "exitCode")
+	create := func(t *testing.T, app *wireapp.App, title string) adewire.Task {
 		t.Helper()
 		tk, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: title})
 		if err != nil {
@@ -60,7 +62,7 @@ func TestTaskColorNoRepeat(t *testing.T) {
 	}
 
 	t.Run("restore", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := newApp(t)
 		a := create(t, app, "A")
 		if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: a.ID}); err != nil {
 			t.Fatal(err)
@@ -77,7 +79,7 @@ func TestTaskColorNoRepeat(t *testing.T) {
 	})
 
 	t.Run("spread", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := newApp(t)
 		create(t, app, "T0")
 		for round := range 3 {
 			var batch []adewire.Task

@@ -1,14 +1,13 @@
-package adeflow_test
+package adeflow
 
 import (
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 func TestNewTaskLandsTodayWithoutRepos(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	today := "2026-10-26"
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Plan it", Day: &today})
 	if err != nil {
@@ -46,7 +45,7 @@ func TestNewTaskLandsTodayWithoutRepos(t *testing.T) {
 }
 
 func TestEstimateSetChangeClear(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Est"})
 	if err != nil {
 		t.Fatal(err)

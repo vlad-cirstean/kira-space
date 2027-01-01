@@ -1,16 +1,25 @@
-package adeflow_test
+package adeflow
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -19,7 +28,7 @@ import (
 
 const prepScenario = "ade-worktree-prepare"
 
-var prepItemMask = flowharness.Mask("createdAt", "expiresAt", "taskId")
+var prepItemMask = flowtest.Mask("createdAt", "expiresAt", "taskId")
 
 type prepFixture struct {
 	*orFixture
@@ -29,7 +38,7 @@ type prepFixture struct {
 
 // newPrepFixture is a live task with api (worktree), web (draft row of the agent's own) and lib
 // (someone else's remote-only branch sara/topic); web and lib have a prepare script.
-func newPrepFixture(t *testing.T, live bool, opts ...flowharness.Opt) *prepFixture {
+func newPrepFixture(t *testing.T, live bool, opts ...wireapp.Opt) *prepFixture {
 	t.Helper()
 	f := &prepFixture{orFixture: newORFixture(t, nil, liveActions(t), opts...)}
 	webRepo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "web"))
@@ -64,11 +73,38 @@ type prepOutcome struct {
 	err error
 }
 
-func (f *prepFixture) prepare(repo string) <-chan prepOutcome {
+func (f *prepFixture) prepare(t *testing.T, repo string) <-chan prepOutcome {
+	return f.prepareAs(t, f.call, repo)
+}
+
+// prepareAs calls state worktree.prepare with a grant of call's task and returns the pending reply.
+func (f *prepFixture) prepareAs(t *testing.T, call agentmcp.SpaceCall, repo string) <-chan prepOutcome {
+	t.Helper()
+	grant, err := f.app.Test.AgentGrant(ctx, testseam.AgentGrantArgs{TaskID: call.TaskID, Role: call.Role, Space: true})
+	if err != nil {
+		t.Fatalf("AgentGrant: %v", err)
+	}
+	agent := f.app.AgentTools(grant)
+	args := map[string]any{}
+	if repo != "" {
+		args["repo"] = repo
+	}
 	out := make(chan prepOutcome, 1)
 	go func() {
-		res, err := f.app.W.AdeBoard.PrepareWorktrees(ctx, f.call, repo)
-		out <- prepOutcome{res, err}
+		var o prepOutcome
+		res, err := agent.CallTool(context.Background(), &mcp.CallToolParams{Name: "state", Arguments: map[string]any{"action": "worktree.prepare", "args": args}})
+		switch {
+		case err != nil:
+			o.err = err
+		case res.IsError:
+			o.err = errors.New(resultText(res))
+		default:
+			var raw []byte
+			if raw, o.err = json.Marshal(res.StructuredContent); o.err == nil {
+				o.err = json.Unmarshal(raw, &o.res)
+			}
+		}
+		out <- o
 	}()
 	return out
 }
@@ -87,7 +123,7 @@ func wantPrepare(t *testing.T, out <-chan prepOutcome) agentmcp.PrepareResult {
 	return agentmcp.PrepareResult{}
 }
 
-func prepItems(app *flowharness.App) []approvals.Item {
+func prepItems(app *wireapp.App) []approvals.Item {
 	all, err := app.W.ApprovalsSvc.List()
 	if err != nil {
 		return nil
@@ -101,7 +137,7 @@ func prepItems(app *flowharness.App) []approvals.Item {
 	return out
 }
 
-func waitPrepItem(t *testing.T, app *flowharness.App) approvals.Item {
+func waitPrepItem(t *testing.T, app *wireapp.App) approvals.Item {
 	t.Helper()
 	var got approvals.Item
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -159,7 +195,7 @@ func (f *prepFixture) waitWorktree(t *testing.T, repoID string) adewire.Branch {
 }
 
 func TestWorktreePrepare(t *testing.T) {
-	f := newPrepFixture(t, true, flowharness.WithTaskRequestWait(30*time.Second))
+	f := newPrepFixture(t, true, wireapp.WithTaskRequestWait(30*time.Second))
 	f.addRows(t)
 	flag := filepath.Join(t.TempDir(), "go")
 	setPrepare(t, f.app, f.web, "while [ ! -e "+flag+" ]; do sleep 0.1; done\necho ran > prepared.marker")
@@ -169,7 +205,7 @@ func TestWorktreePrepare(t *testing.T) {
 	f.stateRepo(t, "web", func(r map[string]any) bool { return r["prepare"] == "none" && r["note"] != nil })
 
 	// An own row needs no approval: the worktree is made and the script runs.
-	res := wantPrepare(t, f.prepare("web"))
+	res := wantPrepare(t, f.prepare(t, "web"))
 	if it := itemOf(t, res, "web"); it.Status != agentmcp.StatusWaiting {
 		t.Fatalf("web item = %+v, want waiting while the script runs", it)
 	}
@@ -188,19 +224,19 @@ func TestWorktreePrepare(t *testing.T) {
 		t.Fatalf("prepare script did not run in the worktree: %v", err)
 	}
 	f.stateRepo(t, "web", func(r map[string]any) bool { return r["prepare"] == "ready" && r["worktree"] == web.Worktree })
-	if it := itemOf(t, wantPrepare(t, f.prepare("web")), "web"); it.Status != agentmcp.StatusDone || !strings.Contains(it.Message, web.Worktree) {
+	if it := itemOf(t, wantPrepare(t, f.prepare(t, "web")), "web"); it.Status != agentmcp.StatusDone || !strings.Contains(it.Message, web.Worktree) {
 		t.Fatalf("second call item = %+v, want done at the worktree", it)
 	}
 
 	// Someone else's branch asks first; a second call while the item is open answers waiting.
-	first := f.prepare("lib")
+	first := f.prepare(t, "lib")
 	item := waitPrepItem(t, f.app)
 	if item.Operation.Class != "run" || item.Origin.TaskID != f.orch.ID || item.Target.Name != "Ship login" || !strings.Contains(string(item.Payload), "prepared.marker") {
 		t.Fatalf("item = %+v, want the run request with the script", item)
 	}
 	f.app.Contract(t, prepScenario, "ApprovalsService.List#worktreePrepare", []approvals.Item{item}, prepItemMask)
 	f.stateRepo(t, "lib", func(r map[string]any) bool { return r["prepare"] == "approval" })
-	again := wantPrepare(t, f.prepare("lib"))
+	again := wantPrepare(t, f.prepare(t, "lib"))
 	if it := itemOf(t, again, "worktrees"); it.Status != agentmcp.StatusWaiting || !strings.Contains(it.Message, "already asked") {
 		t.Fatalf("second call = %+v, want waiting: already asked", it)
 	}
@@ -229,11 +265,11 @@ func TestWorktreePrepare(t *testing.T) {
 // A refusal leaves the row without a worktree; an unanswered request times out; archiving
 // withdraws an open one.
 func TestWorktreePrepareVerdicts(t *testing.T) {
-	f := newPrepFixture(t, false, flowharness.WithTaskRequestWait(3*time.Second))
+	f := newPrepFixture(t, false, wireapp.WithTaskRequestWait(3*time.Second))
 	f.addRows(t)
 	setPrepare(t, f.app, f.lib, "echo ran > prepared.marker")
 
-	denied := f.prepare("lib")
+	denied := f.prepare(t, "lib")
 	answerTask(t, f.app, waitPrepItem(t, f.app), false)
 	res := wantPrepare(t, denied)
 	if it := itemOf(t, res, "lib"); it.Status != agentmcp.StatusDenied || !strings.Contains(it.Message, "declined preparing lib") {
@@ -243,7 +279,7 @@ func TestWorktreePrepareVerdicts(t *testing.T) {
 		t.Fatalf("lib row after a denial = worktree %q setup %+v, want none", br.Worktree, br.Setup)
 	}
 
-	slow := f.prepare("lib")
+	slow := f.prepare(t, "lib")
 	waitPrepItem(t, f.app)
 	res = wantPrepare(t, slow)
 	if it := itemOf(t, res, "lib"); it.Status != agentmcp.StatusFailed || !strings.Contains(it.Message, "did not answer within 3 seconds") {
@@ -251,7 +287,7 @@ func TestWorktreePrepareVerdicts(t *testing.T) {
 	}
 	testx.WaitUntil(t, waitFor, func() bool { return len(prepItems(f.app)) == 0 })
 
-	withdrawn := f.prepare("lib")
+	withdrawn := f.prepare(t, "lib")
 	waitPrepItem(t, f.app)
 	if err := f.app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: f.orch.ID}); err != nil {
 		t.Fatal(err)
@@ -265,11 +301,11 @@ func TestWorktreePrepareVerdicts(t *testing.T) {
 
 // Two calls asked at once: one asks the user, the other answers waiting, never failed.
 func TestWorktreePrepareConcurrent(t *testing.T) {
-	f := newPrepFixture(t, false, flowharness.WithTaskRequestWait(3*time.Second))
+	f := newPrepFixture(t, false, wireapp.WithTaskRequestWait(3*time.Second))
 	f.addRows(t)
 	setPrepare(t, f.app, f.lib, "echo ran > prepared.marker")
 
-	first, second := f.prepare("lib"), f.prepare("lib")
+	first, second := f.prepare(t, "lib"), f.prepare(t, "lib")
 	// The other call must return while the ask is open: one still unplanned at the answer would
 	// ask anew.
 	var early prepOutcome
@@ -299,7 +335,7 @@ func TestWorktreePrepareRetry(t *testing.T) {
 	f := newPrepFixture(t, false)
 	f.addRows(t)
 	setPrepare(t, f.app, f.web, "echo broke >&2; exit 3")
-	res := wantPrepare(t, f.prepare("web"))
+	res := wantPrepare(t, f.prepare(t, "web"))
 	var web adewire.Branch
 	testx.WaitUntil(t, waitFor, func() bool {
 		web = f.rowOf(t, f.web)
@@ -309,7 +345,7 @@ func TestWorktreePrepareRetry(t *testing.T) {
 		t.Fatalf("first item = %+v, want not done", it)
 	}
 	setPrepare(t, f.app, f.web, "echo fixed > prepared.marker")
-	res = wantPrepare(t, f.prepare("web"))
+	res = wantPrepare(t, f.prepare(t, "web"))
 	if it := itemOf(t, res, "web"); it.Status == agentmcp.StatusFailed {
 		t.Fatalf("retry item = %+v, want the script started or done", it)
 	}
@@ -322,7 +358,7 @@ func TestWorktreePrepareRetry(t *testing.T) {
 // A review task: a launch on its unprepared row is refused, prepare makes a detached worktree,
 // and Make task switches that folder to the branch without rerunning the script.
 func TestWorktreePrepareReviewTask(t *testing.T) {
-	f := newPrepFixture(t, false, flowharness.WithTaskRequestWait(30*time.Second))
+	f := newPrepFixture(t, false, wireapp.WithTaskRequestWait(30*time.Second))
 	setPrepare(t, f.app, f.lib, "echo ran >> prepared.marker")
 	res, err := f.app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: f.lib, Name: "sara/topic"})
 	if err != nil {
@@ -335,11 +371,7 @@ func TestWorktreePrepareReviewTask(t *testing.T) {
 	}
 
 	call := agentmcp.SpaceCall{TaskID: id, Role: agentmcp.RoleOrchestrator}
-	out := make(chan prepOutcome, 1)
-	go func() {
-		r, err := f.app.W.AdeBoard.PrepareWorktrees(ctx, call, "")
-		out <- prepOutcome{r, err}
-	}()
+	out := f.prepareAs(t, call, "")
 	answerTask(t, f.app, waitPrepItem(t, f.app), true)
 	wantPrepare(t, out)
 	var br adewire.Branch
