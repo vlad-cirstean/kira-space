@@ -138,7 +138,8 @@ func scanGrpcHistoryEntry(row rowScanner) (model.GrpcCallHistoryEntry, error) {
 	return e, nil
 }
 
-// grpcHistoryTable is the historyTable[T] instance that List, Delete, Adopt and the scratch sweep delegate to.
+// grpcHistoryTable is the historyTable[T] instance that List, Delete, Adopt and the scratch sweep
+// delegate to.
 var grpcHistoryTable = historyTable[model.GrpcCallHistoryEntry]{
 	scope: "grpc_history", cols: grpcHistoryColumns,
 	columns: grpcHistoryEntryColumns, scan: scanGrpcHistoryEntry,
