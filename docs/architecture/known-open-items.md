@@ -13,6 +13,9 @@ Known open items: real, currently-true limitations, one list.
 - **The complete flow suite has no CI job.** `test:flows:complete` (`KIRA_FLOW_COMPLETE`) runs only by hand. PR CI's `test-matrix` job runs the other container packages and the complete adapter matrix (`KIRA_TEST_MATRIX`).
 - **A long exec run cannot be stopped from the phone (P776).** Stop lives in the desktop Operations panel and status bar; mobileweb has no ops panel. The time caps still end the run.
 - **`ade_tasks.color` CHECK still allows 0-19 (P764).** The store holds 10 slots; Go guards the patch and create paths. Tighten to `BETWEEN 0 AND 9` the next time `ade_tasks` is rebuilt. A direct write of 10-19 would paint as slot modulo 10.
+- **A proof screenshot over about 48 MiB cannot be saved or copied to a folder batch (P1013).** The PNG goes as base64 in
+  one call, and the app refuses a call over 64 MiB (`kira-backend` `CallError::TooLarge`). `ProofService`'s own 64 MiB
+  image limit is never reached. Read from the code, not seen in the app.
 - **A window move followed by a quit within 300 ms loses the new bounds (P1001).** `shell.PersistBounds` debounces the write and quit does not flush it. Seen in the wire harness; not checked in the real shell.
 - **Tab drag-out is off on Linux Wayland (P722).** No global window position exists; the tab menu moves tabs there.
 - **The GPUI app package is not checked on a Mac (P967).** v0.4.7's `install smoke (macOS)` passed install, start

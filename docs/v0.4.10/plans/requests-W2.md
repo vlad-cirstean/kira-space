@@ -11,8 +11,12 @@ One section per session, append only.
   `BindingActive`).
 - A window closed without the handshake is `WindowMgr.Vanish`; there is no `Drop`.
 
-## P1011
+## Session 2
 
 - `TestOpIDs` cannot run an Execute with no op id: the engine stream refuses it (`opId is required`), and every Go
   caller of `Router.Execute` passes one. The test now checks the minted id on a disconnect row. A `testseam` call
   running `Router.Execute` with an empty id would restore the original path.
+- Not blocking. Git commands a test runs itself (`rig.Repo`) read the machine's git config: `wireapp` sets no environment
+  in the test process, as `flowharness` did. A global `commit.gpgsign` changes commit ids and breaks contracts. `gitflow`
+  sets `app.Env()` with `t.Setenv` after `New` (`newApp`). A hermetic git environment in `rig` would cover every package.
+- Not blocking (accepted by Session 1): generated `DockerService.Status` should return its error instead of panicking.
