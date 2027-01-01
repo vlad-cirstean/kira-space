@@ -8,12 +8,13 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+use kira_process::stream::{self, Exited, Pipes, Spec};
 use kira_process::{Env, Group, Kill, own_env};
 use tokio::time::timeout;
 use tokio_util::sync::{CancellationToken, DropGuard};
 
 use super::{ByteStream, Closing, Dial, Dialed, Transport, cancelled};
-use crate::child::{self, Exited, Pipes, Spec, Stderr, byte_stream};
+use crate::child::{Stderr, byte_stream};
 
 /// Bounds the stderr a link passes on; the rest is read and dropped.
 pub const STDERR_CAP: usize = 64 << 10;
@@ -70,7 +71,7 @@ impl ProcessLink {
             kill: Kill::Now,
             stderr,
         };
-        let (pipes, exited, driver) = child::start(kill.clone(), spec).await?;
+        let (pipes, exited, driver) = stream::start(kill.clone(), spec).await?;
         let stream = ProcessStream {
             pipes,
             exited,

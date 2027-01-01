@@ -6,11 +6,12 @@ use std::io;
 use std::path::Path;
 use std::time::Duration;
 
+use kira_process::stream::{self, Exited, Pipes, Spec};
 use kira_process::{Env, Group, Kill};
 use tokio_util::sync::CancellationToken;
 
 use crate::Driver;
-use crate::child::{self, Exited, Pipes, Spec, Stderr, byte_stream};
+use crate::child::{Stderr, byte_stream};
 use crate::transport::cancelled;
 
 /// Bounds one service process: a fetch or push of an enormous history.
@@ -45,7 +46,7 @@ impl Service {
             kill: Kill::Term,
             stderr,
         };
-        let (pipes, exited, driver) = child::start(cancel.clone(), spec).await?;
+        let (pipes, exited, driver) = stream::start(cancel.clone(), spec).await?;
         Ok((Self { pipes, exited }, driver))
     }
 

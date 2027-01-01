@@ -161,14 +161,14 @@ pub async fn run_io_tail(
 
 /// Keeps the last `max` bytes; compacts only at twice `max`, so each byte is copied a bounded
 /// number of times.
-struct TailBuffer {
+pub struct TailBuffer {
     max: usize,
     buf: Vec<u8>,
     dropped: bool,
 }
 
 impl TailBuffer {
-    fn new(max: usize) -> Self {
+    pub fn new(max: usize) -> Self {
         Self {
             max,
             buf: Vec::new(),
@@ -176,7 +176,7 @@ impl TailBuffer {
         }
     }
 
-    fn write(&mut self, bytes: &[u8]) {
+    pub fn write(&mut self, bytes: &[u8]) {
         self.buf.extend_from_slice(bytes);
         if self.buf.len() > 2 * self.max {
             self.cut();
@@ -190,7 +190,8 @@ impl TailBuffer {
         }
     }
 
-    fn finish(mut self) -> (Vec<u8>, bool) {
+    /// The kept bytes, and whether earlier ones were dropped.
+    pub fn finish(mut self) -> (Vec<u8>, bool) {
         self.cut();
         (self.buf, self.dropped)
     }

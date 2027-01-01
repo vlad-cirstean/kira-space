@@ -11,6 +11,7 @@ pub mod roots;
 pub mod run;
 pub mod shell;
 pub mod socket;
+pub mod stream;
 pub mod tool;
 pub mod user_env;
 
