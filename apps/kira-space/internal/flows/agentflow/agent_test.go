@@ -3,11 +3,11 @@ package agentflow_test
 import (
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 )
 
 func TestInfoNamesTheProvider(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	info, err := app.W.AgentSvc.Info()
 	if err != nil {
 		t.Fatal(err)
