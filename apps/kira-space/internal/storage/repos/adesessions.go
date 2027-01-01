@@ -88,7 +88,7 @@ func (r *AdeSessionsRepo) ListTask() ([]model.AdeSession, error) {
 // HasTask reports whether any session row, running or stopped, belongs to the task.
 func (r *AdeSessionsRepo) HasTask(taskID string) (bool, error) {
 	c := kiraschema.AdeSessions
-	n, err := adeCount(r.DB, r.Dialect, c.Table, func(sb *sqlbuilder.SelectBuilder) []string { return []string{sb.Equal(c.TaskID, taskID)} })
+	n, err := countRows(r.DB, r.Dialect, c.Table, func(sb *sqlbuilder.SelectBuilder) []string { return []string{sb.Equal(c.TaskID, taskID)} })
 	if err != nil {
 		return false, fmt.Errorf("repos: count ade sessions of task %s: %w", taskID, err)
 	}
@@ -427,11 +427,4 @@ func (r *AdeSessionsRepo) TakeRestoreSessions() ([]RestoreMark, error) {
 		return nil, fmt.Errorf("repos: commit take restore sessions: %w", err)
 	}
 	return marks, nil
-}
-
-func nullableString(s string) any {
-	if s == "" {
-		return nil
-	}
-	return s
 }

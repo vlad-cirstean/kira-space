@@ -56,7 +56,7 @@ func (r *AdeTaskRepo) GetArtifact(id string) (*model.AdeTaskArtifact, error) {
 // CountArtifacts returns how many artifacts the task has stored.
 func (r *AdeTaskRepo) CountArtifacts(taskID string) (int, error) {
 	c := kiraschema.AdeTaskArtifacts
-	n, err := adeCount(r.DB, r.Dialect, c.Table, func(sb *sqlbuilder.SelectBuilder) []string { return []string{sb.Equal(c.TaskID, taskID)} })
+	n, err := countRows(r.DB, r.Dialect, c.Table, func(sb *sqlbuilder.SelectBuilder) []string { return []string{sb.Equal(c.TaskID, taskID)} })
 	if err != nil {
 		return 0, fmt.Errorf("repos: count artifacts %s: %w", taskID, err)
 	}

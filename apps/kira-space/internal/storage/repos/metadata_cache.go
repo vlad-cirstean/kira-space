@@ -4,10 +4,11 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log/slog"
+
 	"github.com/kirathecat/kira-studio/internal/kiraschema"
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 	"github.com/kirathecat/kira-studio/internal/sqlb"
-	"log/slog"
 )
 
 // maxMetadataPayloadBytes and maxMetadataRowsPerConnection cap one connection's cached metadata.

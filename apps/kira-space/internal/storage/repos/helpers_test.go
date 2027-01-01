@@ -2,8 +2,9 @@ package repos_test
 
 import (
 	"database/sql"
-	"github.com/kirathecat/kira-studio/internal/kiratime"
 	"testing"
+
+	"github.com/kirathecat/kira-studio/internal/kiratime"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"

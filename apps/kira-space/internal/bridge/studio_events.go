@@ -2,6 +2,7 @@ package bridge
 
 import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/appevent"
 )
 
 // Studio channels; strings Space reuses with another payload carry a "studio:" prefix.
@@ -58,15 +59,15 @@ type DbSources struct {
 
 // AttachDb subscribes to every producer in s and returns one detach; detach it first in quit
 // teardown.
-func (ev *Events) AttachDb(s DbSources) (detach func()) {
+func AttachDb(out appevent.Emitter, s DbSources) (detach func()) {
 	unsubState := s.Connections.OnStateChange(func(st model.ConnectionState) {
-		ev.emit.Emit(ChannelConnectionState, st)
+		out.Emit(ChannelConnectionState, st)
 	})
 	unsubInvalidated := s.Connections.OnMetadataInvalidated(func(connectionID string) {
-		ev.emit.Emit(ChannelMetadataInvalidated, connectionID)
+		out.Emit(ChannelMetadataInvalidated, connectionID)
 	})
 	unsubList := s.Connections.OnListChanged(func(list []model.ConnectionSummary) {
-		ev.emit.Emit(ChannelConnectionsChanged, list)
+		out.Emit(ChannelConnectionsChanged, list)
 	})
 	return func() {
 		unsubState()

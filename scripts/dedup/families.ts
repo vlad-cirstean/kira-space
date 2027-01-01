@@ -121,6 +121,14 @@ export const FAMILIES: readonly Family[] = [
     lib: { go: /strconv\.Quote/, rs: /\bsql::quote_literal\b/ },
   },
   {
+    id: 'redact',
+    go: {
+      name: n('^redact(?:text|json|argv)$'),
+      notIn: /(?:^|\/)internal\/redact\//,
+    },
+    lib: { go: /\bredact\.(?:Text|JSON|Argv)\(/ },
+  },
+  {
     id: 'sql-ident',
     go: {
       name: n('quoteident|quoteidentifier|escapeident'),

@@ -123,7 +123,7 @@ var dbAuditCols = []string{
 // first, and how many calls the task holds in all; limit <= 0 lists every call.
 func (r *DbAuditRepo) ListForTask(taskID string, limit int) ([]model.DbAuditCall, int, error) {
 	a := kiraschema.AdeDbAudit
-	total, err := adeCount(r.DB, r.Dialect, a.Table, func(sb *sqlbuilder.SelectBuilder) []string {
+	total, err := countRows(r.DB, r.Dialect, a.Table, func(sb *sqlbuilder.SelectBuilder) []string {
 		return []string{sb.Equal(a.TaskID, taskID), sb.Equal(a.Kind, model.DbAuditKindCall)}
 	})
 	if err != nil {

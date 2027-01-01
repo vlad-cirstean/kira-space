@@ -54,7 +54,7 @@ var table = map[string]string{
 		"internal/agentsandbox/sandboxtest internal/scripts/scriptstest @repocfg/repocfgtest @apifiles/apifilestest scripts " +
 		"internal/llmprompts/cmd internal/sidecar/client internal/wirereport",
 	Util: "internal/ids internal/ipcerr internal/jsonx internal/kiratime internal/bytelru internal/lenframe internal/credshape " +
-		"internal/palette internal/textloss internal/tokenauth packages/theme/src/i18n @door",
+		"internal/palette internal/redact internal/textloss internal/tokenauth packages/theme/src/i18n @door",
 }
 
 // exactAreas hold packages a prefix must not reach: the app's internal root holds only a layering
@@ -68,11 +68,11 @@ var bridgeFiles = map[string]string{
 	"harness":  "agent agentcontext agentport agentsettings agentusage",
 	"api":      "apiconfig apidata collections environments grpc grpchistory http responsehistory variables",
 	"studio":   "connectionconfig connections console datagrip filters maskreview maskrules queries schema tree studio_events studio_stream",
-	"mcpexec":  "clitools dbmcp dbmcp_api dbmcp_exec dbmcp_scripts dbmcp_tables prepared",
+	"mcpexec":  "dbmcp dbmcp_api dbmcp_exec dbmcp_scripts dbmcp_tables prepared",
 	"agentapi": "keptvars",
 	"approve":  "approvals prompts",
 	"git":      "gitcredential gitgraph gitservice gitservice_graph gitservice_review gitservice_writes gitwindows",
-	"githost":  "githost",
+	"githost":  "clitools githost",
 	"files":    "codeworkspace openedfiles filehandlers files",
 	"scripts":  "customscripts scriptruns",
 	"docker":   "docker",
@@ -202,6 +202,17 @@ func Stays(pkg string) bool {
 	return Helpers[pkg] != "" || slices.Contains(Doors, pkg) || slices.Contains(Program, pkg) || pkg == Generator
 }
 
+// Shared are the files of a mixed folder that both sides use, each with why. They import only
+// helpers and stay when the core's files go.
+var Shared = map[string]string{
+	AppPrefix + "bridge/stream.go":              "the renderer connection the engine stream and git graph read",
+	AppPrefix + "storage/model/textlen.go":      "text length as the renderer counts it",
+	AppPrefix + "storage/model/validation.go":   "validation error of stored records",
+	AppPrefix + "storage/repos/helpers.go":      "row scan and value helpers",
+	AppPrefix + "storage/repos/instant.go":      "time column format",
+	AppPrefix + "storage/repos/runnergrants.go": "one grant table, one value per side",
+}
+
 // Helpers are the packages outside the block that it may import, each with why. A helper imports
 // only helpers. The block's own files of storage/model and storage/repos move with it.
 var Helpers = map[string]string{
@@ -238,6 +249,7 @@ var Helpers = map[string]string{
 	"internal/procgroup":   "child process groups",
 	"internal/procroots":   "process roots for metrics",
 	"internal/ptyfile":     "pty file handling",
+	"internal/redact":      "redaction of text, JSON and argv",
 	"internal/secrets":     "encryption at rest",
 	"internal/sqlb":        "SQL builder",
 	"internal/sqlitex":     "SQLite",

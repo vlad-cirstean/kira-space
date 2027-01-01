@@ -1,4 +1,4 @@
-package oplog
+package redact
 
 import (
 	"reflect"
@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestRedactArgv(t *testing.T) {
+func TestArgv(t *testing.T) {
 	in := []string{
 		"-c", "http.extraheader=Authorization: bearer abc",
 		"-chttp.proxy=http://u:pw@proxy:3128",
@@ -23,7 +23,7 @@ func TestRedactArgv(t *testing.T) {
 		"--token", "keepsPositional",
 		"clone", "https://***@github.com/o/r.git", "plain",
 	}
-	got := RedactArgv(in)
+	got := Argv(in)
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %q\nwant %q", got, want)
 	}
@@ -32,9 +32,9 @@ func TestRedactArgv(t *testing.T) {
 	}
 }
 
-func TestRedactJSON(t *testing.T) {
+func TestJSON(t *testing.T) {
 	raw := []byte(`{"token":"s3","n":5,"url":"https://a:b@h/x","args":["push","-c","x.password=p","https://u:p@h/r"],"nested":{"authorization":"Bearer z","list":["https://a:b@h","https://ghp_tok@github.com/o/r.git"]}}`)
-	got := RedactJSON(raw, 4096)
+	got := JSON(raw, 4096)
 	for _, leak := range []string{"s3", "Bearer z", "a:b@", "u:p@", "ghp_tok", "x.password=p"} {
 		if strings.Contains(got, leak) {
 			t.Fatalf("leaked %q in %s", leak, got)
@@ -43,7 +43,7 @@ func TestRedactJSON(t *testing.T) {
 	if !strings.Contains(got, `"n":5`) {
 		t.Fatalf("number changed: %s", got)
 	}
-	if cut := RedactJSON([]byte(`{"a":"ééééé"}`), 8); !strings.HasSuffix(cut, "…") || strings.ContainsRune(cut, '�') {
+	if cut := JSON([]byte(`{"a":"ééééé"}`), 8); !strings.HasSuffix(cut, "…") || strings.ContainsRune(cut, '�') {
 		t.Fatalf("bad truncation %q", cut)
 	}
 }

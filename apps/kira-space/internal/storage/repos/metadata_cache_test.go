@@ -3,8 +3,9 @@ package repos_test
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/kirathecat/kira-studio/internal/kiratime"
 	"testing"
+
+	"github.com/kirathecat/kira-studio/internal/kiratime"
 )
 
 // Put merges kinds: the unique index is (connection_id, path) with `kind` in the payload, so

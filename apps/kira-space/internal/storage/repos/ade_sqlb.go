@@ -24,16 +24,6 @@ func adeQual(alias string, cols []string) []string {
 	return out
 }
 
-func adeCount(q sqlb.Querier, d sqlb.Dialect, table string, where func(sb *sqlbuilder.SelectBuilder) []string) (int, error) {
-	sb := d.Select("COUNT(*)").From(table)
-	if where != nil {
-		sb.Where(where(sb)...)
-	}
-	var n int
-	err := sqlb.QueryRow(q, sb).Scan(&n)
-	return n, err
-}
-
 // adeLiveTaskIDs selects the ids of unarchived tasks, for IN subqueries.
 func adeLiveTaskIDs(d sqlb.Dialect) *sqlbuilder.SelectBuilder {
 	t := kiraschema.AdeTasks

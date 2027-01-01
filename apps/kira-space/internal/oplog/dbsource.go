@@ -7,6 +7,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/kiratime"
+	"github.com/kirathecat/kira-studio/internal/redact"
 )
 
 // DbEvent is the database host's op event; its type lives with the consumer of DbEventSource.
@@ -219,7 +220,7 @@ func capCommand(s *string) (*string, bool) {
 	if s == nil || len(*s) <= maxDbCommandBytes {
 		return s, false
 	}
-	c := truncateRunes(*s, maxDbCommandBytes)
+	c := redact.Cut(*s, maxDbCommandBytes)
 	return &c, true
 }
 
@@ -227,6 +228,6 @@ func capError(s *string) *string {
 	if s == nil || len(*s) <= maxDbErrorBytes {
 		return s
 	}
-	c := truncateRunes(*s, maxDbErrorBytes)
+	c := redact.Cut(*s, maxDbErrorBytes)
 	return &c
 }

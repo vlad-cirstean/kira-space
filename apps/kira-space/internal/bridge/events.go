@@ -71,8 +71,6 @@ type (
 	LlmPromptsChangedEvent struct {
 		Revision uint64 `json:"revision"`
 	}
-	// ConnectionConfigChangedEvent is an empty object: a window re-fetches the configs.
-	ConnectionConfigChangedEvent struct{}
 )
 
 // ChannelTerminal is the embedded terminal's push channel, EmitTo'd to its window.

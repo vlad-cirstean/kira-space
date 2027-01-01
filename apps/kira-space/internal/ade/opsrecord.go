@@ -6,6 +6,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/internal/redact"
 )
 
 // Session op kinds.
@@ -71,7 +72,7 @@ func (b *TaskBoard) mcpRecorder(ctx context.Context, c agentmcp.ToolCall) (conte
 	op := b.deps.Ops.Start(ctx, oplog.Meta{
 		Category: oplog.CategoryMCP, Kind: mcpOpKind(c), Source: "MCP " + c.Tool, Subject: b.opSubject(c.TaskID),
 	})
-	op.SetCommand(c.Tool + " " + oplog.RedactJSON(c.Args, 2<<10))
+	op.SetCommand(c.Tool + " " + redact.JSON(c.Args, 2<<10))
 	return oplog.WithOp(ctx, op), func(isError bool, text string, err error) {
 		oplog.FinishCall(op, isError, text, err)
 		b.markStateDirty(c.TaskID, true) // tool call is agent activity

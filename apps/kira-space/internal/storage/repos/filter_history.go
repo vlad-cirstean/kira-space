@@ -4,12 +4,13 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log/slog"
+	"unicode/utf8"
+
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/kiraschema"
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 	"github.com/kirathecat/kira-studio/internal/sqlb"
-	"log/slog"
-	"unicode/utf8"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )

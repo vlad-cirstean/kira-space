@@ -16,10 +16,10 @@ import (
 	"unicode/utf8"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/ids"
+	"github.com/kirathecat/kira-studio/internal/redact"
 )
 
 const (
@@ -278,7 +278,7 @@ func (r *Recorder) approvalRow(m callMeta, req dbmcp.ApprovalRequest) model.DbAu
 		Subject: req.SubjectKey(), Reason: reason, Stage: stage,
 	}
 	if req.Reason == dbmcp.ApprovalReasonExemption && req.Exemption != nil {
-		ex := exemptionJSON{Reason: truncateRunes(oplog.RedactText(req.Exemption.Reason), maxReasonRunes)}
+		ex := exemptionJSON{Reason: truncateRunes(redact.Text(req.Exemption.Reason), maxReasonRunes)}
 		for _, h := range req.Exemption.Hits {
 			ex.Limits = append(ex.Limits, limitJSON{Name: h.Limit, Threshold: strings.TrimSpace(fmt.Sprintf("%g %s", h.Max, h.Unit))})
 		}
@@ -303,7 +303,7 @@ func (r *Recorder) redactStatement(connectionID, statement string) (out string, 
 	if !ok {
 		return "", length, false, false
 	}
-	masked = oplog.RedactText(masked)
+	masked = redact.Text(masked)
 	if utf8.RuneCountInString(masked) > maxStatementRunes {
 		masked, truncated = string([]rune(masked)[:maxStatementRunes]), true
 	}
@@ -321,7 +321,7 @@ func (r *Recorder) refusalText(connectionID, text string) string {
 		// MariaDB.
 		return "refused (message not recorded)"
 	}
-	return truncateRunes(oplog.RedactText(masked), maxErrorRunes)
+	return truncateRunes(redact.Text(masked), maxErrorRunes)
 }
 
 func target(args map[string]any) string {
@@ -366,7 +366,7 @@ func runQuerySummary(args map[string]any) string {
 	if err != nil {
 		return ""
 	}
-	return oplog.RedactJSON(b, maxSummaryBytes)
+	return redact.JSON(b, maxSummaryBytes)
 }
 
 // summarise keeps allow-listed argument keys only; a url loses its credentials and query.
@@ -399,7 +399,7 @@ func summarise(args map[string]any) string {
 	if err != nil {
 		return ""
 	}
-	return oplog.RedactJSON(b, maxSummaryBytes)
+	return redact.JSON(b, maxSummaryBytes)
 }
 
 func stripURL(raw string) string {
@@ -408,7 +408,7 @@ func stripURL(raw string) string {
 		return ""
 	}
 	u.User, u.RawQuery, u.Fragment = nil, "", ""
-	return oplog.RedactText(u.String())
+	return redact.Text(u.String())
 }
 
 func truncateRunes(s string, n int) string {

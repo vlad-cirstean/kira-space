@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
+	"github.com/kirathecat/kira-studio/internal/redact"
 )
 
 // RecordingRunner decorates the shared gitclient.Runner so every git spawn is logged as a step of
@@ -28,7 +29,7 @@ func (r *RecordingRunner) Start(ctx context.Context, gitPath string, spec gitcli
 	if r.Log == nil || spec.Stdin {
 		return r.Inner.Start(ctx, gitPath, spec)
 	}
-	argv := RedactArgv(spec.Args)
+	argv := redact.Argv(spec.Args)
 	if step := OpFrom(ctx).BeginStep(argv, spec.ReadOnly); step != nil {
 		p, err := r.Inner.Start(ctx, gitPath, spec)
 		if err != nil {

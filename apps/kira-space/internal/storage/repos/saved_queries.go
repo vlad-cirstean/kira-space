@@ -5,14 +5,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
+	"strings"
+
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/kiraschema"
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 	"github.com/kirathecat/kira-studio/internal/sqlb"
-	"log/slog"
-	"strings"
 
 	"github.com/huandu/go-sqlbuilder"
+
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 

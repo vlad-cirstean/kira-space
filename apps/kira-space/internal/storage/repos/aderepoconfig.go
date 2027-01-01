@@ -245,10 +245,3 @@ func (r *AdeRepoConfigRepo) SetSource(codeRepoID, source string) error {
 	}
 	return nil
 }
-
-func boolInt(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
-}

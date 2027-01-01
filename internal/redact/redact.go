@@ -1,4 +1,5 @@
-package oplog
+// Package redact masks secrets in text shown or stored, and cuts it to a byte cap.
+package redact
 
 import (
 	"bytes"
@@ -15,17 +16,17 @@ var (
 	urlUserinfo = regexp.MustCompile(`([a-zA-Z][a-zA-Z0-9+.-]*://)[^/\s@]+@`)
 )
 
-// RedactText masks URL credentials in free text.
-func RedactText(s string) string {
+// Text masks URL credentials in free text.
+func Text(s string) string {
 	if !strings.Contains(s, "://") {
 		return s
 	}
 	return urlUserinfo.ReplaceAllString(s, "${1}"+redacted+"@")
 }
 
-// RedactArgv masks secrets in a git argv: URL userinfo, secret-keyed `-c`/`--config-env` values and
+// Argv masks secrets in a git argv: URL userinfo, secret-keyed `-c`/`--config-env` values and
 // `--password=` flags; input unmodified.
-func RedactArgv(argv []string) []string {
+func Argv(argv []string) []string {
 	out := make([]string, len(argv))
 	for i, a := range argv {
 		switch {
@@ -40,10 +41,10 @@ func RedactArgv(argv []string) []string {
 			if secretKey.MatchString(name) {
 				out[i] = name + "=" + redacted
 			} else {
-				out[i] = name + "=" + RedactText(val)
+				out[i] = name + "=" + Text(val)
 			}
 		default:
-			out[i] = RedactText(a)
+			out[i] = Text(a)
 		}
 	}
 	return out
@@ -52,32 +53,32 @@ func RedactArgv(argv []string) []string {
 func redactKeyValue(kv string) string {
 	key, val, ok := strings.Cut(kv, "=")
 	if !ok {
-		return RedactText(kv)
+		return Text(kv)
 	}
 	if secretKey.MatchString(key) {
 		return key + "=" + redacted
 	}
-	return key + "=" + RedactText(val)
+	return key + "=" + Text(val)
 }
 
-// RedactJSON renders MCP tool arguments for display: secret-keyed values and URL credentials
-// masked, `args` through RedactArgv, truncated to maxBytes.
-func RedactJSON(raw []byte, maxBytes int) string {
+// JSON renders MCP tool arguments for display: secret-keyed values and URL credentials
+// masked, `args` through Argv, truncated to maxBytes.
+func JSON(raw []byte, maxBytes int) string {
 	var v any
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	var s string
 	if err := dec.Decode(&v); err != nil {
-		s = RedactText(string(raw))
+		s = Text(string(raw))
 	} else {
 		b, err := json.Marshal(redactValue("", v))
 		if err != nil {
-			s = RedactText(string(raw))
+			s = Text(string(raw))
 		} else {
 			s = string(b)
 		}
 	}
-	return truncateRunes(s, maxBytes)
+	return Cut(s, maxBytes)
 }
 
 func redactValue(key string, v any) any {
@@ -99,7 +100,7 @@ func redactValue(key string, v any) any {
 			for i, x := range t {
 				strs[i] = x.(string)
 			}
-			red := RedactArgv(strs)
+			red := Argv(strs)
 			for i := range t {
 				t[i] = red[i]
 			}
@@ -110,7 +111,7 @@ func redactValue(key string, v any) any {
 		}
 		return t
 	case string:
-		return RedactText(t)
+		return Text(t)
 	}
 	return v
 }
@@ -124,8 +125,8 @@ func allStrings(a []any) bool {
 	return true
 }
 
-// truncateRunes cuts s to max bytes on a rune boundary plus an ellipsis.
-func truncateRunes(s string, max int) string {
+// Cut cuts s to max bytes on a rune boundary plus an ellipsis.
+func Cut(s string, max int) string {
 	if len(s) <= max {
 		return s
 	}
@@ -134,16 +135,4 @@ func truncateRunes(s string, max int) string {
 		cut--
 	}
 	return s[:cut] + "…"
-}
-
-// tail keeps the last max bytes of s on a rune boundary.
-func tail(s string, max int) string {
-	if len(s) <= max {
-		return s
-	}
-	cut := len(s) - max
-	for cut < len(s) && !utf8.RuneStart(s[cut]) {
-		cut++
-	}
-	return "…" + s[cut:]
 }

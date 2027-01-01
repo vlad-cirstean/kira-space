@@ -637,7 +637,7 @@ func (r *AdeTaskRepo) AddBranch(b model.AdeTaskBranch) (model.AdeTaskBranch, err
 	}
 	defer tx.Rollback() //nolint:errcheck
 	tk, bc := kiraschema.AdeTasks, kiraschema.AdeTaskBranches
-	exists, err := adeCount(tx, r.Dialect, tk.Table, func(sb *sqlbuilder.SelectBuilder) []string {
+	exists, err := countRows(tx, r.Dialect, tk.Table, func(sb *sqlbuilder.SelectBuilder) []string {
 		return []string{sb.Equal(tk.ID, b.TaskID), sb.IsNull(tk.ArchivedAt)}
 	})
 	if err != nil {
@@ -647,7 +647,7 @@ func (r *AdeTaskRepo) AddBranch(b model.AdeTaskBranch) (model.AdeTaskBranch, err
 		return model.AdeTaskBranch{}, ErrTaskNotFound
 	}
 	if b.Name == "" {
-		drafts, err := adeCount(tx, r.Dialect, bc.Table, func(sb *sqlbuilder.SelectBuilder) []string {
+		drafts, err := countRows(tx, r.Dialect, bc.Table, func(sb *sqlbuilder.SelectBuilder) []string {
 			return []string{sb.Equal(bc.TaskID, b.TaskID), sb.Equal(bc.CodeRepoID, b.CodeRepoID), sb.Equal(bc.Name, ""), sb.IsNull(bc.ArchivedAt)}
 		})
 		if err != nil {

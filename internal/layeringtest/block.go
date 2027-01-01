@@ -34,6 +34,9 @@ type BlockRules struct {
 	Helper func(dir string) bool
 	// Mixed reports a folder of several areas, whose files are named one by one.
 	Mixed func(dir string) bool
+	// Shared reports a file of a mixed folder that both sides use: a block file may use what it
+	// declares, and it imports only helpers; nil means none.
+	Shared func(file string) bool
 	// Typed also type checks Dirs: a block file may use from a mixed folder only what a block
 	// file declares.
 	Typed bool
@@ -186,7 +189,7 @@ func (c *checker) imports(file string, f *ast.File, inBlock bool) error {
 	dir := path.Dir(file)
 	allowed := c.Allowed
 	if !inBlock {
-		if !c.Helper(dir) {
+		if !c.Helper(dir) && !c.shared(file) {
 			return nil
 		}
 		allowed = c.Helper
@@ -206,6 +209,8 @@ func (c *checker) imports(file string, f *ast.File, inBlock bool) error {
 	}
 	return nil
 }
+
+func (c *checker) shared(file string) bool { return c.Shared != nil && c.Shared(file) }
 
 // data reads the tables a file names, through package kiraschema or in an SQL string.
 func (c *checker) data(file string, f *ast.File, inBlock bool) error {

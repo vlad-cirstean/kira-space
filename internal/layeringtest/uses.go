@@ -58,7 +58,7 @@ func (c *checker) uses() error {
 			}
 			use := file(p.Fset.Position(id.Pos()).Filename)
 			def := file(p.Fset.Position(obj.Pos()).Filename)
-			if use == "" || def == "" || !c.InBlock(use) || c.InBlock(def) || !c.Mixed(path.Dir(def)) {
+			if use == "" || def == "" || !c.InBlock(use) || c.InBlock(def) || c.shared(def) || !c.Mixed(path.Dir(def)) {
 				continue
 			}
 			subject := path.Dir(use)

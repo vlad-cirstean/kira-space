@@ -5,8 +5,6 @@ apps/kira-space/internal/oplog.TestBackgroundFailureDedupe: P1018 ported kira-sv
 apps/kira-space/internal/oplog.TestCancelNeverRunsAfterClearCancel: P1018 ported kira-svc-oplog a_cleared_cancel_never_runs
 apps/kira-space/internal/oplog.TestConcurrentOpsEmitRunningFirstFinalLast: P1018 ported kira-svc-oplog concurrent_operations_emit_running_first_and_the_outcome_last
 apps/kira-space/internal/oplog.TestEvictionKeepsEvictedOpLive: P1018 ported kira-svc-oplog an_evicted_running_operation_stays_live
-apps/kira-space/internal/oplog.TestRedactArgv: P1018 ported kira-svc-oplog argv_hides_keyed_values_and_url_credentials
-apps/kira-space/internal/oplog.TestRedactJSON: P1018 ported kira-svc-oplog json_hides_secrets_and_keeps_numbers
 apps/kira-space/internal/storage.TestKiraSchemaGenerated: P1018 drop statements are prepared instead
 apps/kira-space/internal/storage.TestSchemaInvariants: P1018 ported kira-svc-store every_table_is_strict_and_every_foreign_key_is_indexed
 apps/kira-space/internal/storage.TestSchemaSnapshot: P1018 ported kira-svc-store a_fresh_database_has_the_golden_schema

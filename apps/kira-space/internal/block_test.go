@@ -30,12 +30,13 @@ func blockRules(t *testing.T) layeringtest.BlockRules {
 		InBlock: func(file string) bool { return areas.IsBlock(of.File(file)) },
 		Allowed: func(dir string) bool {
 			if areas.Mixed(dir) {
-				return dir != areas.AppPrefix+"bridge"
+				return true
 			}
 			return areas.IsBlock(of.Pkg(dir)) || helper(dir) || slices.Contains(areas.Doors, dir)
 		},
 		Helper:      helper,
 		Mixed:       areas.Mixed,
+		Shared:      func(file string) bool { return areas.Shared[file] != "" },
 		Typed:       true,
 		Tables:      tables,
 		BlockTables: areas.BlockTables,

@@ -19,6 +19,9 @@ const maxConnectionSecretBytes = 64 << 10
 
 // ConnectionConfigService serves connection config files: status, text, secret names (never
 // values), write-only secret edits.
+// ConnectionConfigChangedEvent is an empty object: a window re-fetches the configs.
+type ConnectionConfigChangedEvent struct{}
+
 type ConnectionConfigService struct {
 	Deps appcore.Deps
 	// Files is the connections folder.

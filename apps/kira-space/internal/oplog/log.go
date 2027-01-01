@@ -12,6 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 	"github.com/kirathecat/kira-studio/internal/notify"
+	"github.com/kirathecat/kira-studio/internal/redact"
 )
 
 const (
@@ -395,7 +396,7 @@ func (o *Op) SetCommand(cmd string) {
 	}
 	o.log.mu.Lock()
 	o.cmdFixed = true
-	c := truncateRunes(cmd, maxCommandBytes)
+	c := redact.Cut(cmd, maxCommandBytes)
 	o.rec.Command = &c
 	snap := o.rec.clone()
 	o.log.mu.Unlock()
@@ -461,7 +462,7 @@ func (o *Op) Finish(status, errMsg string) {
 		}
 	}
 	if status == StatusError {
-		msg := RedactText(errMsg)
+		msg := redact.Text(errMsg)
 		if st := lastFailedStderr(o.rec.Steps); st != "" && !strings.Contains(msg, st) {
 			if msg != "" {
 				msg += "\n\n"
@@ -472,7 +473,7 @@ func (o *Op) Finish(status, errMsg string) {
 			o.rec.Error = &msg
 		}
 	} else if errMsg != "" {
-		msg := RedactText(errMsg)
+		msg := redact.Text(errMsg)
 		o.rec.Error = &msg
 	}
 
@@ -598,7 +599,7 @@ func (o *Op) BeginStep(argv []string, readOnly bool) *StepRef {
 		}
 		o.cmd += rendered
 		if len(o.cmd) > maxCommandBytes {
-			o.cmd = truncateRunes(o.cmd, maxCommandBytes)
+			o.cmd = redact.Cut(o.cmd, maxCommandBytes)
 			o.cmdFull = true
 		}
 		c := o.cmd
@@ -633,7 +634,7 @@ func (s *StepRef) End(status string, exit *int, stderr string) {
 		st.Status = status
 		st.ExitCode = exit
 		if status == StatusError && stderr != "" {
-			t := RedactText(tail(stderr, maxStderrTail))
+			t := redact.Text(tail(stderr, maxStderrTail))
 			st.Stderr = &t
 		}
 	}
