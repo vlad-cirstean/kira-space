@@ -119,7 +119,8 @@ export type Rule =
   | 'N28'
   | 'N29'
   | 'N30'
-  | 'N31';
+  | 'N31'
+  | 'N32';
 export interface Hit {
   rule: Rule;
   path: string;
