@@ -159,6 +159,28 @@ describe('the Rust backend', () => {
     expect(messages(service, crate('v', 'poc', [dep('s', { kind: 'dev' })]))).toHaveLength(1);
   });
 
+  test('a runner crate depends on base and runner crates only', () => {
+    const base = crate('kira-base', 'base');
+    const proto = crate('p', 'runner', [dep('kira-base')]);
+    expect(messages(base, proto, crate('j', 'runner', [dep('p')]))).toEqual([]);
+    const wire = crate('kira-wire', 'wire');
+    expect(messages(wire, crate('p', 'runner', [dep('kira-wire')]))).toHaveLength(1);
+  });
+
+  test('only runner, service and test depend on runner', () => {
+    const runner = crate('p', 'runner');
+    expect(messages(runner, crate('s', 'service', [dep('p')]))).toEqual([]);
+    expect(messages(runner, crate('t', 'test', [dep('p')]))).toEqual([]);
+    expect(messages(runner, crate('v', 'app', [dep('p')]))).toHaveLength(1);
+  });
+
+  test('a runner crate reaches no gpui crate and forbids unsafe', () => {
+    const gpui = dep('gpui', { path: undefined });
+    expect(messages(crate('p', 'runner', [gpui]))).toHaveLength(1);
+    const bad = new Map([['c/src/lib.rs', 'fn a() {}']]);
+    expect(unsafeHits(crate('p', 'runner'), bad)).toHaveLength(1);
+  });
+
   test('every crate root forbids unsafe', () => {
     const service = crate('s', 'service');
     const good = '//! Base.\n\n#![forbid(unsafe_code)]\n';

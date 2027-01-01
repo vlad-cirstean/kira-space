@@ -11,11 +11,14 @@
  * dev-dependency turns on a `test-support` feature. Only `kira-backend` names the sidecar, and the
  * app where it starts it.
  *
- * The Rust backend (layers `base`, `service` and `assembly`, and the crates `kira-backend` and
- * `kira-wire`) reaches no `gpui` crate and no crate of a layer of the app, through any number of
+ * A `runner` crate depends on `base` and `runner` crates only; only `runner`, `service` and `test`
+ * crates depend on it.
+ *
+ * The Rust backend (layers `base`, `service`, `assembly` and `runner`, and the crates
+ * `kira-backend` and `kira-wire`) reaches no `gpui` crate and no crate of a layer of the app, through any number of
  * crates. Only `app` and `test` depend on `assembly`; only `assembly`, `service` and `test` on
- * `service`. A `base`, `service` or `assembly` crate forbids `unsafe` in each crate root, unless
- * `UNSAFE_ALLOWED` names it, and no profile aborts on panic.
+ * `service`. A `base`, `service`, `assembly` or `runner` crate forbids `unsafe` in each crate root,
+ * unless `UNSAFE_ALLOWED` names it, and no profile aborts on panic.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -34,6 +37,7 @@ export const LAYERS = [
   'slice',
   'service',
   'assembly',
+  'runner',
   'app',
   'test',
   'poc',
@@ -48,8 +52,9 @@ const BARRED: Record<string, readonly string[]> = {
 const DEPENDED_ON_BY: Record<string, readonly string[]> = {
   assembly: ['app', 'test'],
   service: ['assembly', 'service', 'test'],
+  runner: ['runner', 'service', 'test'],
 };
-const BACKEND_SIDE_LAYERS = new Set(['base', 'service', 'assembly']);
+const BACKEND_SIDE_LAYERS = new Set(['base', 'service', 'assembly', 'runner']);
 const BACKEND_SIDE_CRATES = new Set(['kira-backend', 'kira-wire']);
 /** Layers no backend-side crate reaches, however far. */
 const APP_LAYERS = new Set(['query', 'i18n', 'ui', 'core', 'widget', 'slice', 'app']);
@@ -93,6 +98,9 @@ function dependencyHits(
     hits.push(`the i18n crate depends on ${d.name}; only base crates`);
   if (inner && layer === 'base' && theirs !== 'base')
     hits.push(`a base crate depends on ${d.name}; only base crates`);
+  // The runner program links these: nothing of the desktop comes with them.
+  if (inner && layer === 'runner' && theirs !== 'base' && theirs !== 'runner')
+    hits.push(`a runner crate depends on ${d.name}; only base and runner crates`);
   if (theirs && BARRED[layer]?.includes(theirs))
     hits.push(`a ${layer} crate depends on the ${theirs} crate ${d.name}`);
   const users = theirs ? DEPENDED_ON_BY[theirs] : undefined;
