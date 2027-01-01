@@ -1,20 +1,22 @@
 package termflow_test
 
 import (
+	"database/sql"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // resumeCall returns the args and stdin of the fake claude call that carried --resume.
-func resumeCall(t *testing.T, app *flowharness.App) (args, prompt string) {
+func resumeCall(t *testing.T, app *wireapp.App) (args, prompt string) {
 	t.Helper()
 	testx.WaitUntil(t, waitFor, func() bool {
 		files, _ := filepath.Glob(filepath.Join(app.FakeDir, "*.args"))
@@ -43,10 +45,10 @@ func argAfter(args, flag string) string {
 }
 
 func TestSmartScriptResume(t *testing.T) {
-	runMask := flowharness.Mask("createdAt", "startedAt", "finishedAt", "hash", "costUsd")
+	runMask := flowtest.Mask("createdAt", "startedAt", "finishedAt", "hash", "costUsd")
 
 	t.Run("quit", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		hold := filepath.Join(t.TempDir(), "hold")
 		app.Scenario(scenario(fakeagent.Action{WaitFile: hold}, fakeagent.Action{Name: "done"}))
 		rec := newSmart(t, app, "Say hi", nil)
@@ -86,16 +88,17 @@ func TestSmartScriptResume(t *testing.T) {
 	})
 
 	t.Run("crash", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		app.Scenario(scenario(fakeagent.Action{Name: "done"}))
 		rec := newSmart(t, app, "Say hi", nil)
 		id, _ := startSmart(t, app, scriptruns.RunArgs{ScriptID: rec.ID})
 		done := waitSmart(t, app, id, "done")
 		// A crashed process leaves the row running; Recover ends it on the next boot.
-		if _, err := app.DB().Exec(`UPDATE script_runs SET state = 'running', outcome_json = '', finished_at = NULL, resume_id = '' WHERE id = ?`, id); err != nil {
-			t.Fatal(err)
-		}
-		app.Restart()
+		app.RestartAfter(func(db *sql.DB) {
+			if _, err := db.Exec(`UPDATE script_runs SET state = 'running', outcome_json = '', finished_at = NULL, resume_id = '' WHERE id = ?`, id); err != nil {
+				t.Fatal(err)
+			}
+		})
 		interrupted := waitSmart(t, app, id, "failed")
 		if !interrupted.Resumable || interrupted.SessionID != done.SessionID {
 			t.Fatalf("run after crash = %+v, want resumable on session %s", interrupted, done.SessionID)
@@ -110,7 +113,7 @@ func TestSmartScriptResume(t *testing.T) {
 	})
 
 	t.Run("secret param", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		hold := filepath.Join(t.TempDir(), "hold")
 		app.Scenario(scenario(fakeagent.Action{WaitFile: hold}))
 		rec := newSmart(t, app, "Say hi", func(f *scripts.CustomScriptFields) {
@@ -131,7 +134,7 @@ func TestSmartScriptResume(t *testing.T) {
 	})
 }
 
-func startSmart(t *testing.T, app *flowharness.App, args scriptruns.RunArgs) (string, scriptruns.Preview) {
+func startSmart(t *testing.T, app *wireapp.App, args scriptruns.RunArgs) (string, scriptruns.Preview) {
 	t.Helper()
 	pv, err := app.W.ScriptRuns.Preview(args)
 	if err != nil {

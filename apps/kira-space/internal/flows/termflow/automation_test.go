@@ -1,23 +1,26 @@
 package termflow_test
 
 import (
+	"database/sql"
 	"encoding/base64"
 	"fmt"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-func newScript(t *testing.T, app *flowharness.App, f scripts.CustomScriptFields) scripts.CustomScript {
+func newScript(t *testing.T, app *wireapp.App, f scripts.CustomScriptFields) scripts.CustomScript {
 	t.Helper()
 	if f.Name == "" {
 		f.Name = "job"
@@ -32,7 +35,7 @@ func newScript(t *testing.T, app *flowharness.App, f scripts.CustomScriptFields)
 	return rec
 }
 
-func openScript(t *testing.T, app *flowharness.App, window, id, scriptID string) {
+func openScript(t *testing.T, app *wireapp.App, window, id, scriptID string) {
 	t.Helper()
 	if _, err := app.W.Terminal.Open(terminal.OpenArgs{
 		TerminalID: id, WindowKey: window, Cols: 80, Rows: 24, LaunchKind: terminal.LaunchKindScript, ScriptID: scriptID,
@@ -41,7 +44,7 @@ func openScript(t *testing.T, app *flowharness.App, window, id, scriptID string)
 	}
 }
 
-func runOf(t *testing.T, app *flowharness.App, terminalID string) scriptruns.Run {
+func runOf(t *testing.T, app *wireapp.App, terminalID string) scriptruns.Run {
 	t.Helper()
 	runs, err := app.W.ScriptRuns.List(scriptruns.ListArgs{})
 	if err != nil {
@@ -56,7 +59,7 @@ func runOf(t *testing.T, app *flowharness.App, terminalID string) scriptruns.Run
 	return scriptruns.Run{}
 }
 
-func waitRun(t *testing.T, app *flowharness.App, terminalID, state string) scriptruns.Run {
+func waitRun(t *testing.T, app *wireapp.App, terminalID, state string) scriptruns.Run {
 	t.Helper()
 	var r scriptruns.Run
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -73,7 +76,7 @@ func waitRun(t *testing.T, app *flowharness.App, terminalID, state string) scrip
 }
 
 func TestScriptRunLifecycle(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	rec := newScript(t, app, scripts.CustomScriptFields{Command: "echo started; read x; echo done"})
 	mark := app.Events.Mark()
 	openScript(t, app, window, "ok", rec.ID)
@@ -88,7 +91,7 @@ func TestScriptRunLifecycle(t *testing.T) {
 		t.Fatalf("cwd = %q, want %q", got.Cwd, want)
 	}
 
-	testx.WaitUntil(t, waitFor, func() bool { return hasLine(output(app, "ok"), "started") })
+	testx.WaitUntil(t, waitFor, func() bool { return hasLine(output(t, app, "ok"), "started") })
 	if err := app.W.Terminal.Write(terminal.WriteArgs{TerminalID: "ok", Data: base64.StdEncoding.EncodeToString([]byte("\n"))}); err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +99,7 @@ func TestScriptRunLifecycle(t *testing.T) {
 	// Contract automations: tests/ui/automations-runs.spec.ts "contract: a script run ends ..."
 	// reads this fixture.
 	app.Contract(t, "automations", "CustomScriptsService.Create#done", rec)
-	app.Contract(t, "automations", "ScriptRunsService.Get#done", done, flowharness.Mask("createdAt", "startedAt", "finishedAt"))
+	app.Contract(t, "automations", "ScriptRunsService.Get#done", done, flowtest.Mask("createdAt", "startedAt", "finishedAt"))
 	if done.Outcome == nil || done.Outcome.Status != "done" || done.Outcome.ExitCode == nil || *done.Outcome.ExitCode != 0 || done.FinishedAt == nil {
 		t.Fatalf("finished run = %+v", done)
 	}
@@ -109,11 +112,11 @@ func TestScriptRunLifecycle(t *testing.T) {
 }
 
 func TestScriptRunTwice(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	rec := newScript(t, app, scripts.CustomScriptFields{Command: "echo started; read x; echo done"})
 
 	openScript(t, app, window, "first", rec.ID)
-	testx.WaitUntil(t, waitFor, func() bool { return hasLine(output(app, "first"), "started") })
+	testx.WaitUntil(t, waitFor, func() bool { return hasLine(output(t, app, "first"), "started") })
 	if err := app.W.Terminal.Write(terminal.WriteArgs{TerminalID: "first", Data: base64.StdEncoding.EncodeToString([]byte("\n"))}); err != nil {
 		t.Fatal(err)
 	}
@@ -136,16 +139,16 @@ func TestScriptRunTwice(t *testing.T) {
 		t.Fatalf("states = %q, %q, want running, done", runs[0].State, runs[1].State)
 	}
 	// Contract automations: tests/ui/automations-tabs.spec.ts reads the same list.
-	app.Contract(t, "automations", "ScriptRunsService.List#twice", runs, flowharness.Mask("createdAt", "startedAt", "finishedAt"))
+	app.Contract(t, "automations", "ScriptRunsService.List#twice", runs, flowtest.Mask("createdAt", "startedAt", "finishedAt"))
 }
 
 func TestScriptRunNonZeroExit(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	rec := newScript(t, app, scripts.CustomScriptFields{Command: "printf '\\033[31mboom\\033[0m\\r\\n' >&2; exit 3"})
 	openScript(t, app, window, "bad", rec.ID)
 	r := waitRun(t, app, "bad", "failed")
 	app.Contract(t, "automations", "CustomScriptsService.Create#failed", rec)
-	app.Contract(t, "automations", "ScriptRunsService.Get#failed", r, flowharness.Mask("createdAt", "startedAt", "finishedAt"), flowharness.Replace("\nlogout", ""))
+	app.Contract(t, "automations", "ScriptRunsService.Get#failed", r, flowtest.Mask("createdAt", "startedAt", "finishedAt"), flowtest.Replace("\nlogout", ""))
 	if r.Outcome.Reason != "exited with status 3" || r.Outcome.Source != "exit" || *r.Outcome.ExitCode != 3 {
 		t.Fatalf("outcome = %+v, want exit 3", r.Outcome)
 	}
@@ -162,7 +165,7 @@ func TestScriptRunNonZeroExit(t *testing.T) {
 }
 
 func TestScriptRunStopAndClose(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	rec := newScript(t, app, scripts.CustomScriptFields{Command: "sleep 60"})
 
 	openScript(t, app, window, "a", rec.ID)
@@ -183,7 +186,7 @@ func TestScriptRunStopAndClose(t *testing.T) {
 		t.Fatalf("Stop outcome = %+v", r.Outcome)
 	} else {
 		app.Contract(t, "automations", "CustomScriptsService.Create#cancelled", rec)
-		app.Contract(t, "automations", "ScriptRunsService.Get#cancelled", r, flowharness.Mask("createdAt", "startedAt", "finishedAt"))
+		app.Contract(t, "automations", "ScriptRunsService.Get#cancelled", r, flowtest.Mask("createdAt", "startedAt", "finishedAt"))
 	}
 	if err := app.W.ScriptRuns.Stop(scriptruns.IDArgs{ID: r.ID}); err != nil {
 		t.Fatalf("Stop of a finished run = %v, want a no-op", err)
@@ -194,29 +197,32 @@ func TestScriptRunStopAndClose(t *testing.T) {
 }
 
 func TestScriptRunWindowClose(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
+	app.SeedWindows(window, "w2")
 	rec := newScript(t, app, scripts.CustomScriptFields{Command: "sleep 60"})
 	openScript(t, app, "w2", "w", rec.ID)
 	waitRun(t, app, "w", "running")
-	app.W.TermRegistry.CloseWindow("w2")
+	if got := app.WindowMgr.Close(t, "w2"); got != hostcall.CloseClose {
+		t.Fatalf("closing window w2 = %v, want closed", got)
+	}
 	if r := waitRun(t, app, "w", "cancelled"); r.Outcome.Reason != "its window closed while it ran" {
 		t.Fatalf("window close outcome = %+v", r.Outcome)
 	}
 }
 
 func TestScriptRunQuitAndRestart(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	rec := newScript(t, app, scripts.CustomScriptFields{Command: "sleep 60"})
 	openScript(t, app, window, "q", rec.ID)
 	waitRun(t, app, "q", "running")
 
 	// A row the previous process left running, as after a crash.
-	if _, err := app.DB().Exec(`INSERT INTO script_runs (id, script_id, script_name, trigger_kind, state, terminal_id, created_at)
-		VALUES ('stale', ?, 'job', 'terminal', 'running', 'gone', 1)`, rec.ID); err != nil {
-		t.Fatal(err)
-	}
-
-	app.Restart()
+	app.RestartAfter(func(db *sql.DB) {
+		if _, err := db.Exec(`INSERT INTO script_runs (id, script_id, script_name, trigger_kind, state, terminal_id, created_at)
+			VALUES ('stale', ?, 'job', 'terminal', 'running', 'gone', 1)`, rec.ID); err != nil {
+			t.Fatal(err)
+		}
+	})
 	for _, c := range []struct{ id, terminal string }{{"", "q"}, {"stale", "gone"}} {
 		runs, err := app.W.ScriptRuns.List(scriptruns.ListArgs{})
 		if err != nil {
@@ -239,7 +245,7 @@ func TestScriptRunQuitAndRestart(t *testing.T) {
 }
 
 func TestScriptFolders(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	runs := app.W.ScriptRuns
 
 	base, err := runs.ResolveDir(scriptruns.ResolveDirArgs{})
@@ -266,7 +272,7 @@ func TestScriptFolders(t *testing.T) {
 	}
 	// Contract script-folders: tests/ui automations-scripts "Choose folder…" reads the fixed
 	// record.
-	app.Contract(t, "script-folders", "CustomScriptsService.Create#fixed", fixed, flowharness.Replace(filepath.Dir(missing), "<tmp>"))
+	app.Contract(t, "script-folders", "CustomScriptsService.Create#fixed", fixed, flowtest.Replace(filepath.Dir(missing), "<tmp>"))
 
 	// A symlink where the folder belongs is refused, not followed.
 	target := t.TempDir()
@@ -291,7 +297,7 @@ func TestScriptFolders(t *testing.T) {
 // TestScriptOrder is the backend half of the shared automationsOrder UI scenario (contract
 // script-order).
 func TestScriptOrder(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	cs := app.W.CustomScripts
 	s1 := newScript(t, app, scripts.CustomScriptFields{Name: "s1", Command: "echo s1"})
 	s2 := newScript(t, app, scripts.CustomScriptFields{Name: "s2", Command: "echo s2"})
@@ -361,7 +367,7 @@ func TestScriptOrder(t *testing.T) {
 }
 
 func TestScriptLaunchIgnoresForgedCommand(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	rec := newScript(t, app, scripts.CustomScriptFields{Command: "echo stored-command"})
 	if _, err := app.W.Terminal.Open(terminal.OpenArgs{
 		TerminalID: "f", WindowKey: window, Cwd: t.TempDir(), Cols: 80, Rows: 24, Command: "echo forged",
@@ -369,9 +375,9 @@ func TestScriptLaunchIgnoresForgedCommand(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	testx.WaitUntil(t, waitFor, func() bool { return hasLine(output(app, "f"), "stored-command") })
-	if hasLine(output(app, "f"), "forged") {
-		t.Fatalf("output ran the forged command: %q", output(app, "f"))
+	testx.WaitUntil(t, waitFor, func() bool { return hasLine(output(t, app, "f"), "stored-command") })
+	if hasLine(output(t, app, "f"), "forged") {
+		t.Fatalf("output ran the forged command: %q", output(t, app, "f"))
 	}
 	if r := runOf(t, app, "f"); r.Command != rec.Command {
 		t.Fatalf("run command = %q, want the stored one", r.Command)
@@ -384,21 +390,25 @@ func TestScriptLaunchIgnoresForgedCommand(t *testing.T) {
 }
 
 func TestScriptRunRetentionAndRemove(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	rec := newScript(t, app, scripts.CustomScriptFields{Command: "true"})
-	for i := 0; i < 510; i++ {
-		if _, err := app.DB().Exec(`INSERT INTO script_runs (id, script_id, script_name, trigger_kind, state, terminal_id, created_at, finished_at)
-			VALUES (?, ?, 'old', 'terminal', 'done', '', ?, ?)`, fmt.Sprintf("old-%d", i), rec.ID, i+1, i+1); err != nil {
-			t.Fatal(err)
+	app.RestartAfter(func(db *sql.DB) {
+		for i := 0; i < 510; i++ {
+			if _, err := db.Exec(`INSERT INTO script_runs (id, script_id, script_name, trigger_kind, state, terminal_id, created_at, finished_at)
+				VALUES (?, ?, 'old', 'terminal', 'done', '', ?, ?)`, fmt.Sprintf("old-%d", i), rec.ID, i+1, i+1); err != nil {
+				t.Fatal(err)
+			}
 		}
-	}
+	})
 	openScript(t, app, window, "r", rec.ID)
 	waitRun(t, app, "r", "done")
 	var n int
 	testx.WaitUntil(t, waitFor, func() bool {
-		if err := app.DB().QueryRow(`SELECT COUNT(*) FROM script_runs`).Scan(&n); err != nil {
-			t.Fatal(err)
-		}
+		app.ReadDB(func(db *sql.DB) {
+			if err := db.QueryRow(`SELECT COUNT(*) FROM script_runs`).Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+		})
 		return n == 500
 	})
 	runs, err := app.W.ScriptRuns.List(scriptruns.ListArgs{Limit: 10})

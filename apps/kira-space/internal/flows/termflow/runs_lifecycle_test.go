@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 )
 
 func lifecycleRun(name, collection, extra string) string {
@@ -37,7 +37,7 @@ func collectionNames(snap scripts.Snapshot) []string {
 	return names
 }
 
-func fileText(t *testing.T, app *flowharness.App, file string) string {
+func fileText(t *testing.T, app *wireapp.App, file string) string {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join(app.ConfigDir("runs"), file))
 	if err != nil {
@@ -49,7 +49,7 @@ func fileText(t *testing.T, app *flowharness.App, file string) string {
 // TestRunsLifecycle: Move, RenameCollection and DeleteCollection are run-file edits keeping
 // comments; a broken member refuses a rename without writing; a delete takes every member.
 func TestRunsLifecycle(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	cs := app.W.CustomScripts
 	writeRun(t, app, "x.yaml", lifecycleRun("X", "A", "# keep me\n"))
 	writeRun(t, app, "y.yaml", lifecycleRun("Y", "A", ""))

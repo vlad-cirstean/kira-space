@@ -9,13 +9,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-func agentPid(t *testing.T, app *flowharness.App) int {
+func agentPid(t *testing.T, app *wireapp.App) int {
 	t.Helper()
 	var pid int
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -34,7 +34,7 @@ func agentPid(t *testing.T, app *flowharness.App) int {
 // An agent terminal runs on the runner like a local one: Close hangs the agent up and the window
 // sees the exit; the agent is gone afterwards.
 func TestRunnerAgentTerminalClose(t *testing.T) {
-	app := flowharness.New(t, flowharness.WithRunner())
+	app := wireapp.New(t, wireapp.WithRunner())
 	hold := filepath.Join(t.TempDir(), "hold")
 	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": {{WaitFile: hold}, {Name: "done"}}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
@@ -51,6 +51,6 @@ func TestRunnerAgentTerminalClose(t *testing.T) {
 	if err := app.W.Terminal.Close(terminal.CloseArgs{TerminalID: "agent-1"}); err != nil {
 		t.Fatal(err)
 	}
-	testx.WaitUntil(t, waitFor, func() bool { _, ok := exitEvent(app, "agent-1"); return ok })
+	testx.WaitUntil(t, waitFor, func() bool { _, ok := exitEvent(t, app, "agent-1"); return ok })
 	testx.WaitUntil(t, 5*time.Second, func() bool { return syscall.Kill(pid, 0) != nil })
 }

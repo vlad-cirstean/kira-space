@@ -6,10 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -27,10 +28,10 @@ params:
     secret: true
 `
 
-var runsMasks = []flowharness.ContractOption{flowharness.Mask("createdAt", "updatedAt", "hash")}
+var runsMasks = []wireapp.ContractOption{flowtest.Mask("createdAt", "updatedAt", "hash")}
 
 // waitSnapshot waits for a changed event after mark whose snapshot satisfies ok.
-func waitSnapshot(t *testing.T, app *flowharness.App, mark int, ok func(scripts.Snapshot) bool) scripts.Snapshot {
+func waitSnapshot(t *testing.T, app *wireapp.App, mark int, ok func(scripts.Snapshot) bool) scripts.Snapshot {
 	t.Helper()
 	var got scripts.Snapshot
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -58,7 +59,7 @@ func scriptOf(snap scripts.Snapshot, id string) (scripts.CustomScript, bool) {
 	return scripts.CustomScript{}, false
 }
 
-func writeRun(t *testing.T, app *flowharness.App, file, text string) {
+func writeRun(t *testing.T, app *wireapp.App, file, text string) {
 	t.Helper()
 	if err := os.WriteFile(filepath.Join(app.ConfigDir("runs"), file), []byte(text), 0o644); err != nil {
 		t.Fatal(err)
@@ -66,7 +67,7 @@ func writeRun(t *testing.T, app *flowharness.App, file, text string) {
 }
 
 func TestRunsConfigFile(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	cs := app.W.CustomScripts
 
 	agents, err := os.ReadFile(filepath.Join(app.ConfigDir("runs"), "AGENTS.md"))

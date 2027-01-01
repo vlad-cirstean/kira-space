@@ -1,6 +1,7 @@
 package termflow_test
 
 import (
+	"database/sql"
 	"os"
 	"path/filepath"
 	"sort"
@@ -8,17 +9,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/scripts/scriptstest"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // startTerminalRun starts a normal script through Start and opens its terminal with the token.
-func startTerminalRun(t *testing.T, app *flowharness.App, terminalID string, args scriptruns.RunArgs) {
+func startTerminalRun(t *testing.T, app *wireapp.App, terminalID string, args scriptruns.RunArgs) {
 	t.Helper()
 	pv, err := app.W.ScriptRuns.Preview(args)
 	if err != nil {
@@ -32,7 +34,7 @@ func startTerminalRun(t *testing.T, app *flowharness.App, terminalID string, arg
 	waitRun(t, app, terminalID, "running")
 }
 
-func openWithToken(t *testing.T, app *flowharness.App, terminalID, scriptID, token string) {
+func openWithToken(t *testing.T, app *wireapp.App, terminalID, scriptID, token string) {
 	t.Helper()
 	if _, err := app.W.Terminal.Open(terminal.OpenArgs{
 		TerminalID: terminalID, WindowKey: "w1", Cols: 80, Rows: 24, LaunchKind: terminal.LaunchKindScript, ScriptID: scriptID, ScriptLaunchToken: token,
@@ -41,7 +43,7 @@ func openWithToken(t *testing.T, app *flowharness.App, terminalID, scriptID, tok
 	}
 }
 
-func restoreState(t *testing.T, app *flowharness.App) scriptruns.RestoreState {
+func restoreState(t *testing.T, app *wireapp.App) scriptruns.RestoreState {
 	t.Helper()
 	st, err := app.W.ScriptRuns.RestoreState()
 	if err != nil {
@@ -66,10 +68,10 @@ func choice(it scriptruns.RestoreItem) scriptruns.RestoreChoice {
 }
 
 func TestRunsRestore(t *testing.T) {
-	restoreMask := flowharness.Mask("endedAt", "hash", "token")
+	restoreMask := flowtest.Mask("endedAt", "hash", "token")
 
 	t.Run("quit", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		hold := filepath.Join(t.TempDir(), "hold")
 		app.Scenario(scenario(fakeagent.Action{WaitFile: hold}, fakeagent.Action{Name: "done"}))
 
@@ -162,16 +164,17 @@ func TestRunsRestore(t *testing.T) {
 	})
 
 	t.Run("crash", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		app.Scenario(scenario(fakeagent.Action{Name: "done"}))
 		rec := newSmart(t, app, "Say hi", nil)
 		id, _ := startSmart(t, app, scriptruns.RunArgs{ScriptID: rec.ID})
 		waitSmart(t, app, id, "done")
 		// A crashed process leaves the row running; Recover ends it on the next boot.
-		if _, err := app.DB().Exec(`UPDATE script_runs SET state = 'running', outcome_json = '', finished_at = NULL, resume_id = '' WHERE id = ?`, id); err != nil {
-			t.Fatal(err)
-		}
-		app.Restart()
+		app.RestartAfter(func(db *sql.DB) {
+			if _, err := db.Exec(`UPDATE script_runs SET state = 'running', outcome_json = '', finished_at = NULL, resume_id = '' WHERE id = ?`, id); err != nil {
+				t.Fatal(err)
+			}
+		})
 		waitSmart(t, app, id, "failed")
 		st := restoreState(t, app)
 		if len(st.Items) != 1 || st.Items[0].RunID != id || st.Items[0].Status != scriptruns.RestoreReady || !st.Items[0].Resume {
@@ -180,7 +183,7 @@ func TestRunsRestore(t *testing.T) {
 	})
 
 	t.Run("conflict", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		rec := newScript(t, app, scripts.CustomScriptFields{Name: "plain", Command: "sleep 60"})
 		openScript(t, app, "w1", "t1", rec.ID)
 		waitRun(t, app, "t1", "running")
@@ -188,7 +191,7 @@ func TestRunsRestore(t *testing.T) {
 
 		old := restoreItem(t, restoreState(t, app), "plain")
 		edit := scripts.CustomScriptFields{Name: rec.Name, Kind: rec.Kind, Command: "sleep 61", Color: rec.Color, DirMode: rec.DirMode}
-		scriptstest.Update(t, app.W.CustomScripts, rec.ID, edit)
+		wiretest.Update(t, app.W.CustomScripts, rec.ID, edit)
 		res, err := app.W.ScriptRuns.Restore(scriptruns.RestoreArgs{Items: []scriptruns.RestoreChoice{choice(old)}})
 		if err != nil || len(res.Items) != 1 || res.Items[0].Code != "E_CONFLICT" || res.Items[0].Started != nil {
 			t.Fatalf("Restore with the old hash = %+v, %v, want E_CONFLICT", res, err)
@@ -204,7 +207,7 @@ func TestRunsRestore(t *testing.T) {
 	})
 
 	t.Run("live key", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		rec := newScript(t, app, scripts.CustomScriptFields{Name: "plain", Command: "sleep 60"})
 		openScript(t, app, "w1", "t1", rec.ID)
 		waitRun(t, app, "t1", "running")
@@ -222,7 +225,7 @@ func TestRunsRestore(t *testing.T) {
 	})
 
 	t.Run("stop is not offered", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		rec := newScript(t, app, scripts.CustomScriptFields{Name: "plain", Command: "sleep 60"})
 		openScript(t, app, "w1", "stopped", rec.ID)
 		waitRun(t, app, "stopped", "running")
@@ -247,7 +250,7 @@ func TestRunsRestore(t *testing.T) {
 
 // A restored run is a new run: its smart timeout arms at restore, not at the original start.
 func TestRunsRestoreRestartedSmartFreshTimeout(t *testing.T) {
-	app := flowharness.New(t, flowharness.WithSmartTimeout(2*time.Second))
+	app := wireapp.New(t, wireapp.WithSmartTimeout(2*time.Second))
 	hold := filepath.Join(t.TempDir(), "hold")
 	app.Scenario(scenario(fakeagent.Action{Name: "sleep"}, fakeagent.Action{Name: "done", WaitBefore: hold}))
 	rec := newSmart(t, app, "go", nil)
@@ -276,7 +279,7 @@ func TestRunsRestoreRestartedSmartFreshTimeout(t *testing.T) {
 
 // Stopping a run under a smart timeout reports a cancel, never "timed out".
 func TestRunsStopUnderTimeoutIsCancelled(t *testing.T) {
-	app := flowharness.New(t, flowharness.WithSmartTimeout(2*time.Second))
+	app := wireapp.New(t, wireapp.WithSmartTimeout(2*time.Second))
 	app.Scenario(scenario(fakeagent.Action{Name: "sleep"}))
 	rec := newSmart(t, app, "go", nil)
 	id, _ := startSmart(t, app, scriptruns.RunArgs{ScriptID: rec.ID})

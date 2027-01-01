@@ -3,6 +3,7 @@ package termflow_test
 import (
 	"encoding/base64"
 	"errors"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -11,17 +12,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/appevent"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/appevent"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/harness/claude"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/scripts/scriptstest"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -31,11 +32,12 @@ const (
 )
 
 // output is every byte the terminal pushed to its window so far.
-func output(app *flowharness.App, terminalID string) string {
+func output(t *testing.T, app *wireapp.App, terminalID string) string {
 	var sb strings.Builder
 	for _, ev := range app.Events.Since(0, appevent.ChannelTerminal) {
-		e, ok := ev.Data.(terminal.Event)
-		if !ok || e.TerminalID != terminalID || ev.Window != window {
+		var e terminal.Event
+		ev.Decode(t, &e)
+		if e.TerminalID != terminalID || ev.Window != window {
 			continue
 		}
 		raw, _ := base64.StdEncoding.DecodeString(e.Data)
@@ -56,9 +58,11 @@ func hasLine(out, want string) bool {
 	return false
 }
 
-func exitEvent(app *flowharness.App, terminalID string) (terminal.Event, bool) {
+func exitEvent(t *testing.T, app *wireapp.App, terminalID string) (terminal.Event, bool) {
 	for _, ev := range app.Events.Since(0, appevent.ChannelTerminal) {
-		if e, ok := ev.Data.(terminal.Event); ok && e.TerminalID == terminalID && e.Exited {
+		var e terminal.Event
+		ev.Decode(t, &e)
+		if e.TerminalID == terminalID && e.Exited {
 			return e, true
 		}
 	}
@@ -66,7 +70,7 @@ func exitEvent(app *flowharness.App, terminalID string) (terminal.Event, bool) {
 }
 
 func TestShellTabRunsGit(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	repo := app.NewRepo("proj")
 	repo.Commit("base", map[string]string{"a.txt": "a\n"})
 	repo.Branch("topic-xyz", "main")
@@ -89,7 +93,7 @@ func TestShellTabRunsGit(t *testing.T) {
 	if _, err := app.W.Terminal.Open(terminal.OpenArgs{TerminalID: id, WindowKey: window, Cwd: repo.Dir, Cols: 100, Rows: 30}); err == nil {
 		t.Fatal("a second Open with the same terminal id succeeded")
 	}
-	if n := len(app.W.TermRegistry.AgentSessions()); n != 0 {
+	if n := len(app.W.Terminal.AgentSessions().Sessions); n != 0 {
 		t.Fatalf("a shell tab counts as %d agent sessions", n)
 	}
 
@@ -97,7 +101,7 @@ func TestShellTabRunsGit(t *testing.T) {
 	if err := app.W.Terminal.Write(terminal.WriteArgs{TerminalID: id, Data: cmd}); err != nil {
 		t.Fatal(err)
 	}
-	testx.WaitUntil(t, waitFor, func() bool { return hasLine(output(app, id), "topic-xyz") })
+	testx.WaitUntil(t, waitFor, func() bool { return hasLine(output(t, app, id), "topic-xyz") })
 
 	if err := app.W.Terminal.Resize(terminal.ResizeArgs{TerminalID: id, Cols: 120, Rows: 40}); err != nil {
 		t.Fatal(err)
@@ -109,23 +113,23 @@ func TestShellTabRunsGit(t *testing.T) {
 	if err := app.W.Terminal.Write(terminal.WriteArgs{TerminalID: id, Data: size}); err != nil {
 		t.Fatal(err)
 	}
-	testx.WaitUntil(t, waitFor, func() bool { return hasLine(output(app, id), "40 120") })
+	testx.WaitUntil(t, waitFor, func() bool { return hasLine(output(t, app, id), "40 120") })
 
 	if err := app.W.Terminal.Close(terminal.CloseArgs{TerminalID: id}); err != nil {
 		t.Fatal(err)
 	}
-	testx.WaitUntil(t, waitFor, func() bool { _, ok := exitEvent(app, id); return ok })
+	testx.WaitUntil(t, waitFor, func() bool { _, ok := exitEvent(t, app, id); return ok })
 	if err := app.W.Terminal.Close(terminal.CloseArgs{TerminalID: id}); err != nil {
 		t.Fatalf("second Close = %v, want idempotent", err)
 	}
-	testx.WaitUntil(t, waitFor, func() bool { _, ok := app.W.TermRegistry.WindowOf(id); return !ok })
+	testx.WaitUntil(t, waitFor, func() bool { return !session(t, app, id).Found })
 	if err := app.W.Terminal.Write(terminal.WriteArgs{TerminalID: id, Data: "ZWNobyBoaQo="}); err != nil {
 		t.Fatalf("Write after Close = %v, want a no-op", err)
 	}
 }
 
 func TestCollectionsMoveAndDelete(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	svc := app.W.CustomScripts
 	mark := app.Events.Mark()
 	mk := func(name string) scripts.CustomScript {
@@ -147,7 +151,7 @@ func TestCollectionsMoveAndDelete(t *testing.T) {
 	}
 	app.Contract(t, "commands", "CustomScriptsService.List#grouped", grouped)
 
-	scriptstest.Update(t, svc, keep.ID, scripts.CustomScriptFields{Name: keep.Name, Kind: keep.Kind, Command: keep.Command, Color: keep.Color})
+	wiretest.Update(t, svc, keep.ID, scripts.CustomScriptFields{Name: keep.Name, Kind: keep.Kind, Command: keep.Command, Color: keep.Color})
 	snap, err := svc.List()
 	if err != nil || len(snap.Collections) != 1 || len(snap.Scripts) != 2 {
 		t.Fatalf("List = %+v, %v", snap, err)
@@ -178,7 +182,7 @@ func TestCollectionsMoveAndDelete(t *testing.T) {
 }
 
 func TestAgentTabCountsForKeepAwake(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	hold := filepath.Join(t.TempDir(), "hold")
 	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": {{WaitFile: hold}}}})
 	on := true
@@ -217,7 +221,7 @@ func TestAgentTabCountsForKeepAwake(t *testing.T) {
 }
 
 func TestOpenRefusals(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	svc := app.W.Terminal
 	open(t, app, "w1", "live", app.Home)
 
@@ -244,17 +248,18 @@ func TestOpenRefusals(t *testing.T) {
 			t.Fatalf("%s: err = %v, want %s", name, err, c.code)
 		}
 	}
-	if _, ok := app.W.TermRegistry.WindowOf("r"); ok {
+	if session(t, app, "r").Found {
 		t.Fatal("a refused Open registered a session")
 	}
 	open(t, app, "w1", ids.NewID(), app.Home)
-	if w, _ := app.W.TermRegistry.WindowOf("live"); w != "w1" {
+	if w := session(t, app, "live").WindowKey; w != "w1" {
 		t.Fatalf("duplicate Open moved the live session to window %q", w)
 	}
 }
 
 func TestWindowCloseKillsOnlyItsShells(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
+	app.SeedWindows("A", "B")
 	pidRe := regexp.MustCompile(`(?m)(?:^|\r)(\d+)\r?$`)
 	mark := app.Events.Mark()
 	pids := map[string]int{}
@@ -268,7 +273,9 @@ func TestWindowCloseKillsOnlyItsShells(t *testing.T) {
 		pids[w] = pid
 	}
 
-	app.CloseWindow("A")
+	if got := app.WindowMgr.Close(t, "A"); got != hostcall.CloseClose {
+		t.Fatalf("closing window A = %v, want closed", got)
+	}
 	waitExit(t, app, mark, "A", "t-A")
 	testx.WaitUntil(t, wait, func() bool { return !testx.ProcessAlive(pids["A"]) })
 	if !testx.ProcessAlive(pids["B"]) {
@@ -279,7 +286,7 @@ func TestWindowCloseKillsOnlyItsShells(t *testing.T) {
 }
 
 func TestQuitTearsDownTerminals(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	pidRe := regexp.MustCompile(`(?m)(?:^|\r)(\d+)\r?$`)
 	mark := app.Events.Mark()
 	pids := map[string]int{}
@@ -288,22 +295,31 @@ func TestQuitTearsDownTerminals(t *testing.T) {
 		write(t, app, "t-"+w, "echo $$\n")
 		pid, _ := strconv.Atoi(waitMatch(t, app, mark, w, "t-"+w, pidRe)[1])
 		pids[w] = pid
+		// A shell that ignores the hangup holds the teardown open, so the quitting backend still
+		// answers.
+		write(t, app, "t-"+w, "trap '' HUP TERM; echo held$((1+1))\n")
+		waitMatch(t, app, mark, w, "t-"+w, line("held2"))
 	}
 
-	app.Quit(t)
+	app.RequestQuit(t)
+	var err error
+	testx.WaitUntil(t, wait, func() bool {
+		_, err = app.W.Terminal.Open(terminal.OpenArgs{TerminalID: ids.NewID(), WindowKey: "A", Cwd: app.Home, Cols: 80, Rows: 24})
+		return err != nil
+	})
+	if err == nil || testx.AsIpcErr(t, err).Code != "E_CONFLICT" {
+		t.Fatalf("Open after Quit = %v, want E_CONFLICT", err)
+	}
+	app.WaitExit(t)
 	for _, w := range []string{"A", "B"} {
 		waitExit(t, app, mark, w, "t-"+w)
 		testx.WaitUntil(t, wait, func() bool { return !testx.ProcessAlive(pids[w]) })
 	}
-	_, err := app.W.Terminal.Open(terminal.OpenArgs{TerminalID: "late", WindowKey: "A", Cwd: app.Home, Cols: 80, Rows: 24})
-	if err == nil || testx.AsIpcErr(t, err).Code != "E_CONFLICT" {
-		t.Fatalf("Open after Quit = %v, want E_CONFLICT", err)
-	}
 }
 
 func TestLargeOutput(t *testing.T) {
-	flowharness.Complete(t)
-	app := flowharness.New(t)
+	flowtest.Complete(t)
+	app := wireapp.New(t)
 	mark := app.Events.Mark()
 	if _, err := app.W.Terminal.Open(terminal.OpenArgs{
 		TerminalID: "big", WindowKey: "w1", Cwd: app.Home, Cols: 80, Rows: 24, Command: "seq 1 200000", LaunchKind: terminal.LaunchKindScript,
@@ -311,7 +327,7 @@ func TestLargeOutput(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitExit(t, app, mark, "w1", "big")
-	text, _, _ := out(app, mark, "w1", "big")
+	text, _, _ := out(t, app, mark, "w1", "big")
 	next := 1
 	for _, l := range strings.Split(text, "\n") {
 		l = strings.TrimSuffix(l, "\r")
@@ -329,7 +345,7 @@ func TestLargeOutput(t *testing.T) {
 
 // A Claude Code launch without the CLI fails with the Kira error and opens no session.
 func TestClaudeCodeLaunchWithoutClaude(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	if err := os.Remove(filepath.Join(app.BinDir, "claude")); err != nil {
 		t.Fatal(err)
 	}
@@ -337,9 +353,9 @@ func TestClaudeCodeLaunchWithoutClaude(t *testing.T) {
 	if err := os.WriteFile(stub, []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("SHELL", stub)
-	t.Cleanup(claude.SetSystemPaths())
-	t.Setenv("PATH", app.BinDir)
+	app.Setenv("SHELL", stub)
+	app.Setenv("PATH", app.BinDir)
+	app.Restart()
 
 	_, err := app.W.Terminal.Open(terminal.OpenArgs{
 		TerminalID: "cc1", WindowKey: "w1", Cwd: app.Home, Cols: 80, Rows: 24,
@@ -350,7 +366,7 @@ func TestClaudeCodeLaunchWithoutClaude(t *testing.T) {
 		t.Fatalf("Open = %v, want the claude-missing Kira error", err)
 	}
 	app.Contract(t, "terminal", "TerminalService.Open#claudeMissing", map[string]any{"code": ie.Code, "message": ie.Message})
-	if _, ok := app.W.TermRegistry.WindowOf("cc1"); ok {
+	if session(t, app, "cc1").Found {
 		t.Fatal("a failed launch left a session registered")
 	}
 }

@@ -1,8 +1,10 @@
 package termflow_test
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"io/fs"
 	"net"
 	"os"
@@ -13,21 +15,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/harness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/harness"
-	"github.com/kirathecat/kira-studio/internal/harness/claude"
-	"github.com/kirathecat/kira-studio/internal/llmprompts"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/scripts/scriptstest"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-func previewOf(t *testing.T, app *flowharness.App, args scriptruns.RunArgs) scriptruns.Preview {
+func previewOf(t *testing.T, app *wireapp.App, args scriptruns.RunArgs) scriptruns.Preview {
 	t.Helper()
 	pv, err := app.W.ScriptRuns.Preview(args)
 	if err != nil {
@@ -41,7 +40,7 @@ func startArgs(args scriptruns.RunArgs, pv scriptruns.Preview) scriptruns.StartA
 }
 
 // callFile reads the file the fake claude wrote for its n-th call from a script's folder.
-func callFile(t *testing.T, app *flowharness.App, n int, ext string) string {
+func callFile(t *testing.T, app *wireapp.App, n int, ext string) string {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join(app.FakeDir, fmt.Sprintf("automations-%d%s", n, ext)))
 	if err != nil {
@@ -50,7 +49,7 @@ func callFile(t *testing.T, app *flowharness.App, n int, ext string) string {
 	return string(raw)
 }
 
-func waitCall(t *testing.T, app *flowharness.App, n int) {
+func waitCall(t *testing.T, app *wireapp.App, n int) {
 	t.Helper()
 	testx.WaitUntil(t, wait, func() bool {
 		_, err := os.Stat(filepath.Join(app.FakeDir, fmt.Sprintf("automations-%d.args", n)))
@@ -60,7 +59,7 @@ func waitCall(t *testing.T, app *flowharness.App, n int) {
 
 func TestSmartScriptRules(t *testing.T) {
 	t.Run("save rules", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		rec := newSmart(t, app, "Look at {topic}", func(f *scripts.CustomScriptFields) {
 			f.Params = []scripts.Param{{Name: "topic", Type: scripts.ParamText}}
 		})
@@ -106,7 +105,7 @@ func TestSmartScriptRules(t *testing.T) {
 	})
 
 	t.Run("preview", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		rec := newSmart(t, app, "Fix {topic} in {branch} using {level}", func(f *scripts.CustomScriptFields) {
 			f.Params = []scripts.Param{
 				{Name: "topic", Type: scripts.ParamText, Required: true},
@@ -119,7 +118,7 @@ func TestSmartScriptRules(t *testing.T) {
 			strings.Join(pv.Allowed, " ") != "Read Grep Glob Edit Write NotebookEdit Bash mcp__kira-space__finish_step" {
 			t.Fatalf("tools = %v, allowed = %v", pv.Tools, pv.Allowed)
 		}
-		if got := scripts.PlainText(pv.Prompt); got != "Fix the build in {branch} using low" {
+		if got := plainText(pv.Prompt); got != "Fix the build in {branch} using low" {
 			t.Fatalf("prompt = %q", got)
 		}
 		vars := map[string]string{}
@@ -131,7 +130,7 @@ func TestSmartScriptRules(t *testing.T) {
 		if vars["topic"] != "the build" || vars["level"] != "low" || len(vars) != 2 {
 			t.Fatalf("vars = %v, want topic and level only (branch has no value without a task)", vars)
 		}
-		if len(pv.Env) != 2 || pv.Env[0].Name != "KIRA_PARAM_TOPIC" || pv.Env[0].Value != "the build" || pv.Suffix != agentmcp.ScriptReport(llmprompts.Defaults()) {
+		if len(pv.Env) != 2 || pv.Env[0].Name != "KIRA_PARAM_TOPIC" || pv.Env[0].Value != "the build" || pv.Suffix != scriptReport() {
 			t.Fatalf("env = %+v, suffix = %q", pv.Env, pv.Suffix)
 		}
 		if _, err := app.W.ScriptRuns.Preview(scriptruns.RunArgs{ScriptID: rec.ID, Params: map[string][]string{"topic": {"x"}, "level": {"extreme"}}}); err == nil ||
@@ -156,7 +155,7 @@ func TestSmartScriptRules(t *testing.T) {
 	})
 
 	t.Run("done run", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		gate := filepath.Join(t.TempDir(), "gate")
 		app.Scenario(scenario(fakeagent.Action{Name: "done", WaitFile: gate}))
 		rec := newSmart(t, app, "Say hi about {topic}", func(f *scripts.CustomScriptFields) {
@@ -193,7 +192,7 @@ func TestSmartScriptRules(t *testing.T) {
 		if strings.Contains(argv, "json-schema") {
 			t.Errorf("argv carries --json-schema:\n%s", argv)
 		}
-		if got, want := callFile(t, app, 1, ".prompt"), scripts.PlainText(pv.Prompt)+"\n\n"+agentmcp.ScriptReport(llmprompts.Defaults()); got != want || done.Prompt != want {
+		if got, want := callFile(t, app, 1, ".prompt"), plainText(pv.Prompt)+"\n\n"+scriptReport(); got != want || done.Prompt != want {
 			t.Errorf("prompt sent = %q, stored %q, want %q", got, done.Prompt, want)
 		}
 		if got := callFile(t, app, 1, ".env"); got != strconv.Quote("KIRA_PARAM_TOPIC=cats") {
@@ -217,7 +216,7 @@ func TestSmartScriptRules(t *testing.T) {
 	})
 
 	t.Run("outcomes", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		app.SetHermetic(t, true) // the resume command carries the hermetic flags; hermetic is off by default
 		dir := t.TempDir()
 		budget := filepath.Join(dir, "budget.jsonl")
@@ -272,7 +271,7 @@ func TestSmartScriptRules(t *testing.T) {
 	})
 
 	t.Run("timeout", func(t *testing.T) {
-		app := flowharness.New(t, flowharness.WithSmartTimeout(2*time.Second))
+		app := wireapp.New(t, wireapp.WithSmartTimeout(2*time.Second))
 		app.Scenario(scenario(fakeagent.Action{Name: "sleep"}))
 		rec := newSmart(t, app, "go", nil)
 		id, _ := startSmart(t, app, scriptruns.RunArgs{ScriptID: rec.ID})
@@ -283,7 +282,7 @@ func TestSmartScriptRules(t *testing.T) {
 	})
 
 	t.Run("stop and quit", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		app.Scenario(scenario(fakeagent.Action{Name: "sleep"}))
 		rec := newSmart(t, app, "go", nil)
 		id, _ := startSmart(t, app, scriptruns.RunArgs{ScriptID: rec.ID})
@@ -302,14 +301,16 @@ func TestSmartScriptRules(t *testing.T) {
 		if err != nil || r.State != "failed" || r.Outcome.Source != "restart" || r.Outcome.Reason != "Kira Space quit while it ran" {
 			t.Fatalf("after quit = %+v, %v", r, err)
 		}
-		var running int
-		if err := app.DB().QueryRow(`SELECT COUNT(*) FROM script_runs WHERE state = 'running'`).Scan(&running); err != nil || running != 0 {
-			t.Fatalf("%d runs still running after restart, %v", running, err)
-		}
+		app.ReadDB(func(db *sql.DB) {
+			var running int
+			if err := db.QueryRow(`SELECT COUNT(*) FROM script_runs WHERE state = 'running'`).Scan(&running); err != nil || running != 0 {
+				t.Fatalf("%d runs still running after restart, %v", running, err)
+			}
+		})
 	})
 
 	t.Run("run cap", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		app.Scenario(scenario(fakeagent.Action{Name: "sleep"}))
 		var recs []scripts.CustomScript
 		for i := range 4 {
@@ -341,7 +342,7 @@ func TestSmartScriptRules(t *testing.T) {
 	})
 
 	t.Run("one live run per script", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		app.Scenario(scenario(fakeagent.Action{Name: "sleep"}))
 		rec := newSmart(t, app, "go", nil)
 		args := scriptruns.RunArgs{ScriptID: rec.ID}
@@ -360,7 +361,7 @@ func TestSmartScriptRules(t *testing.T) {
 	})
 
 	t.Run("hash and one-off prompt", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		rec := newSmart(t, app, "original {topic}", func(f *scripts.CustomScriptFields) {
 			f.Params = []scripts.Param{{Name: "topic", Type: scripts.ParamText}}
 		})
@@ -371,7 +372,7 @@ func TestSmartScriptRules(t *testing.T) {
 			Params: rec.Params, Smart: rec.Smart, DirMode: rec.DirMode,
 			WorkingDir: rec.WorkingDir, Collection: rec.Collection,
 		}
-		scriptstest.Update(t, app.W.CustomScripts, rec.ID, edit)
+		wiretest.Update(t, app.W.CustomScripts, rec.ID, edit)
 		if _, err := app.W.ScriptRuns.Start(startArgs(args, pv)); errCode(err) != "E_CONFLICT" ||
 			!strings.Contains(err.Error(), "The script changed since the preview. Preview it again.") {
 			t.Fatalf("Start with a stale hash = %v", err)
@@ -381,7 +382,7 @@ func TestSmartScriptRules(t *testing.T) {
 		args.Prompt = &oneOff
 		id, pv := startSmart(t, app, args)
 		waitSmart(t, app, id, "done")
-		if got, want := callFile(t, app, 1, ".prompt"), "one-off for x\n\n"+agentmcp.ScriptReport(llmprompts.Defaults()); got != want {
+		if got, want := callFile(t, app, 1, ".prompt"), "one-off for x\n\n"+scriptReport(); got != want {
 			t.Errorf("prompt = %q, want %q", got, want)
 		}
 		if pv.Body != "changed {topic}" {
@@ -397,7 +398,7 @@ func TestSmartScriptRules(t *testing.T) {
 	})
 
 	t.Run("injection", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		rec := newSmart(t, app, "Value: {topic}", func(f *scripts.CustomScriptFields) {
 			f.Params = []scripts.Param{{Name: "topic", Type: scripts.ParamText}}
 		})
@@ -423,7 +424,7 @@ func TestSmartScriptRules(t *testing.T) {
 			} else if got := normalised(n); got != plain {
 				t.Errorf("argv for %q differs from a plain run:\n%s\nvs\n%s", v, got, plain)
 			}
-			if got, want := callFile(t, app, n, ".prompt"), scripts.PlainText(pv.Prompt)+"\n\n"+agentmcp.ScriptReport(llmprompts.Defaults()); got != want {
+			if got, want := callFile(t, app, n, ".prompt"), plainText(pv.Prompt)+"\n\n"+scriptReport(); got != want {
 				t.Errorf("stdin for %q = %q, want the preview %q", v, got, want)
 			}
 			if got := callFile(t, app, n, ".env"); got != strconv.Quote("KIRA_PARAM_TOPIC="+v) {
@@ -439,7 +440,7 @@ func TestSmartScriptRules(t *testing.T) {
 	})
 
 	t.Run("secret param", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		rec := newSmart(t, app, "Use the key", func(f *scripts.CustomScriptFields) {
 			f.Params = []scripts.Param{{Name: "key", Type: scripts.ParamText, Secret: true}}
 		})
@@ -456,12 +457,16 @@ func TestSmartScriptRules(t *testing.T) {
 		}
 		blob, _ := json.Marshal(run)
 		var row, logs string
-		if err := app.DB().QueryRow(`SELECT COALESCE(group_concat(prompt || params_json || tools_json || outcome_json || command), '') FROM script_runs`).Scan(&row); err != nil {
-			t.Fatal(err)
-		}
-		if err := app.DB().QueryRow(`SELECT COALESCE(group_concat(text), '') FROM script_run_logs`).Scan(&logs); err != nil {
-			t.Fatal(err)
-		}
+		app.ReadDB(func(db *sql.DB) {
+			if err := db.QueryRow(`SELECT COALESCE(group_concat(prompt || params_json || tools_json || outcome_json || command), '') FROM script_runs`).Scan(&row); err != nil {
+				t.Fatal(err)
+			}
+		})
+		app.ReadDB(func(db *sql.DB) {
+			if err := db.QueryRow(`SELECT COALESCE(group_concat(text), '') FROM script_run_logs`).Scan(&logs); err != nil {
+				t.Fatal(err)
+			}
+		})
 		for name, text := range map[string]string{"run json": string(blob), "row": row, "logs": logs, "stdin": callFile(t, app, 1, ".prompt")} {
 			if strings.Contains(text, secret) {
 				t.Errorf("%s contains the secret", name)
@@ -473,7 +478,7 @@ func TestSmartScriptRules(t *testing.T) {
 	})
 
 	t.Run("normal script with params", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		rec := newScript(t, app, scripts.CustomScriptFields{
 			Command: `echo "got=$KIRA_PARAM_WHO"; read x`,
 			Params:  []scripts.Param{{Name: "who", Type: scripts.ParamText}},
@@ -510,15 +515,20 @@ func TestSmartScriptRules(t *testing.T) {
 			t.Error("a made-up token opened a terminal")
 		}
 
-		old := scriptruns.LaunchTTL
-		scriptruns.LaunchTTL = 200 * time.Millisecond
-		t.Cleanup(func() { scriptruns.LaunchTTL = old })
-		started, err = app.W.ScriptRuns.Start(startArgs(args, pv))
+		// The launch token expires by the scheduler clock, which only a fixed one can move.
+		late := wireapp.New(t, wireapp.WithClock(scheduleStart))
+		expiring := newScript(t, late, scripts.CustomScriptFields{
+			Command: rec.Command, Params: rec.Params,
+		})
+		lateArgs := scriptruns.RunArgs{ScriptID: expiring.ID, Params: args.Params}
+		started, err = late.W.ScriptRuns.Start(startArgs(lateArgs, previewOf(t, late, lateArgs)))
 		if err != nil {
 			t.Fatal(err)
 		}
-		time.Sleep(400 * time.Millisecond)
-		if err := open("p4", started.Terminal.Token); err == nil || !strings.Contains(err.Error(), "This run expired.") {
+		late.Clock(testseam.ClockScheduler).Advance(61 * time.Second)
+		if _, err := late.W.Terminal.Open(terminal.OpenArgs{
+			TerminalID: "p4", WindowKey: "w1", Cols: 80, Rows: 24, LaunchKind: terminal.LaunchKindScript, ScriptID: expiring.ID, ScriptLaunchToken: started.Terminal.Token,
+		}); err == nil || !strings.Contains(err.Error(), "This run expired.") {
 			t.Errorf("an old token = %v", err)
 		}
 		if _, err := app.W.Terminal.Open(terminal.OpenArgs{
@@ -529,9 +539,7 @@ func TestSmartScriptRules(t *testing.T) {
 	})
 
 	t.Run("user mcp servers", func(t *testing.T) {
-		restore := claude.SetMCPListTTL(0)
-		t.Cleanup(restore)
-		app := flowharness.New(t)
+		app := wireapp.New(t, wireapp.WithMCPListTTL(0))
 		app.SetHermetic(t, false) // ticks servers of the CLI's own config
 		ln, err := net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {

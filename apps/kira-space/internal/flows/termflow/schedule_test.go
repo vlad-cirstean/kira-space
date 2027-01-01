@@ -1,33 +1,46 @@
 package termflow_test
 
 import (
+	"bytes"
 	"errors"
-	"github.com/kirathecat/kira-studio/internal/ipcerr"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeclock"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/scripts/scriptstest"
+	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 var scheduleStart = time.Date(2030, 1, 7, 8, 59, 30, 0, time.UTC)
 
-func clockApp(t *testing.T, opts ...flowharness.Opt) (*flowharness.App, *fakeclock.Clock) {
+func clockApp(t *testing.T, opts ...wireapp.Opt) (*wireapp.App, *wireapp.Clock) {
 	t.Helper()
-	clock := fakeclock.New(scheduleStart)
-	return flowharness.New(t, append(opts, flowharness.WithClock(clock))...), clock
+	app := wireapp.New(t, append(opts, wireapp.WithClock(scheduleStart))...)
+	return app, app.Clock(testseam.ClockScheduler)
+}
+
+// resumingClockApp is clockApp whose later starts begin at *at: a new backend's clock starts
+// over, while the scheduler's stored state does not.
+func resumingClockApp(t *testing.T) (*wireapp.App, *wireapp.Clock, *time.Time) {
+	t.Helper()
+	at := scheduleStart
+	app, clock := clockApp(t, wireapp.WithDocumentBytes(func(doc []byte) []byte {
+		return bytes.Replace(doc, []byte(scheduleStart.Format(time.RFC3339)), []byte(at.Format(time.RFC3339)), 1)
+	}))
+	return app, clock, &at
 }
 
 // advance waits for the scheduler loop to sleep, then moves the clock.
-func advance(t *testing.T, clock *fakeclock.Clock, d time.Duration) {
+func advance(t *testing.T, clock *wireapp.Clock, d time.Duration) {
 	t.Helper()
 	if !clock.BlockUntil(1, wait) {
 		t.Fatal("the scheduler never armed a timer")
@@ -35,23 +48,14 @@ func advance(t *testing.T, clock *fakeclock.Clock, d time.Duration) {
 	clock.Advance(d)
 }
 
-func rearmed(t *testing.T, clock *fakeclock.Clock) {
+func rearmed(t *testing.T, clock *wireapp.Clock) {
 	t.Helper()
 	if !clock.BlockUntil(1, wait) {
 		t.Fatal("the scheduler never re-armed")
 	}
 }
 
-// pending counts the timers armed and not yet fired, stale ones of a closed scheduler included.
-func pending(clock *fakeclock.Clock) int {
-	n := 0
-	for clock.BlockUntil(n+1, time.Nanosecond) {
-		n++
-	}
-	return n
-}
-
-func recurring(t *testing.T, app *flowharness.App, cron string, mod func(*scripts.CustomScriptFields)) scripts.CustomScript {
+func recurring(t *testing.T, app *wireapp.App, cron string, mod func(*scripts.CustomScriptFields)) scripts.CustomScript {
 	t.Helper()
 	f := scripts.CustomScriptFields{
 		Name: "tick", Kind: scripts.KindScript, Command: "echo hi", Color: "blue",
@@ -67,17 +71,17 @@ func recurring(t *testing.T, app *flowharness.App, cron string, mod func(*script
 	return rec
 }
 
-func update(t *testing.T, app *flowharness.App, rec scripts.CustomScript, mod func(*scripts.CustomScriptFields)) scripts.CustomScript {
+func update(t *testing.T, app *wireapp.App, rec scripts.CustomScript, mod func(*scripts.CustomScriptFields)) scripts.CustomScript {
 	t.Helper()
 	f := scripts.CustomScriptFields{
 		Name: rec.Name, Kind: rec.Kind, Command: rec.Command, Params: rec.Params, Smart: rec.Smart,
 		Schedule: rec.Schedule, DirMode: rec.DirMode, WorkingDir: rec.WorkingDir, Color: rec.Color, Collection: rec.Collection,
 	}
 	mod(&f)
-	return scriptstest.Update(t, app.W.CustomScripts, rec.ID, f)
+	return wiretest.Update(t, app.W.CustomScripts, rec.ID, f)
 }
 
-func scheduledRuns(t *testing.T, app *flowharness.App, scriptID string) []scriptruns.Run {
+func scheduledRuns(t *testing.T, app *wireapp.App, scriptID string) []scriptruns.Run {
 	t.Helper()
 	all, err := app.W.ScriptRuns.List(scriptruns.ListArgs{Limit: 200})
 	if err != nil {
@@ -93,7 +97,7 @@ func scheduledRuns(t *testing.T, app *flowharness.App, scriptID string) []script
 }
 
 // waitSched waits for the oldest scheduled run in state, counting from the n-th (0-based).
-func waitSched(t *testing.T, app *flowharness.App, scriptID string, n int, state string) scriptruns.Run {
+func waitSched(t *testing.T, app *wireapp.App, scriptID string, n int, state string) scriptruns.Run {
 	t.Helper()
 	var got scriptruns.Run
 	testx.WaitUntil(t, wait, func() bool {
@@ -107,7 +111,7 @@ func waitSched(t *testing.T, app *flowharness.App, scriptID string, n int, state
 	return got
 }
 
-func logText(t *testing.T, app *flowharness.App, runID string) string {
+func logText(t *testing.T, app *wireapp.App, runID string) string {
 	t.Helper()
 	page, err := app.W.ScriptRuns.ReadLog(scriptruns.ReadLogArgs{ID: runID})
 	if err != nil {
@@ -128,7 +132,7 @@ func reasonOf(r scriptruns.Run) string {
 }
 
 func TestScheduleValidation(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	for _, c := range []struct {
 		name, want string
 		mod        func(*scripts.CustomScriptFields)
@@ -201,7 +205,7 @@ func TestScheduleHeadless(t *testing.T) {
 	})
 
 	t.Run("timeout", func(t *testing.T) {
-		app, clock := clockApp(t, flowharness.WithScheduleTimeout(2*time.Second))
+		app, clock := clockApp(t, wireapp.WithScheduleTimeout(2*time.Second))
 		rec := recurring(t, app, "* * * * *", func(f *scripts.CustomScriptFields) { f.Command = "sleep 30" })
 		advance(t, clock, 30*time.Second)
 		if r := waitSched(t, app, rec.ID, 0, "failed"); reasonOf(r) != "timed out after 2s" {
@@ -235,7 +239,7 @@ func TestScheduleOverlap(t *testing.T) {
 		if !strings.Contains(reasonOf(skipped), "the previous run is still running (started 09:00)") || skipped.Outcome.Source != "schedule" {
 			t.Fatalf("skipped = %+v", skipped.Outcome)
 		}
-		app.Contract(t, "schedule-overlap", "ScriptRunsService.Get#skipped", skipped, flowharness.Mask("createdAt", "startedAt", "finishedAt", "hash", "sessionId"))
+		app.Contract(t, "schedule-overlap", "ScriptRunsService.Get#skipped", skipped, flowtest.Mask("createdAt", "startedAt", "finishedAt", "hash", "sessionId"))
 		if err := app.W.ScriptRuns.Stop(scriptruns.IDArgs{ID: first.ID}); err != nil {
 			t.Fatal(err)
 		}
@@ -264,7 +268,7 @@ func TestScheduleOverlap(t *testing.T) {
 func TestScheduleConfirm(t *testing.T) {
 	const window = "w-main"
 	app, clock := clockApp(t)
-	app.W.Windows.Add(window, 0, nil, func() {})
+	app.SeedWindows(window)
 	if key, err := app.W.PromptsSvc.MainWindow(); err != nil || key != window {
 		t.Fatalf("MainWindow = %q, %v", key, err)
 	}
@@ -278,7 +282,7 @@ func TestScheduleConfirm(t *testing.T) {
 	app.Contract(t, sc, "CustomScriptsService.Create", rec)
 	advance(t, clock, 30*time.Second)
 	waiting := waitSched(t, app, rec.ID, 0, "waiting")
-	app.Contract(t, sc, "ScriptRunsService.Get#waiting", waiting, flowharness.Mask("createdAt", "startedAt", "finishedAt", "hash"))
+	app.Contract(t, sc, "ScriptRunsService.Get#waiting", waiting, flowtest.Mask("createdAt", "startedAt", "finishedAt", "hash"))
 	if waiting.TerminalID != "" || waiting.StartedAt != nil || waiting.Outcome != nil {
 		t.Fatalf("waiting = %+v", waiting)
 	}
@@ -289,7 +293,7 @@ func TestScheduleConfirm(t *testing.T) {
 	if pv.Dir.Path != waiting.Cwd || pv.Command != waiting.Command || pv.Command != "echo hello" {
 		t.Fatalf("preview dir %q command %q, waiting cwd %q command %q", pv.Dir.Path, pv.Command, waiting.Cwd, waiting.Command)
 	}
-	app.Contract(t, sc, "ScriptRunsService.SchedulePreview", pv, flowharness.Mask("hash"))
+	app.Contract(t, sc, "ScriptRunsService.SchedulePreview", pv, flowtest.Mask("hash"))
 
 	rearmed(t, clock)
 	advance(t, clock, time.Minute)
@@ -298,7 +302,7 @@ func TestScheduleConfirm(t *testing.T) {
 	}
 
 	accept := scriptruns.ConfirmArgs{RunID: waiting.ID, Hash: pv.Hash}
-	app.Contract(t, sc, "args:ScriptRunsService.ConfirmAccept", accept, flowharness.Mask("hash"))
+	app.Contract(t, sc, "args:ScriptRunsService.ConfirmAccept", accept, flowtest.Mask("hash"))
 	started, err := app.W.ScriptRuns.ConfirmAccept(accept)
 	if err != nil || started.RunID != waiting.ID {
 		t.Fatalf("ConfirmAccept = %+v, %v", started, err)
@@ -307,7 +311,7 @@ func TestScheduleConfirm(t *testing.T) {
 	if r := waitSmart(t, app, waiting.ID, "done"); r.Trigger != scriptruns.TriggerScheduled || !strings.Contains(logText(t, app, r.ID), "hello") {
 		t.Fatalf("accepted run = %+v", r)
 	} else {
-		app.Contract(t, sc, "ScriptRunsService.Get#done", r, flowharness.Mask("createdAt", "startedAt", "finishedAt", "hash"))
+		app.Contract(t, sc, "ScriptRunsService.Get#done", r, flowtest.Mask("createdAt", "startedAt", "finishedAt", "hash"))
 		page, err := app.W.ScriptRuns.ReadLog(scriptruns.ReadLogArgs{ID: r.ID})
 		if err != nil {
 			t.Fatal(err)
@@ -376,19 +380,18 @@ func TestScheduleConfirmSecret(t *testing.T) {
 }
 
 func TestScheduleRestart(t *testing.T) {
-	app, clock := clockApp(t)
+	app, clock, now := resumingClockApp(t)
 	rec := recurring(t, app, "0 * * * *", func(f *scripts.CustomScriptFields) { f.Schedule.Confirm = true })
 	advance(t, clock, 30*time.Second)
 	waiting := waitSched(t, app, rec.ID, 0, "waiting")
 	rearmed(t, clock)
 
-	// The closed scheduler's timer stays pending: wait for the new one's before moving the clock.
-	armed := pending(clock)
+	*now = scheduleStart.Add(30 * time.Second)
 	app.Restart()
 	if r := waitSmart(t, app, waiting.ID, "skipped"); reasonOf(r) != "Kira Space closed before you answered" {
 		t.Fatalf("reason = %q", reasonOf(r))
 	}
-	if !clock.BlockUntil(armed+1, wait) {
+	if !clock.BlockUntil(1, wait) {
 		t.Fatal("the new scheduler never armed a timer")
 	}
 	// 10:00 passed during a long sleep: missed, one skipped row and no catch-up run, and the next
@@ -409,16 +412,15 @@ func TestScheduleRestart(t *testing.T) {
 
 // J-BC-070: a relaunch inside the same minute does not repeat a fire that ran.
 func TestScheduleNoDuplicateFireAfterRestart(t *testing.T) {
-	app, clock := clockApp(t)
+	app, clock, now := resumingClockApp(t)
 	rec := recurring(t, app, "0 * * * *", func(f *scripts.CustomScriptFields) { f.Command = "echo hi" })
 	advance(t, clock, 30*time.Second)
 	waitSched(t, app, rec.ID, 0, "done")
 	rearmed(t, clock)
 
+	*now = scheduleStart.Add(30 * time.Second)
 	app.Restart()
-	// The fake clock keeps the quit scheduler's timer, so the relaunched loop is armed at two
-	// pending timers; one would race the advance.
-	if !clock.BlockUntil(2, wait) {
+	if !clock.BlockUntil(1, wait) {
 		t.Fatal("the relaunched scheduler never armed a timer")
 	}
 	advance(t, clock, 10*time.Second)
@@ -434,7 +436,7 @@ func TestScheduleNoDuplicateFireAfterRestart(t *testing.T) {
 }
 
 func TestRunScheduleNow(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	rec := recurring(t, app, "0 9 * * *", func(f *scripts.CustomScriptFields) {
 		f.Command = "sleep 30"
 		f.Schedule.Enabled = false
@@ -447,15 +449,15 @@ func TestRunScheduleNow(t *testing.T) {
 	// Contract schedule-now, read by tests/ui/automations-recurring.spec.ts "contract: Run now
 	// starts the schedule run at once".
 	app.Contract(t, "schedule-now", "CustomScriptsService.Create", rec)
-	app.Contract(t, "schedule-now", "ScriptRunsService.SchedulePreview", pv, flowharness.Mask("hash"))
-	app.Contract(t, "schedule-now", "args:ScriptRunsService.RunScheduleNow", args, flowharness.Mask("hash"))
+	app.Contract(t, "schedule-now", "ScriptRunsService.SchedulePreview", pv, flowtest.Mask("hash"))
+	app.Contract(t, "schedule-now", "args:ScriptRunsService.RunScheduleNow", args, flowtest.Mask("hash"))
 	started, err := app.W.ScriptRuns.RunScheduleNow(args)
 	if err != nil {
 		t.Fatal(err)
 	}
 	app.Contract(t, "schedule-now", "ScriptRunsService.RunScheduleNow", started)
 	run := waitSmart(t, app, started.RunID, "running")
-	app.Contract(t, "schedule-now", "ScriptRunsService.Get#running", run, flowharness.Mask("createdAt", "startedAt", "finishedAt", "hash"))
+	app.Contract(t, "schedule-now", "ScriptRunsService.Get#running", run, flowtest.Mask("createdAt", "startedAt", "finishedAt", "hash"))
 	if run.Trigger != scriptruns.TriggerScheduled || run.TerminalID != "" {
 		t.Fatalf("run = %+v", run)
 	}
@@ -473,7 +475,7 @@ func TestRunScheduleNow(t *testing.T) {
 // Two starts of one script at the same instant (a double click on Run now, the cron beside it)
 // yield one run: the loser is refused as still running and leaves no row.
 func TestRunScheduleNowConcurrent(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	rec := recurring(t, app, "0 9 * * *", func(f *scripts.CustomScriptFields) {
 		f.Command = "sleep 30"
 		f.Schedule.Enabled = false
@@ -551,7 +553,7 @@ func scenario(actions ...fakeagent.Action) fakeagent.Scenario {
 	return fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": actions}}
 }
 
-func newSmart(t *testing.T, app *flowharness.App, prompt string, mod func(*scripts.CustomScriptFields)) scripts.CustomScript {
+func newSmart(t *testing.T, app *wireapp.App, prompt string, mod func(*scripts.CustomScriptFields)) scripts.CustomScript {
 	t.Helper()
 	f := scripts.CustomScriptFields{Name: "ask", Kind: scripts.KindSmart, Command: prompt, Color: "blue"}
 	if mod != nil {
@@ -564,7 +566,7 @@ func newSmart(t *testing.T, app *flowharness.App, prompt string, mod func(*scrip
 	return rec
 }
 
-func waitSmart(t *testing.T, app *flowharness.App, id, state string) scriptruns.Run {
+func waitSmart(t *testing.T, app *wireapp.App, id, state string) scriptruns.Run {
 	t.Helper()
 	var r scriptruns.Run
 	testx.WaitUntil(t, wait, func() bool {

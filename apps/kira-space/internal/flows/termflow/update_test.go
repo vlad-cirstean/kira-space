@@ -2,24 +2,25 @@ package termflow_test
 
 import (
 	"encoding/base64"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/shell"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/appevent"
-	"github.com/kirathecat/kira-studio/internal/prompts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/appevent"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/prompts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // runnerScript starts a held terminal script on the runner and returns its run.
-func runnerScript(t *testing.T, app *flowharness.App, flag string) scriptruns.Run {
+func runnerScript(t *testing.T, app *wireapp.App, flag string) scriptruns.Run {
 	t.Helper()
 	rec := newScript(t, app, scripts.CustomScriptFields{
 		Name: "serve", Command: "echo before; while [ ! -e " + flag + " ]; do sleep 0.1; done; echo after",
@@ -39,13 +40,13 @@ func TestScriptSurvivesUpdate(t *testing.T) {
 
 func scriptKeptAcrossUpdate(t *testing.T) {
 	flag := filepath.Join(t.TempDir(), "go")
-	app := flowharness.New(t, flowharness.WithRunner())
+	app := wireapp.New(t, wireapp.WithRunner())
 	t.Cleanup(func() { _ = os.WriteFile(flag, nil, 0o644) })
 	run := runnerScript(t, app, flag)
 
-	held := app.W.AgentRunner.Held()
-	if len(held) != 1 || held[0].Kind != proto.TagScript || held[0].Owner != run.ID {
-		t.Fatalf("runner holds %+v, want one script owned by run %s", held, run.ID)
+	items := held(t, app)
+	if len(items) != 1 || items[0].Kind != proto.TagScript || items[0].Owner != run.ID {
+		t.Fatalf("runner holds %+v, want one script owned by run %s", items, run.ID)
 	}
 	st, err := app.W.Lifecycle.QuitStatus()
 	if err != nil {
@@ -64,7 +65,7 @@ func scriptKeptAcrossUpdate(t *testing.T) {
 		t.Fatalf("QuitStatus after the update = %+v, want the reattached script counted", st)
 	}
 
-	testx.WaitUntil(t, waitFor, func() bool { return strings.Contains(string(app.W.TermRegistry.HeldOutput("t-serve")), "before") })
+	testx.WaitUntil(t, waitFor, func() bool { return strings.Contains(string(session(t, app, "t-serve").Held), "before") })
 	claimed, err := app.W.Terminal.Claim(terminal.AdoptArgs{TerminalID: "t-serve", WindowKey: "w1"})
 	if err != nil {
 		t.Fatalf("Claim reattached script terminal: %v", err)
@@ -86,30 +87,46 @@ func scriptKeptAcrossUpdate(t *testing.T) {
 	}
 	finished := 0
 	for _, ev := range app.Events.Since(mark, bridge.ChannelScriptRunsChanged) {
-		if r, ok := ev.Data.(scriptruns.Run); ok && r.ID == run.ID && r.State == "done" {
+		var r scriptruns.Run
+		ev.Decode(t, &r)
+		if r.ID == run.ID && r.State == "done" {
 			finished++
 		}
 	}
 	if finished != 1 {
 		t.Fatalf("the run was recorded done %d times, want once", finished)
 	}
-	testx.WaitUntil(t, waitFor, func() bool { return len(app.W.AgentRunner.Held()) == 0 })
+	testx.WaitUntil(t, waitFor, func() bool { return len(held(t, app)) == 0 })
 }
 
 // Stop all leaves no script on the runner: the run is ended by the quit and the next start holds no
 // session.
 func scriptStoppedAtQuit(t *testing.T) {
 	flag := filepath.Join(t.TempDir(), "go")
-	app := flowharness.New(t, flowharness.WithRunner())
+	app := wireapp.New(t, wireapp.WithRunner())
 	t.Cleanup(func() { _ = os.WriteFile(flag, nil, 0o644) })
-	app.W.Windows.Add(window, 0, nil, func() {})
+	app.SeedWindows(window)
 	run := runnerScript(t, app, flag)
 
-	if app.W.Quitter.ShouldQuit() {
+	release := app.HoldFlush()
+	defer release()
+	app.RequestQuit(t)
+	// A backend that asks is still up and stays so; one that allowed the quit is gone.
+	var st shell.QuitStatus
+	var err error
+	testx.WaitUntil(t, wait, func() bool {
+		st, err = app.W.Lifecycle.QuitStatus()
+		return err != nil || st.Asking
+	})
+	if err != nil || !st.Asking {
 		t.Fatal("ShouldQuit allowed a quit with a script on the runner")
 	}
 	testx.WaitUntil(t, waitFor, func() bool {
-		for _, p := range app.W.Prompts.List() {
+		list, err := app.W.PromptsSvc.List()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range list {
 			if p.Kind == prompts.KindQuit {
 				return true
 			}
@@ -122,14 +139,14 @@ func scriptStoppedAtQuit(t *testing.T) {
 	}
 	app.Events.WaitAfter(t, mark, appevent.ChannelFlushBeforeClose, nil, wait)
 	app.W.Lifecycle.Flushed(bridge.LifecycleFlushedArgs{WindowKey: window})
-	testx.WaitUntil(t, wait, app.W.Quitter.ShouldQuit)
+	app.WaitExit(t)
 
 	app.Update(t, "flow-next")
 	ended := runOf(t, app, "t-serve")
 	if ended.ID != run.ID || ended.State == "running" || ended.Outcome == nil || ended.Outcome.Source != "restart" || !strings.Contains(ended.Outcome.Reason, "quit") {
 		t.Fatalf("run after Stop all = %+v, want ended by the quit", ended)
 	}
-	if held := app.W.AgentRunner.Held(); len(held) != 0 {
-		t.Fatalf("runner holds %+v after Stop all, want nothing", held)
+	if left := held(t, app); len(left) != 0 {
+		t.Fatalf("runner holds %+v after Stop all, want nothing", left)
 	}
 }

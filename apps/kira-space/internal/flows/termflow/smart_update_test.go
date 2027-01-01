@@ -5,11 +5,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -19,7 +20,7 @@ func finishCall(reason string) fakeagent.MCPCall {
 
 // startRunnerSmart starts a smart run whose fake agent follows actions and waits until the agent
 // started.
-func startRunnerSmart(t *testing.T, app *flowharness.App, actions ...fakeagent.Action) scriptruns.Run {
+func startRunnerSmart(t *testing.T, app *wireapp.App, actions ...fakeagent.Action) scriptruns.Run {
 	t.Helper()
 	app.Scenario(scenario(actions...))
 	rec := newSmart(t, app, "Say hi", nil)
@@ -34,17 +35,17 @@ func startRunnerSmart(t *testing.T, app *flowharness.App, actions ...fakeagent.A
 // A smart script runs on the runner: an app update leaves its agent running, the next start follows
 // it and its MCP calls still reach the run. A finish_step made before the update is kept.
 func TestSmartScriptSurvivesUpdate(t *testing.T) {
-	runMask := flowharness.Mask("createdAt", "startedAt", "finishedAt", "hash", "costUsd")
+	runMask := flowtest.Mask("createdAt", "startedAt", "finishedAt", "hash", "costUsd")
 
 	t.Run("finish before the update", func(t *testing.T) {
 		hold := filepath.Join(t.TempDir(), "hold")
-		app := flowharness.New(t, flowharness.WithRunner())
+		app := wireapp.New(t, wireapp.WithRunner())
 		t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 		run := startRunnerSmart(t, app, fakeagent.Action{MCP: []fakeagent.MCPCall{finishCall("early")}, WaitFile: hold, Name: "nofinish"})
-		testx.WaitUntil(t, waitFor, func() bool { return len(app.W.AgentRunner.Held()) == 1 })
-		held := app.W.AgentRunner.Held()
-		if held[0].Kind != proto.TagScript || held[0].Owner != run.ID {
-			t.Fatalf("runner holds %+v, want one script owned by run %s", held, run.ID)
+		testx.WaitUntil(t, waitFor, func() bool { return len(held(t, app)) == 1 })
+		items := held(t, app)
+		if items[0].Kind != proto.TagScript || items[0].Owner != run.ID {
+			t.Fatalf("runner holds %+v, want one script owned by run %s", items, run.ID)
 		}
 
 		// The finish must land before the update: one in flight when the app quits is lost.
@@ -61,12 +62,12 @@ func TestSmartScriptSurvivesUpdate(t *testing.T) {
 			t.Fatalf("run = %+v, want the finish made before the update with session %s", done, run.SessionID)
 		}
 		app.Contract(t, "smart-reattach", "ScriptRunsService.Get#done", done, runMask)
-		testx.WaitUntil(t, waitFor, func() bool { return len(app.W.AgentRunner.Held()) == 0 })
+		testx.WaitUntil(t, waitFor, func() bool { return len(held(t, app)) == 0 })
 	})
 
 	t.Run("finish after the update", func(t *testing.T) {
 		hold := filepath.Join(t.TempDir(), "hold")
-		app := flowharness.New(t, flowharness.WithRunner())
+		app := wireapp.New(t, wireapp.WithRunner())
 		t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 		run := startRunnerSmart(t, app, fakeagent.Action{WaitFile: hold, MCPAfter: []fakeagent.MCPCall{finishCall("late")}})
 
@@ -78,12 +79,12 @@ func TestSmartScriptSurvivesUpdate(t *testing.T) {
 		if o := done.Outcome; o == nil || o.Status != "done" || !o.Reported || o.Source != "agent" {
 			t.Fatalf("run = %+v, want the finish made through the restored grant", done)
 		}
-		testx.WaitUntil(t, waitFor, func() bool { return len(app.W.AgentRunner.Held()) == 0 })
+		testx.WaitUntil(t, waitFor, func() bool { return len(held(t, app)) == 0 })
 	})
 
 	t.Run("no finish", func(t *testing.T) {
 		hold := filepath.Join(t.TempDir(), "hold")
-		app := flowharness.New(t, flowharness.WithRunner())
+		app := wireapp.New(t, wireapp.WithRunner())
 		t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 		run := startRunnerSmart(t, app, fakeagent.Action{WaitFile: hold, Name: "nofinish"})
 

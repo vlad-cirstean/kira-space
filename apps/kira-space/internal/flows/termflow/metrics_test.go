@@ -4,11 +4,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/metrics"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/metrics"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 )
 
 // Backend half of the status bar Scripts scenario (UI: window-chrome.spec.ts): a running script
@@ -22,11 +22,11 @@ func TestAppMetricsCountsScripts(t *testing.T) {
 		if s.Agents.ProcessCount != 0 {
 			t.Fatalf("script filed under Agents: %+v", s)
 		}
-		flowharness.CheckMetricsTotals(t, s)
+		wireapp.CheckMetricsTotals(t, s)
 	}
 
 	t.Run("terminal run", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		rec := newScript(t, app, scripts.CustomScriptFields{Command: "sleep 30"})
 		mark := app.Events.Mark()
 		openScript(t, app, "w1", "s1", rec.ID)

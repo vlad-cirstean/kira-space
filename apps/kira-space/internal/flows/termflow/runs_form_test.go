@@ -1,13 +1,14 @@
 package termflow_test
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/configfs"
-	"github.com/kirathecat/kira-studio/internal/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 )
 
 const formRunYAML = `# Ship the build.
@@ -26,7 +27,7 @@ const formSecret = `f0rm"s3cret-71`
 // TestRunsForm: the form edits a run file as node edits keeping comments and key order; a secret
 // param never enters the file.
 func TestRunsForm(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	cs := app.W.CustomScripts
 	writeRun(t, app, "ship.yaml", formRunYAML)
 	waitSnapshot(t, app, 0, func(s scripts.Snapshot) bool { _, ok := scriptOf(s, "ship"); return ok })
@@ -108,7 +109,7 @@ func TestRunsForm(t *testing.T) {
 	if err != nil || changed.Problem != nil || changed.Text != yamlSide {
 		t.Fatalf("Form of a YAML-side change = %+v, %v", changed, err)
 	}
-	if v, ok := changed.Value.(scripts.File); !ok || v.Name != "Rollout" {
+	if v, ok := formValue(t, changed.Value); !ok || v.Name != "Rollout" {
 		t.Fatalf("decoded value = %#v, want name Rollout", changed.Value)
 	}
 	app.Contract(t, "runs-form", "form#yaml", changed, runsMasks...)
@@ -131,7 +132,7 @@ func TestRunsForm(t *testing.T) {
 	if err != nil || withMCP.Problem != nil {
 		t.Fatalf("Form of the mcp block = %+v, %v", withMCP, err)
 	}
-	if v, ok := withMCP.Value.(scripts.File); !ok || v.MCP == nil || !v.MCP.Enabled || v.MCP.Run != "allow" || v.MCP.Description != "Ships the build." {
+	if v, ok := formValue(t, withMCP.Value); !ok || v.MCP == nil || !v.MCP.Enabled || v.MCP.Run != "allow" || v.MCP.Description != "Ships the build." {
 		t.Fatalf("decoded mcp = %#v, want enabled allow with the description", withMCP.Value)
 	}
 	app.Contract(t, "runs-form", "form#mcp", withMCP, runsMasks...)
@@ -155,7 +156,7 @@ func TestRunsForm(t *testing.T) {
 	if err != nil || withLong.Problem != nil {
 		t.Fatalf("Form of mcp.mode long = %+v, %v", withLong, err)
 	}
-	if v, ok := withLong.Value.(scripts.File); !ok || v.MCP == nil || v.MCP.Mode != "long" || !strings.Contains(withLong.Text, "mode: long") {
+	if v, ok := formValue(t, withLong.Value); !ok || v.MCP == nil || v.MCP.Mode != "long" || !strings.Contains(withLong.Text, "mode: long") {
 		t.Fatalf("decoded mcp = %#v, want mode long in %q", withLong.Value, withLong.Text)
 	}
 	app.Contract(t, "runs-form", "form#mcpLong", withLong, runsMasks...)
@@ -174,4 +175,25 @@ func TestRunsForm(t *testing.T) {
 	if err != nil || smart.Problem == nil || smart.Problem.Path != "/mcp/enabled" {
 		t.Fatalf("Form of a smart file with mcp.enabled = %+v, %v, want a problem at /mcp/enabled", smart.Problem, err)
 	}
+}
+
+// formFile is what these steps read of a form's decoded run file; the wire carries it untyped.
+type formFile struct {
+	Name string `json:"name"`
+	MCP  *struct {
+		Enabled     bool   `json:"enabled"`
+		Description string `json:"description"`
+		Run         string `json:"run"`
+		Mode        string `json:"mode"`
+	} `json:"mcp"`
+}
+
+func formValue(t *testing.T, value any) (formFile, bool) {
+	t.Helper()
+	var f formFile
+	raw, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f, value != nil && json.Unmarshal(raw, &f) == nil
 }

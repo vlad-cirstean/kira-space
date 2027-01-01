@@ -7,15 +7,16 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/scripts/scriptstest"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 func TestScriptInPickedFolder(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 
 	canceled, err := app.W.Files.ChooseFolder(bridge.FilesChooseFolderArgs{})
 	if err != nil || !canceled.Canceled || canceled.Path != nil {
@@ -34,7 +35,7 @@ func TestScriptInPickedFolder(t *testing.T) {
 		t.Fatalf("picker = %+v, %v, want %s", picked, err, dir)
 	}
 
-	picks := flowharness.Replace(dir, "<tmp>/picked")
+	picks := flowtest.Replace(dir, "<tmp>/picked")
 	app.Contract(t, "terminal", "FilesService.ChooseFolder#picked", picked, picks)
 	mark := app.Events.Mark()
 	cmd := "ls marker.txt; exit 4"
@@ -64,7 +65,7 @@ func TestScriptInPickedFolder(t *testing.T) {
 }
 
 func TestScriptCollections(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	cs := app.W.CustomScripts
 	mk := func(name, coll string) scripts.CustomScript {
 		t.Helper()
@@ -76,10 +77,10 @@ func TestScriptCollections(t *testing.T) {
 	}
 	s1, s2 := mk("one", "A"), mk("two", "A")
 
-	scriptstest.Update(t, cs, s1.ID, scripts.CustomScriptFields{
+	wiretest.Update(t, cs, s1.ID, scripts.CustomScriptFields{
 		Name: s1.Name, Kind: s1.Kind, Command: s1.Command, Color: s1.Color, Collection: "B",
 	})
-	scriptstest.Update(t, cs, s2.ID, scripts.CustomScriptFields{
+	wiretest.Update(t, cs, s2.ID, scripts.CustomScriptFields{
 		Name: s2.Name, Kind: s2.Kind, Command: s2.Command, Color: s2.Color,
 	})
 	snap := lastSnapshot(t, app)
@@ -118,7 +119,7 @@ func TestScriptCollections(t *testing.T) {
 	}
 }
 
-func lastSnapshot(t *testing.T, app *flowharness.App) scripts.Snapshot {
+func lastSnapshot(t *testing.T, app *wireapp.App) scripts.Snapshot {
 	t.Helper()
 	evs := app.Events.Since(0, bridge.ChannelCustomScriptsChanged)
 	if len(evs) == 0 {
@@ -136,7 +137,7 @@ func sameJSON(a, b any) bool {
 }
 
 func TestCustomScriptUpdateRemove(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	cs := app.W.CustomScripts
 	rec, err := cs.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{Name: "old", Command: "echo old", Color: "blue"}})
 	if err != nil {
@@ -149,7 +150,7 @@ func TestCustomScriptUpdateRemove(t *testing.T) {
 
 	mark := app.Events.Mark()
 	dir := t.TempDir()
-	upd := scriptstest.Update(t, cs, rec.ID, scripts.CustomScriptFields{
+	upd := wiretest.Update(t, cs, rec.ID, scripts.CustomScriptFields{
 		Name: "new", Command: "echo new; exit 3", DirMode: scripts.DirModeFixed, WorkingDir: dir, Color: "red",
 	})
 	if upd.Name != "new" || upd.Command != "echo new; exit 3" || upd.WorkingDir != dir || upd.Color != "red" {

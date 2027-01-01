@@ -7,10 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -22,7 +23,7 @@ const (
 
 // headlessScript starts a headless run with a typed secret on the runner and returns it once it
 // printed its first line. The script waits for flag before its last lines.
-func headlessScript(t *testing.T, app *flowharness.App, flag string, mod func(*scripts.CustomScriptFields)) scriptruns.Run {
+func headlessScript(t *testing.T, app *wireapp.App, flag string, mod func(*scripts.CustomScriptFields)) scriptruns.Run {
 	t.Helper()
 	rec := recurring(t, app, "0 9 * * *", func(f *scripts.CustomScriptFields) {
 		f.Command = "echo before; echo $KIRA_PARAM_TOKEN; while [ ! -e " + flag + " ]; do sleep 0.1; done; echo after; echo $KIRA_PARAM_TOKEN"
@@ -47,9 +48,9 @@ func headlessScript(t *testing.T, app *flowharness.App, flag string, mod func(*s
 	return waitSmart(t, app, started.RunID, "running")
 }
 
-func holdsNothing(t *testing.T, app *flowharness.App) {
+func holdsNothing(t *testing.T, app *wireapp.App) {
 	t.Helper()
-	testx.WaitUntil(t, wait, func() bool { return len(app.W.AgentRunner.Held()) == 0 })
+	testx.WaitUntil(t, wait, func() bool { return len(held(t, app)) == 0 })
 }
 
 // A headless script runs on the runner: an app update leaves it running on the old daemon, the next
@@ -64,13 +65,13 @@ func TestHeadlessScriptSurvivesUpdate(t *testing.T) {
 
 func headlessKept(t *testing.T) {
 	flag := filepath.Join(t.TempDir(), "go")
-	app := flowharness.New(t, flowharness.WithRunner())
+	app := wireapp.New(t, wireapp.WithRunner())
 	t.Cleanup(func() { _ = os.WriteFile(flag, nil, 0o644) })
 	run := headlessScript(t, app, flag, nil)
 
-	held := app.W.AgentRunner.Held()
-	if len(held) != 1 || held[0].Kind != proto.TagScript || held[0].Owner != run.ID {
-		t.Fatalf("runner holds %+v, want one script owned by run %s", held, run.ID)
+	items := held(t, app)
+	if len(items) != 1 || items[0].Kind != proto.TagScript || items[0].Owner != run.ID {
+		t.Fatalf("runner holds %+v, want one script owned by run %s", items, run.ID)
 	}
 	st, err := app.W.Lifecycle.QuitStatus()
 	if err != nil {
@@ -111,31 +112,31 @@ func headlessKept(t *testing.T) {
 		!strings.HasPrefix(got, "before|") || !strings.HasSuffix(got, "|after|••••") {
 		t.Fatalf("log = %q, want before, masked, after, masked", got)
 	}
-	app.Contract(t, "script-headless-reattach", "ScriptRunsService.Get#done", done, flowharness.Mask("createdAt", "startedAt", "finishedAt", "hash", "durationMs", "command"))
+	app.Contract(t, "script-headless-reattach", "ScriptRunsService.Get#done", done, flowtest.Mask("createdAt", "startedAt", "finishedAt", "hash", "durationMs", "command"))
 	app.Contract(t, "script-headless-reattach", "ScriptRunsService.ReadLog", page)
 	holdsNothing(t, app)
 }
 
 func headlessStopped(t *testing.T) {
 	flag := filepath.Join(t.TempDir(), "go")
-	app := flowharness.New(t, flowharness.WithRunner())
+	app := wireapp.New(t, wireapp.WithRunner())
 	t.Cleanup(func() { _ = os.WriteFile(flag, nil, 0o644) })
 	run := headlessScript(t, app, flag, nil)
 
-	app.W.Work.SetQuitStops(true)
+	quitStoppingAll(t, app)
 	app.Update(t, "flow-next")
 	ended, err := app.W.ScriptRuns.Get(scriptruns.IDArgs{ID: run.ID})
 	if err != nil || ended.State == "running" || ended.Outcome == nil || ended.Outcome.Source != "restart" || !strings.Contains(ended.Outcome.Reason, "quit") {
 		t.Fatalf("run after Stop all = %+v, %v, want ended by the quit", ended, err)
 	}
-	if held := app.W.AgentRunner.Held(); len(held) != 0 {
-		t.Fatalf("runner holds %+v after Stop all, want nothing", held)
+	if left := held(t, app); len(left) != 0 {
+		t.Fatalf("runner holds %+v after Stop all, want nothing", left)
 	}
 }
 
 func headlessTimesOut(t *testing.T) {
 	flag := filepath.Join(t.TempDir(), "go")
-	app := flowharness.New(t, flowharness.WithRunner(), flowharness.WithScheduleTimeout(shortLimit))
+	app := wireapp.New(t, wireapp.WithRunner(), wireapp.WithScheduleTimeout(shortLimit))
 	t.Cleanup(func() { _ = os.WriteFile(flag, nil, 0o644) })
 	run := headlessScript(t, app, flag, nil)
 
@@ -149,7 +150,7 @@ func headlessTimesOut(t *testing.T) {
 
 func headlessInProcess(t *testing.T) {
 	flag := filepath.Join(t.TempDir(), "go")
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	t.Cleanup(func() { _ = os.WriteFile(flag, nil, 0o644) })
 	run := headlessScript(t, app, flag, nil)
 

@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 )
 
 // J-AUTO-001: schedule params reach the process environment byte for byte; the run log is stored
@@ -65,15 +65,15 @@ func TestScriptParamsReachProcess(t *testing.T) {
 // J-AUTO-002: the schedule fires once per tick across a restart; a pause skips ticks without
 // catch-up.
 func TestScheduleTicksRestartAndPause(t *testing.T) {
-	app, clock := clockApp(t)
+	app, clock, now := resumingClockApp(t)
 	rec := recurring(t, app, "* * * * *", nil)
 	advance(t, clock, 30*time.Second)
 	waitSched(t, app, rec.ID, 0, "done")
 
 	rearmed(t, clock)
+	*now = scheduleStart.Add(30 * time.Second)
 	app.Restart()
-	// The closed scheduler's timer stays registered; the new one is the second.
-	if !clock.BlockUntil(2, wait) {
+	if !clock.BlockUntil(1, wait) {
 		t.Fatal("the restarted scheduler never armed a timer")
 	}
 	clock.Advance(time.Minute)
@@ -140,7 +140,7 @@ func TestRunLogPaging(t *testing.T) {
 
 // J-AUTO-004: a bad run file beside good ones is reported with its line; the good entries stay.
 func TestRunsBadFileBesideGood(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	mark := app.Events.Mark()
 	writeRun(t, app, "good.yaml", "name: Good\ncolor: blue\ncommand: echo ok\n")
 	writeRun(t, app, "other.yaml", "name: Other\ncolor: blue\ncommand: echo ok\n")

@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/scripts/scriptstest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -75,7 +75,7 @@ func dbText(t *testing.T, db *sql.DB) string {
 }
 
 // secretEnv is the KIRA_PARAM env the fake claude saw on its n-th call.
-func secretEnv(t *testing.T, app *flowharness.App, n int) string {
+func secretEnv(t *testing.T, app *wireapp.App, n int) string {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join(app.FakeDir, fmt.Sprintf("automations-%d.env", n)))
 	if err != nil {
@@ -84,12 +84,14 @@ func secretEnv(t *testing.T, app *flowharness.App, n int) string {
 	return string(raw)
 }
 
-func secretRows(t *testing.T, app *flowharness.App) int {
+func secretRows(t *testing.T, app *wireapp.App) int {
 	t.Helper()
 	var n int
-	if err := app.DB().QueryRow(`SELECT COUNT(*) FROM secret_values`).Scan(&n); err != nil {
-		t.Fatal(err)
-	}
+	app.ReadDB(func(db *sql.DB) {
+		if err := db.QueryRow(`SELECT COUNT(*) FROM secret_values`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+	})
 	return n
 }
 
@@ -100,7 +102,7 @@ func noSecret(t *testing.T, what, text string) {
 	}
 }
 
-func createSecretScript(t *testing.T, app *flowharness.App, f scripts.CustomScriptFields, values map[string]*string) scripts.CustomScript {
+func createSecretScript(t *testing.T, app *wireapp.App, f scripts.CustomScriptFields, values map[string]*string) scripts.CustomScript {
 	t.Helper()
 	if f.Name == "" {
 		f.Name = "keyed"
@@ -115,7 +117,7 @@ func createSecretScript(t *testing.T, app *flowharness.App, f scripts.CustomScri
 }
 
 func TestSecretParamSmartRun(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	emit := filepath.Join(t.TempDir(), "emit")
 	escaped, _ := json.Marshal(map[string]any{"command": "echo " + secretValue})
 	lines := []string{
@@ -132,9 +134,11 @@ func TestSecretParamSmartRun(t *testing.T) {
 		t.Fatalf("savedSecrets = %v, want [key]", rec.SavedSecrets)
 	}
 	var sealed string
-	if err := app.DB().QueryRow(`SELECT value FROM secret_values WHERE scope = 'script-param' AND owner = ? AND name = 'key'`, rec.ID).Scan(&sealed); err != nil {
-		t.Fatal(err)
-	}
+	app.ReadDB(func(db *sql.DB) {
+		if err := db.QueryRow(`SELECT value FROM secret_values WHERE scope = 'script-param' AND owner = ? AND name = 'key'`, rec.ID).Scan(&sealed); err != nil {
+			t.Fatal(err)
+		}
+	})
 	if !strings.HasPrefix(sealed, "kira:v3:") {
 		t.Fatalf("stored value = %q, want a kira:v3: envelope", sealed)
 	}
@@ -174,7 +178,7 @@ func TestSecretParamSmartRun(t *testing.T) {
 	}
 	events, _ := json.Marshal(app.Events.Since(mark, ""))
 	noSecret(t, "pushed events", string(events))
-	noSecret(t, "database", dbText(t, app.DB()))
+	app.ReadDB(func(db *sql.DB) { noSecret(t, "database", dbText(t, db)) })
 }
 
 func TestSecretParamSchedule(t *testing.T) {
@@ -191,14 +195,14 @@ func TestSecretParamSchedule(t *testing.T) {
 		t.Errorf("run log = %q, want the masked echo", logs)
 	}
 
-	scriptstest.SetSecrets(t, app.W.CustomScripts, rec.ID, map[string]*string{"key": nil})
+	wiretest.SetSecrets(t, app.W.CustomScripts, rec.ID, map[string]*string{"key": nil})
 	if n := secretRows(t, app); n != 0 {
 		t.Errorf("secret rows after Clear = %d, want 0", n)
 	}
 }
 
 func TestSecretParamTerminalRun(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	rec := createSecretScript(t, app, scripts.CustomScriptFields{Command: `echo "tok=$KIRA_PARAM_KEY"; exit 3`}, withSecret(secretValue))
 	startTerminalRun(t, app, "t-secret", scriptruns.RunArgs{ScriptID: rec.ID})
 	run := waitRun(t, app, "t-secret", "failed")
@@ -208,11 +212,11 @@ func TestSecretParamTerminalRun(t *testing.T) {
 	}
 	runBlob, _ := json.Marshal(run)
 	noSecret(t, "run", string(runBlob))
-	noSecret(t, "database", dbText(t, app.DB()))
+	app.ReadDB(func(db *sql.DB) { noSecret(t, "database", dbText(t, db)) })
 }
 
 func TestSecretParamResume(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	hold := filepath.Join(t.TempDir(), "hold")
 	app.Scenario(scenario(fakeagent.Action{WaitFile: hold}))
 	rec := createSecretScript(t, app, scripts.CustomScriptFields{Kind: scripts.KindSmart, Command: "Say hi"}, withSecret(secretValue))
@@ -238,7 +242,7 @@ func TestSecretParamResume(t *testing.T) {
 }
 
 func TestSecretParamCleanup(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	rec := createSecretScript(t, app, scripts.CustomScriptFields{Command: "true"}, withSecret(secretValue))
 	if secretRows(t, app) != 1 {
 		t.Fatal("no secret row after Create")
@@ -248,7 +252,7 @@ func TestSecretParamCleanup(t *testing.T) {
 		Name: rec.Name, Kind: rec.Kind, Command: rec.Command, DirMode: rec.DirMode, Color: rec.Color,
 		Params: []scripts.Param{{Name: "other", Type: scripts.ParamText, Secret: true}},
 	}
-	out := scriptstest.Update(t, app.W.CustomScripts, rec.ID, renamed)
+	out := wiretest.Update(t, app.W.CustomScripts, rec.ID, renamed)
 	if len(out.SavedSecrets) != 0 || secretRows(t, app) != 0 {
 		t.Errorf("after rename: saved %v, rows %d, want none", out.SavedSecrets, secretRows(t, app))
 	}
@@ -257,7 +261,7 @@ func TestSecretParamCleanup(t *testing.T) {
 		t.Error("a value for a param that does not exist was accepted")
 	}
 
-	scriptstest.SetSecrets(t, app.W.CustomScripts, rec.ID, withNamed("other", secretValue))
+	wiretest.SetSecrets(t, app.W.CustomScripts, rec.ID, withNamed("other", secretValue))
 	if secretRows(t, app) != 1 {
 		t.Fatal("no secret row after SetSecrets")
 	}
@@ -272,7 +276,7 @@ func TestSecretParamCleanup(t *testing.T) {
 func withNamed(name, v string) map[string]*string { return map[string]*string{name: &v} }
 
 func TestSecretParamStorageOff(t *testing.T) {
-	app := flowharness.New(t, flowharness.WithoutSecretStore())
+	app := wireapp.New(t, wireapp.WithoutSecretStore())
 	snap, err := app.W.CustomScripts.List()
 	if err != nil {
 		t.Fatal(err)
