@@ -9,6 +9,7 @@ own program. The app does not start it yet. Doors: package `door`.
   through beside them (`doorwire`).
 - The block's calls are host calls, one message each. Cancel crosses both ways. A cancelled door call cancels its
   handler's context and is still answered, with what the work got by then; a cancelled host call gets no answer.
+  The program waits 3 seconds for that answer on `DoorGit.Run` only, so its handler returns what git printed within it.
   Without a core a call fails with `E_UNAVAILABLE`.
 - Notices travel as events on channel `Door<Group>.<Method>`, never as calls: the event lane keeps their order, also
   against push events. The core handles them in order and passes none to a window.
