@@ -1,0 +1,1968 @@
+{
+  "cases": [
+    {
+      "file": "run.yaml",
+      "text": "# a comment\nname: \"  Full run  \"\nkind: script\ncommand: |\n  echo \"$KIRA_PARAM_WHO\" \u003e out.txt \u0026\u0026 echo \u003cdone\u003e 'x' # not a comment\ncollection: \" Ops \"\ncolor: olive\ndir: fixed\npath: /srv/app\nuse_ade_dir: true\nenvironment: prod-1\nparams:\n  - name: who\n    type: text\n    default: \"yes\"\n    required: true\n  - name: env\n    type: select\n    options: [\" dev \", \"prod\", \"null\", \"1\", \"true\", \"a: b\"]\n    default: prod\n  - name: many\n    type: multiselect\n    options: [a, b]\n    default: [a, b]\n  - name: key\n    type: text\n    secret: true\nschedule:\n  cron: \"  */5 9-17 * * MON-FRI  \"\n  timezone: Europe/Berlin\n  enabled: true\n  confirm: true\n  timeout: 1h30m\n  params:\n    who: me\n    env: dev\n    many: [a, b]\nmcp:\n  enabled: true\n  description: \"  Does it  \"\n  run: allow\n  mode: long\n  timeout: 2h\n",
+      "value": {
+        "name": "  Full run  ",
+        "kind": "script",
+        "command": "echo \"$KIRA_PARAM_WHO\" \u003e out.txt \u0026\u0026 echo \u003cdone\u003e 'x' # not a comment\n",
+        "collection": " Ops ",
+        "color": "olive",
+        "dir": "fixed",
+        "path": "/srv/app",
+        "use_ade_dir": true,
+        "environment": "prod-1",
+        "params": [
+          {
+            "name": "who",
+            "type": "text",
+            "default": "yes",
+            "required": true
+          },
+          {
+            "name": "env",
+            "type": "select",
+            "options": ["dev", "prod", "null", "1", "true", "a: b"],
+            "default": "prod"
+          },
+          {
+            "name": "many",
+            "type": "multiselect",
+            "options": ["a", "b"],
+            "default": ["a", "b"]
+          },
+          {
+            "name": "key",
+            "type": "text",
+            "secret": true
+          }
+        ],
+        "schedule": {
+          "cron": "  */5 9-17 * * MON-FRI  ",
+          "timezone": "Europe/Berlin",
+          "enabled": true,
+          "confirm": true,
+          "timeout": "1h30m",
+          "params": {
+            "env": "dev",
+            "many": ["a", "b"],
+            "who": "me"
+          }
+        },
+        "mcp": {
+          "enabled": true,
+          "description": "  Does it  ",
+          "run": "allow",
+          "mode": "long",
+          "timeout": "2h"
+        }
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: Full run\nkind: script\ncommand: 'echo \"$KIRA_PARAM_WHO\" \u003e out.txt \u0026\u0026 echo \u003cdone\u003e ''x'' # not a comment'\ncollection: Ops\ncolor: lime\ndir: fixed\npath: /srv/app\nuse_ade_dir: true\nenvironment: prod-1\nparams:\n  - name: who\n    type: text\n    default: yes\n    required: true\n  - name: env\n    type: select\n    options:\n      - dev\n      - prod\n      - \"null\"\n      - \"1\"\n      - \"true\"\n      - 'a: b'\n    default: prod\n  - name: many\n    type: multiselect\n    options:\n      - a\n      - b\n    default:\n      - a\n      - b\n  - name: key\n    type: text\n    secret: true\nschedule:\n  cron: '*/5 9-17 * * MON-FRI'\n  timezone: Europe/Berlin\n  enabled: true\n  confirm: true\n  timeout: 1h30m\n  params:\n    env: dev\n    many:\n      - a\n      - b\n    who: me\nmcp:\n  enabled: true\n  description: Does it\n  run: allow\n  mode: long\n  timeout: 2h\n",
+      "fields": {
+        "name": "Full run",
+        "command": "echo \"$KIRA_PARAM_WHO\" \u003e out.txt \u0026\u0026 echo \u003cdone\u003e 'x' # not a comment",
+        "workingDir": "/srv/app",
+        "dirMode": "fixed",
+        "color": "lime",
+        "collection": "Ops",
+        "kind": "script",
+        "params": [
+          {
+            "name": "who",
+            "type": "text",
+            "options": [],
+            "default": ["yes"],
+            "required": true,
+            "secret": false
+          },
+          {
+            "name": "env",
+            "type": "select",
+            "options": ["dev", "prod", "null", "1", "true", "a: b"],
+            "default": ["prod"],
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "many",
+            "type": "multiselect",
+            "options": ["a", "b"],
+            "default": ["a", "b"],
+            "required": false,
+            "secret": false
+          },
+          {
+            "name": "key",
+            "type": "text",
+            "options": [],
+            "default": [],
+            "required": false,
+            "secret": true
+          }
+        ],
+        "smart": null,
+        "useAdeDir": true,
+        "environment": "prod-1",
+        "schedule": {
+          "cron": "*/5 9-17 * * MON-FRI",
+          "timezone": "Europe/Berlin",
+          "enabled": true,
+          "confirm": true,
+          "timeout": "1h30m",
+          "params": {
+            "env": ["dev"],
+            "many": ["a", "b"],
+            "who": ["me"]
+          },
+          "taskId": "",
+          "branchId": ""
+        },
+        "mcp": {
+          "enabled": true,
+          "description": "Does it",
+          "run": "allow",
+          "mode": "long",
+          "timeout": "2h"
+        }
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: Smart\nkind: smart\nprompt: \"Review {task} for {who}\\nsecond line\"\ncolor: none\nsmart:\n  model: opus\n  max_budget_usd: 2.5\n  timeout: 20m\n  tools: [Bash, Read, Read]\n  bash_patterns: [\" git status \", \"git status\", \"ls *\"]\n  mcp:\n    - server: kira-studio\n      tools: [list, exec, list]\n    - server: other\n      all_tools: true\n      tools: [x]\nparams:\n  - {name: who, type: text}\nschedule:\n  cron: 0 0 1 * *\n  enabled: false\n  confirm: false\n",
+      "value": {
+        "name": "Smart",
+        "kind": "smart",
+        "prompt": "Review {task} for {who}\nsecond line",
+        "color": "none",
+        "params": [
+          {
+            "name": "who",
+            "type": "text"
+          }
+        ],
+        "smart": {
+          "model": "opus",
+          "max_budget_usd": 2.5,
+          "timeout": "20m",
+          "tools": ["Bash", "Read", "Read"],
+          "bash_patterns": [" git status ", "git status", "ls *"],
+          "mcp": [
+            {
+              "server": "kira-studio",
+              "tools": ["list", "exec", "list"]
+            },
+            {
+              "server": "other",
+              "all_tools": true,
+              "tools": ["x"]
+            }
+          ]
+        },
+        "schedule": {
+          "cron": "0 0 1 * *",
+          "enabled": false,
+          "confirm": false
+        }
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: Smart\nkind: smart\nprompt: |-\n  Review {task} for {who}\n  second line\ndir: kira\nparams:\n  - name: who\n    type: text\nsmart:\n  model: opus\n  max_budget_usd: 2.5\n  timeout: 20m\n  tools:\n    - Read\n    - Bash\n  bash_patterns:\n    - git status\n    - ls *\n  mcp:\n    - server: kira-studio\n      tools:\n        - list\n        - exec\n    - server: other\n      all_tools: true\nschedule:\n  cron: 0 0 1 * *\n  timezone: UTC\n  enabled: false\n  confirm: false\n",
+      "fields": {
+        "name": "Smart",
+        "command": "Review {task} for {who}\nsecond line",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "smart",
+        "params": [
+          {
+            "name": "who",
+            "type": "text",
+            "options": [],
+            "default": [],
+            "required": false,
+            "secret": false
+          }
+        ],
+        "smart": {
+          "model": "opus",
+          "maxBudgetUsd": 2.5,
+          "noCostCap": false,
+          "timeout": "20m",
+          "tools": ["Read", "Bash"],
+          "bashPatterns": ["git status", "ls *"],
+          "mcp": [
+            {
+              "server": "kira-studio",
+              "allTools": false,
+              "tools": ["list", "exec"]
+            },
+            {
+              "server": "other",
+              "allTools": true,
+              "tools": []
+            }
+          ]
+        },
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": {
+          "cron": "0 0 1 * *",
+          "timezone": "UTC",
+          "enabled": false,
+          "confirm": false,
+          "timeout": "",
+          "params": {},
+          "taskId": "",
+          "branchId": ""
+        },
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\n",
+      "value": {
+        "name": "A",
+        "command": "echo"
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: A\nkind: script\ncommand: echo\ndir: kira\n",
+      "fields": {
+        "name": "A",
+        "command": "echo",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "script",
+        "params": [],
+        "smart": null,
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": null,
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\n",
+      "value": {
+        "name": "S",
+        "kind": "smart",
+        "prompt": "do it"
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: S\nkind: smart\nprompt: do it\ndir: kira\nsmart:\n  model: sonnet\n  max_budget_usd: 1\n  timeout: 15m\n  tools:\n    - Read\n    - Grep\n    - Glob\n    - Edit\n    - Write\n    - NotebookEdit\n    - Bash\n",
+      "fields": {
+        "name": "S",
+        "command": "do it",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "smart",
+        "params": [],
+        "smart": {
+          "model": "sonnet",
+          "maxBudgetUsd": 1,
+          "noCostCap": false,
+          "timeout": "15m",
+          "tools": ["Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Bash"],
+          "bashPatterns": [],
+          "mcp": []
+        },
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": null,
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "",
+      "problem": {
+        "line": 0,
+        "col": 0,
+        "path": "",
+        "message": "The top level must be of type object."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "- a\n",
+      "problem": {
+        "line": 1,
+        "col": 1,
+        "path": "",
+        "message": "The top level must be of type object."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\n",
+      "problem": {
+        "line": 1,
+        "col": 1,
+        "path": "/command",
+        "message": "A script needs a command."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "command: echo\n",
+      "problem": {
+        "line": 1,
+        "col": 1,
+        "path": "/name",
+        "message": "name is required."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: ''\ncommand: x\n",
+      "problem": {
+        "line": 1,
+        "col": 1,
+        "path": "/name",
+        "message": "name needs at least 1 characters."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: '  '\ncommand: x\n",
+      "problem": {
+        "line": 1,
+        "col": 1,
+        "path": "/name",
+        "message": "The name is required."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\nkind: other\ncommand: x\n",
+      "problem": {
+        "line": 2,
+        "col": 1,
+        "path": "/kind",
+        "message": "kind must be one of \"script\", \"smart\"."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: '  '\n",
+      "problem": {
+        "line": 2,
+        "col": 1,
+        "path": "/command",
+        "message": "A script needs a command."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\nkind: smart\n",
+      "problem": {
+        "line": 1,
+        "col": 1,
+        "path": "/prompt",
+        "message": "A smart script needs a prompt."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\nprompt: x\n",
+      "problem": {
+        "line": 2,
+        "col": 1,
+        "path": "/prompt",
+        "message": "A script has a command, not a prompt."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\nkind: smart\ncommand: x\n",
+      "problem": {
+        "line": 3,
+        "col": 1,
+        "path": "/command",
+        "message": "A smart script has a prompt, not a command."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: x\nprompt: y\n",
+      "problem": {
+        "line": 3,
+        "col": 1,
+        "path": "/prompt",
+        "message": "A script has a command, not a prompt."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: x\nsmart: {}\n",
+      "problem": {
+        "line": 3,
+        "col": 1,
+        "path": "/smart",
+        "message": "Only a smart script has smart settings."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: x\nnope: 1\n",
+      "problem": {
+        "line": 3,
+        "col": 1,
+        "path": "/nope",
+        "message": "nope is not a known option."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: 1\ncommand: x\n",
+      "problem": {
+        "line": 1,
+        "col": 1,
+        "path": "/name",
+        "message": "name must be of type string."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ncommand: x\n",
+      "problem": {
+        "line": 1,
+        "col": 1,
+        "path": "/name",
+        "message": "name can have at most 200 characters."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\ncollection: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "problem": {
+        "line": 3,
+        "col": 1,
+        "path": "/collection",
+        "message": "collection can have at most 64 characters."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\ncollection: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "value": {
+        "name": "A",
+        "command": "echo",
+        "collection": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: A\nkind: script\ncommand: echo\ncollection: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ndir: kira\n",
+      "fields": {
+        "name": "A",
+        "command": "echo",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "kind": "script",
+        "params": [],
+        "smart": null,
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": null,
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "problem": {
+        "line": 3,
+        "col": 1,
+        "path": "/prompt",
+        "message": "prompt can have at most 20000 characters."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: aa, type: text}\n  - {name: ab, type: text}\n  - {name: ac, type: text}\n  - {name: ad, type: text}\n  - {name: ae, type: text}\n  - {name: af, type: text}\n  - {name: ag, type: text}\n  - {name: ah, type: text}\n  - {name: ai, type: text}\n  - {name: aj, type: text}\n  - {name: ak, type: text}\n  - {name: al, type: text}\n  - {name: am, type: text}\n  - {name: an, type: text}\n  - {name: ao, type: text}\n  - {name: ap, type: text}\n  - {name: aq, type: text}\n  - {name: ar, type: text}\n  - {name: as, type: text}\n  - {name: at, type: text}\n  - {name: au, type: text}\n",
+      "problem": {
+        "line": 3,
+        "col": 1,
+        "path": "/params",
+        "message": "params can have at most 20 items."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: A, type: text}\n",
+      "problem": {
+        "line": 4,
+        "col": 6,
+        "path": "/params/0/name",
+        "message": "A parameter name uses lowercase letters, digits and _, starts with a letter and has up to 32 characters."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: '1a', type: text}\n",
+      "problem": {
+        "line": 4,
+        "col": 6,
+        "path": "/params/0/name",
+        "message": "A parameter name uses lowercase letters, digits and _, starts with a letter and has up to 32 characters."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, type: text}\n",
+      "problem": {
+        "line": 4,
+        "col": 6,
+        "path": "/params/0/name",
+        "message": "A parameter name uses lowercase letters, digits and _, starts with a letter and has up to 32 characters."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: task, type: text}\n",
+      "problem": {
+        "line": 4,
+        "col": 6,
+        "path": "/params/0/name",
+        "message": "This parameter name is reserved for a built-in variable."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: text}\n  - {name: a, type: text}\n",
+      "problem": {
+        "line": 5,
+        "col": 6,
+        "path": "/params/1/name",
+        "message": "This parameter name is used twice."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: nope}\n",
+      "problem": {
+        "line": 4,
+        "col": 15,
+        "path": "/params/0/type",
+        "message": "params.0.type must be one of \"text\", \"select\", \"multiselect\"."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a}\n",
+      "problem": {
+        "line": 4,
+        "col": 5,
+        "path": "/params/0/type",
+        "message": "params.0.type is required."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: text, options: [x]}\n",
+      "problem": {
+        "line": 4,
+        "col": 27,
+        "path": "/params/0/options",
+        "message": "A text parameter has no options."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: text, default: [x, y]}\n",
+      "problem": {
+        "line": 4,
+        "col": 27,
+        "path": "/params/0/default",
+        "message": "A text parameter has at most one default."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: text, secret: true, default: x}\n",
+      "problem": {
+        "line": 4,
+        "col": 41,
+        "path": "/params/0/default",
+        "message": "A secret parameter has no default."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: text, default: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}\n",
+      "problem": {
+        "line": 4,
+        "col": 27,
+        "path": "/params/0/default",
+        "message": "This text is longer than 2000 characters."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: text, default: \"a\\u0001\"}\n",
+      "problem": {
+        "line": 4,
+        "col": 27,
+        "path": "/params/0/default",
+        "message": "This text has a control character."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: text, default: \"a\\tb\\nc\"}\n",
+      "value": {
+        "name": "A",
+        "command": "echo",
+        "params": [
+          {
+            "name": "a",
+            "type": "text",
+            "default": "a\tb\nc"
+          }
+        ]
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: A\nkind: script\ncommand: echo\ndir: kira\nparams:\n  - name: a\n    type: text\n    default: |-\n      a\tb\n      c\n",
+      "fields": {
+        "name": "A",
+        "command": "echo",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "script",
+        "params": [
+          {
+            "name": "a",
+            "type": "text",
+            "options": [],
+            "default": ["a\tb\nc"],
+            "required": false,
+            "secret": false
+          }
+        ],
+        "smart": null,
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": null,
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: select, secret: true, options: [x]}\n",
+      "problem": {
+        "line": 4,
+        "col": 29,
+        "path": "/params/0/secret",
+        "message": "Only a text parameter can be secret."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: select}\n",
+      "problem": {
+        "line": 4,
+        "col": 5,
+        "path": "/params/0/options",
+        "message": "Give 1 to 50 options."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: select, options: []}\n",
+      "problem": {
+        "line": 4,
+        "col": 29,
+        "path": "/params/0/options",
+        "message": "Give 1 to 50 options."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: select, options: [aa,ab,ac,ad,ae,af,ag,ah,ai,aj,ak,al,am,an,ao,ap,aq,ar,as,at,au,av,aw,ax,ay,az,ba,bb,bc,bd,be,bf,bg,bh,bi,bj,bk,bl,bm,bn,bo,bp,bq,br,bs,bt,bu,bv,bw,bx,by,]}\n",
+      "problem": {
+        "line": 4,
+        "col": 29,
+        "path": "/params/0/options",
+        "message": "params.0.options can have at most 50 items."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: select, options: ['  ']}\n",
+      "problem": {
+        "line": 4,
+        "col": 39,
+        "path": "/params/0/options/0",
+        "message": "An option is 1 to 200 characters on one line."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: select, options: [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]}\n",
+      "problem": {
+        "line": 4,
+        "col": 39,
+        "path": "/params/0/options/0",
+        "message": "params.0.options.0 can have at most 200 characters."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: select, options: [\"a\\nb\"]}\n",
+      "problem": {
+        "line": 4,
+        "col": 39,
+        "path": "/params/0/options/0",
+        "message": "An option is 1 to 200 characters on one line."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: select, options: [x, ' x ']}\n",
+      "problem": {
+        "line": 4,
+        "col": 42,
+        "path": "/params/0/options/1",
+        "message": "This option is listed twice."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: select, options: [x, y], default: [x, y]}\n",
+      "problem": {
+        "line": 4,
+        "col": 46,
+        "path": "/params/0/default",
+        "message": "A select parameter has at most one default."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: multiselect, options: [x], default: [x, y]}\n",
+      "problem": {
+        "line": 4,
+        "col": 61,
+        "path": "/params/0/default/1",
+        "message": "This default is not one of the options."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: text, default: 1}\n",
+      "problem": {
+        "line": 4,
+        "col": 27,
+        "path": "/params/0/default",
+        "message": "params.0.default must be of type string or array."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: a, type: text, extra: 1}\n",
+      "problem": {
+        "line": 4,
+        "col": 27,
+        "path": "/params/0/extra",
+        "message": "params.0.extra is not a known option."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nparams:\n  - {name: k, type: text, secret: true}\n",
+      "value": {
+        "name": "S",
+        "kind": "smart",
+        "prompt": "do it",
+        "params": [
+          {
+            "name": "k",
+            "type": "text",
+            "secret": true
+          }
+        ]
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: S\nkind: smart\nprompt: do it\ndir: kira\nparams:\n  - name: k\n    type: text\n    secret: true\nsmart:\n  model: sonnet\n  max_budget_usd: 1\n  timeout: 15m\n  tools:\n    - Read\n    - Grep\n    - Glob\n    - Edit\n    - Write\n    - NotebookEdit\n    - Bash\n",
+      "fields": {
+        "name": "S",
+        "command": "do it",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "smart",
+        "params": [
+          {
+            "name": "k",
+            "type": "text",
+            "options": [],
+            "default": [],
+            "required": false,
+            "secret": true
+          }
+        ],
+        "smart": {
+          "model": "sonnet",
+          "maxBudgetUsd": 1,
+          "noCostCap": false,
+          "timeout": "15m",
+          "tools": ["Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Bash"],
+          "bashPatterns": [],
+          "mcp": []
+        },
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": null,
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: use {k}\nparams:\n  - {name: k, type: text, secret: true}\n",
+      "problem": {
+        "line": 3,
+        "col": 1,
+        "path": "/prompt",
+        "message": "A secret parameter can’t be used in the prompt."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nenvironment: Bad Name\n",
+      "problem": {
+        "line": 3,
+        "col": 1,
+        "path": "/environment",
+        "message": "environment has an invalid format."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nenvironment: active\n",
+      "value": {
+        "name": "A",
+        "command": "echo",
+        "environment": "active"
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: A\nkind: script\ncommand: echo\ndir: kira\nenvironment: active\n",
+      "fields": {
+        "name": "A",
+        "command": "echo",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "script",
+        "params": [],
+        "smart": null,
+        "useAdeDir": false,
+        "environment": "active",
+        "schedule": null,
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\ndir: kira\npath: /a\n",
+      "problem": {
+        "line": 4,
+        "col": 1,
+        "path": "/path",
+        "message": "The kira folder takes no path."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\ndir: fixed\n",
+      "problem": {
+        "line": 1,
+        "col": 1,
+        "path": "/path",
+        "message": "A fixed folder needs an absolute path."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\ndir: fixed\npath: rel\n",
+      "problem": {
+        "line": 4,
+        "col": 1,
+        "path": "/path",
+        "message": "A fixed folder needs an absolute path."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\ndir: worktree\n",
+      "problem": {
+        "line": 3,
+        "col": 1,
+        "path": "/dir",
+        "message": "dir must be one of \"kira\", \"fixed\"."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\npath: /a\n",
+      "problem": {
+        "line": 3,
+        "col": 1,
+        "path": "/path",
+        "message": "The kira folder takes no path."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\ncolor: pink\n",
+      "problem": {
+        "line": 3,
+        "col": 1,
+        "path": "/color",
+        "message": "color must be one of \"amber\", \"blue\", \"cyan\", \"green\", \"grey\", \"indigo\", \"lime\", \"magenta\", \"none\", \"olive\", \"orange\", \"red\", \"sky\", \"teal\", \"violet\"."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\ncolor: cyan\n",
+      "value": {
+        "name": "A",
+        "command": "echo",
+        "color": "cyan"
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: A\nkind: script\ncommand: echo\ncolor: sky\ndir: kira\n",
+      "fields": {
+        "name": "A",
+        "command": "echo",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "sky",
+        "collection": "",
+        "kind": "script",
+        "params": [],
+        "smart": null,
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": null,
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\ncolor: ''\n",
+      "problem": {
+        "line": 3,
+        "col": 1,
+        "path": "/color",
+        "message": "color must be one of \"amber\", \"blue\", \"cyan\", \"green\", \"grey\", \"indigo\", \"lime\", \"magenta\", \"none\", \"olive\", \"orange\", \"red\", \"sky\", \"teal\", \"violet\"."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nuse_ade_dir: yes\n",
+      "problem": {
+        "line": 3,
+        "col": 1,
+        "path": "/use_ade_dir",
+        "message": "use_ade_dir must be of type boolean."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  model: gpt\n",
+      "problem": {
+        "line": 5,
+        "col": 3,
+        "path": "/smart/model",
+        "message": "smart.model must be one of \"haiku\", \"sonnet\", \"opus\", \"default\"."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  max_budget_usd: 0.01\n",
+      "problem": {
+        "line": 5,
+        "col": 3,
+        "path": "/smart/max_budget_usd",
+        "message": "The budget must be between 0.05 and 25 dollars."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  max_budget_usd: 30\n",
+      "problem": {
+        "line": 5,
+        "col": 3,
+        "path": "/smart/max_budget_usd",
+        "message": "smart.max_budget_usd must be at most 25."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  max_budget_usd: -1\n",
+      "problem": {
+        "line": 5,
+        "col": 3,
+        "path": "/smart/max_budget_usd",
+        "message": "smart.max_budget_usd must be at least 0."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  max_budget_usd: 1\n",
+      "value": {
+        "name": "S",
+        "kind": "smart",
+        "prompt": "do it",
+        "smart": {
+          "max_budget_usd": 1
+        }
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: S\nkind: smart\nprompt: do it\ndir: kira\nsmart:\n  model: sonnet\n  max_budget_usd: 1\n  timeout: 15m\n  tools:\n    - Read\n    - Grep\n    - Glob\n    - Edit\n    - Write\n    - NotebookEdit\n    - Bash\n",
+      "fields": {
+        "name": "S",
+        "command": "do it",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "smart",
+        "params": [],
+        "smart": {
+          "model": "sonnet",
+          "maxBudgetUsd": 1,
+          "noCostCap": false,
+          "timeout": "15m",
+          "tools": ["Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Bash"],
+          "bashPatterns": [],
+          "mcp": []
+        },
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": null,
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  max_budget_usd: 0\n",
+      "value": {
+        "name": "S",
+        "kind": "smart",
+        "prompt": "do it",
+        "smart": {}
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: S\nkind: smart\nprompt: do it\ndir: kira\nsmart:\n  model: sonnet\n  max_budget_usd: 1\n  timeout: 15m\n  tools:\n    - Read\n    - Grep\n    - Glob\n    - Edit\n    - Write\n    - NotebookEdit\n    - Bash\n",
+      "fields": {
+        "name": "S",
+        "command": "do it",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "smart",
+        "params": [],
+        "smart": {
+          "model": "sonnet",
+          "maxBudgetUsd": 1,
+          "noCostCap": false,
+          "timeout": "15m",
+          "tools": ["Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Bash"],
+          "bashPatterns": [],
+          "mcp": []
+        },
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": null,
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  no_cost_cap: true\n  max_budget_usd: 99\n",
+      "problem": {
+        "line": 6,
+        "col": 3,
+        "path": "/smart/max_budget_usd",
+        "message": "smart.max_budget_usd must be at most 25."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  no_cost_cap: true\n",
+      "value": {
+        "name": "S",
+        "kind": "smart",
+        "prompt": "do it",
+        "smart": {
+          "no_cost_cap": true
+        }
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: S\nkind: smart\nprompt: do it\ndir: kira\nsmart:\n  model: sonnet\n  no_cost_cap: true\n  timeout: 15m\n  tools:\n    - Read\n    - Grep\n    - Glob\n    - Edit\n    - Write\n    - NotebookEdit\n    - Bash\n",
+      "fields": {
+        "name": "S",
+        "command": "do it",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "smart",
+        "params": [],
+        "smart": {
+          "model": "sonnet",
+          "maxBudgetUsd": 0,
+          "noCostCap": true,
+          "timeout": "15m",
+          "tools": ["Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Bash"],
+          "bashPatterns": [],
+          "mcp": []
+        },
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": null,
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  timeout: 59s\n",
+      "problem": {
+        "line": 5,
+        "col": 3,
+        "path": "/smart/timeout",
+        "message": "The timeout must be a duration between 1m and 2h, like 15m."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  timeout: 3h\n",
+      "problem": {
+        "line": 5,
+        "col": 3,
+        "path": "/smart/timeout",
+        "message": "The timeout must be a duration between 1m and 2h, like 15m."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  timeout: 1 hour\n",
+      "problem": {
+        "line": 5,
+        "col": 3,
+        "path": "/smart/timeout",
+        "message": "The timeout must be a duration between 1m and 2h, like 15m."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  timeout: ' 2h '\n",
+      "value": {
+        "name": "S",
+        "kind": "smart",
+        "prompt": "do it",
+        "smart": {
+          "timeout": " 2h "
+        }
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: S\nkind: smart\nprompt: do it\ndir: kira\nsmart:\n  model: sonnet\n  max_budget_usd: 1\n  timeout: 2h\n  tools:\n    - Read\n    - Grep\n    - Glob\n    - Edit\n    - Write\n    - NotebookEdit\n    - Bash\n",
+      "fields": {
+        "name": "S",
+        "command": "do it",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "smart",
+        "params": [],
+        "smart": {
+          "model": "sonnet",
+          "maxBudgetUsd": 1,
+          "noCostCap": false,
+          "timeout": "2h",
+          "tools": ["Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Bash"],
+          "bashPatterns": [],
+          "mcp": []
+        },
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": null,
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  tools: [Nope]\n",
+      "problem": {
+        "line": 5,
+        "col": 11,
+        "path": "/smart/tools/0",
+        "message": "smart.tools.0 must be one of \"Read\", \"Grep\", \"Glob\", \"Edit\", \"Write\", \"NotebookEdit\", \"Bash\"."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  tools: []\n",
+      "value": {
+        "name": "S",
+        "kind": "smart",
+        "prompt": "do it",
+        "smart": {
+          "tools": []
+        }
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: S\nkind: smart\nprompt: do it\ndir: kira\nsmart:\n  model: sonnet\n  max_budget_usd: 1\n  timeout: 15m\n  tools:\n    - Read\n    - Grep\n    - Glob\n    - Edit\n    - Write\n    - NotebookEdit\n    - Bash\n",
+      "fields": {
+        "name": "S",
+        "command": "do it",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "smart",
+        "params": [],
+        "smart": {
+          "model": "sonnet",
+          "maxBudgetUsd": 1,
+          "noCostCap": false,
+          "timeout": "15m",
+          "tools": ["Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Bash"],
+          "bashPatterns": [],
+          "mcp": []
+        },
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": null,
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  tools: [Read]\n  bash_patterns: [ls]\n",
+      "problem": {
+        "line": 6,
+        "col": 3,
+        "path": "/smart/bash_patterns",
+        "message": "Bash patterns need the Bash tool."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  bash_patterns: ['a)']\n",
+      "problem": {
+        "line": 5,
+        "col": 19,
+        "path": "/smart/bash_patterns/0",
+        "message": "A Bash pattern can’t contain ) or a new line."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  bash_patterns: ['  ']\n",
+      "problem": {
+        "line": 5,
+        "col": 19,
+        "path": "/smart/bash_patterns/0",
+        "message": "A Bash pattern is 1 to 200 characters."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  bash_patterns: [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]\n",
+      "problem": {
+        "line": 5,
+        "col": 19,
+        "path": "/smart/bash_patterns/0",
+        "message": "smart.bash_patterns.0 can have at most 200 characters."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  bash_patterns: [aa,ab,ac,ad,ae,af,ag,ah,ai,aj,ak,al,am,an,ao,ap,aq,ar,as,at,au,av,aw,ax,ay,az,ba,bb,bc,bd,be,]\n",
+      "problem": {
+        "line": 5,
+        "col": 3,
+        "path": "/smart/bash_patterns",
+        "message": "smart.bash_patterns can have at most 30 items."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  mcp: [{server: aa, all_tools: true},{server: ab, all_tools: true},{server: ac, all_tools: true},{server: ad, all_tools: true},{server: ae, all_tools: true},{server: af, all_tools: true},{server: ag, all_tools: true},{server: ah, all_tools: true},{server: ai, all_tools: true},{server: aj, all_tools: true},{server: ak, all_tools: true},]\n",
+      "problem": {
+        "line": 5,
+        "col": 3,
+        "path": "/smart/mcp",
+        "message": "smart.mcp can have at most 10 items."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  mcp: [{server: 'a b', all_tools: true}]\n",
+      "problem": {
+        "line": 5,
+        "col": 10,
+        "path": "/smart/mcp/0/server",
+        "message": "This MCP server name is not valid."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  mcp: [{server: a, all_tools: true}, {server: a, all_tools: true}]\n",
+      "problem": {
+        "line": 5,
+        "col": 40,
+        "path": "/smart/mcp/1/server",
+        "message": "This MCP server is listed twice."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  mcp: [{server: a}]\n",
+      "problem": {
+        "line": 5,
+        "col": 9,
+        "path": "/smart/mcp/0/tools",
+        "message": "Choose at least one tool of this server, or set all_tools."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  mcp: [{server: a, tools: [aa,ab,ac,ad,ae,af,ag,ah,ai,aj,ak,al,am,an,ao,ap,aq,ar,as,at,au,av,aw,ax,ay,az,ba,bb,bc,bd,be,bf,bg,bh,bi,bj,bk,bl,bm,bn,bo,bp,bq,br,bs,bt,bu,bv,bw,bx,by,bz,ca,cb,cc,cd,ce,cf,cg,ch,ci,cj,ck,cl,cm,cn,co,cp,cq,cr,cs,ct,cu,cv,cw,cx,cy,cz,da,db,dc,dd,de,df,dg,dh,di,dj,dk,dl,dm,dn,do,dp,dq,dr,ds,dt,du,dv,dw,]}]\n",
+      "problem": {
+        "line": 5,
+        "col": 21,
+        "path": "/smart/mcp/0/tools",
+        "message": "smart.mcp.0.tools can have at most 100 items."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  mcp: [{server: a, tools: ['x y']}]\n",
+      "problem": {
+        "line": 5,
+        "col": 29,
+        "path": "/smart/mcp/0/tools/0",
+        "message": "This MCP tool name is not valid."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  mcp: [{server: kira-studio, tools: [kube_read]}]\n",
+      "problem": {
+        "line": 5,
+        "col": 39,
+        "path": "/smart/mcp/0/tools/0",
+        "message": "kira-studio has no tool kube_read; use exec."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  mcp: [{server: kira-studio-session, tools: [gone]}]\n",
+      "problem": {
+        "line": 5,
+        "col": 47,
+        "path": "/smart/mcp/0/tools/0",
+        "message": "kira-studio-session has no tool gone; use one of the current tools."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  mcp: [{tools: [x]}]\n",
+      "problem": {
+        "line": 5,
+        "col": 9,
+        "path": "/smart/mcp/0/server",
+        "message": "smart.mcp.0.server is required."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nsmart:\n  nope: 1\n",
+      "problem": {
+        "line": 5,
+        "col": 3,
+        "path": "/smart/nope",
+        "message": "smart.nope is not a known option."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nschedule:\n  cron: '* * *'\n",
+      "problem": {
+        "line": 4,
+        "col": 3,
+        "path": "/schedule/cron",
+        "message": "A schedule needs 5 cron fields."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nschedule:\n  cron: '@daily'\n",
+      "problem": {
+        "line": 4,
+        "col": 3,
+        "path": "/schedule/cron",
+        "message": "A schedule needs 5 cron fields."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nschedule:\n  cron: '61 * * * *'\n",
+      "problem": {
+        "line": 4,
+        "col": 3,
+        "path": "/schedule/cron",
+        "message": "This cron expression is not valid."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nschedule:\n  cron: ' '\n",
+      "problem": {
+        "line": 4,
+        "col": 3,
+        "path": "/schedule/cron",
+        "message": "A schedule needs 5 cron fields."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nschedule:\n  enabled: true\n",
+      "problem": {
+        "line": 3,
+        "col": 1,
+        "path": "/schedule/cron",
+        "message": "schedule.cron is required."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nschedule:\n  cron: 0 9 * * *\n",
+      "value": {
+        "name": "A",
+        "command": "echo",
+        "schedule": {
+          "cron": "0 9 * * *",
+          "enabled": false,
+          "confirm": false
+        }
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: A\nkind: script\ncommand: echo\ndir: kira\nschedule:\n  cron: 0 9 * * *\n  timezone: UTC\n  enabled: false\n  confirm: false\n  timeout: 30m\n",
+      "fields": {
+        "name": "A",
+        "command": "echo",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "script",
+        "params": [],
+        "smart": null,
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": {
+          "cron": "0 9 * * *",
+          "timezone": "UTC",
+          "enabled": false,
+          "confirm": false,
+          "timeout": "30m",
+          "params": {},
+          "taskId": "",
+          "branchId": ""
+        },
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nschedule:\n  cron: 0 9 * * *\n  timezone: Nowhere/City\n",
+      "problem": {
+        "line": 5,
+        "col": 3,
+        "path": "/schedule/timezone",
+        "message": "This time zone is unknown."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nschedule:\n  cron: 0 9 * * *\n  timezone: utc\n",
+      "problem": {
+        "line": 5,
+        "col": 3,
+        "path": "/schedule/timezone",
+        "message": "This time zone is unknown."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nschedule:\n  cron: 0 9 * * *\n  timezone: Local\n",
+      "value": {
+        "name": "A",
+        "command": "echo",
+        "schedule": {
+          "cron": "0 9 * * *",
+          "timezone": "Local",
+          "enabled": false,
+          "confirm": false
+        }
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: A\nkind: script\ncommand: echo\ndir: kira\nschedule:\n  cron: 0 9 * * *\n  timezone: Local\n  enabled: false\n  confirm: false\n  timeout: 30m\n",
+      "fields": {
+        "name": "A",
+        "command": "echo",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "script",
+        "params": [],
+        "smart": null,
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": {
+          "cron": "0 9 * * *",
+          "timezone": "Local",
+          "enabled": false,
+          "confirm": false,
+          "timeout": "30m",
+          "params": {},
+          "taskId": "",
+          "branchId": ""
+        },
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nschedule:\n  cron: 0 9 * * *\n  timezone: ''\n",
+      "value": {
+        "name": "A",
+        "command": "echo",
+        "schedule": {
+          "cron": "0 9 * * *",
+          "enabled": false,
+          "confirm": false
+        }
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: A\nkind: script\ncommand: echo\ndir: kira\nschedule:\n  cron: 0 9 * * *\n  timezone: UTC\n  enabled: false\n  confirm: false\n  timeout: 30m\n",
+      "fields": {
+        "name": "A",
+        "command": "echo",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "script",
+        "params": [],
+        "smart": null,
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": {
+          "cron": "0 9 * * *",
+          "timezone": "UTC",
+          "enabled": false,
+          "confirm": false,
+          "timeout": "30m",
+          "params": {},
+          "taskId": "",
+          "branchId": ""
+        },
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nschedule:\n  cron: 0 9 * * *\n  timeout: 30s\n",
+      "problem": {
+        "line": 5,
+        "col": 3,
+        "path": "/schedule/timeout",
+        "message": "The schedule timeout must be between 1m and 24h."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nschedule:\n  cron: 0 9 * * *\n  timeout: 25h\n",
+      "problem": {
+        "line": 5,
+        "col": 3,
+        "path": "/schedule/timeout",
+        "message": "The schedule timeout must be between 1m and 24h."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nschedule:\n  cron: 0 9 * * *\n  timeout: 1h\n",
+      "problem": {
+        "line": 6,
+        "col": 3,
+        "path": "/schedule/timeout",
+        "message": "A smart script has no schedule timeout. Its own timeout applies."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nparams:\n  - {name: k, type: text, secret: true}\nschedule:\n  cron: 0 9 * * *\n  params:\n    k: x\n",
+      "problem": {
+        "line": 7,
+        "col": 3,
+        "path": "/schedule/params",
+        "message": "A schedule can’t set the secret parameter k. Save its value in Kira."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nschedule:\n  cron: 0 9 * * *\n  params:\n    nope: x\n",
+      "problem": {
+        "line": 5,
+        "col": 3,
+        "path": "/schedule/params",
+        "message": "A schedule value names an unknown parameter or one the parameter doesn’t accept."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nschedule:\n  cron: 0 9 * * *\n  params: {}\n",
+      "value": {
+        "name": "A",
+        "command": "echo",
+        "schedule": {
+          "cron": "0 9 * * *",
+          "enabled": false,
+          "confirm": false
+        }
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: A\nkind: script\ncommand: echo\ndir: kira\nschedule:\n  cron: 0 9 * * *\n  timezone: UTC\n  enabled: false\n  confirm: false\n  timeout: 30m\n",
+      "fields": {
+        "name": "A",
+        "command": "echo",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "script",
+        "params": [],
+        "smart": null,
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": {
+          "cron": "0 9 * * *",
+          "timezone": "UTC",
+          "enabled": false,
+          "confirm": false,
+          "timeout": "30m",
+          "params": {},
+          "taskId": "",
+          "branchId": ""
+        },
+        "mcp": null
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nmcp:\n  run: later\n",
+      "problem": {
+        "line": 4,
+        "col": 3,
+        "path": "/mcp/run",
+        "message": "mcp.run must be one of \"prompt\", \"allow\"."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nmcp:\n  mode: other\n",
+      "problem": {
+        "line": 4,
+        "col": 3,
+        "path": "/mcp/mode",
+        "message": "mcp.mode must be one of \"short\", \"long\"."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nmcp:\n  mode: ' long '\n",
+      "problem": {
+        "line": 4,
+        "col": 3,
+        "path": "/mcp/mode",
+        "message": "mcp.mode must be one of \"short\", \"long\"."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nmcp:\n  description: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+      "problem": {
+        "line": 4,
+        "col": 3,
+        "path": "/mcp/description",
+        "message": "mcp.description can have at most 1000 characters."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nmcp:\n  timeout: 30s\n",
+      "problem": {
+        "line": 4,
+        "col": 3,
+        "path": "/mcp/timeout",
+        "message": "The MCP timeout must be between 1m and 24h."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nmcp:\n  enabled: true\n",
+      "value": {
+        "name": "A",
+        "command": "echo",
+        "mcp": {
+          "enabled": true
+        }
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: A\nkind: script\ncommand: echo\ndir: kira\nmcp:\n  enabled: true\n",
+      "fields": {
+        "name": "A",
+        "command": "echo",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "script",
+        "params": [],
+        "smart": null,
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": null,
+        "mcp": {
+          "enabled": true,
+          "description": "",
+          "run": "prompt",
+          "mode": "short",
+          "timeout": ""
+        }
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nmcp:\n  run: prompt\n  mode: short\n",
+      "value": {
+        "name": "A",
+        "command": "echo",
+        "mcp": {
+          "run": "prompt",
+          "mode": "short"
+        }
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: A\nkind: script\ncommand: echo\ndir: kira\n",
+      "fields": {
+        "name": "A",
+        "command": "echo",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "script",
+        "params": [],
+        "smart": null,
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": null,
+        "mcp": {
+          "enabled": false,
+          "description": "",
+          "run": "prompt",
+          "mode": "short",
+          "timeout": ""
+        }
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nmcp: {}\n",
+      "value": {
+        "name": "A",
+        "command": "echo",
+        "mcp": {}
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: A\nkind: script\ncommand: echo\ndir: kira\n",
+      "fields": {
+        "name": "A",
+        "command": "echo",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "script",
+        "params": [],
+        "smart": null,
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": null,
+        "mcp": {
+          "enabled": false,
+          "description": "",
+          "run": "prompt",
+          "mode": "short",
+          "timeout": ""
+        }
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nmcp:\n  enabled: true\n",
+      "problem": {
+        "line": 5,
+        "col": 3,
+        "path": "/mcp/enabled",
+        "message": "A smart run can’t be exposed to MCP."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: S\nkind: smart\nprompt: do it\nmcp:\n  enabled: false\n  description: d\n",
+      "value": {
+        "name": "S",
+        "kind": "smart",
+        "prompt": "do it",
+        "mcp": {
+          "description": "d"
+        }
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: S\nkind: smart\nprompt: do it\ndir: kira\nsmart:\n  model: sonnet\n  max_budget_usd: 1\n  timeout: 15m\n  tools:\n    - Read\n    - Grep\n    - Glob\n    - Edit\n    - Write\n    - NotebookEdit\n    - Bash\nmcp:\n  description: d\n",
+      "fields": {
+        "name": "S",
+        "command": "do it",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "smart",
+        "params": [],
+        "smart": {
+          "model": "sonnet",
+          "maxBudgetUsd": 1,
+          "noCostCap": false,
+          "timeout": "15m",
+          "tools": ["Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Bash"],
+          "bashPatterns": [],
+          "mcp": []
+        },
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": null,
+        "mcp": {
+          "enabled": false,
+          "description": "d",
+          "run": "prompt",
+          "mode": "short",
+          "timeout": ""
+        }
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: ''\ncommand: ''\ncolor: pink\n",
+      "problem": {
+        "line": 1,
+        "col": 1,
+        "path": "/name",
+        "message": "name needs at least 1 characters."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: x\ndir: nope\ncolor: pink\nschedule:\n  cron: x\n",
+      "problem": {
+        "line": 3,
+        "col": 1,
+        "path": "/dir",
+        "message": "dir must be one of \"kira\", \"fixed\"."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\n\tcommand: x\n",
+      "problem": {
+        "line": 2,
+        "col": 0,
+        "path": "",
+        "message": "Invalid YAML syntax: found a tab character that violates indentation."
+      }
+    },
+    {
+      "file": "run.yaml",
+      "text": "name: A\ncommand: echo\nname: B\n",
+      "value": {
+        "name": "B",
+        "command": "echo"
+      },
+      "rendered": "# Kira run. Options: AGENTS.md in this folder.\nname: B\nkind: script\ncommand: echo\ndir: kira\n",
+      "fields": {
+        "name": "B",
+        "command": "echo",
+        "workingDir": "",
+        "dirMode": "kira",
+        "color": "none",
+        "collection": "",
+        "kind": "script",
+        "params": [],
+        "smart": null,
+        "useAdeDir": false,
+        "environment": "off",
+        "schedule": null,
+        "mcp": null
+      }
+    },
+    {
+      "file": "Bad.yaml",
+      "text": "name: A\ncommand: echo\n",
+      "problem": {
+        "line": 0,
+        "col": 0,
+        "path": "",
+        "message": "The file name must be lowercase letters, digits, - and _, up to 80 characters. Rename the file."
+      }
+    },
+    {
+      "file": "-a.yaml",
+      "text": "name: A\ncommand: echo\n",
+      "problem": {
+        "line": 0,
+        "col": 0,
+        "path": "",
+        "message": "The file name must be lowercase letters, digits, - and _, up to 80 characters. Rename the file."
+      }
+    },
+    {
+      "file": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.yaml",
+      "text": "name: A\ncommand: echo\n",
+      "problem": {
+        "line": 0,
+        "col": 0,
+        "path": "",
+        "message": "The file name must be lowercase letters, digits, - and _, up to 80 characters. Rename the file."
+      }
+    }
+  ],
+  "colors": [
+    "amber",
+    "blue",
+    "cyan",
+    "green",
+    "grey",
+    "indigo",
+    "lime",
+    "magenta",
+    "none",
+    "olive",
+    "orange",
+    "red",
+    "sky",
+    "teal",
+    "violet"
+  ],
+  "default": "sonnet",
+  "models": ["haiku", "sonnet", "opus", "default"]
+}

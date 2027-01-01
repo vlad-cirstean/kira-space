@@ -1,0 +1,458 @@
+{
+  "compose": [
+    {
+      "text": "",
+      "vals": {
+        "1x": "no",
+        "task": "",
+        "who": "{task}"
+      },
+      "parts": [],
+      "plain": "",
+      "used": null
+    },
+    {
+      "text": "plain",
+      "vals": {
+        "1x": "no",
+        "task": "",
+        "who": "{task}"
+      },
+      "parts": [
+        {
+          "text": "plain",
+          "var": "",
+          "value": ""
+        }
+      ],
+      "plain": "plain",
+      "used": null
+    },
+    {
+      "text": "{who}",
+      "vals": {
+        "1x": "no",
+        "task": "",
+        "who": "{task}"
+      },
+      "parts": [
+        {
+          "text": "",
+          "var": "who",
+          "value": "{task}"
+        }
+      ],
+      "plain": "{task}",
+      "used": ["who"]
+    },
+    {
+      "text": "a {who} b {task} {nope} {1x} {} { who } {who}",
+      "vals": {
+        "1x": "no",
+        "task": "",
+        "who": "{task}"
+      },
+      "parts": [
+        {
+          "text": "a ",
+          "var": "",
+          "value": ""
+        },
+        {
+          "text": "",
+          "var": "who",
+          "value": "{task}"
+        },
+        {
+          "text": " b ",
+          "var": "",
+          "value": ""
+        },
+        {
+          "text": "",
+          "var": "task",
+          "value": ""
+        },
+        {
+          "text": " {nope} {1x} {} { who } ",
+          "var": "",
+          "value": ""
+        },
+        {
+          "text": "",
+          "var": "who",
+          "value": "{task}"
+        }
+      ],
+      "plain": "a {task} b  {nope} {1x} {} { who } {task}",
+      "used": ["who", "task"]
+    },
+    {
+      "text": "{{who}}",
+      "vals": {
+        "1x": "no",
+        "task": "",
+        "who": "{task}"
+      },
+      "parts": [
+        {
+          "text": "{",
+          "var": "",
+          "value": ""
+        },
+        {
+          "text": "",
+          "var": "who",
+          "value": "{task}"
+        },
+        {
+          "text": "}",
+          "var": "",
+          "value": ""
+        }
+      ],
+      "plain": "{{task}}",
+      "used": ["who"]
+    },
+    {
+      "text": "é{who}é",
+      "vals": {
+        "1x": "no",
+        "task": "",
+        "who": "{task}"
+      },
+      "parts": [
+        {
+          "text": "é",
+          "var": "",
+          "value": ""
+        },
+        {
+          "text": "",
+          "var": "who",
+          "value": "{task}"
+        },
+        {
+          "text": "é",
+          "var": "",
+          "value": ""
+        }
+      ],
+      "plain": "é{task}é",
+      "used": ["who"]
+    },
+    {
+      "text": "{who",
+      "vals": {
+        "1x": "no",
+        "task": "",
+        "who": "{task}"
+      },
+      "parts": [
+        {
+          "text": "{who",
+          "var": "",
+          "value": ""
+        }
+      ],
+      "plain": "{who",
+      "used": null
+    }
+  ],
+  "params": [
+    {
+      "name": "who",
+      "type": "text",
+      "options": null,
+      "default": ["me"],
+      "required": false,
+      "secret": false
+    },
+    {
+      "name": "env",
+      "type": "select",
+      "options": ["dev", "prod"],
+      "default": null,
+      "required": true,
+      "secret": false
+    },
+    {
+      "name": "many",
+      "type": "multiselect",
+      "options": ["a", "b"],
+      "default": ["a"],
+      "required": false,
+      "secret": false
+    },
+    {
+      "name": "key",
+      "type": "text",
+      "options": null,
+      "default": null,
+      "required": true,
+      "secret": true
+    }
+  ],
+  "slugs": {
+    "": "run",
+    "  --x--  ": "x",
+    "A": "a",
+    "Deploy to Prod!": "deploy-to-prod",
+    "KKelvin": "kkelvin",
+    "a__b..c": "a-b-c",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa--b": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ab ": "ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab",
+    "ÄÖÜ": "run",
+    "Été 2027": "t-2027",
+    "İstanbul": "istanbul"
+  },
+  "values": [
+    {
+      "given": {},
+      "values": [
+        {
+          "Name": "who",
+          "Secret": false,
+          "Rendered": "me",
+          "Env": "me"
+        },
+        {
+          "Name": "env",
+          "Secret": false,
+          "Rendered": "",
+          "Env": ""
+        },
+        {
+          "Name": "many",
+          "Secret": false,
+          "Rendered": "a",
+          "Env": "a"
+        },
+        {
+          "Name": "key",
+          "Secret": true,
+          "Rendered": "",
+          "Env": ""
+        }
+      ],
+      "missing": ["env", "key"],
+      "error": ""
+    },
+    {
+      "given": {
+        "who": [""]
+      },
+      "values": [
+        {
+          "Name": "who",
+          "Secret": false,
+          "Rendered": "me",
+          "Env": "me"
+        },
+        {
+          "Name": "env",
+          "Secret": false,
+          "Rendered": "",
+          "Env": ""
+        },
+        {
+          "Name": "many",
+          "Secret": false,
+          "Rendered": "a",
+          "Env": "a"
+        },
+        {
+          "Name": "key",
+          "Secret": true,
+          "Rendered": "",
+          "Env": ""
+        }
+      ],
+      "missing": ["env", "key"],
+      "error": ""
+    },
+    {
+      "given": {
+        "who": ["x", "y"]
+      },
+      "values": null,
+      "missing": null,
+      "error": "who takes one value"
+    },
+    {
+      "given": {
+        "env": ["prod"],
+        "key": ["s\ne"]
+      },
+      "values": [
+        {
+          "Name": "who",
+          "Secret": false,
+          "Rendered": "me",
+          "Env": "me"
+        },
+        {
+          "Name": "env",
+          "Secret": false,
+          "Rendered": "prod",
+          "Env": "prod"
+        },
+        {
+          "Name": "many",
+          "Secret": false,
+          "Rendered": "a",
+          "Env": "a"
+        },
+        {
+          "Name": "key",
+          "Secret": true,
+          "Rendered": "s\ne",
+          "Env": "s\ne"
+        }
+      ],
+      "missing": null,
+      "error": ""
+    },
+    {
+      "given": {
+        "env": ["x"]
+      },
+      "values": null,
+      "missing": null,
+      "error": "value \"x\" is not an option of env"
+    },
+    {
+      "given": {
+        "env": ["dev", "prod"]
+      },
+      "values": null,
+      "missing": null,
+      "error": "env takes one value"
+    },
+    {
+      "given": {
+        "many": ["b", "a"]
+      },
+      "values": [
+        {
+          "Name": "who",
+          "Secret": false,
+          "Rendered": "me",
+          "Env": "me"
+        },
+        {
+          "Name": "env",
+          "Secret": false,
+          "Rendered": "",
+          "Env": ""
+        },
+        {
+          "Name": "many",
+          "Secret": false,
+          "Rendered": "b, a",
+          "Env": "b\na"
+        },
+        {
+          "Name": "key",
+          "Secret": true,
+          "Rendered": "",
+          "Env": ""
+        }
+      ],
+      "missing": ["env", "key"],
+      "error": ""
+    },
+    {
+      "given": {
+        "many": []
+      },
+      "values": [
+        {
+          "Name": "who",
+          "Secret": false,
+          "Rendered": "me",
+          "Env": "me"
+        },
+        {
+          "Name": "env",
+          "Secret": false,
+          "Rendered": "",
+          "Env": ""
+        },
+        {
+          "Name": "many",
+          "Secret": false,
+          "Rendered": "a",
+          "Env": "a"
+        },
+        {
+          "Name": "key",
+          "Secret": true,
+          "Rendered": "",
+          "Env": ""
+        }
+      ],
+      "missing": ["env", "key"],
+      "error": ""
+    },
+    {
+      "given": {
+        "who": ["a\u0001"]
+      },
+      "values": null,
+      "missing": null,
+      "error": "who This text has a control character."
+    },
+    {
+      "given": {
+        "who": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      },
+      "values": null,
+      "missing": null,
+      "error": "who This text is longer than 2000 characters."
+    },
+    {
+      "given": {
+        "nope": ["1"]
+      },
+      "values": null,
+      "missing": null,
+      "error": "\"nope\" is not a param of this script"
+    },
+    {
+      "given": {
+        "key": [""]
+      },
+      "values": [
+        {
+          "Name": "who",
+          "Secret": false,
+          "Rendered": "me",
+          "Env": "me"
+        },
+        {
+          "Name": "env",
+          "Secret": false,
+          "Rendered": "",
+          "Env": ""
+        },
+        {
+          "Name": "many",
+          "Secret": false,
+          "Rendered": "a",
+          "Env": "a"
+        },
+        {
+          "Name": "key",
+          "Secret": true,
+          "Rendered": "",
+          "Env": ""
+        }
+      ],
+      "missing": ["env", "key"],
+      "error": ""
+    }
+  ]
+}

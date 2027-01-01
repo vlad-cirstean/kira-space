@@ -1,0 +1,445 @@
+// Records the answers of the Go app's internal/scripts for the Rust crate kira-svc-scripts.
+// Reference commit: d3702b54946d2bf8c6fd02af25f66082ae2f5bfa.
+// Use: copy to internal/scripts/zz_record_test.go, then
+//   KIRA_RECORD=<dir> go test ./internal/scripts -run TestRecord
+// Set KIRA_FUZZ to a count to write <dir>/fuzz.json too (not committed).
+// Format the JSON with `bunx biome format --write` before committing it.
+package scripts
+
+import (
+	"encoding/json"
+	"errors"
+	"math/rand"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/internal/harness/providers"
+	"github.com/kirathecat/kira-studio/internal/palette"
+)
+
+func write(t *testing.T, name string, v any) {
+	b, err := json.MarshalIndent(v, "", " ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(os.Getenv("KIRA_RECORD"), name), append(b, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+type fileCase struct {
+	File     string             `json:"file"`
+	Text     string             `json:"text"`
+	Value    json.RawMessage    `json:"value,omitempty"`
+	Rendered string             `json:"rendered,omitempty"`
+	Fields   json.RawMessage    `json:"fields,omitempty"`
+	Problem  *configfs.Problem  `json:"problem,omitempty"`
+}
+
+const base = "name: A\ncommand: echo\n"
+const smart = "name: S\nkind: smart\nprompt: do it\n"
+
+func files() []string {
+	long := func(n int) string { return strings.Repeat("a", n) }
+	many := func(n int, f func(int) string) string {
+		var b strings.Builder
+		for i := range n {
+			b.WriteString(f(i))
+		}
+		return b.String()
+	}
+	num := func(i int) string { return string(rune('a'+i/26)) + string(rune('a'+i%26)) }
+	p := func(s string) string { return base + "params:\n" + s }
+	s := func(x string) string { return smart + "smart:\n" + x }
+	sch := func(x string) string { return base + "schedule:\n" + x }
+	mcp := func(x string) string { return base + "mcp:\n" + x }
+	full := `# a comment
+name: "  Full run  "
+kind: script
+command: |
+  echo "$KIRA_PARAM_WHO" > out.txt && echo <done> 'x' # not a comment
+collection: " Ops "
+color: olive
+dir: fixed
+path: /srv/app
+use_ade_dir: true
+environment: prod-1
+params:
+  - name: who
+    type: text
+    default: "yes"
+    required: true
+  - name: env
+    type: select
+    options: [" dev ", "prod", "null", "1", "true", "a: b"]
+    default: prod
+  - name: many
+    type: multiselect
+    options: [a, b]
+    default: [a, b]
+  - name: key
+    type: text
+    secret: true
+schedule:
+  cron: "  */5 9-17 * * MON-FRI  "
+  timezone: Europe/Berlin
+  enabled: true
+  confirm: true
+  timeout: 1h30m
+  params:
+    who: me
+    env: dev
+    many: [a, b]
+mcp:
+  enabled: true
+  description: "  Does it  "
+  run: allow
+  mode: long
+  timeout: 2h
+`
+	smartFull := `name: Smart
+kind: smart
+prompt: "Review {task} for {who}\nsecond line"
+color: none
+smart:
+  model: opus
+  max_budget_usd: 2.5
+  timeout: 20m
+  tools: [Bash, Read, Read]
+  bash_patterns: [" git status ", "git status", "ls *"]
+  mcp:
+    - server: kira-studio
+      tools: [list, exec, list]
+    - server: other
+      all_tools: true
+      tools: [x]
+params:
+  - {name: who, type: text}
+schedule:
+  cron: 0 0 1 * *
+  enabled: false
+  confirm: false
+`
+	return []string{
+		full, smartFull, base, smart,
+		"", "- a\n", "name: A\n", "command: echo\n", "name: ''\ncommand: x\n", "name: '  '\ncommand: x\n",
+		"name: A\nkind: other\ncommand: x\n", "name: A\ncommand: '  '\n", "name: A\nkind: smart\n",
+		"name: A\nprompt: x\n", "name: A\nkind: smart\ncommand: x\n", "name: A\ncommand: x\nprompt: y\n",
+		"name: A\ncommand: x\nsmart: {}\n", "name: A\ncommand: x\nnope: 1\n", "name: 1\ncommand: x\n",
+		"name: " + long(201) + "\ncommand: x\n", base + "collection: " + long(65) + "\n", base + "collection: " + long(64) + "\n",
+		"name: S\nkind: smart\nprompt: " + long(20001) + "\n",
+		p(many(21, func(i int) string { return "  - {name: " + num(i) + ", type: text}\n" })),
+		p("  - {name: A, type: text}\n"), p("  - {name: '1a', type: text}\n"), p("  - {name: " + long(33) + ", type: text}\n"),
+		p("  - {name: task, type: text}\n"), p("  - {name: a, type: text}\n  - {name: a, type: text}\n"),
+		p("  - {name: a, type: nope}\n"), p("  - {name: a}\n"), p("  - {name: a, type: text, options: [x]}\n"),
+		p("  - {name: a, type: text, default: [x, y]}\n"), p("  - {name: a, type: text, secret: true, default: x}\n"),
+		p("  - {name: a, type: text, default: " + long(2001) + "}\n"), p("  - {name: a, type: text, default: \"a\\u0001\"}\n"),
+		p("  - {name: a, type: text, default: \"a\\tb\\nc\"}\n"), p("  - {name: a, type: select, secret: true, options: [x]}\n"),
+		p("  - {name: a, type: select}\n"), p("  - {name: a, type: select, options: []}\n"),
+		p("  - {name: a, type: select, options: [" + many(51, func(i int) string { return num(i) + "," }) + "]}\n"),
+		p("  - {name: a, type: select, options: ['  ']}\n"), p("  - {name: a, type: select, options: [" + long(201) + "]}\n"),
+		p("  - {name: a, type: select, options: [\"a\\nb\"]}\n"), p("  - {name: a, type: select, options: [x, ' x ']}\n"),
+		p("  - {name: a, type: select, options: [x, y], default: [x, y]}\n"), p("  - {name: a, type: multiselect, options: [x], default: [x, y]}\n"),
+		p("  - {name: a, type: text, default: 1}\n"), p("  - {name: a, type: text, extra: 1}\n"),
+		smart + "params:\n  - {name: k, type: text, secret: true}\n",
+		"name: S\nkind: smart\nprompt: use {k}\nparams:\n  - {name: k, type: text, secret: true}\n",
+		base + "environment: Bad Name\n", base + "environment: active\n", base + "dir: kira\npath: /a\n",
+		base + "dir: fixed\n", base + "dir: fixed\npath: rel\n", base + "dir: worktree\n", base + "path: /a\n",
+		base + "color: pink\n", base + "color: cyan\n", base + "color: ''\n", base + "use_ade_dir: yes\n",
+		s("  model: gpt\n"), s("  max_budget_usd: 0.01\n"), s("  max_budget_usd: 30\n"), s("  max_budget_usd: -1\n"),
+		s("  max_budget_usd: 1\n"), s("  max_budget_usd: 0\n"), s("  no_cost_cap: true\n  max_budget_usd: 99\n"), s("  no_cost_cap: true\n"),
+		s("  timeout: 59s\n"), s("  timeout: 3h\n"), s("  timeout: 1 hour\n"), s("  timeout: ' 2h '\n"), s("  tools: [Nope]\n"), s("  tools: []\n"),
+		s("  tools: [Read]\n  bash_patterns: [ls]\n"), s("  bash_patterns: ['a)']\n"), s("  bash_patterns: ['  ']\n"),
+		s("  bash_patterns: [" + long(201) + "]\n"), s("  bash_patterns: [" + many(31, func(i int) string { return num(i) + "," }) + "]\n"),
+		s("  mcp: [" + many(11, func(i int) string { return "{server: " + num(i) + ", all_tools: true}," }) + "]\n"),
+		s("  mcp: [{server: 'a b', all_tools: true}]\n"), s("  mcp: [{server: a, all_tools: true}, {server: a, all_tools: true}]\n"),
+		s("  mcp: [{server: a}]\n"), s("  mcp: [{server: a, tools: [" + many(101, func(i int) string { return num(i) + "," }) + "]}]\n"),
+		s("  mcp: [{server: a, tools: ['x y']}]\n"), s("  mcp: [{server: kira-studio, tools: [kube_read]}]\n"),
+		s("  mcp: [{server: kira-studio-session, tools: [gone]}]\n"), s("  mcp: [{tools: [x]}]\n"), s("  nope: 1\n"),
+		sch("  cron: '* * *'\n"), sch("  cron: '@daily'\n"), sch("  cron: '61 * * * *'\n"), sch("  cron: ' '\n"), sch("  enabled: true\n"),
+		sch("  cron: 0 9 * * *\n"), sch("  cron: 0 9 * * *\n  timezone: Nowhere/City\n"), sch("  cron: 0 9 * * *\n  timezone: utc\n"),
+		sch("  cron: 0 9 * * *\n  timezone: Local\n"), sch("  cron: 0 9 * * *\n  timezone: ''\n"), sch("  cron: 0 9 * * *\n  timeout: 30s\n"),
+		sch("  cron: 0 9 * * *\n  timeout: 25h\n"), smart + "schedule:\n  cron: 0 9 * * *\n  timeout: 1h\n",
+		base + "params:\n  - {name: k, type: text, secret: true}\nschedule:\n  cron: 0 9 * * *\n  params:\n    k: x\n",
+		sch("  cron: 0 9 * * *\n  params:\n    nope: x\n"), sch("  cron: 0 9 * * *\n  params: {}\n"),
+		mcp("  run: later\n"), mcp("  mode: other\n"), mcp("  mode: ' long '\n"), mcp("  description: " + long(1001) + "\n"),
+		mcp("  timeout: 30s\n"), mcp("  enabled: true\n"), mcp("  run: prompt\n  mode: short\n"), base + "mcp: {}\n",
+		smart + "mcp:\n  enabled: true\n", smart + "mcp:\n  enabled: false\n  description: d\n",
+		// Two rules fail: the first one in order wins.
+		"name: ''\ncommand: ''\ncolor: pink\n", "name: A\ncommand: x\ndir: nope\ncolor: pink\nschedule:\n  cron: x\n",
+		"name: A\n\tcommand: x\n", base + "name: B\n",
+	}
+}
+
+func TestRecord(t *testing.T) {
+	if os.Getenv("KIRA_RECORD") == "" {
+		t.Skip()
+	}
+	models := providers.New().Models()
+	decode, docs, err := newDecoder(models, true, "Space")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []fileCase
+	for _, text := range files() {
+		c := fileCase{File: "run.yaml", Text: text}
+		f, problem := decode(c.File, []byte(text))
+		if problem != nil {
+			c.Problem = problem
+		} else {
+			c.Value, _ = json.Marshal(f)
+			fields := f.Fields()
+			if err := fields.Validate(models); err != nil {
+				t.Fatal(err)
+			}
+			c.Fields, _ = json.Marshal(fields)
+			out, err := FileOf(fields).Render()
+			if err != nil {
+				t.Fatal(err)
+			}
+			c.Rendered = string(out)
+		}
+		cases = append(cases, c)
+	}
+	for _, name := range []string{"Bad.yaml", "-a.yaml", strings.Repeat("a", 81) + ".yaml"} {
+		_, problem := decode(name, []byte(base))
+		cases = append(cases, fileCase{File: name, Text: base, Problem: problem})
+	}
+	write(t, "files.json", map[string]any{
+		"models": models.Aliases, "default": models.Default, "colors": palette.Names(), "cases": cases,
+	})
+
+	dir := t.TempDir()
+	folder := &configfs.Folder[File]{Dir: dir}
+	if err := folder.WriteDocs(docs); err != nil {
+		t.Fatal(err)
+	}
+	md, err := os.ReadFile(filepath.Join(dir, "AGENTS.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(os.Getenv("KIRA_RECORD"), "AGENTS.md.txt"), md, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	recordSmart(t)
+	recordCron(t)
+}
+
+func recordSmart(t *testing.T) {
+	slugs := map[string]string{}
+	for _, n := range []string{"", "A", "Deploy to Prod!", "  --x--  ", "Été 2027", "ÄÖÜ", "a__b..c", "İstanbul", "K\u212aelvin",
+		strings.Repeat("ab ", 40), strings.Repeat("a", 59) + "--b"} {
+		slugs[n] = slug(n)
+	}
+	params := []Param{
+		{Name: "who", Type: ParamText, Default: []string{"me"}},
+		{Name: "env", Type: ParamSelect, Options: []string{"dev", "prod"}, Required: true},
+		{Name: "many", Type: ParamMultiselect, Options: []string{"a", "b"}, Default: []string{"a"}},
+		{Name: "key", Type: ParamText, Secret: true, Required: true},
+	}
+	type values struct {
+		Given   map[string][]string `json:"given"`
+		Values  []ParamValue        `json:"values"`
+		Missing []string            `json:"missing"`
+		Error   string              `json:"error"`
+	}
+	var pv []values
+	for _, g := range []map[string][]string{
+		{}, {"who": {""}}, {"who": {"x", "y"}}, {"env": {"prod"}, "key": {"s\ne"}}, {"env": {"x"}},
+		{"env": {"dev", "prod"}}, {"many": {"b", "a"}}, {"many": {}}, {"who": {"a\x01"}}, {"who": {strings.Repeat("a", 2001)}},
+		{"nope": {"1"}}, {"key": {""}},
+	} {
+		v, m, err := ParamValues(params, g)
+		e := ""
+		if err != nil {
+			e = err.Error()
+		}
+		pv = append(pv, values{g, v, m, e})
+	}
+	type compose struct {
+		Text  string            `json:"text"`
+		Vals  map[string]string `json:"vals"`
+		Parts []Part            `json:"parts"`
+		Plain string            `json:"plain"`
+		Used  []string          `json:"used"`
+	}
+	var cs []compose
+	for _, text := range []string{"", "plain", "{who}", "a {who} b {task} {nope} {1x} {} { who } {who}", "{{who}}", "é{who}é", "{who"} {
+		vals := map[string]string{"who": "{task}", "task": "", "1x": "no"}
+		parts := Compose(text, vals)
+		cs = append(cs, compose{text, vals, parts, PlainText(parts), VarsUsed(text, params)})
+	}
+	write(t, "smart.json", map[string]any{"slugs": slugs, "params": params, "values": pv, "compose": cs})
+}
+
+type fires struct {
+	Expr  string   `json:"expr"`
+	Zone  string   `json:"zone"`
+	After string   `json:"after"`
+	Fires []string `json:"fires"`
+	Error string   `json:"error,omitempty"`
+}
+
+type cronCase struct {
+	Expr string `json:"expr"`
+	Key  string `json:"key"`
+}
+
+func key(err error) string {
+	var ve *ValidationError
+	if errors.As(err, &ve) {
+		return ve.Key
+	}
+	return ""
+}
+
+func next(expr, zone, after string, n int) fires {
+	at, err := time.Parse(time.RFC3339, after)
+	if err != nil {
+		panic(err)
+	}
+	out := fires{Expr: expr, Zone: zone, After: after, Fires: []string{}}
+	list, err := NextFires(expr, zone, at, n)
+	if err != nil {
+		out.Error = key(err)
+	}
+	for _, f := range list {
+		out.Fires = append(out.Fires, f.Format(time.RFC3339))
+	}
+	return out
+}
+
+var patterns = []string{
+	"* * * * *", "0 9 * * *", "*/15 * * * *", "5/20 * * * *", "1-10/3 * * * *", "*/100 * * * *", "0 */5 * * *",
+	"30 2 * * *", "30 1 * * *", "0 0 * * *", "0 2 * * *", "*/30 1-3 * * *", "0,30 2 * * *", "59 23 31 12 *",
+	"0 0 31 * *", "0 0 29 2 *", "0 0 30 2 *", "0 0 L * *", "0 0 15W * *", "0 0 1W * *", "0 0 31W * *", "0 0 L 2 *",
+	"0 0 * * 5L", "0 0 * * 7L", "0 0 * * 0L", "0 0 * * 1#2", "0 0 * * 7#1", "0 0 * * 5#5", "0 0 * * MON", "0 0 * * mon-fri",
+	"0 0 * * SUN", "0 0 * * 7", "0 0 * * 0-7", "0 0 * * 5-7", "0 0 * * 7-7", "0 0 * * 7-2", "0 0 * * 4-7/3", "0 0 * * 7/2",
+	"0 0 * * 3/2", "0 0 * * */2", "0 0 13 * 5", "0 0 */10 * 1", "0 0 13 * */2", "0 0 1-7 * 1", "0 0 ? * 1", "0 0 13 * ?", "? ? ? ? ?",
+	"0 0 1 JAN *", "0 0 1 jan-mar *", "0 0 13,L * *", "0 0 15W,L * 1", "0 0 1,15 * 1#1,5L", "0 0 * * *,1", "0 0 5 * *,1", "0 0 *,5 * 1",
+	"0 0 */2 * 1", "MON 0 * * *", "0 0 * MON *", "0 0 * * JAN", "00 009 01 01 *", "+5 * * * *", "0 0 1-31 * 1", "0 0 5,6 * 1-2",
+	// refused
+	"", "* * * *", "* * * * * *", "@daily", "@ * * * *", "60 * * * *", "* 24 * * *", "* * 0 * *", "* * 32 * *", "* * * 0 *", "* * * 13 *",
+	"* * * * 8", "5-1 * * * *", "*/0 * * * *", "*/x * * * *", "1/ * * * *", "/5 * * * *", "1,,2 * * * *", "1, * * * *", "a * * * *",
+	"1-2-3 * * * *", "1/2/3 * * * *", "-1 * * * *", "0 0 LW * *", "0 0 L-1 * *", "0 0 W * *", "0 0 0W * *", "0 0 32W * *", "L * * * *",
+	"0 L * * *", "0 0 * L *", "0 0 * * L", "0 0 * * 8L", "0 0 * * 1#6", "0 0 * * 1#0", "0 0 * * 8#1", "0 0 * * 5W", "0 0 5L * *", "0 0 +1 * *",
+	"0 0 * * +1", "0 0 * JANUARY *", "0 0 * * 1-3#2", "0 0 1-15W * *", "0 0 */2W * *", "* * * * MONDAY", "0 0 * * 1,8", "5-70/5 * * * *",
+}
+
+var windows = []struct{ zone, after string }{
+	{"UTC", "2027-01-01T12:34:56Z"}, {"", "2027-02-27T23:59:00Z"}, {"UTC", "2028-02-27T00:00:00Z"},
+	{"Europe/Berlin", "2027-03-27T23:30:00Z"}, {"Europe/Berlin", "2027-10-30T22:30:00Z"},
+	{"Europe/Berlin", "2027-10-31T00:10:00Z"}, {"Europe/Berlin", "2027-10-31T01:10:00Z"},
+	{"America/Santiago", "2027-04-03T00:00:00Z"}, {"America/Santiago", "2027-09-04T00:00:00Z"},
+	{"America/Havana", "2027-03-13T12:00:00Z"}, {"America/Havana", "2027-11-06T12:00:00Z"},
+	{"Australia/Lord_Howe", "2027-04-03T13:00:00Z"}, {"Australia/Lord_Howe", "2027-10-02T13:00:00Z"},
+	{"Pacific/Apia", "2011-12-29T00:00:00Z"}, {"Asia/Kolkata", "2027-06-30T18:29:00Z"},
+}
+
+func recordCron(t *testing.T) {
+	var valid []cronCase
+	var next_ []fires
+	for _, p := range patterns {
+		k := key(ValidCron(p))
+		valid = append(valid, cronCase{p, k})
+		if k != "" {
+			continue
+		}
+		for i, w := range windows {
+			// Every pattern in the first zones, the clock-change windows for a handful of patterns.
+			if i < 3 || strings.HasPrefix(p, "30 ") || strings.HasPrefix(p, "0 0 * * *") || strings.HasPrefix(p, "*") ||
+				strings.HasPrefix(p, "0,30") || strings.HasPrefix(p, "0 2 ") || strings.HasPrefix(p, "0 */5") {
+				next_ = append(next_, next(p, w.zone, w.after, 6))
+			}
+		}
+	}
+	zones := map[string]bool{}
+	for _, z := range []string{"", "UTC", "utc", "Local", "Europe/Berlin", "europe/berlin", "Etc/UTC", "GMT", "EST5EDT", "Nowhere/City",
+		"../x", "/UTC", "US/Pacific", "Factory", "posixrules", "localtime", "UTC ", "+02:00", "CET", "Etc/GMT+3"} {
+		_, err := time.LoadLocation(z)
+		zones[z] = err == nil
+	}
+	write(t, "cron.json", map[string]any{"valid": valid, "next": next_, "zones": zones,
+		"count": []fires{next("* * * * *", "UTC", "2027-01-01T00:00:00Z", 99), next("* * * * *", "UTC", "2027-01-01T00:00:00Z", -1)}})
+	recordFuzz(t)
+}
+
+func recordFuzz(t *testing.T) {
+	n := 0
+	for _, c := range os.Getenv("KIRA_FUZZ") {
+		n = n*10 + int(c-'0')
+	}
+	if n == 0 {
+		return
+	}
+	r := rand.New(rand.NewSource(1))
+	bounds := [][2]int{{0, 59}, {0, 23}, {1, 31}, {1, 12}, {0, 7}}
+	num := func(pos int) string {
+		b := bounds[pos]
+		v := b[0] + r.Intn(b[1]-b[0]+1)
+		if r.Intn(30) == 0 {
+			v = b[1] + r.Intn(3)
+		}
+		return itoa(v)
+	}
+	item := func(pos int) string {
+		switch r.Intn(9) {
+		case 0:
+			return "*"
+		case 1:
+			return "*/" + itoa(1+r.Intn(bounds[pos][1]+3))
+		case 2:
+			a, b := num(pos), num(pos)
+			return a + "-" + b
+		case 3:
+			return num(pos) + "-" + num(pos) + "/" + itoa(1+r.Intn(10))
+		case 4:
+			return num(pos) + "/" + itoa(1+r.Intn(20))
+		case 5:
+			if pos == 2 {
+				return []string{"L", num(pos) + "W"}[r.Intn(2)]
+			}
+			if pos == 4 {
+				return []string{num(pos) + "L", num(pos) + "#" + itoa(1+r.Intn(5))}[r.Intn(2)]
+			}
+		}
+		return num(pos)
+	}
+	field := func(pos int) string {
+		if r.Intn(3) == 0 {
+			return "*"
+		}
+		parts := []string{item(pos)}
+		for r.Intn(5) == 0 {
+			parts = append(parts, item(pos))
+		}
+		return strings.Join(parts, ",")
+	}
+	var valid []cronCase
+	var out []fires
+	for range n {
+		expr := field(0) + " " + field(1) + " " + field(2) + " " + field(3) + " " + field(4)
+		k := key(ValidCron(expr))
+		valid = append(valid, cronCase{expr, k})
+		if k != "" {
+			continue
+		}
+		w := windows[r.Intn(len(windows))]
+		at, _ := time.Parse(time.RFC3339, w.after)
+		after := at.Add(time.Duration(r.Intn(90*24*3600)-24*3600) * time.Second)
+		if r.Intn(2) == 0 {
+			after = at
+		}
+		out = append(out, next(expr, w.zone, after.UTC().Format(time.RFC3339), 5))
+	}
+	write(t, "fuzz.json", map[string]any{"valid": valid, "next": out, "zones": map[string]bool{}, "count": []fires{}})
+}
+
+func itoa(v int) string {
+	b, _ := json.Marshal(v)
+	return string(b)
+}
