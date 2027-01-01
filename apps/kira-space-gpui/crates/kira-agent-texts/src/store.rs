@@ -18,7 +18,7 @@ use crate::registry::{entries, entry};
 
 pub const FOLDER: &str = "prompts";
 pub const FILE: &str = "llm-prompts.json";
-const VERSION: u64 = 1;
+pub(crate) const VERSION: u64 = 1;
 const MAX_FILE_BYTES: u64 = 8 << 20;
 
 /// Identifies a text, for conflicts and for a changed default.
@@ -33,17 +33,17 @@ pub fn hash(text: &str) -> String {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
-struct Stored {
-    text: String,
-    default_hash: String,
-    updated_at: i64,
+pub(crate) struct Stored {
+    pub(crate) text: String,
+    pub(crate) default_hash: String,
+    pub(crate) updated_at: i64,
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
-struct Document {
-    version: u64,
-    revision: u64,
-    overrides: BTreeMap<String, Stored>,
+pub(crate) struct Document {
+    pub(crate) version: u64,
+    pub(crate) revision: u64,
+    pub(crate) overrides: BTreeMap<String, Stored>,
 }
 
 #[derive(Default, Deserialize)]
@@ -115,8 +115,13 @@ fn read(path: &Path) -> Result<Document, String> {
     let (bytes, _) = Service::host()
         .read(path, MAX_FILE_BYTES)
         .map_err(|error| error.to_string())?;
+    parse_document(&bytes)
+}
+
+/// An overrides file's bytes as its document.
+pub(crate) fn parse_document(bytes: &[u8]) -> Result<Document, String> {
     let json: serde_json::Value =
-        serde_json::from_slice(&bytes).map_err(|error| error.to_string())?;
+        serde_json::from_slice(bytes).map_err(|error| error.to_string())?;
     if !json.is_object() {
         return Err("not a JSON object".into());
     }
@@ -134,6 +139,10 @@ fn read(path: &Path) -> Result<Document, String> {
             .filter_map(|(id, stored)| Some((id, stored?)))
             .collect(),
     })
+}
+
+pub(crate) fn document_bytes(document: &Document) -> Result<Vec<u8>, String> {
+    serde_json::to_vec(document).map_err(|error| error.to_string())
 }
 
 fn effective<'a>(valid: &'a BTreeMap<String, String>) -> impl Fn(&str) -> String + 'a {
@@ -256,7 +265,7 @@ impl Inner {
     }
 
     fn write(&mut self, store: &Store, document: Document) -> Result<(), String> {
-        let bytes = serde_json::to_vec(&document).map_err(|error| error.to_string())?;
+        let bytes = document_bytes(&document)?;
         Service::host_private()
             .write(&store.path, &bytes, &WriteOptions::default())
             .map_err(|error| error.to_string())?;
