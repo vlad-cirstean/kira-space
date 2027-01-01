@@ -115,7 +115,7 @@ describe('Rust families', () => {
       'fn heads() {\n    div().bg(colours::BG_ELEVATED.hsla()).child(head(a));\n}',
       ['gpui-table-head-fn:heads'],
     ],
-    ['a.rs', 'fn go() {\n    Command::new("git").spawn();\n}', ['spawn:go']],
+    ['a.rs', 'fn go() {\n    Command::new("git").spawn();\n}', ['spawn:go', 'git-run:go']],
     ['a.rs', 'fn go() {\n    runner.start("git");\n}', []],
     ['crates/kira-backend/src/sidecar.rs', 'fn go() {\n    Command::new(path);\n}', []],
     [
