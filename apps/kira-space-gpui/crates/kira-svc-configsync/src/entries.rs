@@ -3,7 +3,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use kira_agent_texts::{decode_overrides, encode_overrides};
-use kira_base::json::go_text;
 use kira_config::{RenderOptions, edit_yaml};
 use kira_wire::configfs::Edit;
 use serde_json::{Map, Value};
