@@ -21,7 +21,7 @@ use kira_runner_proto::payload::{self, ExitPayload, LinePayload};
 use kira_svc_agents::spawn::{Child, ChildIo, PROMPT_MAX, Reattachable, SpawnError, Spawner};
 use rustix::process::Pid;
 use tokio::sync::{mpsc, oneshot};
-use tokio::time::{Instant, sleep, timeout};
+use tokio::time::{sleep, timeout};
 use tokio_util::sync::CancellationToken;
 
 use crate::exit::{self, Outcome, SIGNALLED};
@@ -276,7 +276,7 @@ impl Run {
             let Some(Step::Signal { signal, wait }) = steps.next() else {
                 return Err(self.failed("did not stop"));
             };
-            timer.as_mut().reset(Instant::now() + wait);
+            timer.set(sleep(wait));
             // A signal that cannot be sent is followed by the next step.
             timeout(wait, session.signal(signal.into())).await.ok();
         }
