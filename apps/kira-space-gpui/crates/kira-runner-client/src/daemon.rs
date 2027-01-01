@@ -24,6 +24,8 @@ pub const LOG_FILE: &str = "runner.log";
 /// Holds the socket's real path when [`SOCK_FILE`] would be too long for a unix socket.
 pub const SOCK_PATH_FILE: &str = "sockpath";
 pub const HOOKS_SOCK_FILE: &str = "hooks.sock";
+/// Names the daemon's state folder in the environment of every child it starts.
+pub const STATE_ENV: &str = "KIRA_RUNNER_STATE";
 
 /// How long a started daemon has to listen.
 pub const START_TIMEOUT: Duration = Duration::from_secs(10);

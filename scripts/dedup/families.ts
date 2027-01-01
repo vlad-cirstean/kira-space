@@ -219,10 +219,12 @@ export const FAMILIES: readonly Family[] = [
   },
   {
     // A task of the Rust backend starts through `Ctx::spawn` or `Ctx::blocking`, which track it.
+    // The runner daemon has its own runtime: a runner crate reaches no service crate.
     id: 'backend-task',
     rs: {
       body: /\btokio::(?:task::)?spawn\w*|\bruntime::Builder\b|\bRuntime::new\b/,
-      notIn: /(?:^|\/)crates\/(?:kira-service\/src\/runtime\.rs$|kira-headless\/tests\/)/,
+      notIn:
+        /(?:^|\/)crates\/(?:(?:kira-service|kira-runner-daemon)\/src\/runtime\.rs$|kira-headless\/tests\/)/,
     },
   },
   {
