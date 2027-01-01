@@ -26,9 +26,8 @@ const (
 	entryFile = "internal/wirereport/overlay.go"
 )
 
-// hooks are inserted at the top of a function that carries stream messages or events.
+// hooks are inserted at the top of a function that carries stream messages.
 var hooks = []struct{ file, fn, code string }{
-	{"apps/kira-space/internal/bridge/channeltypes/check.go", "check", "wirereport.Event(name, data)"},
 	{"apps/kira-space/internal/adapterhost/dataframe.go", "HandleDataFrame", "wirereport.EngineFrame(frame)"},
 	{"apps/kira-space/internal/adapterhost/dataframe.go", "decodeAndValidate", "defer func() { wirereport.Payload(*out) }()"},
 	{"apps/kira-space/internal/graphplane/plane.go", "handle", "wirereport.GraphIn(raw)"},

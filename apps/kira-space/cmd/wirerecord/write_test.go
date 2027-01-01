@@ -1,7 +1,6 @@
 package wirerecord
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -285,42 +284,34 @@ func (col *collector) read(raw string) {
 		col.t.Fatal(err)
 	}
 	for _, path := range paths {
-		f, err := os.Open(path)
+		line, err := os.ReadFile(path)
 		if err != nil {
 			col.t.Fatal(err)
 		}
-		sc := bufio.NewScanner(f)
-		sc.Buffer(nil, 128<<20)
-		for sc.Scan() {
-			var r struct {
-				K    string          `json:"k"`
-				N    string          `json:"n"`
-				OK   bool            `json:"ok"`
-				Root string          `json:"root"`
-				V    json.RawMessage `json:"v"`
-			}
-			// A process killed mid-write leaves a cut last line.
-			if json.Unmarshal(sc.Bytes(), &r) != nil {
-				continue
-			}
-			var k key
-			switch r.K {
-			case dirArgs, dirResult:
-				k = key{serviceFile(r.N), r.N, r.K}
-			case "event":
-				k = key{eventsFile, r.N, dirPayload}
-			default:
-				k = key{streamsFile, r.N, r.K}
-			}
-			col.offer(k, r.OK, false, r.Root, r.V)
-			if r.N == "adapterhost.requestFrame" {
-				col.offerPayload(r.Root, r.V)
-			}
+		var r struct {
+			K    string          `json:"k"`
+			N    string          `json:"n"`
+			OK   bool            `json:"ok"`
+			Root string          `json:"root"`
+			V    json.RawMessage `json:"v"`
 		}
-		if err := sc.Err(); err != nil {
-			col.t.Fatal(err)
+		// A process killed mid-write leaves a cut file.
+		if json.Unmarshal(line, &r) != nil {
+			continue
 		}
-		_ = f.Close()
+		var k key
+		switch r.K {
+		case dirArgs, dirResult:
+			k = key{serviceFile(r.N), r.N, r.K}
+		case "event":
+			k = key{eventsFile, r.N, dirPayload}
+		default:
+			k = key{streamsFile, r.N, r.K}
+		}
+		col.offer(k, r.OK, false, r.Root, r.V)
+		if r.N == "adapterhost.requestFrame" {
+			col.offerPayload(r.Root, r.V)
+		}
 	}
 }
 

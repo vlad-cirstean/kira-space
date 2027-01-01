@@ -1,4 +1,4 @@
-// Package wirereport appends every wire value a test produces to a raw file for cmd/wirerecord.
+// Package wirereport writes every wire value a test produces to a raw file for cmd/wirerecord.
 // Two producers: the recorder's build overlay, which adds the entry points it calls from inside the
 // app's functions, and the flow harness that drives the backend as a program, which calls it with
 // what crosses the pipes. Nothing shipped imports it.
@@ -7,7 +7,6 @@ package wirereport
 import (
 	"encoding/binary"
 	"encoding/json"
-	"fmt"
 	"hash/maphash"
 	"os"
 	"path/filepath"
@@ -33,7 +32,6 @@ type record struct {
 
 var (
 	mu   sync.Mutex
-	out  = map[string]*os.File{}
 	seed = maphash.MakeSeed()
 	seen = map[uint64]bool{}
 )
@@ -51,7 +49,9 @@ func dir() string {
 	return os.Getenv(EnvRaw)
 }
 
-// Put appends one value once.
+// Put writes one value once, to a new file of its own: the processes of a run share the folder and
+// never write into each other's files. The write is not synced, as it runs between a message and
+// its reader, where a slower one changes the timing of the test being recorded.
 func (s Sink) Put(kind, name string, ok bool, v []byte) {
 	to := dir()
 	if to == "" || len(v) == 0 || string(v) == "null" && kind == "event" {
@@ -61,27 +61,18 @@ func (s Sink) Put(kind, name string, ok bool, v []byte) {
 	if err != nil {
 		return
 	}
-	line = append(line, '\n')
+	abs, err := filepath.Abs(to)
+	if err != nil {
+		return
+	}
 	mu.Lock()
 	defer mu.Unlock()
-	h := maphash.Bytes(seed, append([]byte(to), line...))
-	if seen[h] {
+	h := maphash.Bytes(seed, append([]byte(abs), line...))
+	if seen[h] || fileservice.HostPrivate().MkdirAll(abs) != nil {
 		return
 	}
 	seen[h] = true
-	f := out[to]
-	if f == nil {
-		abs, err := filepath.Abs(to)
-		if err != nil || fileservice.HostPrivate().MkdirAll(abs) != nil {
-			return
-		}
-		f, err = os.OpenFile(filepath.Join(to, fmt.Sprintf("%d.jsonl", os.Getpid())), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
-		if err != nil {
-			return
-		}
-		out[to] = f
-	}
-	_, _ = f.Write(line)
+	_, _, _ = fileservice.HostPrivate().TempFile(abs, "*.jsonl", line)
 }
 
 // EngineFrame records a request frame sent to the engine stream.
