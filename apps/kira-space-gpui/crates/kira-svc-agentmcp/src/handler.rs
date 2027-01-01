@@ -15,8 +15,6 @@ use rmcp::model::{
 };
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData, RoleServer, ServerHandler};
-use schemars::JsonSchema;
-use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 
@@ -32,19 +30,17 @@ use crate::tools::{Progress, ToolCall, ToolContext, ToolError};
 
 const GONE: &str = "The call ended: its run or session is gone.";
 
-#[derive(Deserialize, JsonSchema)]
-struct StateArgs {
-    #[expect(
-        dead_code,
-        reason = "the schema's shape; the call is decoded by the action table"
-    )]
-    action: String,
-    #[expect(
-        dead_code,
-        reason = "the schema's shape; the call is decoded by the action table"
-    )]
-    #[serde(default)]
-    args: serde_json::Map<String, Value>,
+/// The shape of a `state` call; the action table decodes it.
+fn state_shape() -> JsonObject {
+    rmcp::object!({
+        "type": "object",
+        "properties": {
+            "action": {"type": "string"},
+            "args": {"type": "object", "additionalProperties": true},
+        },
+        "required": ["action"],
+        "additionalProperties": false,
+    })
 }
 
 fn refusal(text: impl Into<String>) -> CallToolResult {
@@ -136,7 +132,8 @@ impl Handler {
                 description.push_str("\n- ");
                 description.push_str(&action.line.text(texts, &NoVars::default()));
             }
-            let input = schema::input::<StateArgs>(texts, HEADLESS_TOOL_STATE.id(), &[]);
+            let id = HEADLESS_TOOL_STATE.id();
+            let input = schema::describe(state_shape(), texts, id, &[]);
             out.push(Tool::new(STATE, description, Arc::new(input)));
         }
         if set.spawn {

@@ -63,7 +63,17 @@ pub(crate) fn input<T: JsonSchema>(
     tool: &str,
     vars: &[(&str, Value)],
 ) -> JsonObject {
-    let mut schema = generate::<T>(SchemaSettings::draft2020_12());
+    let shape = generate::<T>(SchemaSettings::draft2020_12());
+    describe(shape, texts, tool, vars)
+}
+
+/// `schema` with the description of each of `tool`'s arguments.
+pub(crate) fn describe(
+    mut schema: JsonObject,
+    texts: &dyn Source,
+    tool: &str,
+    vars: &[(&str, Value)],
+) -> JsonObject {
     for entry in entries().iter().filter(|entry| entry.parent == tool) {
         let given = vars.iter().find(|(field, _)| *field == entry.field);
         let value = match given {
