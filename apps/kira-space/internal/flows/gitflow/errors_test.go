@@ -5,9 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
 )
 
 // rawProcessText reports text users must never see: a Go exec error or a bare exit status.
@@ -41,7 +42,7 @@ func TestRepoDeletedWhileOpen(t *testing.T) {
 	if we.Code == "" || rawProcessText(we.Message) {
 		t.Fatalf("op on a deleted repo = %+v, want a classified failure", we)
 	}
-	if res := flowharness.GitCall[gitrpc.RepoOpenResult](t, r.gs, "repo.open", gitrpc.RepoOpenParams{Path: repo.Dir}); res.Kind == "ok" {
+	if res := wirestream.GitCall[gitrpc.RepoOpenResult](t, r.gs, "repo.open", gitrpc.RepoOpenParams{Path: repo.Dir}); res.Kind == "ok" {
 		t.Fatalf("repo.open of the deleted path = %+v, want a refusal", res)
 	}
 }

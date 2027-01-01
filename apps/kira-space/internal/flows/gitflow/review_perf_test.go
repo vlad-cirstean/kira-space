@@ -9,10 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitreview"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
 )
 
 // TestReviewPerf times one review window's git calls on a PR-sized branch: boot, review.files with
@@ -69,11 +70,11 @@ func TestReviewPerf(t *testing.T) {
 	size := func(v any) int { b, _ := json.Marshal(v); return len(b) }
 
 	timed("resolveBase", func() int {
-		return size(flowharness.GitCall[gitreview.BaseResolution](t, r.gs, "review.resolveBase", gitrpc.ReviewResolveBaseParams{RepoID: id, Branch: "feat"}))
+		return size(wirestream.GitCall[gitreview.BaseResolution](t, r.gs, "review.resolveBase", gitrpc.ReviewResolveBaseParams{RepoID: id, Branch: "feat"}))
 	})
 	var files gitsession.RangeFilesResult
 	timed("files.cold", func() int {
-		files = flowharness.GitCall[gitsession.RangeFilesResult](t, r.gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feat", Base: "main"})
+		files = wirestream.GitCall[gitsession.RangeFilesResult](t, r.gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feat", Base: "main"})
 		return size(files)
 	})
 	t.Logf("REVIEWPERF files.count=%d", len(files.Files))
@@ -85,7 +86,7 @@ func TestReviewPerf(t *testing.T) {
 		timed("git."+strings.Join(args[4:len(args)-3], ""), func() int { return len(repo.Git(args...)) })
 	}
 	timed("files.warm", func() int {
-		return size(flowharness.GitCall[gitsession.RangeFilesResult](t, r.gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feat", Base: "main"}))
+		return size(wirestream.GitCall[gitsession.RangeFilesResult](t, r.gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feat", Base: "main"}))
 	})
 
 	// Half the files reviewed, then 40 comments spread over files.
@@ -96,34 +97,34 @@ func TestReviewPerf(t *testing.T) {
 		}
 	}
 	timed("mark.one", func() int {
-		return size(flowharness.GitCall[gitrpc.ReviewMarkResult](t, r.gs, "review.mark", gitrpc.ReviewMarkParams{RepoID: id, Branch: "feat", Path: half[1], Reviewed: true}))
+		return size(wirestream.GitCall[gitrpc.ReviewMarkResult](t, r.gs, "review.mark", gitrpc.ReviewMarkParams{RepoID: id, Branch: "feat", Path: half[1], Reviewed: true}))
 	})
 	timed("markMany.100", func() int {
-		return size(flowharness.GitCall[gitrpc.ReviewMarkManyResult](t, r.gs, "review.markMany", gitrpc.ReviewMarkManyParams{RepoID: id, Branch: "feat", Paths: half[:100], Reviewed: true}))
+		return size(wirestream.GitCall[gitrpc.ReviewMarkManyResult](t, r.gs, "review.markMany", gitrpc.ReviewMarkManyParams{RepoID: id, Branch: "feat", Paths: half[:100], Reviewed: true}))
 	})
 	timed("markMany.half", func() int {
-		return size(flowharness.GitCall[gitrpc.ReviewMarkManyResult](t, r.gs, "review.markMany", gitrpc.ReviewMarkManyParams{RepoID: id, Branch: "feat", Paths: half, Reviewed: true}))
+		return size(wirestream.GitCall[gitrpc.ReviewMarkManyResult](t, r.gs, "review.markMany", gitrpc.ReviewMarkManyParams{RepoID: id, Branch: "feat", Paths: half, Reviewed: true}))
 	})
 	for i := 0; i < 40; i++ {
 		p := files.Files[i*len(files.Files)/40].Change.Path
-		flowharness.GitCall[gitrpc.ReviewCommentAddResult](t, r.gs, "review.comment.add", gitrpc.ReviewCommentAddParams{
+		wirestream.GitCall[gitrpc.ReviewCommentAddResult](t, r.gs, "review.comment.add", gitrpc.ReviewCommentAddParams{
 			RepoID: id, Branch: "feat", Path: p, At: tip, Range: gitreview.LineRange{Start: 51, End: 51}, Body: "why?",
 		})
 	}
 	timed("files.reviewedHalf", func() int {
-		return size(flowharness.GitCall[gitsession.RangeFilesResult](t, r.gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feat", Base: "main"}))
+		return size(wirestream.GitCall[gitsession.RangeFilesResult](t, r.gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feat", Base: "main"}))
 	})
 	var comments []time.Duration
 	for i := 0; i < 5; i++ {
 		comments = append(comments, timed("comment.list", func() int {
-			return size(flowharness.GitCall[gitsession.CommentListResult](t, r.gs, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: "feat", At: tip}))
+			return size(wirestream.GitCall[gitsession.CommentListResult](t, r.gs, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: "feat", At: tip}))
 		}))
 	}
 
 	open := func(label, path string) {
 		for _, mode := range []string{"sinceReview", "range"} {
 			timed(label+".fileDiff."+mode, func() int {
-				return size(flowharness.GitCall[gitsession.ReviewFileDiffResult](t, r.gs, "review.fileDiff", gitrpc.ReviewFileDiffParams{RepoID: id, Branch: "feat", Base: "main", Path: path, Mode: mode}))
+				return size(wirestream.GitCall[gitsession.ReviewFileDiffResult](t, r.gs, "review.fileDiff", gitrpc.ReviewFileDiffParams{RepoID: id, Branch: "feat", Base: "main", Path: path, Mode: mode}))
 			})
 		}
 		for _, rev := range []string{files.MergeBase, tip} {

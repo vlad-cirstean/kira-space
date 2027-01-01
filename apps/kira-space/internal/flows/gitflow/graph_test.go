@@ -5,15 +5,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
+	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // Guards wire encoding and decoration mapping of the first graph page against git log.
 func TestGraphFirstPage(t *testing.T) {
 	r := newRig(t)
-	repo := r.app.NewHistory("hist", flowharness.HistorySpec{Commits: 300, Branches: 6, MergeEvery: 7})
+	repo := r.app.NewHistory("hist", flowrig.HistorySpec{Commits: 300, Branches: 6, MergeEvery: 7})
 	repo.Tag("v1")
 	repo.Git("tag", "-a", "-m", "annotated", "v2", "HEAD~3")
 	bare := r.app.NewBare("remote")
@@ -24,7 +27,7 @@ func TestGraphFirstPage(t *testing.T) {
 	page := 100
 	r.setSettings(id, gitrpc.RepoSettingsPatchWire{GraphPageSize: &page})
 	want := repo.RevList("--exclude=refs/kira/*", "--all", "--date-order")
-	var firstPage []flowharness.GraphRow
+	var firstPage []wirestream.GraphRow
 	for _, c := range r.gs.Stream("graph.stream", m{"repoId": id}, 1).Drain() {
 		_, got := c.Graph(t)
 		firstPage = append(firstPage, got...)
@@ -99,10 +102,10 @@ func TestGraphPagesToEnd(t *testing.T) {
 	}{{"2500", 2500, false}, {"50000", 50000, true}} {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.complete {
-				flowharness.Complete(t)
+				flowtest.Complete(t)
 			}
 			r := newRig(t)
-			repo := r.app.NewHistory("hist", flowharness.HistorySpec{Commits: tc.commits, Branches: 8, MergeEvery: 5})
+			repo := r.app.NewHistory("hist", flowrig.HistorySpec{Commits: tc.commits, Branches: 8, MergeEvery: 5})
 			id := r.open(repo.Dir).RepoID
 			page := 100
 			if tc.complete {
@@ -127,7 +130,7 @@ func TestGraphPagesToEnd(t *testing.T) {
 					t.Fatalf("row %d = %s, want %s", i, rows[i].Sha, want[i])
 				}
 			}
-			st := flowharness.GitCall[gitrpc.GraphStatusResult](t, r.gs, "graph.status", gitrpc.GraphStatusParams{RepoID: id})
+			st := wirestream.GitCall[gitrpc.GraphStatusResult](t, r.gs, "graph.status", gitrpc.GraphStatusParams{RepoID: id})
 			if !st.Exhausted || st.Remaining != 0 || st.Loaded != len(want) {
 				t.Fatalf("graph.status = %+v, want exhausted with %d loaded", st, len(want))
 			}
@@ -138,7 +141,7 @@ func TestGraphPagesToEnd(t *testing.T) {
 // Guards the open item: Refresh after Show more must keep every row already loaded.
 func TestGraphRefreshAfterExternalCommit(t *testing.T) {
 	r := newRig(t)
-	repo := r.app.NewHistory("hist", flowharness.HistorySpec{Commits: 600, Branches: 3, MergeEvery: 5})
+	repo := r.app.NewHistory("hist", flowrig.HistorySpec{Commits: 600, Branches: 3, MergeEvery: 5})
 	id := r.open(repo.Dir).RepoID
 	page := 100
 	r.setSettings(id, gitrpc.RepoSettingsPatchWire{GraphPageSize: &page})
@@ -148,9 +151,9 @@ func TestGraphRefreshAfterExternalCommit(t *testing.T) {
 		t.Fatalf("first page = %d rows, want %d", len(held), page)
 	}
 	for i := 0; i < 2; i++ {
-		flowharness.GitCall[gitrpc.GraphLoadMoreResult](t, r.gs, "graph.loadMore", gitrpc.GraphLoadMoreParams{RepoID: id})
+		wirestream.GitCall[gitrpc.GraphLoadMoreResult](t, r.gs, "graph.loadMore", gitrpc.GraphLoadMoreParams{RepoID: id})
 	}
-	st := flowharness.GitCall[gitrpc.GraphStatusResult](t, r.gs, "graph.status", gitrpc.GraphStatusParams{RepoID: id})
+	st := wirestream.GitCall[gitrpc.GraphStatusResult](t, r.gs, "graph.status", gitrpc.GraphStatusParams{RepoID: id})
 	if st.Loaded < 3*page {
 		t.Fatalf("loaded = %d after two Show more, want >= %d", st.Loaded, 3*page)
 	}
@@ -162,12 +165,12 @@ func TestGraphRefreshAfterExternalCommit(t *testing.T) {
 	}
 	testx.WaitUntil(t, wait, func() bool { return len(r.gs.Events("repo.changed")) > before })
 
-	res := flowharness.GitCall[gitrpc.GraphRefreshResult](t, r.gs, "graph.refresh", gitrpc.GraphRefreshParams{RepoID: id})
+	res := wirestream.GitCall[gitrpc.GraphRefreshResult](t, r.gs, "graph.refresh", gitrpc.GraphRefreshParams{RepoID: id})
 	if !res.Restarted {
 		t.Fatal("graph.refresh did not restart the walk")
 	}
 	chunks := r.gs.Stream("graph.stream", m{"repoId": id}, 64).Drain()
-	var rows []flowharness.GraphRow
+	var rows []wirestream.GraphRow
 	for _, c := range chunks {
 		_, got := c.Graph(t)
 		rows = append(rows, got...)
@@ -239,7 +242,7 @@ func TestGraphForkInterleaveDateOrder(t *testing.T) {
 	}
 }
 
-func firstSha(rows []flowharness.GraphRow) string {
+func firstSha(rows []wirestream.GraphRow) string {
 	if len(rows) == 0 {
 		return "<none>"
 	}

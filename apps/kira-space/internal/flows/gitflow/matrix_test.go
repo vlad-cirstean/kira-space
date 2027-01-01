@@ -1,6 +1,7 @@
 package gitflow_test
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,10 +13,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/porcelain"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -26,8 +32,8 @@ func TestDetailCacheDropsForEveryWindowOnRefsChanged(t *testing.T) {
 	idA := r.open(repo.Dir).RepoID
 	other := r.app.OpenGitStream()
 	idB := openOn(t, other, repo.Dir).RepoID
-	hasTag := func(gs *flowharness.GitStream, id string) bool {
-		d := flowharness.GitCall[porcelain.CommitDetail](t, gs, "commit.detail", gitrpc.CommitDetailParams{RepoID: id, SHA: root})
+	hasTag := func(gs *wirestream.GitStream, id string) bool {
+		d := wirestream.GitCall[porcelain.CommitDetail](t, gs, "commit.detail", gitrpc.CommitDetailParams{RepoID: id, SHA: root})
 		for _, dec := range d.Decoration {
 			if dec.Kind == porcelain.DecorationTag && dec.Name == "v-shared" {
 				return true
@@ -58,8 +64,8 @@ func TestCommitDetailMergeParentSelector(t *testing.T) {
 	id := r.open(repo.Dir).RepoID
 
 	paths := func(parent int) []string {
-		d := flowharness.GitCall[porcelain.CommitDetail](t, r.gs, "commit.detail", gitrpc.CommitDetailParams{RepoID: id, SHA: merge, ParentIndex: &parent})
-		r.app.Contract(t, "git-commit-detail", "git:commit.detail#merge-parent-"+strconv.Itoa(parent), d, flowharness.Mask("sha", "parents", "timestamp"))
+		d := wirestream.GitCall[porcelain.CommitDetail](t, r.gs, "commit.detail", gitrpc.CommitDetailParams{RepoID: id, SHA: merge, ParentIndex: &parent})
+		r.app.Contract(t, "git-commit-detail", "git:commit.detail#merge-parent-"+strconv.Itoa(parent), d, flowtest.Mask("sha", "parents", "timestamp"))
 		var out []string
 		for _, f := range d.Files {
 			out = append(out, f.Path)
@@ -89,18 +95,16 @@ func TestUnservedOpKindIsRefused(t *testing.T) {
 
 func TestStalledStreamBlocksOnlyItsOwnConnection(t *testing.T) {
 	r := newRig(t)
-	repo := r.app.NewRepo("proj")
-	for i := 0; i < 3; i++ {
-		repo.Commit(fmt.Sprintf("c%d", i), map[string]string{"f.txt": fmt.Sprintf("%d\n", i)})
-	}
+	// Over one chunk of 500 rows, so the stream waits for credit with its walk held.
+	repo := r.app.NewHistory("hist", flowrig.HistorySpec{Commits: 600, Branches: 1})
 	idA := r.open(repo.Dir).RepoID
 	other := r.app.OpenGitStream()
 	idB := openOn(t, other, repo.Dir).RepoID
 
-	stalled := r.gs.Stream("graph.stream", m{"repoId": idA}, 0)
-	// Walk.Stream holds the walk mutex for as long as it runs, so a goroutine inside it means the
-	// stream holds its walk.
-	testx.WaitBlocked(t, wait, "", "(*Walk).Stream", 1)
+	stalled := r.gs.Stream("graph.stream", m{"repoId": idA}, 1)
+	if _, ok, err := stalled.Next(); err != nil || !ok {
+		t.Fatalf("first chunk: ok=%v err=%v", ok, err)
+	}
 	loaded := make(chan error, 1)
 	go func() { loaded <- r.gs.Request("graph.loadMore", gitrpc.GraphLoadMoreParams{RepoID: idA}, nil) }()
 	select {
@@ -109,10 +113,10 @@ func TestStalledStreamBlocksOnlyItsOwnConnection(t *testing.T) {
 	case <-time.After(300 * time.Millisecond):
 	}
 
-	if got := graphAll(t, other, idB, 10); len(got) != 3 {
-		t.Fatalf("B streamed %d rows, want 3", len(got))
+	if got := graphAll(t, other, idB, 10); len(got) != 600 {
+		t.Fatalf("B streamed %d rows, want 600", len(got))
 	}
-	flowharness.GitCall[gitsession.RefsResult](t, other, "refs.list", gitrpc.RefsListParams{RepoID: idB})
+	wirestream.GitCall[gitsession.RefsResult](t, other, "refs.list", gitrpc.RefsListParams{RepoID: idB})
 
 	stalled.Cancel()
 	select {
@@ -124,7 +128,7 @@ func TestStalledStreamBlocksOnlyItsOwnConnection(t *testing.T) {
 
 // slowFetch delays every fetch from origin in dir by secs seconds, returning the marker file the
 // wrapper creates once running.
-func slowFetch(t *testing.T, root string, repo *flowharness.Repo, secs int) string {
+func slowFetch(t *testing.T, root string, repo *flowrig.Repo, secs int) string {
 	t.Helper()
 	started := filepath.Join(root, fmt.Sprintf("fetch-started-%d", secs))
 	wrapper := filepath.Join(root, fmt.Sprintf("slow-upload-pack-%d", secs))
@@ -142,7 +146,7 @@ func fileExists(path string) func() bool {
 
 var fetchOp = gitsession.RemoteOpParams{Kind: "fetch", Remote: "origin"}
 
-func asyncFetch(gs *flowharness.GitStream, id string) <-chan gitsession.RemoteOpResult {
+func asyncFetch(gs *wirestream.GitStream, id string) <-chan gitsession.RemoteOpResult {
 	out := make(chan gitsession.RemoteOpResult, 1)
 	go func() {
 		var res gitsession.RemoteOpResult
@@ -158,7 +162,7 @@ func TestSimultaneousRemoteRunsAdmitExactlyOne(t *testing.T) {
 	started := slowFetch(t, r.app.Root, p.x, 120)
 	id := r.open(p.x.Dir).RepoID
 	const n = 4
-	streams := []*flowharness.GitStream{r.gs}
+	streams := []*wirestream.GitStream{r.gs}
 	for i := 1; i < n; i++ {
 		gs := r.app.OpenGitStream()
 		openOn(t, gs, p.x.Dir)
@@ -193,7 +197,7 @@ func TestSimultaneousRemoteRunsAdmitExactlyOne(t *testing.T) {
 
 	controller := r.app.OpenGitStream()
 	openOn(t, controller, p.x.Dir)
-	if !flowharness.GitCall[gitrpc.RemoteCancelResult](t, controller, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
+	if !wirestream.GitCall[gitrpc.RemoteCancelResult](t, controller, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
 		t.Fatal("remote.cancel from another window reported nothing running")
 	}
 	select {
@@ -203,7 +207,7 @@ func TestSimultaneousRemoteRunsAdmitExactlyOne(t *testing.T) {
 		t.Fatal("the winner never answered after remote.cancel")
 	}
 	wg.Wait()
-	if flowharness.GitCall[gitrpc.RemoteCancelResult](t, controller, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
+	if wirestream.GitCall[gitrpc.RemoteCancelResult](t, controller, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
 		t.Fatal("remote.cancel with the slot free reported true")
 	}
 }
@@ -229,7 +233,7 @@ func TestLocalWriteAndRemoteOpAreNotMutuallyExclusive(t *testing.T) {
 	b.MustRequest("remote.run", gitrpc.RemoteRunParams{RepoID: id, RemoteOpParams: fetchOp}, &busy)
 	remoteFailure(t, busy, "OperationInProgress")
 
-	if !flowharness.GitCall[gitrpc.RemoteCancelResult](t, b, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
+	if !wirestream.GitCall[gitrpc.RemoteCancelResult](t, b, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
 		t.Fatal("cancelling the running fetch reported false")
 	}
 	select {
@@ -262,21 +266,29 @@ func TestTwoRepositoriesShareNothing(t *testing.T) {
 
 	r.mustOp(idA, gitsession.OpRequest{Kind: "branchCreate", Name: "tmp", StartPoint: "main"})
 	r.mustOp(idA, gitsession.OpRequest{Kind: "branchDelete", Name: "tmp"})
-	for gs, id := range map[*flowharness.GitStream]string{r.gs: idA, other: idB} {
-		if flowharness.GitCall[gitrpc.RemoteCancelResult](t, gs, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
+	for gs, id := range map[*wirestream.GitStream]string{r.gs: idA, other: idB} {
+		if wirestream.GitCall[gitrpc.RemoteCancelResult](t, gs, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
 			t.Fatal("remote.cancel reported true with nothing running")
 		}
 	}
 	wireErr(t, other, "commit.detail", gitrpc.CommitDetailParams{RepoID: idB, SHA: onlyInA})
 }
 
-// stableGoroutines returns the goroutine count once it has not changed across several GC'd samples.
-func stableGoroutines() int {
+func backendCounts(t *testing.T, app *wireapp.App) testseam.CountsResult {
+	t.Helper()
+	counts, err := app.Test.Counts(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return counts
+}
+
+// stableGoroutines returns the backend's goroutine count once several samples in a row agree.
+func stableGoroutines(t *testing.T, app *wireapp.App) int {
 	deadline := time.Now().Add(5 * time.Second)
 	last, same := -1, 0
 	for time.Now().Before(deadline) {
-		runtime.GC()
-		n := runtime.NumGoroutine()
+		n := backendCounts(t, app).Goroutines
 		if n == last {
 			same++
 		} else {
@@ -290,12 +302,11 @@ func stableGoroutines() int {
 	return last
 }
 
-func goroutinesSettled(before int) (after int, ok bool) {
+func goroutinesSettled(t *testing.T, app *wireapp.App, before int) (after int, ok bool) {
 	const margin = 5
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
-		runtime.GC()
-		after = runtime.NumGoroutine()
+		after = backendCounts(t, app).Goroutines
 		if after <= before+margin {
 			return after, true
 		}
@@ -350,19 +361,20 @@ func TestConnectionCyclesLeakNothing(t *testing.T) {
 	}
 	cycle()
 	// Background goroutines of the warm-up cycle may still be exiting: settle before sampling.
-	before := stableGoroutines()
+	before := stableGoroutines(t, r.app)
 	for i := 0; i < 20; i++ {
 		cycle()
 	}
-	if after, ok := goroutinesSettled(before); !ok {
+	if after, ok := goroutinesSettled(t, r.app, before); !ok {
 		t.Fatalf("goroutines grew from %d to %d over 20 connection cycles", before, after)
 	}
 	testx.WaitUntil(t, wait, func() bool { return gitProcessesUnder(t, repoA.Dir)+gitProcessesUnder(t, repoB.Dir) == 0 })
+	testx.WaitUntil(t, wait, func() bool { return backendCounts(t, r.app).HeldRepos == 0 })
 }
 
 // blockCheckouts installs a post-checkout hook holding every checkout until the returned release
 // runs; it returns the marker created once one is held.
-func blockCheckouts(t *testing.T, repo *flowharness.Repo, root string) (started string, release func()) {
+func blockCheckouts(t *testing.T, repo *flowrig.Repo, root string) (started string, release func()) {
 	t.Helper()
 	started = filepath.Join(root, "checkout-started")
 	gate := filepath.Join(root, "checkout-release")
@@ -380,7 +392,14 @@ func blockCheckouts(t *testing.T, repo *flowharness.Repo, root string) (started 
 func TestWriteSurvivesCancelAndDisconnect(t *testing.T) {
 	for _, how := range []string{"client cancel", "disconnect", "window close"} {
 		t.Run(how, func(t *testing.T) {
-			r := newRig(t)
+			var r *rig
+			if how == "window close" {
+				app := newApp(t)
+				app.SeedWindows("w1", "w2")
+				r = &rig{t: t, app: app, gs: app.OpenGitStreamFor("w1")}
+			} else {
+				r = newRig(t)
+			}
 			repo := r.app.NewRepo("proj")
 			repo.Commit("one", map[string]string{"f.txt": "1\n"})
 			repo.Branch("sibling", "")
@@ -398,7 +417,7 @@ func TestWriteSurvivesCancelAndDisconnect(t *testing.T) {
 				cancel()
 				close(closed)
 			case "window close":
-				r.app.W.GitWindows.Close(r.gs.Key())
+				r.app.WindowMgr.Close(t, r.gs.Key())
 				close(closed)
 			default:
 				go func() { r.gs.Close(); close(closed) }()
@@ -407,7 +426,7 @@ func TestWriteSurvivesCancelAndDisconnect(t *testing.T) {
 			<-closed
 
 			testx.WaitUntil(t, wait, func() bool {
-				return flowharness.GitCall[gitsession.RefsResult](t, observer, "refs.list", gitrpc.RefsListParams{RepoID: idB}).Head.Name == "sibling"
+				return wirestream.GitCall[gitsession.RefsResult](t, observer, "refs.list", gitrpc.RefsListParams{RepoID: idB}).Head.Name == "sibling"
 			})
 		})
 	}

@@ -6,18 +6,22 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitpreflight"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // remotePair is a bare remote with two clones: x (the app's), y (another machine).
 type remotePair struct {
-	bare *flowharness.Bare
-	x, y *flowharness.Repo
+	bare *flowrig.Bare
+	x, y *flowrig.Repo
 }
 
 func newRemotePair(r *rig, tag string, files map[string]string) remotePair {
@@ -63,12 +67,12 @@ func TestRemoteFetchPullPush(t *testing.T) {
 	if !fetch.OK || len(fetch.Updates) == 0 {
 		t.Fatalf("fetch = %+v, want ok with ref updates", fetch)
 	}
-	r.app.Contract(t, "git-remote", "git:refs.list#behind", r.refs(id), flowharness.Mask("objectId", "committerDate"))
+	r.app.Contract(t, "git-remote", "git:refs.list#behind", r.refs(id), flowtest.Mask("objectId", "committerDate"))
 	if ahead, behind := trackOf(t, r.refs(id), "main"); ahead != 0 || behind != 1 {
 		t.Fatalf("main ahead/behind = %d/%d after fetch, want 0/1", ahead, behind)
 	}
 
-	pf := flowharness.GitCall[gitpreflight.PullPreflight](t, r.gs, "remote.pullPreflight", gitrpc.RemotePullPreflightParams{RepoID: id, Branch: "main"})
+	pf := wirestream.GitCall[gitpreflight.PullPreflight](t, r.gs, "remote.pullPreflight", gitrpc.RemotePullPreflightParams{RepoID: id, Branch: "main"})
 	r.app.Contract(t, "git-remote", "git:remote.pullPreflight#behind", pf)
 	if pf.Behind != 1 || pf.Ahead != 0 || pf.Strategy != gitpreflight.PullStrategy("ff-only") {
 		t.Fatalf("pull preflight = %+v, want behind 1 with ff-only", pf)
@@ -79,8 +83,8 @@ func TestRemoteFetchPullPush(t *testing.T) {
 	}
 
 	xTip := p.x.Commit("from x", map[string]string{"x.txt": "x\n"})
-	push := flowharness.GitCall[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "main", Remote: "origin"})
-	r.app.Contract(t, "git-remote", "git:remote.pushPreflight#ahead", push, flowharness.Mask("remoteTip", "localTip"))
+	push := wirestream.GitCall[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "main", Remote: "origin"})
+	r.app.Contract(t, "git-remote", "git:remote.pushPreflight#ahead", push, flowtest.Mask("remoteTip", "localTip"))
 	if push.Ahead != 1 || push.Behind != 0 || !push.FastForward {
 		t.Fatalf("push preflight = %+v, want ahead 1, fast-forward", push)
 	}
@@ -94,7 +98,7 @@ func TestRemoteFetchPullPush(t *testing.T) {
 	// A rewritten pushed commit refuses plain push; force needs the typed token and a fresh lease.
 	r.external(func() { gitNow(t, p.x.Dir, "commit", "-q", "--amend", "-m", "from x, amended") })
 	amended := p.x.Git("rev-parse", "HEAD")
-	push = flowharness.GitCall[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "main", Remote: "origin"})
+	push = wirestream.GitCall[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "main", Remote: "origin"})
 	if push.FastForward || push.ProtectedBy == nil || push.RemoteTip == nil || *push.RemoteTip != xTip {
 		t.Fatalf("push preflight after amend = %+v, want not fast-forward, protected, remote tip %s", push, xTip)
 	}
@@ -131,7 +135,7 @@ func TestRemoteFetchPullPush(t *testing.T) {
 	}
 
 	t.Run("pull with merge and rebase on a diverged branch", func(t *testing.T) {
-		flowharness.Complete(t)
+		flowtest.Complete(t)
 		for _, strategy := range []string{"merge", "rebase"} {
 			for _, conflict := range []bool{false, true} {
 				name := strategy + map[bool]string{false: " clean", true: " conflict"}[conflict]
@@ -264,7 +268,7 @@ func TestPushUpstreamWithOtherName(t *testing.T) {
 	p.x.Commit("fix work", map[string]string{"fix.txt": "fix\n"})
 	id := r.open(p.x.Dir).RepoID
 
-	pf := flowharness.GitCall[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "fix", Remote: "origin"})
+	pf := wirestream.GitCall[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "fix", Remote: "origin"})
 	if pf.WouldSetUpstream || pf.Ahead != 1 || pf.Behind != 0 || pf.ResolvedBranch != "release/123" {
 		t.Fatalf("push preflight = %+v, want ahead 1 against release/123, no upstream to set", pf)
 	}
@@ -279,7 +283,7 @@ func TestPushUpstreamWithOtherName(t *testing.T) {
 	}
 
 	r.external(func() { gitNow(t, p.x.Dir, "commit", "-q", "--amend", "-m", "fix work, amended") })
-	pf = flowharness.GitCall[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "fix", Remote: "origin"})
+	pf = wirestream.GitCall[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "fix", Remote: "origin"})
 	if pf.ProtectedBy == nil {
 		t.Fatalf("push preflight = %+v, want the protected gate: the remote name matches release/*", pf)
 	}
@@ -380,14 +384,14 @@ func TestPullStrategiesDirtyTree(t *testing.T) {
 // J-REM-014: deleting a credentialed remote branch: cancelling leaves refs alone, the right
 // answer deletes it.
 func TestDeleteRemoteBranchCredentialCancel(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	seed := app.NewRepo("seed")
 	seed.Commit("base", map[string]string{"a.txt": "a\n"})
 	seed.Branch("tmp", "")
 	bare := app.NewBare("remote")
 	bare.PushFrom(seed)
 	bare.Git("config", "http.receivepack", "true")
-	url, _ := flowharness.SmartHTTP(t, app.Work, "ana", "s3cret")
+	url, _ := flowrig.SmartHTTP(t, app.Work, "ana", "s3cret")
 	local := bare.Clone(filepath.Join(app.Work, "local"))
 	local.Git("remote", "set-url", "origin", strings.Replace(url, "http://", "http://ana@", 1)+"/remote.git")
 	local.Git("branch", "tmp-local")

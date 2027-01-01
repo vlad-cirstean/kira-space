@@ -6,14 +6,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
 )
 
 // Contract git-worktree-remove: tests/ui/git-worktree-remove.spec.ts reads these.
 func TestWorktreeRemoveInline(t *testing.T) {
 	const scenario = "git-worktree-remove"
-	work := flowharness.Replace
+	work := flowtest.Replace
 	r := newRig(t)
 	repo := r.app.NewRepo("proj")
 	repo.Commit("base", map[string]string{"a.txt": "a\n"})

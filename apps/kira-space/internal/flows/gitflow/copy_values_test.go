@@ -4,9 +4,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
+	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/porcelain"
 )
 
 // J-BC-009: values a user copies from a commit are git's own, in full; contract git-copy-values:
@@ -16,7 +19,7 @@ func TestCopyValues(t *testing.T) {
 	repo := r.app.NewRepo("proj")
 	repo.Commit("root", map[string]string{"a.txt": "a\n"})
 	const message = "Fix the parser\n\nFirst paragraph of the body.\n\nSecond paragraph.\n\nSigned-off-by: Dev One <dev@example.com>\nCo-authored-by: Dev Two <two@example.com>"
-	nfc, nfd := "café.txt", flowharness.NFDName+".txt"
+	nfc, nfd := "café.txt", flowrig.NFDName+".txt"
 	repo.Commit(message, map[string]string{nfc: "nfc\n", nfd: "nfd\n", "dir/nested file.txt": "n\n"})
 	id := r.open(repo.Dir).RepoID
 
@@ -24,7 +27,7 @@ func TestCopyValues(t *testing.T) {
 	if len(full) != 40 {
 		t.Fatalf("rev-parse HEAD = %q", full)
 	}
-	detail := flowharness.GitCall[porcelain.CommitDetail](t, r.gs, "commit.detail", gitrpc.CommitDetailParams{RepoID: id, SHA: full})
+	detail := wirestream.GitCall[porcelain.CommitDetail](t, r.gs, "commit.detail", gitrpc.CommitDetailParams{RepoID: id, SHA: full})
 	if detail.SHA != full {
 		t.Fatalf("detail sha = %q (%d chars), want the full %s", detail.SHA, len(detail.SHA), full)
 	}
@@ -68,5 +71,5 @@ func TestCopyValues(t *testing.T) {
 	if !got[nfc] || !got[nfd] || nfc == nfd {
 		t.Fatalf("NFC and NFD paths = %v", got)
 	}
-	r.app.Contract(t, "git-copy-values", "git:commit.detail#copy", detail, flowharness.Omit("files", "decoration", "committer", "author", "signature"))
+	r.app.Contract(t, "git-copy-values", "git:commit.detail#copy", detail, flowtest.Omit("files", "decoration", "committer", "author", "signature"))
 }

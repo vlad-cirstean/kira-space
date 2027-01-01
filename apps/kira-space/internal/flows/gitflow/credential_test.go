@@ -6,14 +6,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // answer waits for the next pending prompt and answers it, returning the prompt text.
-func answer(t *testing.T, app *flowharness.App, secret string) bridge.GitCredentialPrompt {
+func answer(t *testing.T, app *wireapp.App, secret string) bridge.GitCredentialPrompt {
 	t.Helper()
 	var prompt bridge.GitCredentialPrompt
 	testx.WaitUntil(t, wait, func() bool {
@@ -33,7 +36,7 @@ func answer(t *testing.T, app *flowharness.App, secret string) bridge.GitCredent
 
 // answerLogin answers one fetch's prompts: git before 2.55 asks only the password, newer git the
 // user name first; skip prompts are ignored.
-func answerLogin(t *testing.T, app *flowharness.App, user, secret string, skip ...string) bridge.GitCredentialPrompt {
+func answerLogin(t *testing.T, app *wireapp.App, user, secret string, skip ...string) bridge.GitCredentialPrompt {
 	t.Helper()
 	seen := map[string]bool{}
 	for _, id := range skip {
@@ -64,7 +67,7 @@ func answerLogin(t *testing.T, app *flowharness.App, user, secret string, skip .
 	}
 }
 
-func refreshOnce(app *flowharness.App) <-chan adewire.RefreshResult {
+func refreshOnce(app *wireapp.App) <-chan adewire.RefreshResult {
 	done := make(chan adewire.RefreshResult, 1)
 	go func() {
 		res, _ := app.W.AdeTask.Refresh(context.Background(), adewire.RefreshArgs{})
@@ -74,13 +77,13 @@ func refreshOnce(app *flowharness.App) <-chan adewire.RefreshResult {
 }
 
 func TestHTTPRemoteCredentialPrompt(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	seed := app.NewRepo("seed")
 	seed.Commit("base", map[string]string{"a.txt": "a\n"})
 	bare := app.NewBare("remote")
 	bare.PushFrom(seed)
 	bare.Git("config", "http.receivepack", "true")
-	url, challenges := flowharness.SmartHTTP(t, app.Work, "ana", "s3cret")
+	url, challenges := flowrig.SmartHTTP(t, app.Work, "ana", "s3cret")
 	local := bare.Clone(filepath.Join(app.Work, "local"))
 	local.Git("remote", "set-url", "origin", url+"/remote.git")
 	other := bare.Clone(filepath.Join(app.Work, "other"))

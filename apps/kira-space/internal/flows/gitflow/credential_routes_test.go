@@ -3,22 +3,28 @@ package gitflow_test
 import (
 	"context"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
-	"github.com/kirathecat/kira-studio/internal/flowtest/notifysink"
-	"github.com/kirathecat/kira-studio/internal/prompts"
+	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/prompts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // credentialEntry waits for the one git-credential popup and returns it.
-func credentialEntry(t *testing.T, app *flowharness.App) prompts.Routed {
+func credentialEntry(t *testing.T, app *wireapp.App) prompts.Routed {
 	t.Helper()
 	var got prompts.Routed
 	testx.WaitUntil(t, wait, func() bool {
@@ -37,7 +43,7 @@ func credentialEntry(t *testing.T, app *flowharness.App) prompts.Routed {
 	return got
 }
 
-func noCredentialEntry(t *testing.T, app *flowharness.App) {
+func noCredentialEntry(t *testing.T, app *wireapp.App) {
 	t.Helper()
 	testx.WaitUntil(t, wait, func() bool {
 		all, err := app.W.PromptsSvc.List()
@@ -55,20 +61,20 @@ func noCredentialEntry(t *testing.T, app *flowharness.App) {
 
 // credentialRemote clones a bare remote behind basic auth (ana, s3cret). The user name is in the
 // origin URL, so git asks for the password only.
-func credentialRemote(t *testing.T, app *flowharness.App) *flowharness.Repo {
+func credentialRemote(t *testing.T, app *wireapp.App) *flowrig.Repo {
 	t.Helper()
 	seed := app.NewRepo("seed")
 	seed.Commit("base", map[string]string{"a.txt": "a\n"})
 	bare := app.NewBare("remote")
 	bare.PushFrom(seed)
-	url, _ := flowharness.SmartHTTP(t, app.Work, "ana", "s3cret")
+	url, _ := flowrig.SmartHTTP(t, app.Work, "ana", "s3cret")
 	local := bare.Clone(filepath.Join(app.Work, "local"))
 	local.Git("remote", "set-url", "origin", strings.Replace(url, "http://", "http://ana@", 1)+"/remote.git")
 	return local
 }
 
 // retryFetch fetches on s until no other connection holds the op slot, then yields that result.
-func retryFetch(s *flowharness.GitStream, repoID string) <-chan gitsession.RemoteOpResult {
+func retryFetch(s *wirestream.GitStream, repoID string) <-chan gitsession.RemoteOpResult {
 	res := make(chan gitsession.RemoteOpResult, 1)
 	go func() {
 		// The deadline ends the loop once the test is gone; the last result is sent either way.
@@ -87,11 +93,14 @@ func retryFetch(s *flowharness.GitStream, repoID string) <-chan gitsession.Remot
 }
 
 func TestCredentialRoutes(t *testing.T) {
-	app := flowharness.New(t)
-	sink := notifysink.New()
-	app.W.Prompts.SetSink(sink)
-	app.W.Windows.Add("w1", 0, nil, func() {})
-	app.W.Windows.Add("w2", 1, nil, func() {})
+	app := newApp(t)
+	app.SeedWindows("w1", "w2")
+	// A focused target window gets no notification.
+	app.Focus.Blur()
+	const noteID = "prompt:git-credential"
+	notified := func() bool {
+		return slices.ContainsFunc(app.Notifications.Shown(), func(n hostcall.Notification) bool { return n.ID == noteID })
+	}
 
 	local := credentialRemote(t, app)
 	rec, err := app.W.CodeWorkspace.ImportRepo(context.Background(), bridge.CodeWorkspaceImportArgs{Path: local.Dir})
@@ -108,12 +117,12 @@ func TestCredentialRoutes(t *testing.T) {
 	if e.Origin != "" || e.Target != "w1" || !strings.Contains(e.Title, "Git needs a credential") {
 		t.Fatalf("board entry = %+v, want generic origin targeted at w1", e)
 	}
-	testx.WaitUntil(t, wait, func() bool { _, ok := sink.Shown("prompt:git-credential"); return ok })
-	app.Contract(t, "git-credential-route", "PromptsService.List#credential", e, flowharness.Mask("createdAt", "id", "ref"))
+	testx.WaitUntil(t, wait, notified)
+	app.Contract(t, "git-credential-route", "PromptsService.List#credential", e, flowtest.Mask("createdAt", "id", "ref"))
 	answerLogin(t, app, "ana", "s3cret")
 	<-done
 	noCredentialEntry(t, app)
-	testx.WaitUntil(t, wait, func() bool { _, ok := sink.Shown("prompt:git-credential"); return !ok })
+	testx.WaitUntil(t, wait, func() bool { return slices.Contains(app.Notifications.Cleared(), noteID) })
 
 	// A native stream opened by window w2 raises the popup in w2, wherever the main window is.
 	s := app.OpenGitStreamFor("w2")
@@ -123,9 +132,20 @@ func TestCredentialRoutes(t *testing.T) {
 	if e.Origin != "w2" || e.Target != "w2" {
 		t.Fatalf("stream entry = %+v, want origin and target w2", e)
 	}
-	// With w2 gone the popup falls back to the main window.
-	app.W.Windows.RemoveAndCount("w2")
-	testx.WaitUntil(t, wait, func() bool { return credentialEntry(t, app).Target == "w1" })
+	// Closing the window mid-prompt withdraws the popup.
+	app.WindowMgr.Close(t, "w2")
+	noCredentialEntry(t, app)
+	testx.WaitUntil(t, wait, func() bool { return len(app.W.GitCredential.Pending()) == 0 })
+	s.Close()
+
+	// A key with no window raises the popup in the main window.
+	s = app.OpenGitStreamFor("w3")
+	id = openOn(t, s, local.Dir).RepoID
+	retryFetch(s, id)
+	e = credentialEntry(t, app)
+	if e.Origin != "w3" || e.Target != "w1" {
+		t.Fatalf("windowless entry = %+v, want origin w3 targeted at w1", e)
+	}
 
 	// Closing the connection mid-prompt withdraws the popup.
 	s.Close()

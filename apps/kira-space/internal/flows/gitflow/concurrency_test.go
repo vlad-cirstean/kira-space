@@ -7,9 +7,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
 )
 
 // Two streams drive one repo at once: branch creation on one, fetches on the other while a third
@@ -70,8 +71,8 @@ func TestParallelOpsOneRepo(t *testing.T) {
 	}
 	want := lines(pair.x.Git("for-each-ref", "--format=%(refname:short)", "refs/heads"))
 	slices.Sort(want)
-	for name, gs := range map[string]*flowharness.GitStream{"A": r.gs, "B": gsB} {
-		refs := flowharness.GitCall[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: id})
+	for name, gs := range map[string]*wirestream.GitStream{"A": r.gs, "B": gsB} {
+		refs := wirestream.GitCall[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: id})
 		var got []string
 		for _, b := range refs.Branches {
 			got = append(got, b.ShortName)

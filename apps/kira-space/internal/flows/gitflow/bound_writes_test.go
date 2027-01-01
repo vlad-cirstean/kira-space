@@ -9,19 +9,24 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitops"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
+	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/api"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitops"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 const gitEventRemoteProgress = bridge.GitEventPrefix + "remote.progress"
 
 // boundHead reads the checked-out branch name through the bound GitService.
-func boundHead(t *testing.T, svc *bridge.GitService, window, id string) string {
+func boundHead(t *testing.T, svc *api.GitService, window, id string) string {
 	t.Helper()
 	refs, err := svc.RefsList(context.Background(), bridge.GitRefsListArgs{WindowKey: window, Params: gitrpc.RefsListParams{RepoID: id}})
 	if err != nil {
@@ -34,19 +39,17 @@ func boundHead(t *testing.T, svc *bridge.GitService, window, id string) string {
 // credential prompts match a stream.
 func TestGitServiceBoundWrites(t *testing.T) {
 	const scenario = "git-bound-writes"
-	app := flowharness.New(t)
+	app := newApp(t)
 	svc := app.W.GitSvc
 	ctx := context.Background()
-	mask := flowharness.Mask("sha", "parents", "timestamp", "authorTimeSeconds", "committerDate", "objectId", "id", "createdAt", "baseSha", "indexSha", "oldSha", "newSha", "old", "new")
+	mask := flowtest.Mask("sha", "parents", "timestamp", "authorTimeSeconds", "committerDate", "objectId", "id", "createdAt", "baseSha", "indexSha", "oldSha", "newSha", "old", "new")
 	chk := func(err error) {
 		t.Helper()
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	for i, key := range []string{"w1", "w4"} {
-		app.W.Windows.Add(key, i, nil, func() {})
-	}
+	app.SeedWindows("w1", "w4")
 
 	seed := app.NewRepo("seed")
 	seed.Commit("base", map[string]string{"f.txt": "1\n"})
@@ -111,7 +114,7 @@ func TestGitServiceBoundWrites(t *testing.T) {
 	if len(trees.Worktrees) != 2 {
 		t.Fatalf("WorktreeList = %+v, want 2", trees)
 	}
-	app.Contract(t, scenario, "git:worktree.list#bound", trees, flowharness.Mask("path", "head", "sha"))
+	app.Contract(t, scenario, "git:worktree.list#bound", trees, flowtest.Mask("path", "head", "sha"))
 	_, err = svc.PreflightWorktreeRemove(ctx, bridge.GitPreflightWorktreeRemoveArgs{WindowKey: "w1", Params: gitrpc.PreflightWorktreeRemoveParams{RepoID: id, Path: wtPath}})
 	chk(err)
 
@@ -198,7 +201,7 @@ func TestGitServiceBoundWrites(t *testing.T) {
 		_, _ = svc.OpRun(ctx, bridge.GitOpRunArgs{WindowKey: "w3", Params: gitrpc.OpRunParams{RepoID: closeOpen.Repo.RepoID, Op: gitsession.OpRequest{Kind: "checkout", Target: "sibling", Mode: "switch"}}})
 	}()
 	testx.WaitUntil(t, wait, fileExists(blocked))
-	app.W.GitWindows.Close("w3")
+	chk(app.Test.CloseGitWindow(ctx, testseam.CloseGitWindowArgs{Key: "w3"}))
 	release()
 	testx.WaitUntil(t, wait, func() bool { return boundHead(t, svc, "w5", observer.Repo.RepoID) == "sibling" })
 	testx.WaitUntil(t, wait, func() bool {
@@ -213,7 +216,7 @@ func TestGitServiceBoundWrites(t *testing.T) {
 	})
 
 	// Window close mid-prompt withdraws the credential prompt and frees the op slot.
-	url, _ := flowharness.SmartHTTP(t, app.Work, "ana", "s3cret")
+	url, _ := flowrig.SmartHTTP(t, app.Work, "ana", "s3cret")
 	authBare := app.NewBare("auth-remote")
 	authBare.PushFrom(seed)
 	authLocal := authBare.Clone(filepath.Join(app.Work, "auth-local"))
@@ -232,7 +235,7 @@ func TestGitServiceBoundWrites(t *testing.T) {
 	if e.Origin != "w4" || e.Target != "w4" {
 		t.Fatalf("prompt entry = %+v, want origin and target w4", e)
 	}
-	app.W.GitWindows.Close("w4")
+	app.WindowMgr.Close(t, "w4")
 	noCredentialEntry(t, app)
 	testx.WaitUntil(t, wait, func() bool { return len(app.W.GitCredential.Pending()) == 0 })
 	select {

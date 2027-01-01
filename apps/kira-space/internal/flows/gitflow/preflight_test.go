@@ -7,16 +7,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitpreflight"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
 )
 
 // J-GIT-021 (+ J-GIT-022): a switch preflight goes stale; a tree turning clean means no empty
 // stash, an outside merge makes the op refuse.
 func TestCheckoutPreflightGoesStale(t *testing.T) {
-	setup := func(t *testing.T) (*rig, *flowharness.Repo, string) {
+	setup := func(t *testing.T) (*rig, *flowrig.Repo, string) {
 		r := newRig(t)
 		repo := r.app.NewRepo("proj")
 		repo.Commit("base", map[string]string{"f.txt": "base\n"})
@@ -31,7 +33,7 @@ func TestCheckoutPreflightGoesStale(t *testing.T) {
 
 	t.Run("tree goes clean", func(t *testing.T) {
 		r, repo, id := setup(t)
-		pf := flowharness.GitCall[gitpreflight.CheckoutPreflight](t, r.gs, "preflight.checkout", gitrpc.PreflightCheckoutParams{RepoID: id, Target: "other", Mode: "switch"})
+		pf := wirestream.GitCall[gitpreflight.CheckoutPreflight](t, r.gs, "preflight.checkout", gitrpc.PreflightCheckoutParams{RepoID: id, Target: "other", Mode: "switch"})
 		if !slices.Contains(pf.Routes, "autoStash") {
 			t.Fatalf("preflight routes = %v, want autoStash", pf.Routes)
 		}
@@ -57,7 +59,7 @@ func TestCheckoutPreflightGoesStale(t *testing.T) {
 		repo.Commit("clash edit", map[string]string{"f.txt": "clash\n"})
 		repo.Checkout("main")
 		repo.Commit("main edit", map[string]string{"f.txt": "main\n"})
-		flowharness.GitCall[gitpreflight.CheckoutPreflight](t, r.gs, "preflight.checkout", gitrpc.PreflightCheckoutParams{RepoID: id, Target: "other", Mode: "switch"})
+		wirestream.GitCall[gitpreflight.CheckoutPreflight](t, r.gs, "preflight.checkout", gitrpc.PreflightCheckoutParams{RepoID: id, Target: "other", Mode: "switch"})
 		r.external(func() { _, _ = repo.GitErr("merge", "clash") })
 		head := repo.Git("rev-parse", "HEAD")
 		for name, op := range map[string]gitsession.OpRequest{

@@ -2,3 +2,5 @@
 # `contract/<file>: reason` for a changed contract file. A line with nothing to excuse fails.
 # Read by `bun run flows:compare`.
 dbmcpflow.TestDbMcpListConnectionsExpensiveQuery: the app's check state is no longer read in process; internal/dbmcp's contract tables test holds the product table to the contract this flow writes
+gitflow.TestStalledStreamBlocksOnlyItsOwnConnection: the stream's hold of its walk is shown by its first chunk, not by a goroutine of the test process, so the other stream reads 600 rows, not 3.
+gitflow.TestG8PerfBaseline: the inotify watches are counted in the backend process, so the /proc read error names its folder.

@@ -5,29 +5,34 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
+	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 // Graph rows ride the gitgraph data plane; every other graph call is a GitService method.
 func TestGitGraphPlane(t *testing.T) {
 	const scenario = "git-graph-plane"
-	app := flowharness.New(t)
+	app := newApp(t)
 	svc := app.W.GitSvc
 	ctx := context.Background()
 	gs := app.OpenGitStreamFor("w1")
 	key := gs.Key()
-	maskIDs := flowharness.Mask("repoId")
+	maskIDs := flowtest.Mask("repoId")
 
 	// 1200 rows over ChunkRows=500: three chunks.
-	repo := app.NewHistory("hist", flowharness.HistorySpec{Commits: 1200, Branches: 1})
+	repo := app.NewHistory("hist", flowrig.HistorySpec{Commits: 1200, Branches: 1})
 	id := openOn(t, gs, repo.Dir).RepoID
 
 	// Bound graph methods and the plane share one walk.
 	page := 600
-	flowharness.GitCall[gitrpc.RepoSettingsSnapshot](t, gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{RepoID: id, Patch: gitrpc.RepoSettingsPatchWire{GraphPageSize: &page}})
+	wirestream.GitCall[gitrpc.RepoSettingsSnapshot](t, gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{RepoID: id, Patch: gitrpc.RepoSettingsPatchWire{GraphPageSize: &page}})
 	if got := len(gs.Stream("graph.stream", m{"repoId": id}, 10).Drain()); got != 2 {
 		t.Fatalf("first page = %d chunks, want 2", got)
 	}
@@ -100,14 +105,14 @@ func TestGitGraphPlane(t *testing.T) {
 	// Refusals: bad params end the stream with an error; a duplicate live id leaves the first
 	// alone.
 	_, ok, err := gs.Stream("graph.stream", m{"repoId": ""}, 1).Next()
-	if ok || flowharness.ErrorCode(err) != string(ipcerr.CodeContract) {
+	if ok || wirestream.ErrorCode(err) != string(ipcerr.CodeContract) {
 		t.Fatalf("empty repoId: ok=%v err=%v, want %s", ok, err, ipcerr.CodeContract)
 	}
 	first := gs.Stream("graph.stream", m{"repoId": id}, 1)
 	if _, ok, err := first.Next(); err != nil || !ok {
 		t.Fatalf("first chunk: ok=%v err=%v", ok, err)
 	}
-	if err := first.OpenAgain(m{"repoId": id}); flowharness.ErrorCode(err) != string(ipcerr.CodeContract) {
+	if err := first.OpenAgain(m{"repoId": id}); wirestream.ErrorCode(err) != string(ipcerr.CodeContract) {
 		t.Fatalf("duplicate open error = %v", err)
 	}
 	first.Credit(1)
@@ -128,7 +133,7 @@ func TestGitGraphPlane(t *testing.T) {
 		t.Fatalf("StatusGet after ResetWindow = %s, want %s", code, ipcerr.CodeConflict)
 	}
 	repo.Commit("after reset", map[string]string{"after.txt": "x\n"})
-	app.Events.WaitAfter(t, mark, gitEventChanged, func(e flowharness.Event) bool { return e.Window == "w2" }, wait)
+	app.Events.WaitAfter(t, mark, gitEventChanged, func(e wireapp.Event) bool { return e.Window == "w2" }, wait)
 	for _, e := range app.Events.Since(mark, gitEventChanged) {
 		if e.Window == key {
 			t.Fatalf("repo.changed reached the reset window %q", key)

@@ -12,8 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
+	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
 )
 
 // Opt-in probes over the native git stream: numbers logged, nothing asserted, as a threshold would
@@ -35,7 +37,7 @@ type streamStats struct {
 	sizes             []int
 }
 
-func streamOnce(t *testing.T, gs *flowharness.GitStream, params any, credit int) streamStats {
+func streamOnce(t *testing.T, gs *wirestream.GitStream, params any, credit int) streamStats {
 	t.Helper()
 	var s streamStats
 	start := time.Now()
@@ -76,7 +78,7 @@ func meanOf(ds []time.Duration) time.Duration {
 
 // concurrently runs streamOnce on each connection at once, returning per-connection stats and wall
 // time.
-func concurrently(t *testing.T, conns []*flowharness.GitStream, ids []string, credit int) ([]streamStats, time.Duration) {
+func concurrently(t *testing.T, conns []*wirestream.GitStream, ids []string, credit int) ([]streamStats, time.Duration) {
 	t.Helper()
 	out := make([]streamStats, len(conns))
 	var wg sync.WaitGroup
@@ -96,7 +98,7 @@ func TestGraphStreamPerf(t *testing.T) {
 	skipUnlessPerf(t)
 	const n = 20000
 	r := newRig(t)
-	repo := r.app.NewHistory("perf", flowharness.HistorySpec{Commits: n, Branches: 1})
+	repo := r.app.NewHistory("perf", flowrig.HistorySpec{Commits: n, Branches: 1})
 	id := r.open(repo.Dir).RepoID
 	s := streamOnce(t, r.gs, m{"repoId": id}, n/500+10)
 	mean := 0
@@ -113,11 +115,11 @@ func TestG8PerfBaseline(t *testing.T) {
 	t.Run("P-b_TwoConnectionsOneRepo", func(t *testing.T) {
 		const n = 20000
 		r := newRig(t)
-		repo := r.app.NewHistory("perf", flowharness.HistorySpec{Commits: n, Branches: 1})
+		repo := r.app.NewHistory("perf", flowrig.HistorySpec{Commits: n, Branches: 1})
 		second := r.app.OpenGitStream()
 		id := r.open(repo.Dir).RepoID
 		openOn(t, second, repo.Dir)
-		res, wall := concurrently(t, []*flowharness.GitStream{r.gs, second}, []string{id, id}, n/500+10)
+		res, wall := concurrently(t, []*wirestream.GitStream{r.gs, second}, []string{id, id}, n/500+10)
 		t.Logf("P-b_TwoConnectionsOneRepo: n=%d A.firstChunk=%s A.total=%s B.firstChunk=%s B.total=%s wall=%s",
 			n, res[0].firstChunk, res[0].total, res[1].firstChunk, res[1].total, wall)
 	})
@@ -126,9 +128,9 @@ func TestG8PerfBaseline(t *testing.T) {
 		const n = 8000
 		r := newRig(t)
 		second := r.app.OpenGitStream()
-		idA := r.open(r.app.NewHistory("perf-a", flowharness.HistorySpec{Commits: n, Branches: 1}).Dir).RepoID
-		idB := openOn(t, second, r.app.NewHistory("perf-b", flowharness.HistorySpec{Commits: n + 1, Branches: 1}).Dir).RepoID
-		res, wall := concurrently(t, []*flowharness.GitStream{r.gs, second}, []string{idA, idB}, n/500+10)
+		idA := r.open(r.app.NewHistory("perf-a", flowrig.HistorySpec{Commits: n, Branches: 1}).Dir).RepoID
+		idB := openOn(t, second, r.app.NewHistory("perf-b", flowrig.HistorySpec{Commits: n + 1, Branches: 1}).Dir).RepoID
+		res, wall := concurrently(t, []*wirestream.GitStream{r.gs, second}, []string{idA, idB}, n/500+10)
 		t.Logf("P-c_TwoConnectionsTwoRepos: n=%d A.firstChunk=%s A.total=%s B.firstChunk=%s B.total=%s wall=%s",
 			n, res[0].firstChunk, res[0].total, res[1].firstChunk, res[1].total, wall)
 	})
@@ -136,10 +138,10 @@ func TestG8PerfBaseline(t *testing.T) {
 	t.Run("P-d_CommitDetailOneVsTwoConnections", func(t *testing.T) {
 		const rows = 50
 		r := newRig(t)
-		repo := r.app.NewHistory("perf", flowharness.HistorySpec{Commits: rows, Branches: 1})
+		repo := r.app.NewHistory("perf", flowrig.HistorySpec{Commits: rows, Branches: 1})
 		shaList := repo.RevList("--all")
 		id := r.open(repo.Dir).RepoID
-		measure := func(gs *flowharness.GitStream, shaSet []string) []time.Duration {
+		measure := func(gs *wirestream.GitStream, shaSet []string) []time.Duration {
 			lat := make([]time.Duration, 0, len(shaSet))
 			for _, sha := range shaSet {
 				start := time.Now()
@@ -191,7 +193,7 @@ func TestG8PerfBaseline(t *testing.T) {
 	t.Run("P-f_RangedWalk200Commits", func(t *testing.T) {
 		const n = 200
 		r := newRig(t)
-		repo := r.app.NewHistory("perf", flowharness.HistorySpec{Commits: n + 1, Branches: 1})
+		repo := r.app.NewHistory("perf", flowrig.HistorySpec{Commits: n + 1, Branches: 1})
 		root := repo.RevList("--max-parents=0", "HEAD")[0]
 		id := r.open(repo.Dir).RepoID
 		s := streamOnce(t, r.gs, m{"repoId": id, "range": m{"base": root, "branch": "main"}}, n/500+10)
@@ -202,7 +204,7 @@ func TestG8PerfBaseline(t *testing.T) {
 	t.Run("P-g_ChunkSizeDistribution", func(t *testing.T) {
 		const n = 20000
 		r := newRig(t)
-		repo := r.app.NewHistory("perf", flowharness.HistorySpec{Commits: n, Branches: 1})
+		repo := r.app.NewHistory("perf", flowrig.HistorySpec{Commits: n, Branches: 1})
 		id := r.open(repo.Dir).RepoID
 		s := streamOnce(t, r.gs, m{"repoId": id}, n/500+10)
 		if len(s.sizes) == 0 {
@@ -218,7 +220,7 @@ func TestG8PerfBaseline(t *testing.T) {
 			r := newRig(t)
 			repo := r.app.NewRepo(fmt.Sprintf("perf-%d", n))
 			repo.Commit("first", map[string]string{"a.txt": "a\n"})
-			conns := []*flowharness.GitStream{r.gs}
+			conns := []*wirestream.GitStream{r.gs}
 			for len(conns) < n {
 				conns = append(conns, r.app.OpenGitStream())
 			}
@@ -247,28 +249,29 @@ func TestG8PerfBaseline(t *testing.T) {
 		for i := 0; i < refCount; i++ {
 			repo.Git("branch", fmt.Sprintf("perf-branch-%d", i))
 		}
-		before := inotifyWatchCount(t)
+		before := inotifyWatchCount(t, r.app.Pid())
 		r.open(repo.Dir)
-		after := inotifyWatchCount(t)
+		after := inotifyWatchCount(t, r.app.Pid())
 		t.Logf("P-i_InotifyWatchCountAt2000LooseRefs: looseRefs=%d watchesBefore=%d watchesAfter=%d watchesAdded=%d",
 			refCount, before, after, after-before)
 	})
 }
 
-// inotifyWatchCount counts this process's inotify watches across every instance (Linux only).
-func inotifyWatchCount(t *testing.T) int {
+// inotifyWatchCount counts the inotify watches of process pid across every instance (Linux only).
+func inotifyWatchCount(t *testing.T, pid int) int {
 	t.Helper()
-	entries, err := os.ReadDir("/proc/self/fd")
+	proc := fmt.Sprintf("/proc/%d", pid)
+	entries, err := os.ReadDir(proc + "/fd")
 	if err != nil {
-		t.Fatalf("readdir /proc/self/fd: %v", err)
+		t.Fatalf("readdir %s/fd: %v", proc, err)
 	}
 	total := 0
 	for _, entry := range entries {
 		fd := entry.Name()
-		if target, err := os.Readlink(filepath.Join("/proc/self/fd", fd)); err != nil || target != "anon_inode:inotify" {
+		if target, err := os.Readlink(filepath.Join(proc, "fd", fd)); err != nil || target != "anon_inode:inotify" {
 			continue
 		}
-		info, err := os.ReadFile(filepath.Join("/proc/self/fdinfo", fd))
+		info, err := os.ReadFile(filepath.Join(proc, "fdinfo", fd))
 		if err != nil {
 			continue
 		}

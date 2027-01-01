@@ -4,12 +4,15 @@ import (
 	"context"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitreview"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
@@ -22,10 +25,10 @@ func TestGitServiceBoundReview(t *testing.T) {
 		Number: 7, Title: "Fix login", State: "open", HeadRef: "feat", HeadOwner: "acme", BaseRef: "main",
 		URL: "https://forge.test/acme/r/-/merge_requests/7",
 	})
-	app := flowharness.New(t, flowharness.WithGitHost(forge), flowharness.WithoutGh())
+	app := newApp(t, wireapp.WithGitHost(forge), wireapp.WithoutGh())
 	svc := app.W.GitSvc
 	ctx := context.Background()
-	mask := flowharness.Mask("sha", "parents", "timestamp", "authorTimeSeconds", "committerDate", "objectId", "id", "at", "createdAt", "anchorSha", "baseSha", "headSha", "localHeadSha", "syncedAt", "updatedAt")
+	mask := flowtest.Mask("sha", "parents", "timestamp", "authorTimeSeconds", "committerDate", "objectId", "id", "at", "createdAt", "anchorSha", "baseSha", "headSha", "localHeadSha", "syncedAt", "updatedAt")
 	chk := func(err error) {
 		t.Helper()
 		if err != nil {

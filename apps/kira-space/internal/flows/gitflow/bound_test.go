@@ -5,10 +5,15 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitpreflight"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -28,10 +33,11 @@ func boundCode(t *testing.T, err error) (string, string) {
 // events, release on close.
 func TestGitServiceBound(t *testing.T) {
 	const scenario = "git-bound"
-	app := flowharness.New(t)
+	app := newApp(t)
+	app.SeedWindows("w1", "w2")
 	svc := app.W.GitSvc
 	ctx := context.Background()
-	mask := flowharness.Mask("sha", "parents", "timestamp", "authorTimeSeconds", "committerDate", "objectId")
+	mask := flowtest.Mask("sha", "parents", "timestamp", "authorTimeSeconds", "committerDate", "objectId")
 
 	repo := app.NewRepo("proj")
 	repo.Commit("first", map[string]string{"f.txt": "one\ntwo\n"})
@@ -100,7 +106,7 @@ func TestGitServiceBound(t *testing.T) {
 
 	// Events go to the window that holds the repo only.
 	repo.Commit("third", map[string]string{"g.txt": "g\n"})
-	ev := app.Events.Wait(t, gitEventChanged, func(e flowharness.Event) bool { return e.Window == "w1" }, wait)
+	ev := app.Events.Wait(t, gitEventChanged, func(e wireapp.Event) bool { return e.Window == "w1" }, wait)
 	app.Contract(t, scenario, "event:"+gitEventChanged, ev.Data)
 	for _, e := range app.Events.Since(0, gitEventChanged) {
 		if e.Window != "w1" {
@@ -136,7 +142,7 @@ func TestGitServiceBound(t *testing.T) {
 		t.Fatal(err)
 	}
 	gs.Close()
-	app.W.GitWindows.Close("w1")
+	app.WindowMgr.Close(t, "w1")
 	_, err = svc.StatusGet(ctx, bridge.GitStatusGetArgs{WindowKey: "w1", Params: gitrpc.StatusGetParams{RepoID: id}})
 	if code, _ := boundCode(t, err); code != string(ipcerr.CodeConflict) {
 		t.Fatalf("StatusGet after close = %s, want E_CONFLICT", code)
@@ -152,7 +158,10 @@ func TestGitServiceBound(t *testing.T) {
 	if _, err := svc.RepoOpen(ctx, bridge.GitRepoOpenArgs{WindowKey: "w1", Params: gitrpc.RepoOpenParams{Path: repo.Dir}}); err != nil {
 		t.Fatalf("RepoOpen after ResetWindow: %v", err)
 	}
-	app.W.GitWindows.Close("w1")
+	// The window is gone by now; only its git connection closes.
+	if err := app.Test.CloseGitWindow(ctx, testseam.CloseGitWindowArgs{Key: "w1"}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := svc.StatusGet(ctx, bridge.GitStatusGetArgs{WindowKey: "w2", Params: gitrpc.StatusGetParams{RepoID: id}}); err != nil {
 		t.Fatalf("w2 after w1 closed: %v", err)
 	}
@@ -163,30 +172,41 @@ func TestGitServiceBound(t *testing.T) {
 
 // J-BC-045: a reopened window key releases the old hold; no repo stays held after the last close.
 func TestGitWindowCloseAndReopen(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo := app.NewRepo("proj")
 	repo.Commit("base", map[string]string{"f.txt": "1\n"})
-	reg := app.W.Git.Registry()
+	app.SeedWindows("w1", "w2")
+	held := func() int {
+		t.Helper()
+		counts, err := app.Test.Counts(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return counts.HeldRepos
+	}
 
 	first := app.OpenGitStreamFor("w1")
 	id := openOn(t, first, repo.Dir).RepoID
-	if !reg.IsOpen(id) {
+	if held() != 1 {
 		t.Fatal("repo not held while the window is open")
 	}
-	app.CloseWindow("w1")
+	app.WindowMgr.Close(t, "w1")
+	// Before first.Close: a closed stream of a gone window releases the key on its own.
+	testx.WaitUntil(t, wait, func() bool { return held() == 0 })
 	first.Close()
-	testx.WaitUntil(t, wait, func() bool { return !reg.IsOpen(id) })
 
-	app.W.GitSvc.ResetWindow(context.Background(), bridge.GitResetWindowArgs{WindowKey: "w1"})
+	if _, err := app.W.GitSvc.ResetWindow(context.Background(), bridge.GitResetWindowArgs{WindowKey: "w1"}); err != nil {
+		t.Fatal(err)
+	}
 	second := app.OpenGitStreamFor("w1")
 	id2 := openOn(t, second, repo.Dir).RepoID
 	if id2 != id {
 		t.Fatalf("repo id changed across the reopen: %s vs %s", id2, id)
 	}
-	st := flowharness.GitCall[gitpreflight.StatusSummary](t, second, "status.get", gitrpc.StatusGetParams{RepoID: id2})
+	st := wirestream.GitCall[gitpreflight.StatusSummary](t, second, "status.get", gitrpc.StatusGetParams{RepoID: id2})
 	if !st.IsClean {
 		t.Fatalf("status after the reopen = %+v, want a served clean tree", st)
 	}
 	second.Close()
-	testx.WaitUntil(t, wait, func() bool { return !reg.IsOpen(id) })
+	testx.WaitUntil(t, wait, func() bool { return held() == 0 })
 }

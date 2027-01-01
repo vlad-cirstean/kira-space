@@ -6,9 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpath"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
+	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
 )
 
 // Guards: an empty git.gitPath must reach exec as a real absolute path.
@@ -17,7 +18,7 @@ func TestOpenDefaultGitPath(t *testing.T) {
 	repo := r.app.NewRepo("proj")
 	repo.Commit("first", map[string]string{"a.txt": "a\n"})
 
-	init := flowharness.GitCall[gitrpc.AppInitResult](t, r.gs, "app.init", nil)
+	init := wirestream.GitCall[gitrpc.AppInitResult](t, r.gs, "app.init", nil)
 	if init.Git.Kind != "ok" || !filepath.IsAbs(init.Git.Path) {
 		t.Fatalf("app.init git = %+v, want ok with an absolute path", init.Git)
 	}
@@ -43,7 +44,7 @@ func TestOpenShapes(t *testing.T) {
 	main := r.app.NewRepo("main")
 	main.Commit("first", map[string]string{"sub/dir/a.txt": "a\n"})
 	linked := main.LinkedWorktree("side")
-	nfd := r.app.NewRepo(flowharness.NFDName)
+	nfd := r.app.NewRepo(flowrig.NFDName)
 	nfd.Commit("first", map[string]string{"a.txt": "a\n"})
 	bare := r.app.NewBare("remote")
 
@@ -54,7 +55,7 @@ func TestOpenShapes(t *testing.T) {
 		}
 		return got
 	}
-	want := func(repo *flowharness.Repo, args ...string) string {
+	want := func(repo *flowrig.Repo, args ...string) string {
 		return resolve(strings.TrimSpace(repo.Git(append([]string{"rev-parse", "--path-format=absolute"}, args...)...)))
 	}
 
@@ -63,7 +64,7 @@ func TestOpenShapes(t *testing.T) {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		res := flowharness.GitCall[gitrpc.RepoOpenResult](t, r.gs, "repo.open", gitrpc.RepoOpenParams{Path: dir})
+		res := wirestream.GitCall[gitrpc.RepoOpenResult](t, r.gs, "repo.open", gitrpc.RepoOpenParams{Path: dir})
 		if res.Kind != "notARepository" {
 			t.Fatalf("kind = %q, want notARepository", res.Kind)
 		}
@@ -102,7 +103,7 @@ func TestOpenShapes(t *testing.T) {
 		}
 	})
 	t.Run("NFD directory name", func(t *testing.T) {
-		if _, err := os.Stat(gitpath.NFC(nfd.Dir)); err != nil {
+		if _, err := os.Stat(strings.ReplaceAll(nfd.Dir, flowrig.NFDName, "caf\u00e9")); err != nil {
 			t.Skip("file system is not normalization-insensitive (macOS only): the NFC spelling of the path does not exist")
 		}
 		sum := r.open(nfd.Dir)

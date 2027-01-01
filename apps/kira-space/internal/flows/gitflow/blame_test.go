@@ -5,9 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/porcelain"
 )
 
 // Guards blame.line against git blame --line-porcelain across three authors.
@@ -25,7 +27,7 @@ func TestBlameLine(t *testing.T) {
 
 	authors := map[string]bool{}
 	for line := 1; line <= 6; line++ {
-		got := flowharness.GitCall[porcelain.BlameLine](t, r.gs, "blame.line", gitrpc.BlameLineParams{RepoID: id, Path: "f.txt", Line: line})
+		got := wirestream.GitCall[porcelain.BlameLine](t, r.gs, "blame.line", gitrpc.BlameLineParams{RepoID: id, Path: "f.txt", Line: line})
 		var wantSha, wantAuthor, wantSummary string
 		for i, l := range lines(repo.Git("blame", "--line-porcelain", "-L", fmt.Sprintf("%d,%d", line, line), "f.txt")) {
 			switch {
@@ -44,7 +46,7 @@ func TestBlameLine(t *testing.T) {
 			t.Fatalf("line %d authorTimeSeconds = %d", line, got.AuthorTimeSeconds)
 		}
 		if line == 2 {
-			r.app.Contract(t, "git-blame", "git:blame.line#line-2", got, flowharness.Mask("sha", "authorTimeSeconds"))
+			r.app.Contract(t, "git-blame", "git:blame.line#line-2", got, flowtest.Mask("sha", "authorTimeSeconds"))
 		}
 		authors[got.Author] = true
 	}
@@ -73,7 +75,7 @@ func TestBlameLineAtRevision(t *testing.T) {
 	id := r.open(repo.Dir).RepoID
 
 	for line := 1; line <= 4; line++ {
-		got := flowharness.GitCall[porcelain.BlameLine](t, r.gs, "blame.line", gitrpc.BlameLineParams{RepoID: id, Path: "f.txt", Line: line, Rev: rev})
+		got := wirestream.GitCall[porcelain.BlameLine](t, r.gs, "blame.line", gitrpc.BlameLineParams{RepoID: id, Path: "f.txt", Line: line, Rev: rev})
 		var wantSha, wantAuthor string
 		for i, l := range lines(repo.Git("blame", "--line-porcelain", "-L", fmt.Sprintf("%d,%d", line, line), rev, "--", "f.txt")) {
 			switch {
@@ -87,7 +89,7 @@ func TestBlameLineAtRevision(t *testing.T) {
 			t.Fatalf("line %d at rev = %+v, git blame: %s %q", line, got, wantSha, wantAuthor)
 		}
 		if line == 3 {
-			r.app.Contract(t, "git-blame", "git:blame.line#rev-line-3", got, flowharness.Mask("sha", "authorTimeSeconds"))
+			r.app.Contract(t, "git-blame", "git:blame.line#rev-line-3", got, flowtest.Mask("sha", "authorTimeSeconds"))
 		}
 	}
 	if err := r.gs.Request("blame.line", gitrpc.BlameLineParams{RepoID: id, Path: "f.txt", Line: 5, Rev: rev}, nil); err == nil {

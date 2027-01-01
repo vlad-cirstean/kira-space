@@ -5,10 +5,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitpreflight"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
 )
 
 // featPair is a remote pair with feat pushed and tracked from x; y holds the same branch.
@@ -125,7 +127,7 @@ func TestPullPreflightHonorsStoredStrategy(t *testing.T) {
 	r.setSettings(id, gitrpc.RepoSettingsPatchWire{PullStrategy: &rebase})
 	p.x.Git("config", "pull.rebase", "merges")
 
-	pf := flowharness.GitCall[gitpreflight.PullPreflight](t, r.gs, "remote.pullPreflight", gitrpc.RemotePullPreflightParams{RepoID: id, Branch: "main"})
+	pf := wirestream.GitCall[gitpreflight.PullPreflight](t, r.gs, "remote.pullPreflight", gitrpc.RemotePullPreflightParams{RepoID: id, Branch: "main"})
 	if pf.Strategy != gitpreflight.PullRebase || pf.Source != gitpreflight.SourceSetting || pf.RebaseMerges {
 		t.Fatalf("preflight = %+v, want rebase from the stored setting without rebaseMerges", pf)
 	}
@@ -133,12 +135,11 @@ func TestPullPreflightHonorsStoredStrategy(t *testing.T) {
 
 func TestFetchIgnoresStaleAskpassDirectory(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
 	stale := filepath.Join(tmp, "kira-askpass-stale")
 	if err := os.Mkdir(stale, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	r := newRig(t)
+	r := newRig(t, wireapp.WithEnv("TMPDIR", tmp))
 	p := newRemotePair(r, "askpass", map[string]string{"f.txt": "seed\n"})
 	id := r.open(p.x.Dir).RepoID
 	p.y.Commit("remote", map[string]string{"y.txt": "y\n"})

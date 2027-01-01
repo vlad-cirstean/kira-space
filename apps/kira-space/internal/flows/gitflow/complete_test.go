@@ -9,15 +9,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
+	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 func TestRemoteCancel(t *testing.T) {
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	r := newRig(t)
 	p := newRemotePair(r, "slow", map[string]string{"f.txt": "seed\n"})
 	p.y.Commit("new upstream work", map[string]string{"y.txt": "y\n"})
@@ -43,7 +46,7 @@ func TestRemoteCancel(t *testing.T) {
 	}()
 	testx.WaitUntil(t, wait, func() bool { _, err := os.Stat(filepath.Join(marks, "sleep.pid")); return err == nil })
 
-	cancel := flowharness.GitCall[gitrpc.RemoteCancelResult](t, r.gs, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id})
+	cancel := wirestream.GitCall[gitrpc.RemoteCancelResult](t, r.gs, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id})
 	if !cancel.Cancelled {
 		t.Fatal("remote.cancel reported nothing cancelled while a fetch was running")
 	}
@@ -86,12 +89,12 @@ func TestRemoteCancel(t *testing.T) {
 
 // Guards the credential relay end to end: a real git http-backend behind basic auth.
 func TestCredentialPrompt(t *testing.T) {
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	r := newRig(t)
 	seed := r.app.NewRepo("seed")
 	seed.Commit("seed", map[string]string{"f.txt": "seed\n"})
 	r.app.NewBare("repo").PushFrom(seed)
-	url, _ := flowharness.SmartHTTP(t, r.app.Work, "alice", "s3cret")
+	url, _ := flowrig.SmartHTTP(t, r.app.Work, "alice", "s3cret")
 
 	x := r.app.NewRepo("x")
 	x.Commit("local", map[string]string{"x.txt": "x\n"})
