@@ -3,19 +3,19 @@ package repoflow_test
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/repocfg"
 )
 
 // Contract repo-script-ref: tests/ui/ade-v2-repo-script.spec.ts reads these.
 func TestRepoScriptRefFile(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	r := app.NewRepo("proj")
 	r.Commit("init", map[string]string{"a.txt": "a\n"})
 	rec := importVia(t, app, r.Dir)
@@ -39,15 +39,28 @@ func TestRepoScriptRefFile(t *testing.T) {
 	if err != nil || saved.Problem != nil {
 		t.Fatalf("SaveFile = %+v, %v, want a valid file", saved, err)
 	}
-	waitFor(t, 10*time.Second, func() bool { return app.W.RepoConfig.Repo(key).Settings.WorktreePrepareRun != nil })
-	c := app.W.RepoConfig.Repo(key)
-	wantPrepare := &model.ScriptRef{Script: "Install deps", Params: map[string]model.ParamValues{"mode": {"ci"}, "targets": {"api", "web"}}}
-	if !c.Settings.WorktreePrepareRun.Equal(wantPrepare) {
-		t.Fatalf("prepare_run = %+v, want %+v", c.Settings.WorktreePrepareRun, wantPrepare)
+	// Form decodes the text; the wait on Repos first makes the store serve it.
+	waitRepo(t, app, rec.ID, func(r adewire.Repo) bool { return len(r.Environments) == 2 })
+	served := repoWire(t, app, rec.ID)
+	if served.Environments[0].DeployedShaScript != "" || served.Environments[1].DeployedShaScript == "" {
+		t.Fatalf("Repos environments = %+v, want one _run and one inline", served.Environments)
 	}
-	if len(c.Environments) != 2 || !c.Environments[0].DeployedShaRun.Equal(&model.ScriptRef{Script: "Staging sha"}) ||
-		c.Environments[0].DeployedShaScript != "" || c.Environments[1].DeployedShaRun != nil || c.Environments[1].DeployedShaScript == "" {
-		t.Fatalf("environments = %+v, want one _run and one inline", c.Environments)
+	view, err := svc.File(repocfg.FileArgs{Path: key})
+	if err != nil {
+		t.Fatal(err)
+	}
+	read, err := svc.Form(repocfg.FormArgs{File: view.File, Text: view.Text, Edits: []configfs.Edit{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantPrepare := map[string]any{"script": "Install deps", "params": map[string]any{"mode": "ci", "targets": []any{"api", "web"}}}
+	if got := field(read.Value, "worktree", "prepare_run"); !reflect.DeepEqual(got, wantPrepare) {
+		t.Fatalf("prepare_run = %+v, want %+v", got, wantPrepare)
+	}
+	envs := field(read.Value, "environments")
+	if items(envs) != 2 || !reflect.DeepEqual(field(envs, 0, "deployed_sha_run"), map[string]any{"script": "Staging sha"}) ||
+		field(envs, 0, "deployed_sha_script") != nil || field(envs, 1, "deployed_sha_run") != nil || field(envs, 1, "deployed_sha_script") == nil {
+		t.Fatalf("environments = %+v, want one _run and one inline", envs)
 	}
 
 	hash := saved.Hash
@@ -57,9 +70,14 @@ func TestRepoScriptRefFile(t *testing.T) {
 		if err != nil || got.Problem == nil {
 			t.Fatalf("%s: SaveFile = %+v, %v, want a problem", name, got, err)
 		}
+		// The store serves the file's problem; Form of the same text names where it is.
+		form, err := svc.Form(repocfg.FormArgs{File: saved.File, Text: text, Edits: []configfs.Edit{}})
+		if err != nil || form.Problem == nil || form.Problem.Path != wantPath {
+			t.Fatalf("%s: Form = %+v, %v, want a problem at %s", name, form, err, wantPath)
+		}
 		waitFor(t, 10*time.Second, func() bool {
-			_, p := app.W.RepoConfig.FileInfo(key)
-			return p != nil && p.Path == wantPath
+			v, err := svc.File(repocfg.FileArgs{File: saved.File})
+			return err == nil && v.Problem != nil && v.Problem.Message == form.Problem.Message
 		})
 		hash = got.Hash
 		app.Contract(t, "repo-script-ref", "RepoConfigService.File#"+name, got.Problem)

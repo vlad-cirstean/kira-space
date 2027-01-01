@@ -9,16 +9,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/repocfg"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 const eventWait = 5 * time.Second
 
-func repoWire(t *testing.T, app *flowharness.App, codeRepoID string) adewire.Repo {
+func repoWire(t *testing.T, app *wireapp.App, codeRepoID string) adewire.Repo {
 	t.Helper()
 	res, err := app.W.AdeTask.Repos(ctx)
 	if err != nil {
@@ -33,7 +35,7 @@ func repoWire(t *testing.T, app *flowharness.App, codeRepoID string) adewire.Rep
 	return adewire.Repo{}
 }
 
-func waitRepo(t *testing.T, app *flowharness.App, codeRepoID string, cond func(adewire.Repo) bool) adewire.Repo {
+func waitRepo(t *testing.T, app *wireapp.App, codeRepoID string, cond func(adewire.Repo) bool) adewire.Repo {
 	t.Helper()
 	var r adewire.Repo
 	waitFor(t, 10*time.Second, func() bool {
@@ -48,17 +50,32 @@ func repoText(key string, lines ...string) string {
 }
 
 func TestRepoConfigFile(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	r := app.NewRepo("proj")
 	r.Commit("init", map[string]string{"a.txt": "a\n"})
 	rec := importVia(t, app, r.Dir)
 	key := rec.RepoID
 	svc := app.W.RepoConfigSvc
 	dir := app.ConfigDir(repocfg.Folder)
-	mask := flowharness.Mask("hash")
+	mask := flowtest.Mask("hash")
 
 	var file string
 	var hash string
+
+	// openSettings is repoSettings.get on a new git stream, which Restart ends.
+	openSettings := func() func() gitrpc.RepoSettingsSnapshot {
+		gs := app.OpenGitStream()
+		opened := wirestream.GitCall[gitrpc.RepoOpenResult](t, gs, "repo.open", gitrpc.RepoOpenParams{Path: r.Dir})
+		if opened.Kind != "ok" || opened.Repo == nil {
+			t.Fatalf("repo.open = %+v", opened)
+		}
+		return func() gitrpc.RepoSettingsSnapshot {
+			t.Helper()
+			return wirestream.GitCall[gitrpc.RepoSettingsSnapshot](t, gs, "repoSettings.get", gitrpc.RepoSettingsGetParams{RepoID: opened.Repo.RepoID})
+		}
+	}
+	settings := openSettings()
+	defaults := settings()
 
 	t.Run("a repo without a file gets a template and Save creates the file", func(t *testing.T) {
 		if got := repoWire(t, app, rec.ID); got.File != "" || got.Problem != nil || got.Nickname != "" {
@@ -95,8 +112,8 @@ func TestRepoConfigFile(t *testing.T) {
 			t.Fatalf("Repos = %+v, want the saved values", got)
 		}
 		app.Contract(t, "repo-config-file", "AdeTaskService.Repos#repo", got)
-		if s, err := app.W.RepoConfig.Settings(key); err != nil || s.GraphPageSize != 150 {
-			t.Fatalf("Settings = %+v, %v, want graph page size 150", s, err)
+		if s := settings(); s.GraphPageSize != 150 {
+			t.Fatalf("repoSettings.get = %+v, want graph page size 150", s)
 		}
 
 		list, err := svc.List()
@@ -214,8 +231,8 @@ func TestRepoConfigFile(t *testing.T) {
 		if len(got.IntegrationBranches) != 0 || got.Nickname != "" || got.Problem != nil {
 			t.Fatalf("Repos after the delete = %+v, want defaults", got)
 		}
-		if s, err := app.W.RepoConfig.Settings(key); err != nil || !reflect.DeepEqual(s, model.DefaultGitRepoSettings()) {
-			t.Fatalf("Settings after the delete = %+v, %v, want the defaults", s, err)
+		if s := openSettings()(); !reflect.DeepEqual(s, defaults) {
+			t.Fatalf("repoSettings.get after the delete = %+v, want the defaults %+v", s, defaults)
 		}
 	})
 }

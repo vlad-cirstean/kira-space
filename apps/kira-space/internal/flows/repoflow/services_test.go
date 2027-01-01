@@ -4,20 +4,22 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
-	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configsync"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/repocfg"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // Contract repo-services: tests/ui/repo-services.spec.ts reads these.
 func TestRepoServicesFile(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	r := app.NewRepo("proj")
 	r.Commit("init", map[string]string{"a.txt": "a\n"})
 	rec := importVia(t, app, r.Dir)
 	key := rec.RepoID
 	svc := app.W.RepoConfigSvc
-	mask := flowharness.Mask("hash", "baseHash", "filePath")
+	mask := flowtest.Mask("hash", "baseHash", "filePath")
 
 	saved, err := svc.SaveFile(repocfg.SaveArgs{Path: key, Text: "path: " + key + "\n"})
 	if err != nil || saved.Problem != nil {
@@ -43,8 +45,7 @@ func TestRepoServicesFile(t *testing.T) {
 		map[string]any{"script": "Dev DB", "params": map[string]any{"port": "5432"}},
 		map[string]any{"script": "Dev server"},
 	})
-	f, ok := added.Value.(repocfg.File)
-	if added.Problem != nil || !ok || len(f.Services) != 2 || f.Services[0].Script != "Dev DB" || !strings.Contains(added.Text, "services:") {
+	if added.Problem != nil || items(added.Value, "services") != 2 || field(added.Value, "services", 0, "script") != "Dev DB" || !strings.Contains(added.Text, "services:") {
 		t.Fatalf("Form added = %+v, want two services in the text and model", added)
 	}
 
@@ -53,7 +54,37 @@ func TestRepoServicesFile(t *testing.T) {
 		t.Fatalf("Form duplicate problem = %+v, want one at /services/1/script", dup.Problem)
 	}
 
-	if msg := app.W.RepoConfig.CheckShared([]byte("origin: https://example.com/acme/app.git\nservices:\n  - script: Dev DB\n")); msg != "" {
-		t.Fatalf("shared file with services: %s", msg)
+	// A shared file with services is offered to the repository of its origin, not blocked.
+	r.AddRemote("https://example.com/acme/app.git")
+	shared := app.NewRepo("shared")
+	shared.Commit("init", map[string]string{
+		"kira-config.yaml":    "version: 1\nmodules: [repos]\n",
+		"repos/acme-app.yaml": "origin: https://example.com/acme/app.git\nservices:\n  - script: Dev DB\n",
+	})
+	sync := app.W.ConfigSyncSvc
+	if _, err := sync.SetRepo(bridge.ConfigSyncSetRepoArgs{URL: "file://" + shared.Dir, Branch: "main", WindowKey: "w1"}); err != nil {
+		t.Fatalf("SetRepo: %v", err)
+	}
+	if _, err := sync.FetchNow(bridge.ConfigSyncFetchArgs{WindowKey: "w1"}); err != nil {
+		t.Fatal(err)
+	}
+	preview, err := sync.Preview()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var services []configsync.Row
+	for _, row := range preview.Rows {
+		if row.Module != "repos" {
+			continue
+		}
+		if row.Problem != "" {
+			t.Fatalf("shared file with services: %s", row.Problem)
+		}
+		if strings.Contains(row.ID, "services") {
+			services = append(services, row)
+		}
+	}
+	if len(services) == 0 {
+		t.Fatalf("preview = %+v, want a services row", preview.Rows)
 	}
 }

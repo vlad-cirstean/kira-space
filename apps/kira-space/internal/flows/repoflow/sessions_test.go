@@ -8,12 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 )
 
 func TestHeadsAndWorktreeLinks(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	cw := app.W.CodeWorkspace
 
 	a := app.NewRepo("alpha")
@@ -118,7 +117,7 @@ func catFileCount(t *testing.T, root string) int {
 }
 
 func TestRemoveRepoClosesSessions(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	cw := app.W.CodeWorkspace
 	r := app.NewRepo("doomed")
 	r.Commit("init", map[string]string{"a.txt": "needle\n"})

@@ -4,21 +4,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
-	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/repocfg"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // TestRepoConfigForm: the form edits a repo file as node edits (comments and key order stay); one
 // script form drops its exclusive partner.
 func TestRepoConfigForm(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	r := app.NewRepo("proj")
 	r.Commit("init", map[string]string{"a.txt": "a\n"})
 	rec := importVia(t, app, r.Dir)
 	key := rec.RepoID
 	svc := app.W.RepoConfigSvc
-	mask := flowharness.Mask("hash", "baseHash", "filePath")
+	mask := flowtest.Mask("hash", "baseHash", "filePath")
 
 	seed := "# Settings of the web repo.\n" +
 		"path: " + key + "\n" +
@@ -61,7 +61,7 @@ func TestRepoConfigForm(t *testing.T) {
 	if read.Problem != nil || read.Text != seed {
 		t.Fatalf("Form without edits = %+v, want the text unchanged and no problem", read)
 	}
-	if f, ok := read.Value.(repocfg.File); !ok || f.Nickname != "Web" || f.Worktree == nil || f.Worktree.PrepareRun == nil || len(f.Environments) != 2 {
+	if field(read.Value, "nickname") != "Web" || field(read.Value, "worktree", "prepare_run") == nil || items(read.Value, "environments") != 2 {
 		t.Fatalf("decoded value = %#v", read.Value)
 	}
 
@@ -119,7 +119,7 @@ func TestRepoConfigForm(t *testing.T) {
 
 	yamlSide := strings.Replace(view.Text, "nickname: Web", "nickname: Shop", 1)
 	changed := call("yaml", []configfs.Edit{}, yamlSide)
-	if f, ok := changed.Value.(repocfg.File); !ok || f.Nickname != "Shop" || changed.Text != yamlSide {
+	if field(changed.Value, "nickname") != "Shop" || changed.Text != yamlSide {
 		t.Fatalf("Form of a YAML-side change = %+v", changed)
 	}
 

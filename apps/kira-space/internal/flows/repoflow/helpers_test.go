@@ -8,16 +8,28 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 var ctx = context.Background()
 
+// newApp is wireapp.New with the app's environment also set in the test process, so the test's own
+// git commands read the app's git config and not the machine's: commit ids stay those of the
+// contracts.
+func newApp(t *testing.T, opts ...wireapp.Opt) *wireapp.App {
+	t.Helper()
+	app := wireapp.New(t, opts...)
+	for name, value := range app.Env() {
+		t.Setenv(name, value)
+	}
+	return app
+}
+
 // importVia imports dir as the ADE Repositories page does: scripted folder picker, then ImportRepo.
-func importVia(t *testing.T, app *flowharness.App, dir string) model.CodeRepo {
+func importVia(t *testing.T, app *wireapp.App, dir string) model.CodeRepo {
 	t.Helper()
 	app.Dialogs.AnswerDirectory(dir)
 	pick, err := app.W.Files.ChooseFolder(bridge.FilesChooseFolderArgs{Title: "Add repository"})
@@ -70,4 +82,29 @@ func mustWrite(t *testing.T, path string, data []byte) {
 	if err := os.WriteFile(path, data, 0o644); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// field is the value at path inside a decoded JSON document: a string keys an object, an int
+// indexes a list. A missing step gives nil.
+func field(v any, path ...any) any {
+	for _, step := range path {
+		switch k := step.(type) {
+		case string:
+			object, _ := v.(map[string]any)
+			v = object[k]
+		case int:
+			list, _ := v.([]any)
+			if k >= len(list) {
+				return nil
+			}
+			v = list[k]
+		}
+	}
+	return v
+}
+
+// items counts the entries of the list at path.
+func items(v any, path ...any) int {
+	list, _ := field(v, path...).([]any)
+	return len(list)
 }

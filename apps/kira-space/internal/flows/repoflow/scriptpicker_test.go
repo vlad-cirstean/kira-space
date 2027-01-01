@@ -2,16 +2,16 @@ package repoflow_test
 
 import (
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
-	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/configfs"
-	"github.com/kirathecat/kira-studio/internal/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/repocfg"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 func setEdit(value any, path ...string) configfs.Edit {
@@ -25,13 +25,13 @@ func unsetEdit(path ...string) configfs.Edit {
 // The edits are what the form emits (tests/ui/repo-script-picker.spec.ts is the producer, so a
 // mismatch fixes this list).
 func TestRepoScriptPicker(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	r := app.NewRepo("proj")
 	r.Commit("init", map[string]string{"a.txt": "a\n"})
 	rec := importVia(t, app, r.Dir)
 	key := rec.RepoID
 	svc := app.W.RepoConfigSvc
-	mask := flowharness.Mask("hash", "baseHash", "filePath", "id", "createdAt", "updatedAt")
+	mask := flowtest.Mask("hash", "baseHash", "filePath", "id", "createdAt", "updatedAt")
 
 	tok := "p515-saved-token"
 	create := func(f scripts.CustomScriptFields, secret map[string]*string) {
@@ -79,7 +79,7 @@ func TestRepoScriptPicker(t *testing.T) {
 	}
 	app.Contract(t, "repo-script-picker", "file#read", view, mask)
 
-	call := func(name, text string, edits ...configfs.Edit) (configfs.FormResult, repocfg.File) {
+	call := func(name, text string, edits ...configfs.Edit) (configfs.FormResult, any) {
 		t.Helper()
 		if edits == nil {
 			edits = []configfs.Edit{}
@@ -91,11 +91,10 @@ func TestRepoScriptPicker(t *testing.T) {
 			t.Fatalf("Form %s = %+v, %v", name, res, err)
 		}
 		app.Contract(t, "repo-script-picker", "form#"+name, res, mask)
-		f, ok := res.Value.(repocfg.File)
-		if !ok {
+		if _, ok := res.Value.(map[string]any); !ok {
 			t.Fatalf("Form %s value = %#v", name, res.Value)
 		}
-		return res, f
+		return res, res.Value
 	}
 
 	call("read", seed)
@@ -107,7 +106,7 @@ func TestRepoScriptPicker(t *testing.T) {
 		unsetEdit("worktree", "prepare_script"))
 	if !strings.Contains(pick.Text, "prepare_run:") || strings.Contains(pick.Text, "prepare_script") ||
 		!strings.Contains(pick.Text, "# Settings of the web repo.") || !strings.Contains(pick.Text, "# shown in the board") ||
-		f.Worktree == nil || !f.Worktree.PrepareRun.Equal(&model.ScriptRef{Script: "Install deps"}) {
+		!reflect.DeepEqual(field(f, "worktree", "prepare_run"), map[string]any{"script": "Install deps"}) {
 		t.Fatalf("picking a script = %+v", pick)
 	}
 
@@ -118,9 +117,9 @@ func TestRepoScriptPicker(t *testing.T) {
 	params, f := call("params", pick.Text,
 		setEdit(withParams, "worktree", "prepare_run"),
 		unsetEdit("worktree", "prepare_script"))
-	wantRef := &model.ScriptRef{Script: "Install deps", Params: map[string]model.ParamValues{"mode": {"ci"}, "flags": {"a", "b"}}}
+	wantRef := map[string]any{"script": "Install deps", "params": map[string]any{"mode": "ci", "flags": []any{"a", "b"}}}
 	if !strings.Contains(params.Text, "mode: ci") || !strings.Contains(params.Text, "flags:") ||
-		strings.Contains(params.Text, "- ci") || f.Worktree == nil || !f.Worktree.PrepareRun.Equal(wantRef) {
+		strings.Contains(params.Text, "- ci") || !reflect.DeepEqual(field(f, "worktree", "prepare_run"), wantRef) {
 		t.Fatalf("params = %+v", params)
 	}
 	// The value crosses the bridge in the file's own shape, so the form sees no change on reload.
@@ -128,8 +127,8 @@ func TestRepoScriptPicker(t *testing.T) {
 	if err != nil || !strings.Contains(string(blob), `"mode":"ci"`) || !strings.Contains(string(blob), `"flags":["a","b"]`) {
 		t.Fatalf("value JSON = %s, %v, want mode as a string and flags as a list", blob, err)
 	}
-	if _, again := call("params-view", params.Text); !again.Worktree.PrepareRun.Equal(wantRef) {
-		t.Fatalf("re-decode drifted: %+v", again.Worktree.PrepareRun)
+	if _, again := call("params-view", params.Text); !reflect.DeepEqual(field(again, "worktree", "prepare_run"), wantRef) {
+		t.Fatalf("re-decode drifted: %+v", field(again, "worktree", "prepare_run"))
 	}
 
 	back, f := call("back-to-command", params.Text,
@@ -137,7 +136,7 @@ func TestRepoScriptPicker(t *testing.T) {
 		unsetEdit("worktree", "prepare_run"),
 		unsetEdit("worktree", "prepare_run"))
 	if strings.Contains(back.Text, "prepare_run") || !strings.Contains(back.Text, "prepare_script: pnpm i") ||
-		f.Worktree == nil || f.Worktree.PrepareRun != nil {
+		field(f, "worktree") == nil || field(f, "worktree", "prepare_run") != nil {
 		t.Fatalf("back to a command = %+v", back)
 	}
 
@@ -145,8 +144,8 @@ func TestRepoScriptPicker(t *testing.T) {
 		map[string]any{"name": "staging", "deployed_sha_run": map[string]any{"script": "Staging sha"}},
 		map[string]any{"name": "prod", "deployed_sha_run": map[string]any{"script": "Prod sha"}},
 	}, "environments"))
-	if len(f.Environments) != 2 || !f.Environments[0].DeployedSHARun.Equal(&model.ScriptRef{Script: "Staging sha"}) ||
-		f.Environments[0].DeployedSHAScript != "" || !f.Environments[1].DeployedSHARun.Equal(&model.ScriptRef{Script: "Prod sha"}) ||
+	if items(f, "environments") != 2 || !reflect.DeepEqual(field(f, "environments", 0, "deployed_sha_run"), map[string]any{"script": "Staging sha"}) ||
+		field(f, "environments", 0, "deployed_sha_script") != nil || !reflect.DeepEqual(field(f, "environments", 1, "deployed_sha_run"), map[string]any{"script": "Prod sha"}) ||
 		strings.Contains(env.Text, "curl") {
 		t.Fatalf("picking an environment script = %+v", env)
 	}
@@ -159,15 +158,15 @@ func TestRepoScriptPicker(t *testing.T) {
 		"missing-read": variant("    script: Nope"),
 		"unknown-read": variant("    script: Install deps", "    params:", "      mode: ci", "      zzz: x"),
 	} {
-		if _, f := call(name, text); f.Worktree == nil || f.Worktree.PrepareRun == nil {
+		if _, f := call(name, text); field(f, "worktree", "prepare_run") == nil {
 			t.Fatalf("%s did not decode a reference", name)
 		}
 	}
 	_, f = call("drop-unknown", variant("    script: Install deps", "    params:", "      mode: ci", "      zzz: x"),
 		setEdit(map[string]any{"script": "Install deps", "params": map[string]any{"mode": "ci"}}, "worktree", "prepare_run"),
 		unsetEdit("worktree", "prepare_script"))
-	if !f.Worktree.PrepareRun.Equal(&model.ScriptRef{Script: "Install deps", Params: map[string]model.ParamValues{"mode": {"ci"}}}) {
-		t.Fatalf("drop-unknown = %+v", f.Worktree.PrepareRun)
+	if !reflect.DeepEqual(field(f, "worktree", "prepare_run"), map[string]any{"script": "Install deps", "params": map[string]any{"mode": "ci"}}) {
+		t.Fatalf("drop-unknown = %+v", field(f, "worktree", "prepare_run"))
 	}
 
 	saveArgs := repocfg.SaveArgs{File: view.File, Text: env.Text, BaseHash: view.Hash}
@@ -181,14 +180,28 @@ func TestRepoScriptPicker(t *testing.T) {
 		t.Fatalf("File after the save = %+v, %v", back2, err)
 	}
 	app.Contract(t, "repo-script-picker", "file#saved", back2, mask)
-	waitFor(t, 10*time.Second, func() bool { return app.W.RepoConfig.Repo(key).Environments[0].DeployedShaRun != nil })
+	// staging's inline script is gone once the store serves the saved environments.
+	waitRepo(t, app, rec.ID, func(r adewire.Repo) bool {
+		return len(r.Environments) == 2 && r.Environments[0].DeployedShaScript == ""
+	})
 
 	again, err := svc.SaveFile(repocfg.SaveArgs{File: view.File, Text: params.Text, BaseHash: back2.Hash})
 	if err != nil || again.Problem != nil {
 		t.Fatalf("SaveFile = %+v, %v", again, err)
 	}
-	waitFor(t, 10*time.Second, func() bool { return app.W.RepoConfig.Repo(key).Settings.WorktreePrepareRun != nil })
-	if got := app.W.RepoConfig.Repo(key).Settings.WorktreePrepareRun; !got.Equal(wantRef) {
+	waitRepo(t, app, rec.ID, func(r adewire.Repo) bool {
+		return r.PrepareScript == "" && len(r.Environments) == 2 && r.Environments[0].DeployedShaScript != ""
+	})
+	stored, err := svc.File(repocfg.FileArgs{File: view.File})
+	if err != nil || stored.Text != params.Text {
+		t.Fatalf("File after the second save = %+v, %v", stored, err)
+	}
+	// Form directly: call would record another contract.
+	reread, err := svc.Form(repocfg.FormArgs{File: view.File, Text: stored.Text, Edits: []configfs.Edit{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := field(reread.Value, "worktree", "prepare_run"); !reflect.DeepEqual(got, wantRef) {
 		t.Fatalf("stored prepare_run = %+v, want %+v", got, wantRef)
 	}
 }

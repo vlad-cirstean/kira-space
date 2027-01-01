@@ -11,9 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/codeworkspace"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/codeworkspace"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
@@ -40,7 +39,7 @@ func failure(t *testing.T, err error) map[string]any {
 }
 
 func TestEditFile(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	r := app.NewRepo("edit")
 	r.Commit("init", map[string]string{"src/main.go": "package main\n", "README.md": "# hi\n"})
 	outside := filepath.Join(app.Work, "outside.txt")
