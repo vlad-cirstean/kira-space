@@ -26,6 +26,19 @@ const ACCEPT_PAUSE: Duration = Duration::from_millis(50);
 pub struct Tokens(Arc<str>);
 
 impl Tokens {
+    /// A secret of `token_bytes` random bytes, for a server that binds its own socket.
+    pub fn random(token_bytes: usize) -> io::Result<Self> {
+        if token_bytes < MIN_TOKEN_BYTES {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("localsock: TokenBytes {token_bytes} below minimum {MIN_TOKEN_BYTES}"),
+            ));
+        }
+        let secret = kira_base::random::hex(token_bytes)
+            .map_err(|error| context("token", &io::Error::other(error.to_string())))?;
+        Ok(Self(secret.into()))
+    }
+
     pub fn secret(&self) -> &str {
         &self.0
     }
@@ -61,12 +74,8 @@ impl Listener {
     /// A folder whose name starts with `prefix`, so a stray one is traceable to its caller, and a
     /// token of `token_bytes` random bytes.
     pub fn bind(prefix: &str, token_bytes: usize) -> io::Result<Self> {
-        if token_bytes < MIN_TOKEN_BYTES {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                format!("localsock: TokenBytes {token_bytes} below minimum {MIN_TOKEN_BYTES}"),
-            ));
-        }
+        // Refused before anything is made.
+        let tokens = Tokens::random(token_bytes)?;
         // Each failure below drops `dir`, which removes the folder.
         let dir = tempfile::Builder::new()
             .prefix(prefix)
@@ -78,13 +87,11 @@ impl Listener {
             .map_err(|error| context("listen", &error))?;
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))
             .map_err(|error| context("chmod socket", &error))?;
-        let secret = kira_base::random::hex(token_bytes)
-            .map_err(|error| context("token", &io::Error::other(error.to_string())))?;
         Ok(Self {
             socket,
             dir,
             path,
-            tokens: Tokens(secret.into()),
+            tokens,
         })
     }
 
@@ -111,40 +118,59 @@ impl Listener {
     ) -> io::Result<()> {
         let Self { socket, dir, .. } = self;
         socket.set_nonblocking(true)?;
-        let listener = UnixListener::from_std(socket)?;
-        let mut running = FuturesUnordered::new();
-        let mut failing = false;
-        let mut paused = None;
-        loop {
-            tokio::select! {
-                biased;
-                () = stop.cancelled() => break,
-                Some(()) = running.next(), if !running.is_empty() => {}
-                () = async {
-                    match paused {
-                        Some(until) => tokio::time::sleep_until(until).await,
-                        None => std::future::pending().await,
+        let listener = Arc::new(UnixListener::from_std(socket)?);
+        let accept = move || {
+            let listener = Arc::clone(&listener);
+            async move { listener.accept().await.map(|(stream, _)| stream) }
+        };
+        serve_connections(accept, stop.clone(), |stream| handler(stream, stop.clone())).await;
+        dir.close()
+    }
+}
+
+/// The accept loop of a server that binds its own listener: drives one `handler` future per
+/// connection until `stop`, then drops `accept`, so a listener it owns refuses new calls, and
+/// awaits the running ones. A failing accept is logged once and
+/// retried after a pause. Handlers share this one future: blocking work goes elsewhere.
+pub async fn serve_connections<S, A, F>(
+    mut accept: impl FnMut() -> A,
+    stop: CancellationToken,
+    mut handler: impl FnMut(S) -> F,
+) where
+    A: Future<Output = io::Result<S>>,
+    F: Future<Output = ()>,
+{
+    let mut running = FuturesUnordered::new();
+    let mut failing = false;
+    let mut paused = None;
+    loop {
+        tokio::select! {
+            biased;
+            () = stop.cancelled() => break,
+            Some(()) = running.next(), if !running.is_empty() => {}
+            () = async {
+                match paused {
+                    Some(until) => tokio::time::sleep_until(until).await,
+                    None => std::future::pending().await,
+                }
+            }, if paused.is_some() => paused = None,
+            accepted = accept(), if paused.is_none() => match accepted {
+                Ok(stream) => {
+                    failing = false;
+                    running.push(handler(stream));
+                }
+                Err(error) => {
+                    if !failing {
+                        tracing::warn!(scope = "localsock", err = %error, "accept failed");
                     }
-                }, if paused.is_some() => paused = None,
-                accepted = listener.accept(), if paused.is_none() => match accepted {
-                    Ok((stream, _)) => {
-                        failing = false;
-                        running.push(handler(stream, stop.clone()));
-                    }
-                    Err(error) => {
-                        if !failing {
-                            tracing::warn!(scope = "localsock", err = %error, "accept failed");
-                        }
-                        failing = true;
-                        paused = Some(deadline(ACCEPT_PAUSE));
-                    }
+                    failing = true;
+                    paused = Some(deadline(ACCEPT_PAUSE));
                 }
             }
         }
-        drop(listener);
-        while running.next().await.is_some() {}
-        dir.close()
     }
+    drop(accept);
+    while running.next().await.is_some() {}
 }
 
 fn context(what: &str, error: &io::Error) -> io::Error {
