@@ -530,7 +530,7 @@ func TestRecoverFinishesCommittedJournal(t *testing.T) {
 	write(t, jp, committed)
 	app.Revive()
 	if st := mustStatus(t, app.W.ConfigSyncSvc); st.Problem != nil && st.Problem.Kind == configsync.ProblemInterrupted {
-		t.Fatalf("Recover: %+v", st.Problem)
+		t.Fatalf("Recover: %v", st.Problem)
 	}
 	for _, name := range []string{"one.yaml", "two.yaml", "three.yaml"} {
 		if _, err := fileservice.Host().Stat(filepath.Join(conn, name)); err != nil {
