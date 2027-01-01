@@ -39,6 +39,10 @@ the phone app (TypeScript, rows marked "(phone)").
 | Quote and escape | `lib:strconv` | `quote-escape` | Go string quoting |
 | Real claude test model | `apps/kira-space/tests/claude/helpers_test.go` | - | Any real claude run in a test: `claudeModel`; never a model literal (check-conventions N24) |
 | Retry with backoff | `lib:github.com/cenkalti/backoff/v5` | `retry` | Any retry loop. Rust: library `backon`, never a doubling sleep |
+| Runner link protocol (Rust) | `apps/kira-space-gpui/crates/kira-runner-proto` | - | What the desktop and a runner say, same bytes as Go: `client_handshake`, `server_handshake`, `read_frame`, `write_frame`, `Message`, `payload`, `transport::Transport` |
+| Stream multiplexer (Rust) | `apps/kira-space-gpui/crates/kira-runner-proto/src/mux` | - | Several half-closable streams over one link, smux version 2: `Session`, `open_control`, `accept_control` |
+| CBOR codec (Rust) | `apps/kira-space-gpui/crates/kira-runner-proto/src/codec.rs` | - | CBOR from a peer: limits checked before typed decode; the only file naming `cbor2` |
+| Byte relay with half-close (Rust) | `apps/kira-space-gpui/crates/kira-runner-proto/src/relay.rs` | - | Two byte streams copied into each other until both directions end: `relay`, with a grace and a token |
 | Session journal (Rust) | `apps/kira-space-gpui/crates/kira-runner-journal` | - | A runner session's records on disk, same bytes as Go: `Session`, `Reader`; `Fs` is the fault seam |
 | Run git | `apps/kira-space/internal/gitclient` | - | Any git spawn: through `Runner` |
 | Secret echo spellings | `apps/kira-space/internal/keptvars` | - | Masking a secret's echo forms: `Spellings` per value, `SortPairs` to merge replacer pairs longest first; never a local escape list or pair sort |
