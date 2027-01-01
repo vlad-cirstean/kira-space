@@ -107,10 +107,16 @@
       "boon": {
         "reviewed": "2027-01-01"
       },
+      "bytes": {
+        "reviewed": "2027-01-01"
+      },
       "cap-fs-ext": {
         "reviewed": "2027-01-01"
       },
       "cap-std": {
+        "reviewed": "2027-01-01"
+      },
+      "cbor2": {
         "reviewed": "2027-01-01"
       },
       "core-foundation-sys": {
@@ -244,6 +250,9 @@
       },
       "serde": {
         "reviewed": "2026-12-22"
+      },
+      "serde_bytes": {
+        "reviewed": "2027-01-01"
       },
       "serde_ignored": {
         "reviewed": "2026-12-31"
