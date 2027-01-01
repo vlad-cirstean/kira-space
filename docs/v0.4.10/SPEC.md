@@ -362,6 +362,8 @@ Measured on one machine, 2026-12-31: 12 GB free, Rust build folder 12 GB, Go bui
   problem, not merged; a sync journal with an unknown module or an outside path is refused.
 - Check rules: the CLI-credential guard (N34) now allows one exact line, the agent hook script's header with Kira's own
   hook token. Every other token variable, scheme and header still fails.
+- Script schedules: a cron pattern with a bad later item is always refused; Go accepted some of them depending on the time
+  it started.
 
 ## Risks
 
