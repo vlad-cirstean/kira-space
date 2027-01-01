@@ -61,7 +61,7 @@ apps/kira-space/internal/gitclient.TestIdentify_NotARepository: P1028 ported kir
 apps/kira-space/internal/gitclient.TestIdentify_OrdinaryRepoOnBranch: P1028 ported kira-svc-gitclient identify_names_branch_unborn_detached_and_a_shared_tag_name
 apps/kira-space/internal/gitclient.TestIdentify_UnbornBranch: P1028 ported kira-svc-gitclient identify_names_branch_unborn_detached_and_a_shared_tag_name
 apps/kira-space/internal/gitclient.TestRepoWatcher_AddProducesWorktreeChanged: P1028 ported kira-svc-gitclient an_add_raises_worktree_changed
-apps/kira-space/internal/gitclient.TestRepoWatcher_BurstCoalesces: P1028 ported kira-svc-gitclient a_burst_of_writes_is_coalesced
+apps/kira-space/internal/gitclient.TestRepoWatcher_BurstCoalesces: P1028 ported kira-svc-gitclient a_burst_of_writes_gives_few_signals
 apps/kira-space/internal/gitclient.TestRepoWatcher_Close_StopsSignals: P1028 ported kira-svc-gitclient closing_the_receiver_ends_the_watch
 apps/kira-space/internal/gitclient.TestRepoWatcher_CommitProducesRefsChanged: P1028 ported kira-svc-gitclient a_commit_raises_refs_changed
 apps/kira-space/internal/gitclient.TestRepoWatcher_DetachedWorktreeAddProducesRefsChanged: P1028 ported kira-svc-gitclient a_worktree_add_raises_refs_changed

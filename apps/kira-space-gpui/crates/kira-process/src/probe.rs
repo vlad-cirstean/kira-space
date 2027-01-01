@@ -251,34 +251,11 @@ mod tests {
     use std::fs;
     use std::os::unix::fs::PermissionsExt as _;
 
-    use jiff::ZonedDateTime;
-    use kira_base::clock::SystemClock;
+    use kira_base::clock::ManualClock;
 
     use super::*;
 
-    struct FakeClock(Mutex<Instant>);
-
-    impl FakeClock {
-        fn new() -> Arc<Self> {
-            Arc::new(Self(Mutex::new(SystemClock.instant())))
-        }
-
-        fn advance(&self, by: Duration) {
-            *self.0.lock().expect("clock") += by;
-        }
-    }
-
-    impl Clock for FakeClock {
-        fn now(&self) -> ZonedDateTime {
-            ZonedDateTime::now()
-        }
-
-        fn instant(&self) -> Instant {
-            *self.0.lock().expect("clock")
-        }
-    }
-
-    fn bool_cache(clock: Arc<FakeClock>) -> Cache<bool> {
+    fn bool_cache(clock: Arc<ManualClock>) -> Cache<bool> {
         Cache::new(clock, asymmetric(|ok: &bool| *ok))
     }
 
@@ -302,7 +279,7 @@ mod tests {
             ("not ok reprobes after 30s", false, NOT_OK_TTL + second, 2),
         ];
         for (name, ok, advance, want) in cases {
-            let clock = FakeClock::new();
+            let clock = ManualClock::new();
             let cache = bool_cache(clock.clone());
             let mut calls = 0;
             get(&cache, "k", ok, &mut calls).await;
@@ -314,7 +291,7 @@ mod tests {
 
     #[tokio::test]
     async fn zero_ttl_is_never_fresh() {
-        let cache = Cache::new(FakeClock::new(), |_: &bool| Duration::ZERO);
+        let cache = Cache::new(ManualClock::new(), |_: &bool| Duration::ZERO);
         let mut calls = 0;
         get(&cache, "k", true, &mut calls).await;
         get(&cache, "k", true, &mut calls).await;
@@ -323,7 +300,7 @@ mod tests {
 
     #[tokio::test]
     async fn keys_cache_separately() {
-        let cache = bool_cache(FakeClock::new());
+        let cache = bool_cache(ManualClock::new());
         let mut calls = 0;
         get(&cache, "a", true, &mut calls).await;
         get(&cache, "b", true, &mut calls).await;
@@ -332,7 +309,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_cancelled_caller_is_not_cached() {
-        let cache = bool_cache(FakeClock::new());
+        let cache = bool_cache(ManualClock::new());
         let cancelled = CancellationToken::new();
         cancelled.cancel();
         cache.get(&cancelled, "k", || async { false }).await;
@@ -344,7 +321,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_probe_may_call_the_cache() {
-        let cache = bool_cache(FakeClock::new());
+        let cache = bool_cache(ManualClock::new());
         let token = CancellationToken::new();
         let got = cache
             .get(&token, "outer", || {
@@ -356,7 +333,7 @@ mod tests {
 
     #[tokio::test]
     async fn keys_peek_forget_clear() {
-        let cache = bool_cache(FakeClock::new());
+        let cache = bool_cache(ManualClock::new());
         let mut calls = 0;
         get(&cache, "ok", true, &mut calls).await;
         get(&cache, "bad", false, &mut calls).await;

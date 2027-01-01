@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use kira_process::locate::{Located, is_executable, locate};
+use kira_process::locate::{Located, is_executable};
 use kira_process::probe::{
     Cache, Fault, Output as Probed, PathLocator, REASON_CANCELLED, homebrew_paths,
     parse_version_line, step, timeout_reason, version_less,
@@ -74,28 +74,23 @@ impl Default for DarwinLocator {
 
 impl DarwinLocator {
     async fn search(&self, configured: &str) -> Located {
-        let mut probed = Vec::new();
-        if !configured.is_empty() {
-            probed.push(configured.to_owned());
-            if is_executable(Path::new(configured)) {
-                return Located {
-                    path: Some(configured.into()),
-                    probed,
-                };
-            }
+        let mut git = PathLocator {
+            path: self.path.clone(),
+            ..PathLocator::new("git", self.homebrew.clone())
+        };
+        let mut found = kira_process::probe::Locator::locate(&git, configured);
+        if found
+            .path
+            .as_deref()
+            .is_some_and(|hit| hit.as_os_str() != configured && self.is_shim(hit))
+        {
+            git.path = Some(OsString::new());
+            found = kira_process::probe::Locator::locate(&git, configured);
         }
-        let path = self.path.clone().or_else(|| std::env::var_os("PATH"));
-        let mut found = locate("git", path.as_deref(), &self.homebrew);
-        if found.path.as_deref().is_some_and(|hit| self.is_shim(hit)) {
-            found = locate("git", None, &self.homebrew);
-        }
-        probed.append(&mut found.probed);
         if found.path.is_some() {
-            return Located {
-                path: found.path,
-                probed,
-            };
+            return found;
         }
+        let mut probed = found.probed;
         let shim = self.shim.display().to_string();
         if !(self.tools_installed)().await {
             probed.push(format!(
@@ -275,14 +270,13 @@ impl Discovery {
 
 #[cfg(test)]
 mod tests {
+    use kira_base::clock::ManualClock;
+    use kira_service::Ctx;
+    use kira_service::testkit;
     use std::fs;
     use std::os::unix::fs::PermissionsExt as _;
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-    use std::time::Instant;
-
-    use kira_service::testkit;
-    use kira_service::{Ctx, SystemClock};
 
     use super::*;
     use crate::errors::{ErrorKind, RunError};
@@ -360,28 +354,6 @@ mod tests {
         }
     }
 
-    struct Manual(Mutex<Instant>);
-
-    impl Manual {
-        fn new() -> Arc<Self> {
-            Arc::new(Self(Mutex::new(SystemClock.instant())))
-        }
-
-        fn advance(&self, by: Duration) {
-            *self.0.lock().expect("clock") += by;
-        }
-    }
-
-    impl Clock for Manual {
-        fn now(&self) -> jiff::ZonedDateTime {
-            SystemClock.now()
-        }
-
-        fn instant(&self) -> Instant {
-            *self.0.lock().expect("clock")
-        }
-    }
-
     fn with_ctx<T: Send + 'static, F: Future<Output = T> + Send + 'static>(
         test: impl FnOnce(Ctx) -> F,
     ) -> T {
@@ -392,7 +364,7 @@ mod tests {
     const GIT: &str = "/usr/bin/git";
 
     fn discovery(locator: Fixed, runner: Arc<Fake>) -> Discovery {
-        Discovery::new(Box::new(locator), runner, Manual::new())
+        Discovery::new(Box::new(locator), runner, ManualClock::new())
     }
 
     fn status_of(locator: Fixed, runner: Arc<Fake>) -> GitStatus {
@@ -496,7 +468,7 @@ mod tests {
         let git = Fake::printing("git version 2.42.0\n");
         let fake = git.clone();
         with_ctx(|ctx| async move {
-            let clock = Manual::new();
+            let clock = ManualClock::new();
             let locator = Box::new(Fixed(Some(GIT), vec![]));
             let discovery = Discovery::new(locator, fake, clock.clone());
             let call = Call::new(ctx);

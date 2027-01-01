@@ -9,3 +9,5 @@ mod logsession;
 mod recording;
 mod repo;
 mod run;
+#[cfg(test)]
+mod watch;

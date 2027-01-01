@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use kira_files::Service;
-use kira_files::watch::{Debouncer, Event, Options, ServiceWatchError, backend};
+use kira_files::watch::{Debouncer, Options, ServiceWatchError, backend};
 use kira_git_porcelain::path::clean_nfc;
 use tokio::sync::mpsc;
 
@@ -75,11 +75,11 @@ impl Folders {
     }
 
     /// Whether an event raises refs, the worktree, or both.
-    fn marks(&self, event: &Event) -> (bool, bool) {
-        if event.rescan {
+    fn marks(&self, path: &Path, rescan: bool) -> (bool, bool) {
+        if rescan {
             return (true, true);
         }
-        match self.classify(&event.path) {
+        match self.classify(path) {
             Some(Signal::RefsChanged) => (true, false),
             Some(Signal::WorktreeChanged) => (false, true),
             None => (false, false),
@@ -172,7 +172,7 @@ pub fn watch(
                 event = watcher.recv() => event,
             };
             let Some(event) = event else { break };
-            let (refs, worktree) = folders.marks(&event);
+            let (refs, worktree) = folders.marks(&event.path, event.rescan);
             pending.0.fetch_or(refs, Ordering::SeqCst);
             pending.1.fetch_or(worktree, Ordering::SeqCst);
             // The cap equals the quiet time, so later events do not move the window.
