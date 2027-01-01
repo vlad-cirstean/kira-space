@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 

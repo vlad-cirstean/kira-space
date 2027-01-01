@@ -1,6 +1,7 @@
 package dbmcpflow
 
 import (
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"os"
@@ -8,16 +9,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
-	"github.com/kirathecat/kira-studio/internal/appsettings"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execrules"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/appsettings"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
 const execScenario = "dbmcp-exec"
@@ -44,8 +48,8 @@ func TestExecTool(t *testing.T) {
 		{Match: "delete pod", Stdout: "pod \"web-1\" deleted\n"},
 		{Match: "scale", Stdout: "deployment.apps/web scaled\n"},
 	}})
-	srv := flowharness.HTTP(t)
-	if _, err := k.app.W.Kept.Put(keptvars.Put{Scope: externalScope, Name: "tok", Value: json.RawMessage(`"tok-exec-secret"`), Secret: true, Source: keptSource}); err != nil {
+	srv := rig.HTTP(t)
+	if _, err := k.put(t, testseam.KeepVariableArgs{Scope: externalScope, Name: "tok", Value: json.RawMessage(`"tok-exec-secret"`), Secret: true, Source: keptSource}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -163,7 +167,7 @@ func TestExecTool(t *testing.T) {
 
 	// cardOrder raises a confirm card for a command with flags in an unlike order, checks field ids
 	// and "id=group" pairs, then denies it.
-	cardOrder := func(t *testing.T, key, cmd, effect, want string, groups map[string]string, opts ...flowharness.ContractOption) {
+	cardOrder := func(t *testing.T, key, cmd, effect, want string, groups map[string]string, opts ...wireapp.ContractOption) {
 		t.Helper()
 		call := execCall(cmd, effect, false)
 		call["confirm"] = "show the card"
@@ -197,7 +201,7 @@ func TestExecTool(t *testing.T) {
 
 	t.Run("cardOrderCurl", func(t *testing.T) {
 		cardOrder(t, "cardOrderCurl", "curl -L --max-time 5 "+srv.URL+"/echo", "read", "maxTime followRedirects", nil,
-			flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))
+			flowtest.Replace(srv.URL, "<http>"), flowtest.Replace(srv.Addr, "<addr>"))
 	})
 
 	t.Run("curlWrite", func(t *testing.T) {
@@ -211,7 +215,7 @@ func TestExecTool(t *testing.T) {
 		if st.View == nil || !hasPart(st.View, execcmd.KindVar, "{{secret.tok}}") || !strings.Contains(st.Raw, "{{secret.tok}}") {
 			t.Fatalf("curl stage raw %q view %v, want the secret reference kept as a name", st.Raw, st.View)
 		}
-		k.contractExec(t, "curlWrite", p.Item, flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))
+		k.contractExec(t, "curlWrite", p.Item, flowtest.Replace(srv.URL, "<http>"), flowtest.Replace(srv.Addr, "<addr>"))
 		k.answerItems(t, true, p.Item.ID)
 		res := wait(t, ch)
 		if res.IsError {
@@ -238,7 +242,7 @@ func TestExecTool(t *testing.T) {
 		if st.View == nil || strings.Contains(string(viewJSON), "sk-live123456") || !hasPart(st.View, execcmd.KindMasked, "••••") || !strings.Contains(st.Raw, "••••") {
 			t.Fatalf("literal key stage: raw %q view %s", st.Raw, viewJSON)
 		}
-		k.contractExec(t, "curlLiteralKey", p.Item, flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))
+		k.contractExec(t, "curlLiteralKey", p.Item, flowtest.Replace(srv.URL, "<http>"), flowtest.Replace(srv.Addr, "<addr>"))
 		k.answerItems(t, false, p.Item.ID)
 		if res := wait(t, ch); !res.IsError {
 			t.Fatalf("denied curl ran: %s", text(res))
@@ -268,7 +272,7 @@ func TestExecTool(t *testing.T) {
 		if k.queueLen(t) != 0 || len(srv.Requests()) != before {
 			t.Fatal("a denied curl raised an approval or reached the server")
 		}
-		k.contractExec(t, "curlDenyRule", map[string]string{"error": text(res)}, flowharness.Replace(srv.Addr, "<addr>"))
+		k.contractExec(t, "curlDenyRule", map[string]string{"error": text(res)}, flowtest.Replace(srv.Addr, "<addr>"))
 	})
 
 	t.Run("curlAllowRule", func(t *testing.T) {
@@ -298,7 +302,7 @@ func TestExecTool(t *testing.T) {
 		if p.Item.Kind != approvals.KindExecRun {
 			t.Fatalf("item = %s, want an exec.run card despite apiApproval never", p.Item.Kind)
 		}
-		k.contractExec(t, "curlAskRule", p.Item, flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))
+		k.contractExec(t, "curlAskRule", p.Item, flowtest.Replace(srv.URL, "<http>"), flowtest.Replace(srv.Addr, "<addr>"))
 		k.answerItems(t, true, p.Item.ID)
 		if res := wait(t, ch); res.IsError {
 			t.Fatalf("asked curl = %s", text(res))
@@ -316,7 +320,7 @@ func TestExecTool(t *testing.T) {
 		if strings.Contains(string(p.Item.Payload), apiSecret) {
 			t.Fatalf("card payload carries the environment secret: %s", p.Item.Payload)
 		}
-		k.contractExec(t, "curlEnv", p.Item, flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))
+		k.contractExec(t, "curlEnv", p.Item, flowtest.Replace(srv.URL, "<http>"), flowtest.Replace(srv.Addr, "<addr>"))
 		k.answerItems(t, true, p.Item.ID)
 		res := wait(t, ch)
 		if res.IsError || strings.Contains(text(res), apiSecret) {
@@ -350,7 +354,7 @@ func TestExecTool(t *testing.T) {
 		if !strings.Contains(string(p.Item.Payload), `"select":`) {
 			t.Fatalf("card payload has no select line: %s", p.Item.Payload)
 		}
-		k.contractExec(t, key, p.Item, flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))
+		k.contractExec(t, key, p.Item, flowtest.Replace(srv.URL, "<http>"), flowtest.Replace(srv.Addr, "<addr>"))
 		k.answerItems(t, true, p.Item.ID)
 		return wait(t, ch)
 	}
@@ -435,13 +439,13 @@ func TestExecTool(t *testing.T) {
 		if !strings.Contains(string(p.Item.Payload), `"keeps":["login"]`) || strings.Contains(string(p.Item.Payload), token) {
 			t.Fatalf("card payload = %s, want the kept name and no token", p.Item.Payload)
 		}
-		k.contractExec(t, "keepLogin", p.Item, flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(srv.Addr, "<addr>"))
+		k.contractExec(t, "keepLogin", p.Item, flowtest.Replace(srv.URL, "<http>"), flowtest.Replace(srv.Addr, "<addr>"))
 		k.answerItems(t, true, p.Item.ID)
 		res := wait(t, ch)
 		if res.IsError || strings.Contains(text(res), token) || !strings.Contains(text(res), `"tempSet":[{"name":"login"`) {
 			t.Fatalf("login = error %v %q, want a kept summary and no token", res.IsError, text(res))
 		}
-		if m, ok := k.app.W.Kept.Meta(externalScope, "login"); !ok || !m.Secret {
+		if m, ok := k.keptEntry(t, externalScope, "login"); !ok || !m.Secret {
 			t.Fatalf("kept login = %+v, %v, want a secret", m, ok)
 		}
 
@@ -480,7 +484,7 @@ func TestExecTool(t *testing.T) {
 		if res.IsError || !strings.Contains(text(res), `"tempNotSet":[{"name":"gone"`) {
 			t.Fatalf("keep null = error %v %q, want a refusal naming gone", res.IsError, text(res))
 		}
-		if _, ok := k.app.W.Kept.Meta(externalScope, "gone"); ok {
+		if _, ok := k.keptEntry(t, externalScope, "gone"); ok {
 			t.Fatal("a null value was stored")
 		}
 	})
@@ -637,22 +641,28 @@ func TestExecTool(t *testing.T) {
 	})
 
 	t.Run("rulesInvalid", func(t *testing.T) {
-		tx, err := k.app.W.Settings.Deps.Repos.Settings.DB.Begin()
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := appsettings.UpsertLeaf(tx, "dbMcp.execRules", map[string]int{"x": 1}); err != nil {
-			t.Fatal(err)
-		}
-		if err := tx.Commit(); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(k.clearExecRules)
+		// A stored row no settings call would write, on an app of its own.
+		k := newExecFixture(t)
+		k.app.Scenario(fakeagentScenario())
+		k.setExecTool(t, true)
+		k.app.RestartAfter(func(db *sql.DB) {
+			tx, err := db.Begin()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := appsettings.UpsertLeaf(tx, "dbMcp.execRules", map[string]int{"x": 1}); err != nil {
+				t.Fatal(err)
+			}
+			if err := tx.Commit(); err != nil {
+				t.Fatal(err)
+			}
+		})
+		k.url = urlRe.FindStringSubmatch(k.app.W.DbMcp.Status().Command)[1]
 		all, err := k.app.W.Settings.GetAll()
 		if err != nil || !all.DbMcp.ExecRulesInvalid {
 			t.Fatalf("settings = %+v, %v, want execRulesInvalid", all.DbMcp, err)
 		}
-		res := callTool(t, sess, "exec", execCall("kubectl get pods -n default --context kind-dev", "read", false))
+		res := callTool(t, k.session(t), "exec", execCall("kubectl get pods -n default --context kind-dev", "read", false))
 		if !res.IsError || !strings.Contains(text(res), "the exec rules in Settings could not be read; ask the user to replace them") {
 			t.Fatalf("invalid rules = error %v %q", res.IsError, text(res))
 		}
@@ -707,14 +717,13 @@ func TestExecTool(t *testing.T) {
 		if !probed {
 			t.Fatal("kubectl was never asked for its version")
 		}
-		k.contractExec(t, "cliList", res, flowharness.Replace(k.app.BinDir, "<bin>"))
+		k.contractExec(t, "cliList", res, flowtest.Replace(k.app.BinDir, "<bin>"))
 	})
 
 	t.Run("cliMissing", func(t *testing.T) {
-		prev := k.app.W.DbMcp.ExecEnv
 		empty := t.TempDir()
-		k.app.W.DbMcp.ExecEnv = func() execcmd.Env { return execcmd.Env{Path: empty} }
-		t.Cleanup(func() { k.app.W.DbMcp.ExecEnv = prev })
+		k.setExec(t, testseam.SetExecArgs{SearchPath: &empty})
+		t.Cleanup(func() { k.setExec(t, testseam.SetExecArgs{}) })
 		res, err := k.app.W.DbMcp.ExecTools(ctx, bridge.ExecToolsArgs{})
 		if err != nil {
 			t.Fatal(err)
@@ -743,11 +752,11 @@ func TestExecTool(t *testing.T) {
 	}
 }
 
-func (k *execFixture) contractExec(t *testing.T, key string, got any, extra ...flowharness.ContractOption) {
+func (k *execFixture) contractExec(t *testing.T, key string, got any, extra ...wireapp.ContractOption) {
 	t.Helper()
-	opts := append([]flowharness.ContractOption{
-		flowharness.Replace(k.cfg, "<kubeconfig>"),
-		flowharness.Mask("id", "clusterId", "requestId", "connectionId", "expiresAtMs", "createdAt", "expiresAt", "startedAt", "durationMs"),
+	opts := append([]wireapp.ContractOption{
+		flowtest.Replace(k.cfg, "<kubeconfig>"),
+		flowtest.Mask("id", "clusterId", "requestId", "connectionId", "expiresAtMs", "createdAt", "expiresAt", "startedAt", "durationMs"),
 	}, extra...)
 	k.app.Contract(t, execScenario, key, got, opts...)
 }

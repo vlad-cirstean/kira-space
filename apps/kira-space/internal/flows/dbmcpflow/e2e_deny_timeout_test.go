@@ -8,9 +8,10 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execcmd"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -36,7 +37,7 @@ type e12Kind struct {
 }
 
 func TestE2EDenyTimeout(t *testing.T) {
-	f := newFixture(t, flowharness.WithApprovalTimeout(2*time.Second), flowharness.WithDbMcpLimits(fakeRowsLimit{}, fakeTimeLimit{}))
+	f := newFixture(t, wireapp.WithApprovalTimeout(2*time.Second), wireapp.WithDbMcpLimits("rows", "time"))
 	srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
 	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)...)
 	f.setExecReview(t, "curl", execcmd.ReviewClasses{Read: true, Write: true, Destructive: true})
@@ -94,7 +95,7 @@ func TestE2EDenyTimeout(t *testing.T) {
 		if got := f.notesBodies(t); !slices.Equal(got, notes) {
 			t.Fatalf("%s: notes = %q, want %q", k.key, got, notes)
 		}
-		if names := f.keptNames(externalScope); !slices.Equal(names, []string{"ids"}) {
+		if names := f.keptNames(t, externalScope); !slices.Equal(names, []string{"ids"}) {
 			t.Fatalf("%s: kept = %v, want ids only: no staged write, no typed value", k.key, names)
 		}
 	}
@@ -107,7 +108,7 @@ func TestE2EDenyTimeout(t *testing.T) {
 			if item.Kind != k.name {
 				t.Fatalf("item kind = %s, want %s", item.Kind, k.name)
 			}
-			ro := append(slices.Clip(opts), flowharness.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
+			ro := append(slices.Clip(opts), flowtest.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
 			f.app.Contract(t, denyTimeoutKey, "ApprovalsService.List#"+k.key, []approvals.Item{item}, ro...)
 			if item.Kind == approvals.KindExecResponse || item.Kind == approvals.KindDbResponse {
 				held := f.pendingResponse(t, strings.TrimPrefix(item.ID, item.Kind+":"))

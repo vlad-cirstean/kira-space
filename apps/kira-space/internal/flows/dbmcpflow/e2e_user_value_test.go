@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // Backend half of tests/ui/studio/e2e-user-value.spec.ts (contract e2e-user-value): a card-typed
@@ -21,8 +21,8 @@ const (
 )
 
 func TestE2EUserValue(t *testing.T) {
-	captureLog(t)
 	f := newFixture(t)
+	f.captureLog(t)
 	srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
 	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)...)
 	var agent []string
@@ -83,12 +83,12 @@ func TestE2EUserValue(t *testing.T) {
 			t.Fatalf("input state = %q, want stored", s)
 		}
 		f.app.Contract(t, userValueKey, "ApprovalsService.List#stored", []approvals.Item{req.Item},
-			append(opts, flowharness.Replace(f.keptID(t, externalScope, "apikey"), "kv_apikey"))...)
+			append(opts, flowtest.Replace(f.keptID(t, externalScope, "apikey"), "kv_apikey"))...)
 		list, err := f.app.W.KeptVars.List()
 		if err != nil {
 			t.Fatal(err)
 		}
-		f.app.Contract(t, userValueKey, "KeptVarsService.List#held", list, append(opts, flowharness.Replace(f.keptID(t, externalScope, "apikey"), "kv_apikey"))...)
+		f.app.Contract(t, userValueKey, "KeptVarsService.List#held", list, append(opts, flowtest.Replace(f.keptID(t, externalScope, "apikey"), "kv_apikey"))...)
 		f.answerItems(t, true, req.Item.ID)
 		out := wait(t, pending)
 		remember(text(out))
@@ -114,13 +114,13 @@ func TestE2EUserValue(t *testing.T) {
 		if !res.IsError || !strings.Contains(text(res), "apikey") || f.queueLen(t) != 0 || len(srv.Requests()) != sent {
 			t.Fatalf("result = %q, queue %d, want a refusal before any card", text(res), f.queueLen(t))
 		}
-		f.app.Contract(t, userValueKey, "result#otherOrigin", text(res), append(opts, flowharness.Replace(other, "http://localhost:<port>"))...)
+		f.app.Contract(t, userValueKey, "result#otherOrigin", text(res), append(opts, flowtest.Replace(other, "http://localhost:<port>"))...)
 	})
 
 	t.Run("cleared, asked again, denied", func(t *testing.T) {
 		id := f.keptID(t, externalScope, "apikey")
 		clear := bridge.KeptClearArgs{IDs: []string{id}}
-		f.app.Contract(t, userValueKey, "args:KeptVarsService.Clear#cleared", clear, flowharness.Replace(id, "kv_apikey"))
+		f.app.Contract(t, userValueKey, "args:KeptVarsService.Clear#cleared", clear, flowtest.Replace(id, "kv_apikey"))
 		if _, err := f.app.W.KeptVars.Clear(clear); err != nil {
 			t.Fatal(err)
 		}

@@ -6,10 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/keptvars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // The test client connects through the external server, whose one kept scope is "external".
@@ -19,10 +21,93 @@ var keptSource = keptvars.Source{
 	Kind: keptvars.SourceScript, MCP: "exec", Tool: "exec", Request: "GET {{base_url}}/users", Client: "claude-code",
 }
 
+// keptEntry is one kept variable as the Settings pane reads it, with its value.
+type keptEntry struct {
+	keptvars.Meta
+	Value json.RawMessage
+}
+
+// put keeps a variable as a finished call would.
+func (f *fixture) put(t *testing.T, args testseam.KeepVariableArgs) (keptvars.Meta, error) {
+	t.Helper()
+	return f.app.Test.KeepVariable(ctx, args)
+}
+
+// keptIn is the kept variables of one scope that has no task, by the label Settings shows.
+func (f *fixture) keptIn(t *testing.T, scope string) []bridge.KeptEntryView {
+	t.Helper()
+	label := scope
+	if scope == externalScope {
+		label = "External clients"
+	}
+	list, err := f.app.W.KeptVars.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []bridge.KeptEntryView
+	for _, e := range list.Entries {
+		if e.ScopeLabel == label {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+func (f *fixture) keptEntry(t *testing.T, scope, name string) (keptEntry, bool) {
+	t.Helper()
+	for _, e := range f.keptIn(t, scope) {
+		if e.Name != name {
+			continue
+		}
+		out := keptEntry{Meta: keptvars.Meta{
+			ID: e.ID, Scope: scope, Name: e.Name, Type: e.Type, Bytes: e.Bytes, Items: e.Items, Secret: e.Secret,
+			Source: keptvars.Source{
+				Kind: keptvars.SourceKind(e.Source.Kind), MCP: e.Source.MCP, Tool: e.Source.Tool,
+				Request: e.Source.Request, Client: e.Source.Client, TaskID: e.Source.TaskID,
+			},
+			CreatedAt: e.CreatedAt, ExpiresAt: e.ExpiresAt, Origin: e.Origin,
+		}}
+		out.Value = f.keptJSON(t, e)
+		return out, true
+	}
+	return keptEntry{}, false
+}
+
+// keptJSON is the entry's value; a secret goes through Reveal, which shows a string bare.
+func (f *fixture) keptJSON(t *testing.T, e bridge.KeptEntryView) json.RawMessage {
+	t.Helper()
+	if !e.Secret {
+		v, err := f.app.W.KeptVars.Value(bridge.KeptValueArgs{ID: e.ID})
+		if err != nil {
+			t.Fatalf("value of %s: %v", e.Name, err)
+		}
+		return json.RawMessage(v.JSON)
+	}
+	got, err := f.app.W.KeptVars.Reveal(bridge.KeptRevealArgs{ID: e.ID, Confirmed: true})
+	if err != nil || got.Value == nil {
+		t.Fatalf("reveal %s: %+v, %v", e.Name, got, err)
+	}
+	if e.Type != "string" {
+		return json.RawMessage(*got.Value)
+	}
+	b, err := json.Marshal(*got.Value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func (f *fixture) clearKept(t *testing.T) {
+	t.Helper()
+	if _, err := f.app.W.KeptVars.ClearAll(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // keep stores a value as an earlier request would have.
 func (f *fixture) keep(t *testing.T, scope, name, value string) keptvars.Meta {
 	t.Helper()
-	m, err := f.app.W.Kept.Put(keptvars.Put{Scope: scope, Name: name, Value: json.RawMessage(value), Source: keptSource})
+	m, err := f.put(t, testseam.KeepVariableArgs{Scope: scope, Name: name, Value: json.RawMessage(value), Source: keptSource})
 	if err != nil {
 		t.Fatalf("keep %s: %v", name, err)
 	}
@@ -33,7 +118,7 @@ func (f *fixture) keep(t *testing.T, scope, name, value string) keptvars.Meta {
 // template-only (see docs/architecture/known-open-items.md).
 func TestKeptVarsService(t *testing.T) {
 	f := newFixture(t)
-	f.app.W.Kept.ClearAll()
+	f.clearKept(t)
 	long := make([]int, 800)
 	for i := range long {
 		long[i] = 100000 + i
@@ -41,7 +126,7 @@ func TestKeptVarsService(t *testing.T) {
 	longJSON, _ := json.Marshal(long)
 	ids := f.keep(t, externalScope, "ids", string(longJSON))
 	word := f.keep(t, "session:abc", "word", `"hello"`)
-	sec, err := f.app.W.Kept.Put(keptvars.Put{
+	sec, err := f.put(t, testseam.KeepVariableArgs{
 		Scope: externalScope, Name: "token", Value: json.RawMessage(`"tok-plain"`), Secret: true,
 		Source: keptvars.Source{Kind: keptvars.SourceUser, MCP: "exec", Tool: "exec", Request: "input token", Client: "claude-code"},
 	})
@@ -49,7 +134,7 @@ func TestKeptVarsService(t *testing.T) {
 		t.Fatal(err)
 	}
 	ids2 := []keptvars.Meta{ids, word, sec}
-	opts := []flowharness.ContractOption{flowharness.Replace(ids.ID, "kv_ids"), flowharness.Replace(word.ID, "kv_word"), flowharness.Replace(sec.ID, "kv_token")}
+	opts := []wireapp.ContractOption{flowtest.Replace(ids.ID, "kv_ids"), flowtest.Replace(word.ID, "kv_word"), flowtest.Replace(sec.ID, "kv_token")}
 
 	list, err := f.app.W.KeptVars.List()
 	if err != nil {

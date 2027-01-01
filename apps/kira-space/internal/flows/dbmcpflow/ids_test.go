@@ -1,13 +1,14 @@
 package dbmcpflow
 
 import (
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
@@ -21,26 +22,25 @@ func TestOpIDs(t *testing.T) {
 		t.Fatalf("connection id %q is not a v7 UUID", f.connID)
 	}
 	legacy := uuid.NewString()
-	if ok, err := f.app.W.Router.Cancel(ctx, legacy); ok || err != nil {
+	if ok, err := f.cancelOperation(t, legacy); ok || err != nil {
 		t.Fatalf("Cancel(v4 id) = %v, %v; want false, nil", ok, err)
 	}
-	if err := f.exec("", "select 1"); err != nil {
+	// The engine stream refuses an Execute with no id, so the id-less wire call is a disconnect.
+	if _, err := f.app.W.Connections.Disconnect(bridge.ConnectionsIDArgs{ID: f.connID}); err != nil {
 		t.Fatal(err)
 	}
 	// Db events reach the op log through an async subscriber.
 	var recent []oplog.Record
 	deadline := time.Now().Add(5 * time.Second)
-	for len(recent) == 0 {
+	for !slices.ContainsFunc(recent, func(r oplog.Record) bool { return r.Kind == "disconnect" }) {
 		var err error
 		if recent, err = f.app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 50}); err != nil {
 			t.Fatal(err)
 		}
-		if len(recent) == 0 {
-			if time.Now().After(deadline) {
-				t.Fatal("no op row for an id-less Execute")
-			}
-			time.Sleep(10 * time.Millisecond)
+		if time.Now().After(deadline) {
+			t.Fatal("no op row for an id-less Execute")
 		}
+		time.Sleep(10 * time.Millisecond)
 	}
 	for _, r := range recent {
 		if !ids.IsUUID(r.ID) {

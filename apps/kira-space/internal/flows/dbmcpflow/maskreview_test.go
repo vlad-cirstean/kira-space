@@ -10,11 +10,11 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/configfs"
-	"github.com/kirathecat/kira-studio/internal/prompts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/prompts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -51,8 +51,8 @@ func (f *fixture) execSQL(t *testing.T, stmts ...string) {
 
 func (f *fixture) setReviewed(t *testing.T, cols ...string) {
 	t.Helper()
-	f.patchConn(t, f.connID, configfs.NodeSet{Path: []string{"mask_review"}, Value: map[string]any{"columns": cols}})
-	f.app.W.Deps.MaskReview.Wait()
+	f.patchConn(t, f.connID, nodeSet{Path: []string{"mask_review"}, Value: map[string]any{"columns": cols}})
+	f.waitMaskReview(t, f.connID)
 }
 
 // refreshColumns is the tree Refresh: a background check bypassing the metadata cache.
@@ -61,7 +61,7 @@ func (f *fixture) refreshColumns(t *testing.T) {
 	if err := f.app.W.Tree.Invalidate(bridge.TreeInvalidateArgs{ConnectionID: f.connID}); err != nil {
 		t.Fatalf("Invalidate: %v", err)
 	}
-	f.app.W.Deps.MaskReview.Wait()
+	f.waitMaskReview(t, f.connID)
 }
 
 func (f *fixture) resultColumns(t *testing.T, r *mcp.CallToolResult) (cols, withheld []string) {
@@ -151,7 +151,7 @@ func TestDbMcpColumnReview(t *testing.T) {
 
 	// A mask rule covers the column: not pending, prompt closed, value masked.
 	f.maskColumn(t, "notes", "secret")
-	f.app.W.Deps.MaskReview.Wait()
+	f.waitMaskReview(t, f.connID)
 	testx.WaitUntil(t, 5*time.Second, func() bool { return !f.maskingPrompt(t) })
 	r = browseTableOf(t, sess, f.connID, "notes", nil)
 	if cols, w := f.resultColumns(t, r); len(cols) != 3 || len(w) != 0 || strings.Contains(text(r), hush) {
@@ -166,7 +166,7 @@ func TestDbMcpColumnReview(t *testing.T) {
 	if err := f.app.W.MaskRules.Delete(bridge.MaskRulesDeleteArgs{ID: rules[0].ID}); err != nil {
 		t.Fatal(err)
 	}
-	f.app.W.Deps.MaskReview.Wait()
+	f.waitMaskReview(t, f.connID)
 	testx.WaitUntil(t, 5*time.Second, func() bool { return f.maskingPrompt(t) })
 	f.setReviewed(t, "notes.id", "notes.body", "notes.secret")
 	testx.WaitUntil(t, 5*time.Second, func() bool { return !f.maskingPrompt(t) })
@@ -178,7 +178,7 @@ func TestDbMcpColumnReview(t *testing.T) {
 	if err != nil || !listing.Applicable || len(listing.Columns) != 3 {
 		t.Fatalf("ReviewColumns = %+v (%v), want 3 columns", listing, err)
 	}
-	f.app.Contract(t, "dbmcp-mask-review", "MaskRulesService.ReviewColumns", listing, flowharness.Mask("checkedAt"))
+	f.app.Contract(t, "dbmcp-mask-review", "MaskRulesService.ReviewColumns", listing, flowtest.Mask("checkedAt"))
 	pending, err := f.app.W.MaskRules.ReviewPending(bridge.MaskReviewPendingArgs{ID: f.connID})
 	if err != nil {
 		t.Fatal(err)
@@ -206,7 +206,7 @@ func TestDbMcpColumnReviewNewColumnWithinFreshness(t *testing.T) {
 	// A new table whose column shares a reviewed column's name.
 	f.execSQL(t, "create table other (id integer)", "alter table other add column body text", "insert into other (id, body) values (1, '"+leak+"')")
 	// A browse finds only tables the cached tree lists.
-	main := model.EncodePath([]model.PathSegment{{Kind: "database", Name: "main"}})
+	main := encodePath([]pathSegment{{Kind: "database", Name: "main"}})
 	if d := callTool(t, sess, "describe", map[string]any{"connectionId": f.connID, "path": main, "refresh": true}); d.IsError {
 		t.Fatalf("describe = %s", text(d))
 	}
@@ -219,24 +219,29 @@ func TestDbMcpColumnReviewNewColumnWithinFreshness(t *testing.T) {
 func TestDbMcpColumnReviewOutsideTableList(t *testing.T) {
 	f := newFixture(t)
 	f.setReviewed(t, "notes.id", "notes.body")
-	if err := f.app.W.ConnectionFiles.Patch(f.connID, configfs.NodeSet{Path: []string{"mcp", "tables"}, Value: []string{"notes"}}); err != nil {
-		t.Fatal(err)
-	}
+	f.patchConn(t, f.connID, nodeSet{Path: []string{"mcp", "tables"}, Value: []string{"notes"}})
 	f.execSQL(t, "create table other (id integer primary key, token text)")
 	f.refreshColumns(t)
 	if f.maskingPrompt(t) {
 		t.Fatal("a column of an unlisted table opened the masking prompt")
 	}
-	if n := f.app.W.Deps.MaskReview.PendingCount(f.connID); n != 0 {
+	if n := f.waitMaskReview(t, f.connID); n != 0 {
 		t.Fatalf("pending = %d, want 0 for an unlisted table", n)
 	}
 }
 
 func TestDbMcpColumnReviewValidation(t *testing.T) {
 	f := newFixture(t)
-	for _, v := range []any{map[string]any{"columns": []string{"a.b.c.d.e"}}, map[string]any{"columns": []string{""}}} {
-		if err := f.app.W.ConnectionFiles.Patch(f.connID, configfs.NodeSet{Path: []string{"mask_review"}, Value: v}); err == nil {
+	// Each problem names the field: the app's check in words, the schema by its path.
+	for i, v := range []any{map[string]any{"columns": []string{"a.b.c.d.e"}}, map[string]any{"columns": []string{""}}} {
+		field := []string{"masking review list", "mask_review.columns.0"}[i]
+		before := f.summary(t).MaskReviewOn
+		err := f.tryPatch(t, f.connID, nodeSet{Path: []string{"mask_review"}, Value: v})
+		if err == nil || !strings.Contains(err.Error(), field) {
 			t.Fatalf("Patch mask_review %v = nil, want a validation error", v)
+		}
+		if after := f.summary(t).MaskReviewOn; after != before {
+			t.Fatalf("mask review after a refused file edit = %v, want %v", after, before)
 		}
 	}
 }
@@ -253,9 +258,9 @@ func TestDbMcpMaskRuleMatchesEveryTable(t *testing.T) {
 	if _, err := f.app.W.MaskRules.Upsert(bridge.MaskRulesUpsertArgs{ConnectionID: f.connID, Fields: model.MaskRuleFields{TableName: "public.elsewhere", ColumnName: "secret", Kind: "email"}}); err != nil {
 		t.Fatal(err)
 	}
-	f.app.W.Deps.MaskReview.Wait()
+	f.waitMaskReview(t, f.connID)
 
-	if n := f.app.W.Deps.MaskReview.PendingCount(f.connID); n != 0 {
+	if n := f.waitMaskReview(t, f.connID); n != 0 {
 		t.Fatalf("pending = %d, want 0: the rule covers secret in every table", n)
 	}
 	if f.maskingPrompt(t) {
@@ -284,5 +289,15 @@ func TestDbMcpMaskRuleMatchesEveryTable(t *testing.T) {
 	if !slices.Contains(refs, "notes.secret") || !slices.Contains(refs, "other.secret") {
 		t.Fatalf("ReviewColumns refs = %v, want notes.secret and other.secret", refs)
 	}
-	f.app.Contract(t, "privacy-masking", "MaskRulesService.ReviewColumns", listing, flowharness.Mask("checkedAt"))
+	f.app.Contract(t, "privacy-masking", "MaskRulesService.ReviewColumns", listing, flowtest.Mask("checkedAt"))
+}
+
+// waitMaskReview waits for the background column checks and returns what is pending.
+func (f *fixture) waitMaskReview(t *testing.T, connID string) int {
+	t.Helper()
+	got, err := f.app.Test.WaitMaskReview(ctx, testseam.WaitMaskReviewArgs{ConnectionID: connID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return got.Pending
 }

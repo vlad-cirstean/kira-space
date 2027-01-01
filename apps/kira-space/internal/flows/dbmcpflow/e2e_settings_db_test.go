@@ -6,8 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -19,7 +20,7 @@ const settingsKey = "e2e-settings-db"
 // recordCard stores the waiting item and the answer that approves it under key.
 func (f *fixture) recordCard(t *testing.T, scenario, key string, req pendingReq, approve bool) {
 	t.Helper()
-	opts := []flowharness.ContractOption{flowharness.Mask("createdAt", "expiresAt", "cwd"), flowharness.Replace(f.dbPath, "/data/mcp.db")}
+	opts := []wireapp.ContractOption{flowtest.Mask("createdAt", "expiresAt", "cwd"), flowtest.Replace(f.dbPath, "/data/mcp.db")}
 	f.app.Contract(t, scenario, "ApprovalsService.List#"+key, []approvals.Item{req.Item}, opts...)
 	f.app.Contract(t, scenario, "args:ApprovalsService.Answer#"+key, approvals.AnswerArgs{IDs: []string{req.Item.ID}, Approve: approve})
 }

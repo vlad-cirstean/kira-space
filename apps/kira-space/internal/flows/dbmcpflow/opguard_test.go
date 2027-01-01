@@ -2,19 +2,20 @@ package dbmcpflow
 
 import (
 	"errors"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-func (f *fixture) exec(opID, statement string) error {
-	_, err := f.app.W.Router.Execute(ctx, adapterhost.ExecuteRequestWire{OpID: opID, ConnectionID: f.connID, Statements: []string{statement}})
+// exec runs statement over the data stream with opID, which may be empty or malformed.
+func (f *fixture) exec(t *testing.T, opID, statement string) error {
+	f.dataOnce.Do(func() { f.data = f.app.DataStream(t) })
+	_, _, err := f.data.ExecuteOp(opID, f.connID, "", statement)
 	return err
 }
 
@@ -26,9 +27,9 @@ func TestOpIDGuard(t *testing.T) {
 	}
 
 	for _, bad := range []string{"not-a-uuid", "0123\nforged log line", strings.Repeat("a", 37)} {
-		err := f.exec(bad, "select 1")
-		var ae *adapters.Error
-		if !errors.As(err, &ae) || ae.Code != adapters.CodeQuery || ae.Message != "The operation ID is not valid." {
+		err := f.exec(t, bad, "select 1")
+		var ae *wirestream.DataError
+		if !errors.As(err, &ae) || ae.Code != codeQuery || ae.Message != "The operation ID is not valid." {
 			t.Fatalf("Execute(%q) = %v, want E_QUERY, operation id is not valid", bad, err)
 		}
 		if strings.Contains(err.Error(), strings.TrimSpace(bad)) {
@@ -37,25 +38,27 @@ func TestOpIDGuard(t *testing.T) {
 		if _, ok := f.opRow(t, bad); ok {
 			t.Fatalf("op_log has a row for refused id %q", bad)
 		}
-		if _, _, err := f.app.W.Router.Host().Cancellable(ctx, bad); err == nil {
+		// Every cancellable call refuses the id; a gRPC describe is one.
+		_, err = f.app.W.Grpc.Describe(ctx, bridge.GrpcDescribeArgs{DescriptorMode: "reflection", Target: "127.0.0.1:1", OpID: bad})
+		if err == nil || !strings.Contains(err.Error(), "The operation ID is not valid.") {
 			t.Fatalf("Cancellable(%q) accepted a malformed id", bad)
 		}
-		if ok, err := f.app.W.Router.Cancel(ctx, bad); ok || err != nil {
+		if ok, err := f.cancelOperation(t, bad); ok || err != nil {
 			t.Fatalf("Cancel(%q) = %v, %v; want false, nil", bad, ok, err)
 		}
 	}
 
 	// Reuse: the second op's history write fails; the first op's row stays intact.
 	reused := ids.NewID()
-	if err := f.exec(reused, "select 1 as first"); err != nil {
+	if err := f.exec(t, reused, "select 1 as first"); err != nil {
 		t.Fatal(err)
 	}
 	f.waitStatus(t, reused, "ok")
-	if err := f.exec(reused, "select 2 as second"); err != nil {
+	if err := f.exec(t, reused, "select 2 as second"); err != nil {
 		t.Fatal(err)
 	}
 	sentinel := ids.NewID()
-	if err := f.exec(sentinel, "select 3"); err != nil {
+	if err := f.exec(t, sentinel, "select 3"); err != nil {
 		t.Fatal(err)
 	}
 	f.waitStatus(t, sentinel, "ok")
@@ -76,16 +79,16 @@ func TestOpIDGuard(t *testing.T) {
 	if n != 1 {
 		t.Fatalf("op_log has %d rows for the reused id, want 1", n)
 	}
-	f.app.Contract(t, "op-id-guard", "OpsService.Recent", []oplog.Record{row}, flowharness.Mask("startedAt", "durationMs", "connectionId"))
+	f.app.Contract(t, "op-id-guard", "OpsService.Recent", []oplog.Record{row}, flowtest.Mask("startedAt", "durationMs", "connectionId"))
 
 	// Early cancel still works for a UUID.
 	early := ids.NewID()
-	if ok, err := f.app.W.Router.Cancel(ctx, early); ok || err != nil {
+	if ok, err := f.cancelOperation(t, early); ok || err != nil {
 		t.Fatalf("early Cancel = %v, %v", ok, err)
 	}
-	err = f.exec(early, "select 1")
-	var ae *adapters.Error
-	if !errors.As(err, &ae) || ae.Code != adapters.CodeCancelled {
+	err = f.exec(t, early, "select 1")
+	var ae *wirestream.DataError
+	if !errors.As(err, &ae) || ae.Code != codeCancelled {
 		t.Fatalf("Run after early cancel = %v, want E_CANCELLED", err)
 	}
 }

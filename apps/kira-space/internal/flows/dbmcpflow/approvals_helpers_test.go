@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 

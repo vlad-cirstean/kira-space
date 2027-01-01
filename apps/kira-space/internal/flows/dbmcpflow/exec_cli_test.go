@@ -9,14 +9,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execrules"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
 const execCLIScenario = "dbmcp-exec-cli"
@@ -43,7 +45,7 @@ func writeDockerContext(t *testing.T, home, name, host string) {
 
 func newCLIFixture(t *testing.T) *cliFixture {
 	t.Helper()
-	f := newFixture(t, flowharness.WithFakeDocker())
+	f := newFixture(t, wireapp.WithFakeDocker())
 	f.app.Scenario(fakeagent.Scenario{
 		Docker: []fakeagent.KubectlRule{
 			{Match: "--version", Stdout: "Docker version 27.1.1, build abc123\n"},
@@ -89,9 +91,9 @@ func (c *cliFixture) ran(tool string) int {
 	return n
 }
 
-func (c *cliFixture) contract(t *testing.T, key string, got any, extra ...flowharness.ContractOption) {
+func (c *cliFixture) contract(t *testing.T, key string, got any, extra ...wireapp.ContractOption) {
 	t.Helper()
-	opts := append([]flowharness.ContractOption{flowharness.Mask("id", "requestId", "connectionId", "expiresAtMs", "createdAt", "expiresAt", "startedAt", "durationMs")}, extra...)
+	opts := append([]wireapp.ContractOption{flowtest.Mask("id", "requestId", "connectionId", "expiresAtMs", "createdAt", "expiresAt", "startedAt", "durationMs")}, extra...)
 	c.app.Contract(t, execCLIScenario, key, got, opts...)
 }
 
@@ -184,7 +186,7 @@ func TestExecCLI(t *testing.T) {
 		if fieldText(field(t, st.View, "image")) != "alpine" || fieldText(field(t, st.View, "command")) != "ls /data" {
 			t.Fatalf("fields = %+v, want the image and the inner command", st.View.Fields)
 		}
-		c.contract(t, "dockerRunMount", p.Item, flowharness.Replace(c.app.Work, "<work>"))
+		c.contract(t, "dockerRunMount", p.Item, flowtest.Replace(c.app.Work, "<work>"))
 		before := c.ran("docker")
 		c.answerItems(t, true, p.Item.ID)
 		res := wait(t, ch)
@@ -306,7 +308,7 @@ func TestExecCLI(t *testing.T) {
 		if st.View == nil || fieldOrder(st.View) != want {
 			t.Fatalf("%s card order = %q, want %q", cmd, fieldOrder(st.View), want)
 		}
-		c.contract(t, key, p.Item, flowharness.Replace(c.app.Work, "<work>"))
+		c.contract(t, key, p.Item, flowtest.Replace(c.app.Work, "<work>"))
 		c.answerItems(t, false, p.Item.ID)
 		wait(t, ch)
 	}
@@ -476,6 +478,6 @@ func TestExecCLI(t *testing.T) {
 		if d.Status.Kind != "ok" || d.Status.Version != "27.1.1" || d.Target != "name" || len(d.Setup.Steps) == 0 {
 			t.Fatalf("docker = %+v, want installed 27.1.1", d)
 		}
-		c.contract(t, "cliList", res, flowharness.Replace(c.app.BinDir, "<bin>"))
+		c.contract(t, "cliList", res, flowtest.Replace(c.app.BinDir, "<bin>"))
 	})
 }

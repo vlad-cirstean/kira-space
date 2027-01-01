@@ -9,13 +9,15 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/servers"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execrules"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -68,7 +70,7 @@ func (f *fixture) setExecTool(t *testing.T, on bool) {
 // execSetup writes the Dev environment, turns exec on and opens a session; curl asks by default.
 func (f *fixture) execSetup(t *testing.T, hosts string, autoReads bool) (*servers.HTTPServer, *mcp.ClientSession, string) {
 	t.Helper()
-	srv := flowharness.HTTP(t)
+	srv := rig.HTTP(t)
 	f.base = srv.URL
 	f.writeDev(t, hosts, autoReads)
 	for _, name := range []string{"dev.token", "dev.other"} {
@@ -152,8 +154,8 @@ func (f *fixture) startExecHeldFromQueue(t *testing.T) heldCall {
 }
 
 // urlMasks replace the test server's address, so a contract holds no port.
-func urlMasks(u string) []flowharness.ContractOption {
-	return []flowharness.ContractOption{
-		flowharness.Replace(u, "http://127.0.0.1:<port>"), flowharness.Replace(strings.TrimPrefix(u, "http://"), "127.0.0.1:<port>"),
+func urlMasks(u string) []wireapp.ContractOption {
+	return []wireapp.ContractOption{
+		flowtest.Replace(u, "http://127.0.0.1:<port>"), flowtest.Replace(strings.TrimPrefix(u, "http://"), "127.0.0.1:<port>"),
 	}
 }

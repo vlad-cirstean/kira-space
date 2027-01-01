@@ -8,7 +8,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
 )
 
 // Backend half of tests/ui/studio/e2e-select-failures-db.spec.ts (contract e2e-select-failures-db):
@@ -40,7 +40,7 @@ func TestE2ESelectFailuresDB(t *testing.T) {
 	// fails runs one failing call and holds its text to the kept store and queue.
 	fails := func(t *testing.T, key string, args map[string]any, contains ...string) string {
 		t.Helper()
-		before := len(f.app.W.Kept.List(externalScope))
+		before := len(f.keptIn(t, externalScope))
 		res := callTool(t, sess, "run_query", args)
 		msg := text(res)
 		if !res.IsError {
@@ -51,7 +51,7 @@ func TestE2ESelectFailuresDB(t *testing.T) {
 				t.Errorf("%s: text %q lacks %q", key, msg, w)
 			}
 		}
-		if got := len(f.app.W.Kept.List(externalScope)); got != before {
+		if got := len(f.keptIn(t, externalScope)); got != before {
 			t.Errorf("%s: kept entries %d -> %d, want none kept", key, before, got)
 		}
 		if n := f.queueLen(t); n != 0 {

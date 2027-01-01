@@ -7,10 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execrules"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // The UI half opens each review's Request section and compares it to the card.
@@ -61,8 +62,8 @@ func sameFields(t *testing.T, what string, card, held map[string]any) {
 }
 
 func TestE2EReviewRequestExec(t *testing.T) {
-	captureLog(t)
 	f := newFixture(t)
+	f.captureLog(t)
 	srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
 	f.setExecReview(t, "curl", execcmd.ReviewClasses{Read: true, Write: true, Destructive: true})
 	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)...)
@@ -79,18 +80,18 @@ func TestE2EReviewRequestExec(t *testing.T) {
 	sameFields(t, "exec headers, body and variables", nestedFields(t, card.Item, "request", "headers", "body", "variables"),
 		nestedFields(t, h.req.Item, "response.request", "headers", "body", "variables"))
 
-	sized := append(slices.Clip(opts), flowharness.Mask("rawBytes", "bytes"))
+	sized := append(slices.Clip(opts), flowtest.Mask("rawBytes", "bytes"))
 	f.app.Contract(t, reviewRequestKey, "ApprovalsService.List#exec", []approvals.Item{h.req.Item}, sized...)
 	f.app.Contract(t, reviewRequestKey, "DbMcpService.PendingResponse#exec", stableHeld(h.held), opts...)
 	f.finish(t, h, false)
 }
 
 func TestE2EReviewRequestDB(t *testing.T) {
-	captureLog(t)
 	f := newFixture(t)
+	f.captureLog(t)
 	sess := f.session(t)
 	f.mcpSet(t, map[string]string{"read": "prompt", "write": "prompt", "ddl": "deny", "review.read": "review"})
-	opts := selectChainOpts(f, flowharness.Mask("rawBytes", "bytes"))
+	opts := selectChainOpts(f, flowtest.Mask("rawBytes", "bytes"))
 
 	pending := callToolAsync(sess, "run_query", f.querySelectArgs(selectStmt, "read", "", keepIDs))
 	card := f.pending(t)
@@ -111,16 +112,16 @@ func TestE2EReviewRequestDB(t *testing.T) {
 }
 
 func TestE2EReviewRequestKubectl(t *testing.T) {
-	captureLog(t)
 	k := newExecFixture(t)
+	k.captureLog(t)
 	k.app.Scenario(fakeagentScenario())
 	k.setExecTool(t, true)
 	k.patchRules(t, []execrules.Rule{{Action: execcmd.Ask, Tool: "kubectl", Verbs: []string{"*"}, Targets: []string{"kind-dev"}, Effects: []string{"*"}}})
 	sess := k.session(t)
 	k.setExecReview(t, "kubectl", execcmd.ReviewClasses{Read: true, Write: true, Destructive: true})
-	opts := []flowharness.ContractOption{
-		flowharness.Replace(k.cfg, "<kubeconfig>"),
-		flowharness.Mask("id", "clusterId", "requestId", "connectionId", "expiresAtMs", "expiresAt", "createdAt", "startedAt", "durationMs", "cwd", "hash", "rawBytes", "bytes"),
+	opts := []wireapp.ContractOption{
+		flowtest.Replace(k.cfg, "<kubeconfig>"),
+		flowtest.Mask("id", "clusterId", "requestId", "connectionId", "expiresAtMs", "expiresAt", "createdAt", "startedAt", "durationMs", "cwd", "hash", "rawBytes", "bytes"),
 	}
 
 	pending := callToolAsync(sess, "exec", execCall("kubectl get pods -n default --context kind-dev", "read", false))

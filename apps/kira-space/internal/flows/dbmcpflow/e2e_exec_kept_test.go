@@ -6,18 +6,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execcmd"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 const execKeptKey = "e2e-exec-kept"
 
 func TestE2EExecKept(t *testing.T) {
-	captureLog(t)
 	f := newFixture(t)
+	f.captureLog(t)
 	srv, a, envID := f.execSetup(t, "127.0.0.1", false)
 	b := f.session(t)
 	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)[1])
@@ -54,7 +54,7 @@ func TestE2EExecKept(t *testing.T) {
 		}
 		pending := callToolAsync(b, "exec", postIDs())
 		req := f.pending(t)
-		ro := append(slices.Clip(opts), flowharness.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
+		ro := append(slices.Clip(opts), flowtest.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
 		f.app.Contract(t, execKeptKey, "ApprovalsService.List#step2", []approvals.Item{req.Item}, ro...)
 		f.app.Contract(t, execKeptKey, "args:ApprovalsService.Answer#step2", approvals.AnswerArgs{IDs: []string{req.Item.ID}, Approve: true})
 		f.answer(t, true, req.RequestID)
@@ -101,7 +101,7 @@ func TestE2EExecKept(t *testing.T) {
 		if len(labels) != 2 || labels[0] == labels[1] {
 			t.Fatalf("ids rows carry scope labels %v, want two different ones", labels)
 		}
-		ro := append(slices.Clip(opts), flowharness.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"), flowharness.Replace(f.keptID(t, "session:e2e-s1", "ids"), "kv_ids_session"))
+		ro := append(slices.Clip(opts), flowtest.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"), flowtest.Replace(f.keptID(t, "session:e2e-s1", "ids"), "kv_ids_session"))
 		f.app.Contract(t, execKeptKey, "KeptVarsService.List#scopes", list, ro...)
 	})
 
@@ -134,7 +134,7 @@ func TestE2EExecKept(t *testing.T) {
 				t.Fatalf("entry %+v of the ended session is still listed", e)
 			}
 		}
-		ro := append(slices.Clip(opts), flowharness.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
+		ro := append(slices.Clip(opts), flowtest.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
 		f.app.Contract(t, execKeptKey, "KeptVarsService.List#ended", list, ro...)
 	})
 
@@ -167,7 +167,7 @@ func TestE2EExecKept(t *testing.T) {
 	})
 
 	t.Run("a held result keeps only what the user leaves", func(t *testing.T) {
-		f.app.W.Kept.ClearAll()
+		f.clearKept(t)
 		f.allowCurl(t)
 		f.setExecReview(t, "curl", execcmd.ReviewClasses{Read: true, Write: true, Destructive: true})
 		args := execCurlArgs(envID, curlCmd("GET", execUsersURL(srv.URL)))
@@ -190,7 +190,7 @@ func TestE2EExecKept(t *testing.T) {
 		if res.IsError || !strings.Contains(text(res), `"name":"first"`) || !strings.Contains(text(res), `"name":"total"`) || !strings.Contains(text(res), "the user chose not to set it") {
 			t.Fatalf("result = %q, want first kept and total reported as not kept by the user", text(res))
 		}
-		if names := f.keptNames(externalScope); !slices.Equal(names, []string{"first"}) {
+		if names := f.keptNames(t, externalScope); !slices.Equal(names, []string{"first"}) {
 			t.Fatalf("kept store = %v, want only first", names)
 		}
 	})

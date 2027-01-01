@@ -6,9 +6,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -27,7 +27,7 @@ func TestDbMcpEngineThrottle(t *testing.T) {
 
 		userOp := ids.NewID()
 		userDone := make(chan error, 1)
-		go func() { userDone <- f.exec(userOp, e.sql(e.read, scratch)) }()
+		go func() { userDone <- f.exec(t, userOp, e.sql(e.read, scratch)) }()
 		testx.WaitUntil(t, 15*time.Second, func() bool { return indexOf(marks(), oplog.DbEventOpStart, userOp) >= 0 })
 		if r := e.run(t, sess, connID, e.sql(e.read, scratch), "read"); r.IsError {
 			t.Fatalf("%s run_query = %q", e.kind, text(r))

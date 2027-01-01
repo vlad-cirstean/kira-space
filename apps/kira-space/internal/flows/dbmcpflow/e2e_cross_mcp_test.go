@@ -6,9 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/keptvars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 const (
@@ -18,8 +19,8 @@ const (
 )
 
 func TestE2ECrossMcp(t *testing.T) {
-	captureLog(t)
 	f := newFixture(t)
+	f.captureLog(t)
 	srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
 	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)...)
 	echo := srv.URL + "/echo"
@@ -63,7 +64,7 @@ func TestE2ECrossMcp(t *testing.T) {
 			kept[0].Source.MCP != "db" || kept[0].Source.Tool != "run_query" || !strings.HasPrefix(kept[0].Source.Request, "notes db: select") {
 			t.Fatalf("kept = %+v, want bodies from run_query on notes db", kept)
 		}
-		ro := append(slices.Clip(opts), flowharness.Replace(f.keptID(t, externalScope, "bodies"), "kv_bodies"))
+		ro := append(slices.Clip(opts), flowtest.Replace(f.keptID(t, externalScope, "bodies"), "kv_bodies"))
 		f.app.Contract(t, crossKey, "ApprovalsService.List#sqlToExec", []approvals.Item{req.Item}, ro...)
 		f.answer(t, true, req.RequestID)
 		if res := wait(t, pending); res.IsError {
@@ -97,7 +98,7 @@ func TestE2ECrossMcp(t *testing.T) {
 	})
 
 	t.Run("a typed value never reaches SQL", func(t *testing.T) {
-		user, err := f.app.W.Kept.Put(keptvars.Put{
+		user, err := f.put(t, testseam.KeepVariableArgs{
 			Scope: externalScope, Name: "apikey", Value: json.RawMessage(`"` + e2eTyped + `"`), Secret: true,
 			Origin: srv.URL, Source: keptvars.Source{Kind: keptvars.SourceUser, MCP: "exec", Tool: "exec", Request: "input apikey", Client: "claude-code"},
 		})
@@ -114,7 +115,7 @@ func TestE2ECrossMcp(t *testing.T) {
 		f.noLeak(t, e2eTyped, agent...)
 
 		keep := callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", "", map[string]string{"apikey": `"other-value"`}))
-		if keep.IsError || !strings.Contains(text(keep), `"tempNotSet":[{"name":"apikey","error":"`+keptvars.ErrNameTaken.Error()+`"}]`) {
+		if keep.IsError || !strings.Contains(text(keep), `"tempNotSet":[{"name":"apikey","error":"`+keptNameTaken+`"}]`) {
 			t.Fatalf("keep = %q, want tempNotSet naming the user entry", text(keep))
 		}
 		if e, ok := f.keptValue(t, "apikey"); !ok || e.ID != user.ID || string(e.Value) != `"`+e2eTyped+`"` {

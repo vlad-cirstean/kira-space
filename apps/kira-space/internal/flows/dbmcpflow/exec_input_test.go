@@ -5,9 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/keptvars"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // execKeyArgs asks the user for apikey and sends it as a header.
@@ -40,7 +41,7 @@ func TestExecInput(t *testing.T) {
 		if len(pr.Kept) != 1 || !pr.Kept[0].Pending || pr.Kept[0].ID != "" || !pr.Kept[0].Secret {
 			t.Fatalf("kept = %+v, want one pending secret use with no id", pr.Kept)
 		}
-		opts := append([]flowharness.ContractOption{flowharness.Mask("createdAt", "expiresAt", "cwd", "environment.id")}, urlMasks(srv.URL)...)
+		opts := append([]wireapp.ContractOption{flowtest.Mask("createdAt", "expiresAt", "cwd", "environment.id")}, urlMasks(srv.URL)...)
 		f.app.Contract(t, scenario, "ApprovalsService.List", []approvals.Item{req.Item}, opts...)
 		f.app.Contract(t, scenario, "args:ApprovalsService.Answer", inputAnswer(req.Item.ID, typedSecret))
 
@@ -98,7 +99,7 @@ func TestExecInput(t *testing.T) {
 		if p2 := pl2.Request; len(p2.Inputs) != 1 || p2.Inputs[0].State != "stored" || p2.Inputs[0].KeptID != e.ID || len(p2.Kept) != 1 || p2.Kept[0].Pending {
 			t.Fatalf("second payload = %+v, want a stored input with its entry", p2)
 		}
-		f.app.Contract(t, scenario, "ApprovalsService.List#stored", []approvals.Item{req2.Item}, append(opts, flowharness.Replace(e.ID, "kv_apikey"))...)
+		f.app.Contract(t, scenario, "ApprovalsService.List#stored", []approvals.Item{req2.Item}, append(opts, flowtest.Replace(e.ID, "kv_apikey"))...)
 		f.answer(t, true, req2.RequestID)
 		if r := wait(t, again); r.IsError || !strings.Contains(text(r), `"reused"`) || strings.Contains(text(r), typedSecret) {
 			t.Fatalf("second result = %s, want reused and no value", text(r))

@@ -5,8 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // Backend half of tests/ui/studio/e2e-db-select-chain.spec.ts (contract e2e-db-select-chain):
@@ -14,8 +15,8 @@ import (
 
 const selectChainKey = "e2e-db-select-chain"
 
-func selectChainOpts(f *fixture, extra ...flowharness.ContractOption) []flowharness.ContractOption {
-	return append([]flowharness.ContractOption{flowharness.Mask("createdAt", "expiresAt", "cwd"), flowharness.Replace(f.dbPath, "/data/mcp.db")}, extra...)
+func selectChainOpts(f *fixture, extra ...wireapp.ContractOption) []wireapp.ContractOption {
+	return append([]wireapp.ContractOption{flowtest.Mask("createdAt", "expiresAt", "cwd"), flowtest.Replace(f.dbPath, "/data/mcp.db")}, extra...)
 }
 
 func TestE2EDbSelectChain(t *testing.T) {
@@ -155,7 +156,7 @@ func TestE2EDbSelectChainExemption(t *testing.T) {
 	if items[0].Kind != approvals.KindDbExemption || pl.Select != selectA || len(kp.Params) != 1 || kp.Params[0] != "ids" {
 		t.Fatalf("item = %s %s, want a db.exemption with the select and params ids", items[0].Kind, items[0].Payload)
 	}
-	f.app.Contract(t, selectChainKey, "ApprovalsService.List#exemption", items, selectChainOpts(f, flowharness.Replace(ids.ID, "kv_ids"))...)
+	f.app.Contract(t, selectChainKey, "ApprovalsService.List#exemption", items, selectChainOpts(f, flowtest.Replace(ids.ID, "kv_ids"))...)
 	f.app.Contract(t, selectChainKey, "args:ApprovalsService.Answer#exemption", approvals.AnswerArgs{IDs: []string{items[0].ID}, Approve: true})
 	f.answerItems(t, true, items[0].ID)
 	res := wait(t, pending)

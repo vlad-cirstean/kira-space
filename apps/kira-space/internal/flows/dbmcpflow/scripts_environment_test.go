@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/approvals"
-	"github.com/kirathecat/kira-studio/internal/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 )
 
 // A script bound to an environment that holds a secret always asks before an agent runs it, even
@@ -16,8 +16,8 @@ import (
 func TestDbMcpScriptEnvironmentApproval(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
-	f.app.SeedEnvironment(t, "Vault", flowharness.APIVar{Name: "api_key", Value: "k3y", Secret: true})
-	f.app.SeedEnvironment(t, "Plain", flowharness.APIVar{Name: "region", Value: "eu"})
+	f.app.SeedEnvironment(t, "Vault", wireapp.APIVar{Name: "api_key", Value: "k3y", Secret: true})
+	f.app.SeedEnvironment(t, "Plain", wireapp.APIVar{Name: "region", Value: "eu"})
 	f.createScript(t, scripts.CustomScriptFields{
 		Name: "withsecret", Command: `echo "$api_key"`, Environment: "vault", MCP: allowMCP("Reads a secret."),
 	}, nil)

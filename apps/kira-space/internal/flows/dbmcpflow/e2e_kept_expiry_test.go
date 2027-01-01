@@ -7,11 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/keptvars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -26,7 +27,7 @@ const (
 // e6Put stores a list as an exec-tool script would, with its own lifetime.
 func (f *fixture) e6Put(t *testing.T, name, value string, ttl time.Duration) keptvars.Meta {
 	t.Helper()
-	m, err := f.app.W.Kept.Put(keptvars.Put{Scope: externalScope, Name: name, Value: json.RawMessage(value), TTL: ttl, Source: keptSource})
+	m, err := f.put(t, testseam.KeepVariableArgs{Scope: externalScope, Name: name, Value: json.RawMessage(value), TTLMs: ttl.Milliseconds(), Source: keptSource})
 	if err != nil {
 		t.Fatalf("keep %s: %v", name, err)
 	}
@@ -95,7 +96,7 @@ func TestE2EKeptExpiry(t *testing.T) {
 		if exp := e6ExpiryOf(t, req.Item); !exp.Before(time.UnixMilli(req.Item.ExpiresAt)) {
 			t.Fatalf("kept expires %v, item %v, want the variable first", exp, time.UnixMilli(req.Item.ExpiresAt))
 		}
-		ro := append(slices.Clip(opts), flowharness.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
+		ro := append(slices.Clip(opts), flowtest.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
 		f.app.Contract(t, expiryKey, "ApprovalsService.List#expiring", []approvals.Item{req.Item}, ro...)
 		res := wait(t, pending)
 		if !res.IsError {
@@ -126,7 +127,7 @@ func TestE2EKeptExpiry(t *testing.T) {
 		if exp := e6ExpiryOf(t, req.Item); !exp.Before(time.UnixMilli(req.Item.ExpiresAt)) {
 			t.Fatalf("kept expires %v, item %v, want the variable first", exp, time.UnixMilli(req.Item.ExpiresAt))
 		}
-		ro := append(slices.Clip(opts), flowharness.Replace(short.ID, "kv_short"))
+		ro := append(slices.Clip(opts), flowtest.Replace(short.ID, "kv_short"))
 		f.app.Contract(t, expiryKey, "ApprovalsService.List#expiringDb", []approvals.Item{req.Item}, ro...)
 		res := wait(t, pending)
 		if !res.IsError {
@@ -177,7 +178,7 @@ func TestE2EKeptExpiry(t *testing.T) {
 		f.items(t, 2)
 		read := callToolAsync(sess, "run_query", f.paramsArgs(e6IDsStmt, "read", "ids"))
 		items := f.items(t, 3)
-		ro := append(slices.Clip(opts), flowharness.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
+		ro := append(slices.Clip(opts), flowtest.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
 		f.app.Contract(t, expiryKey, "ApprovalsService.List#three", items, ro...)
 		waiting, err := f.app.W.KeptVars.List()
 		if err != nil {

@@ -4,11 +4,11 @@ import (
 	"os"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 )
 
 func TestMain(m *testing.M) {
-	code := flowharness.Main(m)
+	code := rig.Main(m)
 	stopFixtures()
 	os.Exit(code)
 }

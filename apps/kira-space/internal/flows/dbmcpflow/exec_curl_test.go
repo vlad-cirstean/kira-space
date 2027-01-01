@@ -11,9 +11,11 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execrules"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // TestExecCurl: curl through exec keeps what api_request guaranteed; UI half:
@@ -275,7 +277,7 @@ func TestExecCurl(t *testing.T) {
 			t.Helper()
 			pending := callToolAsync(sess, "exec", execCurlArgs(envID, command))
 			req := f.pending(t)
-			f.app.Contract(t, scenario, "item#"+key, req.Item, append([]flowharness.ContractOption{flowharness.Mask("createdAt", "expiresAt", "cwd", "environment.id")}, urlMasks(srv.URL)...)...)
+			f.app.Contract(t, scenario, "item#"+key, req.Item, append([]wireapp.ContractOption{flowtest.Mask("createdAt", "expiresAt", "cwd", "environment.id")}, urlMasks(srv.URL)...)...)
 			f.answer(t, false, req.RequestID)
 			if out := wait(t, pending); !out.IsError {
 				t.Fatalf("denied %s = %q, want an error", key, text(out))
@@ -301,7 +303,7 @@ func TestExecCurl(t *testing.T) {
 	t.Run("hostPort", func(t *testing.T) {
 		f := newFixture(t)
 		srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
-		other := flowharness.HTTP(t)
+		other := rig.HTTP(t)
 		u, err := url.Parse(srv.URL)
 		if err != nil {
 			t.Fatal(err)
@@ -319,7 +321,7 @@ func TestExecCurl(t *testing.T) {
 
 	t.Run("tlsVerified", func(t *testing.T) {
 		f := newFixture(t)
-		srv := flowharness.HTTPS(t)
+		srv := rig.HTTPS(t)
 		f.base = srv.URL
 		f.writeDev(t, "127.0.0.1", false)
 		f.setExecTool(t, true)

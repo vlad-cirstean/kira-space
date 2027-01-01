@@ -10,10 +10,11 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -78,7 +79,7 @@ func TestDbMcpModeReadOnLane(t *testing.T) {
 	if r := call(t, sess, withMode(f.connID, "select body from notes order by id", "read")); r.IsError || !strings.Contains(text(r), "two") {
 		t.Fatalf("read = %q, want rows", text(r))
 	}
-	if !f.app.W.Router.ReadLaneOpen(f.connID) {
+	if !f.readLaneOpen(t, f.connID) {
 		t.Fatal("no read lane open after a mode=read query")
 	}
 	for _, stmt := range []string{"insert into notes (body) values ('x')", "drop table notes"} {
@@ -117,7 +118,7 @@ func TestDbMcpModeTightenOnly(t *testing.T) {
 		t.Fatalf("approval = %+v class %q, want declared write, detected read", pl, req.Item.Operation.Class)
 	}
 	// Contract dbmcp-approval-mode: tests/ui/dbmcp-approval-mode.spec.ts renders this item.
-	f.app.Contract(t, "dbmcp-approval-mode", "ApprovalsService.List", []any{req.Item}, flowharness.Mask("createdAt", "expiresAt"), flowharness.Replace(f.dbPath, "/data/mcp.db"))
+	f.app.Contract(t, "dbmcp-approval-mode", "ApprovalsService.List", []any{req.Item}, flowtest.Mask("createdAt", "expiresAt"), flowtest.Replace(f.dbPath, "/data/mcp.db"))
 	f.answerItems(t, false, req.Item.ID)
 	if res := <-done; res == nil || !res.IsError {
 		t.Fatalf("denied over-declared select = %+v, want a tool error", res)
@@ -200,26 +201,25 @@ func TestDbMcpListConnectionsAccess(t *testing.T) {
 func TestDbMcpReadLaneLifecycle(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
-	r := f.app.W.Router
-	if r.ReadLaneOpen(f.connID) {
+	if f.readLaneOpen(t, f.connID) {
 		t.Fatal("lane open before any read")
 	}
 	if res := call(t, sess, withMode(f.connID, "select 1", "read")); res.IsError {
 		t.Fatalf("read = %q", text(res))
 	}
-	if !r.ReadLaneOpen(f.connID) {
+	if !f.readLaneOpen(t, f.connID) {
 		t.Fatal("no lane after a read")
 	}
 	if _, err := f.app.W.Connections.Disconnect(bridge.ConnectionsIDArgs{ID: f.connID}); err != nil {
 		t.Fatal(err)
 	}
-	if r.ReadLaneOpen(f.connID) {
+	if f.readLaneOpen(t, f.connID) {
 		t.Fatal("lane still open after Disconnect")
 	}
 	if res := call(t, sess, withMode(f.connID, "select 1", "read")); res.IsError {
 		t.Fatalf("read after reconnect = %q", text(res))
 	}
-	if !r.ReadLaneOpen(f.connID) {
+	if !f.readLaneOpen(t, f.connID) {
 		t.Fatal("no lane after reconnect and read")
 	}
 }
@@ -253,8 +253,8 @@ func TestDbMcpCancelReadLaneOp(t *testing.T) {
 
 // The database itself refuses a write hidden in a function under mode=read (SQLSTATE 25006).
 func TestDbMcpReadLanePostgres(t *testing.T) {
-	flowharness.Complete(t)
-	flowharness.RequireDocker(t)
+	flowtest.Complete(t)
+	rig.RequireDocker(t)
 	const pass, dbName = "flowpass", "flowdb"
 	host, port := testsupport.RunPostgres(t, pass, dbName)
 	f := newFixture(t)
@@ -296,7 +296,7 @@ func TestDbMcpExposureOffClosesLane(t *testing.T) {
 	if res := call(t, sess, withMode(f.connID, "select 1", "read")); res.IsError {
 		t.Fatalf("read = %q", text(res))
 	}
-	if !f.app.W.Router.ReadLaneOpen(f.connID) {
+	if !f.readLaneOpen(t, f.connID) {
 		t.Fatal("no lane after a read")
 	}
 	cfg := f.app.W.ConnectionConfig
@@ -318,7 +318,7 @@ func TestDbMcpExposureOffClosesLane(t *testing.T) {
 	if saved, err := cfg.SaveFile(bridge.ConnectionSaveFileArgs{File: file, Text: off, BaseHash: detail.Hash}); err != nil || saved.Problem != nil {
 		t.Fatalf("SaveFile = %+v (%v)", saved, err)
 	}
-	testx.WaitUntil(t, 10*time.Second, func() bool { return !f.app.W.Router.ReadLaneOpen(f.connID) })
+	testx.WaitUntil(t, 10*time.Second, func() bool { return !f.readLaneOpen(t, f.connID) })
 }
 
 // Prompt-mode explain raises a read approval carrying the agent's SQL, flagged explain. Contract
@@ -347,7 +347,7 @@ func TestDbMcpExplainApproval(t *testing.T) {
 	if pl.Mode != "read" || !pl.Explain || pl.Statement != sql {
 		t.Fatalf("approval = %+v, want mode read, explain, the agent SQL", pl)
 	}
-	f.app.Contract(t, "dbmcp-explain-approval", "ApprovalsService.List", []any{req.Item}, flowharness.Mask("createdAt", "expiresAt"), flowharness.Replace(f.dbPath, "/data/mcp.db"))
+	f.app.Contract(t, "dbmcp-explain-approval", "ApprovalsService.List", []any{req.Item}, flowtest.Mask("createdAt", "expiresAt"), flowtest.Replace(f.dbPath, "/data/mcp.db"))
 	f.answerItems(t, true, req.Item.ID)
 	if res := <-done; res == nil || res.IsError {
 		t.Fatalf("approved explain = %+v, want the plan", res)

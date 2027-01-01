@@ -5,79 +5,80 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io/fs"
-	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// safeBuf is a bytes.Buffer slog can write while the test reads.
-type safeBuf struct {
-	mu sync.Mutex
-	b  bytes.Buffer
-}
-
-func (s *safeBuf) Write(p []byte) (int, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.b.Write(p)
-}
-
-func (s *safeBuf) String() string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.b.String()
-}
-
-// logCapture is captureLog's buffer for the running test; noLeak reads it.
-var logCapture *safeBuf
-
-// captureLog sends slog's default logger to a Debug JSON handler over a buffer.
-func captureLog(t *testing.T) *safeBuf {
+// captureLog makes the app log at debug to its own file, which leakHits then reads.
+func (f *fixture) captureLog(t *testing.T) {
 	t.Helper()
-	buf := &safeBuf{}
-	prev := slog.Default()
-	slog.SetDefault(slog.New(slog.NewJSONHandler(buf, &slog.HandlerOptions{Level: slog.LevelDebug})))
-	logCapture = buf
-	t.Cleanup(func() { slog.SetDefault(prev); logCapture = nil })
-	return buf
+	level := "debug"
+	f.setSettings(t, model.SettingsPatch{Advanced: &model.AdvancedPatch{GitLogLevel: &level}})
+	f.logged = true
+}
+
+// probeDebug makes the app write a debug line: a send that uses a secret reference logs the
+// reference's name at debug, and the dead port fails it before anything leaves the machine.
+func (f *fixture) probeDebug(t *testing.T) {
+	t.Helper()
+	env := f.app.SeedEnvironment(t, "Log probe", wireapp.APIVar{Name: "logProbe", Value: "not-a-secret", Secret: true})
+	_, err := f.app.W.Http.Send(ctx, bridge.HttpSendArgs{
+		OpID: ids.NewID(), TabID: "log-probe", Method: "GET", URL: "http://127.0.0.1:1/{{logProbe}}", EnvironmentID: env.ID,
+	})
+	if err == nil {
+		t.Fatal("the send to a dead port succeeded")
+	}
+}
+
+// appLog is the app's log files, which must hold a debug line: an empty log proves nothing.
+func (f *fixture) appLog(t *testing.T) string {
+	t.Helper()
+	f.probeDebug(t)
+	files, err := filepath.Glob(filepath.Join(f.app.SpaceHome, "logs", "kira-*.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b strings.Builder
+	for _, p := range files {
+		data, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b.Write(data)
+	}
+	if !strings.Contains(b.String(), "DEBUG") {
+		t.Fatalf("the app log holds no debug line (%d bytes in %v)", b.Len(), files)
+	}
+	return b.String()
 }
 
 // studioSession opens an MCP client as session id; release clears its kept variables and parked
 // approvals.
 func (f *fixture) studioSession(t *testing.T, id string) (*mcp.ClientSession, func()) {
 	t.Helper()
-	return f.studioSessionAs(t, dbmcp.SessionIdentity{SessionID: id, Cwd: f.app.Work})
+	return f.studioSessionAs(t, testseam.DbMcpGrantArgs{SessionID: id, Cwd: f.app.Work})
 }
 
 // studioSessionAs is studioSession for a session with the given identity (task and step included).
-func (f *fixture) studioSessionAs(t *testing.T, ident dbmcp.SessionIdentity) (*mcp.ClientSession, func()) {
+func (f *fixture) studioSessionAs(t *testing.T, ident testseam.DbMcpGrantArgs) (*mcp.ClientSession, func()) {
 	t.Helper()
-	id := ident.SessionID
-	entry, release, err := f.app.W.DbMcpSessions.Grant(ident)
-	if err != nil {
-		t.Fatalf("grant session %s: %v", id, err)
-	}
-	client := mcp.NewClient(&mcp.Implementation{Name: "flow-studio-client", Version: "1"}, nil)
-	sess, err := client.Connect(ctx, &mcp.StreamableClientTransport{
-		Endpoint:   entry.URL,
-		HTTPClient: &http.Client{Transport: headers(entry.Headers), Timeout: clientTimeout},
-	}, nil)
-	if err != nil {
-		release()
-		t.Fatalf("connect session %s: %v", id, err)
-	}
+	sess, release := f.grantSession(t, ident)
 	var closed sync.Once
 	end := func() {
 		closed.Do(func() {
@@ -87,6 +88,30 @@ func (f *fixture) studioSessionAs(t *testing.T, ident dbmcp.SessionIdentity) (*m
 	}
 	t.Cleanup(end)
 	return sess, end
+}
+
+// grantSession grants ident a token and connects a client with it; release ends the grant.
+func (f *fixture) grantSession(t *testing.T, ident testseam.DbMcpGrantArgs) (*mcp.ClientSession, func()) {
+	t.Helper()
+	grant, err := f.app.Test.DbMcpGrant(ctx, ident)
+	if err != nil {
+		t.Fatalf("grant session %s: %v", ident.SessionID, err)
+	}
+	release := sync.OnceFunc(func() {
+		if err := f.app.Test.Release(ctx, testseam.HoldArgs{ID: grant.ID}); err != nil {
+			t.Errorf("release session %s: %v", ident.SessionID, err)
+		}
+	})
+	client := mcp.NewClient(&mcp.Implementation{Name: "flow-studio-client", Version: "1"}, nil)
+	sess, err := client.Connect(ctx, &mcp.StreamableClientTransport{
+		Endpoint:   grant.URL,
+		HTTPClient: &http.Client{Transport: headers{"Authorization": "Bearer " + grant.Token}, Timeout: clientTimeout},
+	}, nil)
+	if err != nil {
+		release()
+		t.Fatalf("connect session %s: %v", ident.SessionID, err)
+	}
+	return sess, release
 }
 
 type headers map[string]string
@@ -101,7 +126,7 @@ func (h headers) RoundTrip(r *http.Request) (*http.Response, error) {
 
 func (f *fixture) keptID(t *testing.T, scope, name string) string {
 	t.Helper()
-	for _, m := range f.app.W.Kept.List(scope) {
+	for _, m := range f.keptIn(t, scope) {
 		if m.Name == name {
 			return m.ID
 		}
@@ -165,8 +190,11 @@ func (f *fixture) leakHits(t *testing.T, value string, agentTexts ...string) []s
 		check("agent text "+string(rune('0'+i%10)), s)
 	}
 	check("ops", mustJSON(t, f.opsRecent(t)))
-	if logCapture != nil {
-		check("slog", logCapture.String())
+	if f.logged {
+		// The log is text: a value may also show Go-quoted.
+		quoted := strconv.Quote(value)
+		forms = append(forms, quoted[1:len(quoted)-1])
+		check("slog", f.appLog(t))
 	}
 	check("events", mustJSON(t, f.app.Events.Since(0, "")))
 	check("approvals", mustJSON(t, f.list(t)))

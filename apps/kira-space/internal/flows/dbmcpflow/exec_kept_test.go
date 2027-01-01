@@ -6,11 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execrules"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/keptvars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -18,7 +20,7 @@ import (
 func (f *fixture) execKept(t *testing.T, scope, name, value string) keptvars.Meta {
 	t.Helper()
 	src := keptvars.Source{Kind: keptvars.SourceScript, MCP: "exec", Tool: "exec", Request: "GET {{base_url}}/users", Client: "claude-code"}
-	m, err := f.app.W.Kept.Put(keptvars.Put{Scope: scope, Name: name, Value: json.RawMessage(value), Source: src})
+	m, err := f.put(t, testseam.KeepVariableArgs{Scope: scope, Name: name, Value: json.RawMessage(value), Source: src})
 	if err != nil {
 		t.Fatalf("keep %s: %v", name, err)
 	}
@@ -45,11 +47,11 @@ func TestExecKept(t *testing.T) {
 		if res.IsError || !strings.Contains(text(res), `"tempSet":[{"name":"ids","type":"array","items":2`) || strings.Contains(text(res), "9007199254740993") {
 			t.Fatalf("keep = error %v %q, want a summary without the ids", res.IsError, text(res))
 		}
-		if e, ok := f.app.W.Kept.Get(externalScope, "ids"); !ok || string(e.Value) != keptIDs || e.Source.Tool != "exec" || e.Source.MCP != "exec" {
+		if e, ok := f.keptEntry(t, externalScope, "ids"); !ok || string(e.Value) != keptIDs || e.Source.Tool != "exec" || e.Source.MCP != "exec" {
 			t.Fatalf("stored = %+v ok=%v, want the exact ids with exec as source", e.Meta, ok)
 		}
 		f.setExecAsk(t)
-		meta, _ := f.app.W.Kept.Meta(externalScope, "ids")
+		meta, _ := f.keptEntry(t, externalScope, "ids")
 		pending := callToolAsync(sess, "exec", postKind("secret")(envID, "{{base_url}}/echo"))
 		req := f.pending(t)
 		var pl struct {
@@ -194,7 +196,7 @@ func TestExecKept(t *testing.T) {
 		if res := callTool(t, sess, "exec", bad); !res.IsError {
 			t.Fatalf("keep with a path name = %q, want a refusal", text(res))
 		}
-		if _, ok := f.app.W.Kept.Get(externalScope, "ids.x"); ok {
+		if _, ok := f.keptEntry(t, externalScope, "ids.x"); ok {
 			t.Error("a refused keep stored a value")
 		}
 	})
@@ -220,7 +222,7 @@ func TestExecKept(t *testing.T) {
 		srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
 		f.allowCurl(t)
 		const secret = "s3cr3t-kept-value"
-		if _, err := f.app.W.Kept.Put(keptvars.Put{Scope: externalScope, Name: "tok", Value: json.RawMessage(`"` + secret + `"`), Secret: true,
+		if _, err := f.put(t, testseam.KeepVariableArgs{Scope: externalScope, Name: "tok", Value: json.RawMessage(`"` + secret + `"`), Secret: true,
 			Source: keptvars.Source{Kind: keptvars.SourceScript, MCP: "exec", Tool: "exec", Request: "x", Client: "claude-code"}}); err != nil {
 			t.Fatal(err)
 		}
@@ -237,6 +239,6 @@ func (f *fixture) setExecAsk(t *testing.T) {
 	f.setExecRules(t, []execrules.Rule{}...)
 }
 
-func (f *fixture) execKeptOpts(srvURL, id string) []flowharness.ContractOption {
-	return append(append(f.e2eOpts(srvURL), urlMasks(srvURL)[1]), flowharness.Replace(id, "kv_ids"))
+func (f *fixture) execKeptOpts(srvURL, id string) []wireapp.ContractOption {
+	return append(append(f.e2eOpts(srvURL), urlMasks(srvURL)[1]), flowtest.Replace(id, "kv_ids"))
 }

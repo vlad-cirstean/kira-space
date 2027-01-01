@@ -6,12 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/environments"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execrules"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 const (
@@ -25,8 +26,8 @@ func loginURL(base string) string { return rawJSONURL(base, loginJSON) }
 // Backend half of tests/ui/studio/e2e-exec-secret.spec.ts (contract e2e-exec-secret): a login call
 // keeps a session token as a secret the agent never sees.
 func TestE2EExecSecret(t *testing.T) {
-	captureLog(t)
 	f := newFixture(t)
+	f.captureLog(t)
 	srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
 	f.allowCurl(t)
 	f.setExecReview(t, "curl", execcmd.ReviewClasses{Read: true, Write: true, Destructive: true})
@@ -54,7 +55,7 @@ func TestE2EExecSecret(t *testing.T) {
 		if _, ok := f.keptValue(t, "session_token"); ok {
 			t.Fatal("the secret was stored before Send")
 		}
-		sized := slices.Concat(opts, []flowharness.ContractOption{flowharness.Mask("rawBytes", "bytes")})
+		sized := slices.Concat(opts, []wireapp.ContractOption{flowtest.Mask("rawBytes", "bytes")})
 		f.app.Contract(t, execSecret, "ApprovalsService.List#review", []approvals.Item{h.req.Item}, sized...)
 		f.app.Contract(t, execSecret, "DbMcpService.PendingResponse#review", stableHeld(h.held), opts...)
 
@@ -120,7 +121,7 @@ func TestE2EExecSecret(t *testing.T) {
 				t.Fatalf("account_id use = %+v, want plain with preview", k)
 			}
 		}
-		ro := slices.Concat(opts, []flowharness.ContractOption{flowharness.Replace(f.keptID(t, externalScope, "session_token"), "kv_session_token"), flowharness.Replace(f.keptID(t, externalScope, "account_id"), "kv_account_id")})
+		ro := slices.Concat(opts, []wireapp.ContractOption{flowtest.Replace(f.keptID(t, externalScope, "session_token"), "kv_session_token"), flowtest.Replace(f.keptID(t, externalScope, "account_id"), "kv_account_id")})
 		f.app.Contract(t, execSecret, "ApprovalsService.List#followup", []approvals.Item{req.Item}, ro...)
 		f.answerItems(t, true, req.Item.ID)
 		res := wait(t, pending)
@@ -162,7 +163,7 @@ func TestE2EExecSecret(t *testing.T) {
 		if secretRow == nil || !secretRow.Secret || secretRow.Preview != "" || secretRow.Origin != srv.URL || plainRow == nil || plainRow.Secret || plainRow.Preview != `"acct_42"` {
 			t.Fatalf("list = %+v, want the secret without preview and the plain value with one", list.Entries)
 		}
-		ro := slices.Concat(opts, []flowharness.ContractOption{flowharness.Replace(secretRow.ID, "kv_session_token"), flowharness.Replace(plainRow.ID, "kv_account_id")})
+		ro := slices.Concat(opts, []wireapp.ContractOption{flowtest.Replace(secretRow.ID, "kv_session_token"), flowtest.Replace(plainRow.ID, "kv_account_id")})
 		f.app.Contract(t, execSecret, "KeptVarsService.List#kinds", list, ro...)
 		f.app.Contract(t, execSecret, "args:KeptVarsService.Reveal#kinds", bridge.KeptRevealArgs{ID: "kv_session_token", Confirmed: true})
 		got, err := f.app.W.KeptVars.Reveal(bridge.KeptRevealArgs{ID: secretRow.ID, Confirmed: true})

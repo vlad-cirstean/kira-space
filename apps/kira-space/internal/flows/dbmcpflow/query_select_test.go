@@ -6,10 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/keptvars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -85,7 +87,7 @@ func TestDbMcpQuerySelect(t *testing.T) {
 		t.Fatalf("payload = %+v, want the select and no keeps", pl)
 	}
 	f.app.Contract(t, "dbmcp-query-select", "ApprovalsService.List", []approvals.Item{req.Item},
-		flowharness.Mask("createdAt", "expiresAt", "cwd"), flowharness.Replace(f.dbPath, "/data/mcp.db"))
+		flowtest.Mask("createdAt", "expiresAt", "cwd"), flowtest.Replace(f.dbPath, "/data/mcp.db"))
 	f.app.Contract(t, "dbmcp-query-select", "args:ApprovalsService.Answer", approvals.AnswerArgs{IDs: []string{req.Item.ID}, Approve: true})
 
 	f.answer(t, true, req.RequestID)
@@ -107,7 +109,7 @@ func TestDbMcpQuerySelectReview(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
 	f.mcpSet(t, map[string]string{"review.read": "review"})
-	opts := []flowharness.ContractOption{flowharness.Mask("createdAt", "expiresAt", "cwd"), flowharness.Replace(f.dbPath, "/data/mcp.db")}
+	opts := []wireapp.ContractOption{flowtest.Mask("createdAt", "expiresAt", "cwd"), flowtest.Replace(f.dbPath, "/data/mcp.db")}
 	const countSelect = `{count: .rowCount}`
 
 	pending := callToolAsync(sess, "run_query", f.querySelectArgs(selectStmt, "read", countSelect, keepIDs))
@@ -152,7 +154,7 @@ func TestDbMcpQuerySelectReview(t *testing.T) {
 	if e, ok := f.keptValue(t, "ids"); !ok || string(e.Value) != "[1,2]" {
 		t.Fatalf("stored = %s ok=%v, want ids after the send", e.Value, ok)
 	}
-	f.app.Contract(t, "dbmcp-query-select-review", "result", text(res), flowharness.Mask("expiresInSeconds", "inputBytes"))
+	f.app.Contract(t, "dbmcp-query-select-review", "result", text(res), flowtest.Mask("expiresInSeconds", "inputBytes"))
 
 	stored, _ := f.keptValue(t, "ids")
 	if _, err := f.app.W.KeptVars.Clear(bridge.KeptClearArgs{IDs: []string{stored.ID}}); err != nil {
@@ -181,7 +183,9 @@ func TestDbMcpQuerySelectReviewCaps(t *testing.T) {
 	f.answer(t, true, req.RequestID)
 	wait(t, pending)
 
-	f.app.W.DbMcp.Approvals.SetHeldCaps(plain, plain)
+	if err := f.app.Test.SetHeldCaps(ctx, testseam.SetHeldCapsArgs{PerResultBytes: plain, TotalBytes: plain}); err != nil {
+		t.Fatal(err)
+	}
 	pending = callToolAsync(sess, "run_query", withMode(f.connID, selectStmt, "read"))
 	req = f.pending(t)
 	f.answer(t, true, req.RequestID)
@@ -232,7 +236,7 @@ func TestDbMcpQuerySelectKeep(t *testing.T) {
 		t.Fatalf("payload = %+v, want ids bound, the select and n kept", pl)
 	}
 	f.app.Contract(t, "dbmcp-query-select-kept", "ApprovalsService.List", []approvals.Item{req.Item},
-		flowharness.Mask("createdAt", "expiresAt", "cwd"), flowharness.Replace(e.ID, "kv_ids"), flowharness.Replace(f.dbPath, "/data/mcp.db"))
+		flowtest.Mask("createdAt", "expiresAt", "cwd"), flowtest.Replace(e.ID, "kv_ids"), flowtest.Replace(f.dbPath, "/data/mcp.db"))
 	f.answer(t, true, req.RequestID)
 	if res := wait(t, pending); res.IsError || !strings.Contains(text(res), `"output":2`) || !strings.Contains(text(res), `"name":"n"`) {
 		t.Fatalf("select = %q, want the count and n kept", text(res))
@@ -303,7 +307,7 @@ func TestDbMcpQuerySelectErrors(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
 	f.mcpSet(t, map[string]string{"write": "allow"})
-	if _, err := f.app.W.Kept.Put(keptvars.Put{Scope: externalScope, Name: "token", Value: json.RawMessage(`"s3cret"`), Secret: true, Source: keptvars.Source{Kind: keptvars.SourceUser, MCP: "exec", Tool: "exec", Request: "input token", Client: "claude-code"}}); err != nil {
+	if _, err := f.put(t, testseam.KeepVariableArgs{Scope: externalScope, Name: "token", Value: json.RawMessage(`"s3cret"`), Secret: true, Source: keptvars.Source{Kind: keptvars.SourceUser, MCP: "exec", Tool: "exec", Request: "input token", Client: "claude-code"}}); err != nil {
 		t.Fatal(err)
 	}
 	explain := f.querySelectArgs(selectStmt, "read", ".rowCount", nil)

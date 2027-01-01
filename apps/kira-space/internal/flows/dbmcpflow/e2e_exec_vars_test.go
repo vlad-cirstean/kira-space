@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // Backend half of tests/ui/studio/e2e-exec-vars.spec.ts (contract e2e-exec-vars): saved variables
@@ -17,12 +17,12 @@ import (
 const execVarsKey = "e2e-exec-vars"
 
 func TestE2EExecVars(t *testing.T) {
-	captureLog(t)
 	f := newFixture(t)
+	f.captureLog(t)
 	srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
 	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)...)
 	f.keep(t, externalScope, "region", `"eu"`)
-	if _, err := f.app.W.Kept.Put(keptvars.Put{Scope: externalScope, Name: "sig", Value: json.RawMessage(`"sig-eu-7Q2"`), Secret: true, Origin: srv.URL, Source: keptSource}); err != nil {
+	if _, err := f.put(t, testseam.KeepVariableArgs{Scope: externalScope, Name: "sig", Value: json.RawMessage(`"sig-eu-7Q2"`), Secret: true, Origin: srv.URL, Source: keptSource}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -50,7 +50,7 @@ func TestE2EExecVars(t *testing.T) {
 		if !slices.Equal(names, []string{"region", "sig"}) || !strings.Contains(card.Request.URL, "{{plain.region}}") || strings.Contains(string(req.Item.Payload), "sig-eu-7Q2") {
 			t.Fatalf("card = %s, want both uses listed, the reference in the URL and no secret", req.Item.Payload)
 		}
-		ro := append(slices.Clip(opts), flowharness.Replace(f.keptID(t, externalScope, "region"), "kv_region"), flowharness.Replace(f.keptID(t, externalScope, "sig"), "kv_sig"))
+		ro := append(slices.Clip(opts), flowtest.Replace(f.keptID(t, externalScope, "region"), "kv_region"), flowtest.Replace(f.keptID(t, externalScope, "sig"), "kv_sig"))
 		f.app.Contract(t, execVarsKey, "ApprovalsService.List#curl", []approvals.Item{req.Item}, ro...)
 		f.answerItems(t, true, req.Item.ID)
 		res := wait(t, pending)

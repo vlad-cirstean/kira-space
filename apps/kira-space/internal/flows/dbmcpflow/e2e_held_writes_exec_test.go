@@ -10,10 +10,12 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/keptvars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -26,7 +28,7 @@ const (
 )
 
 func TestE2EHeldWritesExec(t *testing.T) {
-	f := newFixture(t, flowharness.WithApprovalTimeout(2*time.Second))
+	f := newFixture(t, wireapp.WithApprovalTimeout(2*time.Second))
 	srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
 	f.allowCurl(t)
 	f.setExecReview(t, "curl", execcmd.ReviewClasses{Read: true, Write: true, Destructive: true})
@@ -39,11 +41,11 @@ func TestE2EHeldWritesExec(t *testing.T) {
 	}
 	nothingStored := func(t *testing.T) {
 		t.Helper()
-		if names := f.keptNames(externalScope); len(names) != 0 {
+		if names := f.keptNames(t, externalScope); len(names) != 0 {
 			t.Fatalf("kept = %v, want nothing stored", names)
 		}
 	}
-	fresh := func(t *testing.T) { t.Helper(); f.app.W.Kept.ClearAll() }
+	fresh := func(t *testing.T) { t.Helper(); f.clearKept(t) }
 
 	t.Run("send", func(t *testing.T) {
 		fresh(t)
@@ -52,7 +54,7 @@ func TestE2EHeldWritesExec(t *testing.T) {
 			t.Fatalf("held keep = %+v, want w as a secret", h.held.Keep)
 		}
 		nothingStored(t)
-		sized := slices.Concat(opts, []flowharness.ContractOption{flowharness.Mask("rawBytes", "bytes")})
+		sized := slices.Concat(opts, []wireapp.ContractOption{flowtest.Mask("rawBytes", "bytes")})
 		f.app.Contract(t, heldWritesExecKey, "ApprovalsService.List#exec", []approvals.Item{h.req.Item}, sized...)
 		f.app.Contract(t, heldWritesExecKey, "DbMcpService.PendingResponse#exec", stableHeld(h.held), opts...)
 		f.app.Contract(t, heldWritesExecKey, "args:ApprovalsService.Answer#send", approvals.AnswerArgs{IDs: []string{h.req.Item.ID}, Approve: true})
@@ -74,7 +76,7 @@ func TestE2EHeldWritesExec(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		f.app.Contract(t, heldWritesExecKey, "KeptVarsService.List#afterSend", list, append(opts, flowharness.Replace(e.ID, "kv_w"))...)
+		f.app.Contract(t, heldWritesExecKey, "KeptVarsService.List#afterSend", list, append(opts, flowtest.Replace(e.ID, "kv_w"))...)
 	})
 
 	t.Run("withhold", func(t *testing.T) {
@@ -129,7 +131,7 @@ func TestE2EHeldWritesExec(t *testing.T) {
 
 	t.Run("name held by a user entry", func(t *testing.T) {
 		fresh(t)
-		user, err := f.app.W.Kept.Put(keptvars.Put{
+		user, err := f.put(t, testseam.KeepVariableArgs{
 			Scope: externalScope, Name: "w", Value: []byte(`"mine"`), Secret: true, Origin: srv.URL,
 			Source: keptvars.Source{Kind: keptvars.SourceUser, MCP: "exec", Tool: "exec", Request: "GET " + u, Client: "claude-code"},
 		})
@@ -156,13 +158,13 @@ func TestE2EHeldWritesExec(t *testing.T) {
 		for i := 0; i < 64; i++ {
 			f.keep(t, externalScope, fmt.Sprintf("e%d", i), "1")
 		}
-		before := f.keptNames(externalScope)
+		before := f.keptNames(t, externalScope)
 		h := f.startExecHeld(t, sess, keepW())
 		res := f.finish(t, h, true)
 		if res.IsError || !strings.Contains(text(res), `"tempNotSet":[{"name":"w","error":"too many temporary variables (64 per session)`) {
 			t.Fatalf("result = %q, want tempNotSet for the full scope", text(res))
 		}
-		if after := f.keptNames(externalScope); strings.Join(after, ",") != strings.Join(before, ",") {
+		if after := f.keptNames(t, externalScope); strings.Join(after, ",") != strings.Join(before, ",") {
 			t.Fatalf("kept changed from %d to %d names: something was evicted", len(before), len(after))
 		}
 		f.app.Contract(t, heldWritesExecKey, "result#scopeFull", stable(text(res)))

@@ -1,18 +1,46 @@
 package dbmcpflow
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // No test here runs in parallel: containers are shared and timing assertions need a quiet engine.
+
+// containerConfig is what a flow needs of a started container's connection config.
+type containerConfig struct {
+	Kind     string         `json:"kind"`
+	Mode     string         `json:"mode"`
+	Host     *string        `json:"host"`
+	Port     *int           `json:"port"`
+	Database *string        `json:"database"`
+	Username *string        `json:"username"`
+	Password *string        `json:"password"`
+	Options  map[string]any `json:"options"`
+}
+
+// asConfig copies the container helper's config, whose type is the app's.
+func asConfig(t *testing.T, v any) containerConfig {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out containerConfig
+	if err := json.Unmarshal(b, &out); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
 
 // engine describes how one connection kind starts and is spoken to; {t} in a statement becomes the
 // scratch name.
@@ -20,7 +48,7 @@ type engine struct {
 	kind string
 	path string
 	// config starts the fixture and returns its connection; nil for SQLite.
-	config func(t *testing.T) model.ResolvedConnectionConfig
+	config func(t *testing.T) containerConfig
 	// scratch derives the scratch object name for an area.
 	scratch func(area string) string
 	// Statements. Empty ddl means no DDL class.
@@ -68,7 +96,7 @@ func allEngines() []engine {
 	return []engine{
 		{
 			kind: "postgres", path: "database:kira_test", scratch: pgScratch,
-			config: func(t *testing.T) model.ResolvedConnectionConfig { return testsupport.StartPostgres(t).Config },
+			config: func(t *testing.T) containerConfig { return asConfig(t, testsupport.StartPostgres(t).Config) },
 			ddl:    "create table {t} (id int primary key, v text)",
 			write:  "insert into {t} (id, v) values (1, 'a')",
 			write2: "insert into {t} (id, v) values (2, 'b')", count: "select count(*) as n from {t}",
@@ -84,13 +112,13 @@ func allEngines() []engine {
 			enforcement: `{"ddl":"session","read":"session","write":"session"}`,
 			rowEstimate: true, structured: true,
 		},
-		mysqlEngine("mysql", func(t *testing.T) model.ResolvedConnectionConfig { return testsupport.StartMysql(t).Config },
+		mysqlEngine("mysql", func(t *testing.T) containerConfig { return asConfig(t, testsupport.StartMysql(t).Config) },
 			`{"ddl":"app","read":"session","write":"app"}`),
-		mysqlEngine("mariadb", func(t *testing.T) model.ResolvedConnectionConfig { return testsupport.StartMariadb(t).Config },
+		mysqlEngine("mariadb", func(t *testing.T) containerConfig { return asConfig(t, testsupport.StartMariadb(t).Config) },
 			`{"ddl":"app","read":"session","write":"session"}`),
 		{
 			kind: "clickhouse", path: "", scratch: flatScratch("ch"),
-			config: func(t *testing.T) model.ResolvedConnectionConfig { return testsupport.StartClickHouse(t).Config },
+			config: func(t *testing.T) containerConfig { return asConfig(t, testsupport.StartClickHouse(t).Config) },
 			ddl:    "create table {t} (id UInt32, v String) engine = MergeTree order by id",
 			write:  "insert into {t} values (1, 'a')",
 			write2: "insert into {t} values (2, 'b')", count: "select count() as n from {t}",
@@ -123,7 +151,7 @@ func allEngines() []engine {
 		},
 		{
 			kind: "mongodb", path: "database:" + testsupport.MongoDatabase, scratch: flatScratch("mo"),
-			config:      func(t *testing.T) model.ResolvedConnectionConfig { return testsupport.StartMongo(t).Config },
+			config:      func(t *testing.T) containerConfig { return asConfig(t, testsupport.StartMongo(t).Config) },
 			write:       `db.{t}.insertOne({ n: 1 })`,
 			write2:      `db.{t}.insertOne({ n: 2 })`,
 			read:        `db.{t}.find({})`,
@@ -135,7 +163,7 @@ func allEngines() []engine {
 		},
 		{
 			kind: "redis", path: "", scratch: flatScratch("rd"),
-			config:      func(t *testing.T) model.ResolvedConnectionConfig { return testsupport.StartRedis(t).Config },
+			config:      func(t *testing.T) containerConfig { return asConfig(t, testsupport.StartRedis(t).Config) },
 			write:       "SET {t} 1",
 			write2:      "SET {t}_b 2",
 			read:        "GET {t}",
@@ -148,7 +176,7 @@ func allEngines() []engine {
 	}
 }
 
-func mysqlEngine(kind string, config func(*testing.T) model.ResolvedConnectionConfig, enforcement string) engine {
+func mysqlEngine(kind string, config func(*testing.T) containerConfig, enforcement string) engine {
 	return engine{
 		kind: kind, path: "database:kira_test", scratch: flatScratch(kind[:2]),
 		config: config,
@@ -191,7 +219,7 @@ func engines(kinds ...string) []engine {
 
 func (e engine) sql(stmt, scratch string) string { return strings.ReplaceAll(stmt, "{t}", scratch) }
 
-func fieldsOf(cfg model.ResolvedConnectionConfig, name string) connections.Input {
+func fieldsOf(cfg containerConfig, name string) connections.Input {
 	opts := cfg.Options
 	if opts == nil {
 		opts = map[string]any{}
@@ -277,11 +305,11 @@ func stopFixtures() {
 // engineTest is the shared prologue: complete suite, Docker present, fresh flow app per engine.
 func engineTest(t *testing.T, kinds []string, body func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession)) {
 	t.Helper()
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	for _, e := range engines(kinds...) {
 		t.Run(e.kind, func(t *testing.T) {
 			if e.config != nil {
-				flowharness.RequireDocker(t)
+				rig.RequireDocker(t)
 			}
 			f := newFixture(t)
 			body(t, e, f, f.session(t))

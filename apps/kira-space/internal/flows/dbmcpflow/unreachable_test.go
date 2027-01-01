@@ -8,10 +8,11 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // vanish moves the database file away so an up connection cannot answer; returns the restore.
@@ -71,8 +72,8 @@ func (f *fixture) wantUnreachable(t *testing.T, res *mcp.CallToolResult, connID 
 // A statement that would prompt returns the connection error, with no approval, when the connection
 // does not answer.
 func TestDbMcpUnreachableRaisesNoApproval(t *testing.T) {
-	f := newFixture(t, flowharness.WithWindowFocus())
-	f.app.W.Windows.Add("w1", 0, nil, func() {})
+	f := newFixture(t, wireapp.WithWindowFocus())
+	f.away()
 	sess := f.session(t)
 	promptConn := f.addConn(t, "prompt all", "sqlite", "prompt", "prompt", "deny", false)
 	maskedConn := func() string {
@@ -111,13 +112,13 @@ func TestDbMcpUnreachableRaisesNoApproval(t *testing.T) {
 			f.wantUnreachable(t, res, c.conn)
 			if i == 0 {
 				f.app.Contract(t, "dbmcp-unreachable", "ApprovalsService.List", f.list(t))
-				ev := f.app.Events.Wait(t, bridge.ChannelConnectionState, func(e flowharness.Event) bool {
+				ev := f.app.Events.Wait(t, bridge.ChannelConnectionState, func(e wireapp.Event) bool {
 					var st model.ConnectionState
 					e.Decode(t, &st)
 					return st.ConnectionID == c.conn && st.Status == "error"
 				}, 10*time.Second)
 				f.app.Contract(t, "dbmcp-unreachable", "event:"+ev.Channel+"#lost", ev.Data,
-					flowharness.Mask("since"), flowharness.Replace(f.dbPath, "/data/mcp.db"))
+					flowtest.Mask("since"), flowtest.Replace(f.dbPath, "/data/mcp.db"))
 			}
 		})
 	}

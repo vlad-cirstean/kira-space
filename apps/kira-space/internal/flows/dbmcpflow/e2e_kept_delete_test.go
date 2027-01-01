@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -30,7 +30,7 @@ func TestE2EKeptDelete(t *testing.T) {
 		pending := callToolAsync(sess, "run_query", f.paramsArgs(e6WriteSQL, "write", "ids"))
 		req := f.pending(t)
 		id := f.keptID(t, externalScope, "ids")
-		ro := append(slices.Clip(opts), flowharness.Replace(id, "kv_ids"))
+		ro := append(slices.Clip(opts), flowtest.Replace(id, "kv_ids"))
 		f.app.Contract(t, keptDeleteKey, "ApprovalsService.List#waiting", []approvals.Item{req.Item}, ro...)
 		f.app.Contract(t, keptDeleteKey, "args:KeptVarsService.Clear#row", bridge.KeptClearArgs{IDs: []string{"kv_ids"}})
 		f.e6Clear(t, id)
@@ -46,7 +46,7 @@ func TestE2EKeptDelete(t *testing.T) {
 	})
 
 	t.Run("the x on a Will set row drops that value", func(t *testing.T) {
-		f.app.W.Kept.ClearAll()
+		f.clearKept(t)
 		keep := map[string]string{"token": `"tok"`, "account_id": `"acct"`}
 		pending := callToolAsync(sess, "run_query", f.querySelectArgs(selectStmt, "read", "1", keep))
 		req := f.pending(t)

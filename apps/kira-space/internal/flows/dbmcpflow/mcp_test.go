@@ -3,29 +3,29 @@ package dbmcpflow
 import (
 	"context"
 	"database/sql"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"net"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	_ "modernc.org/sqlite"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mcpauth"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
-	"github.com/kirathecat/kira-studio/internal/configfs"
-	"github.com/kirathecat/kira-studio/internal/harness"
-	"github.com/kirathecat/kira-studio/internal/harness/claude"
-	"github.com/kirathecat/kira-studio/internal/harness/claude/mcpinstall"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/harness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -44,17 +44,22 @@ func (b bearer) RoundTrip(r *http.Request) (*http.Response, error) {
 
 // fixture is an app with the MCP server and one exposed SQLite connection.
 type fixture struct {
-	app    *flowharness.App
+	app    *wireapp.App
 	url    string
 	connID string
 	dbPath string
 	// base is the API tests' server URL.
 	base string
+	// logged is set by captureLog; leakHits then reads the app's log file.
+	logged bool
+	// data is the engine stream of the user's own queries, opened at first use.
+	dataOnce sync.Once
+	data     *wirestream.DataStream
 }
 
-func newFixture(t *testing.T, opts ...flowharness.Opt) *fixture {
+func newFixture(t *testing.T, opts ...wireapp.Opt) *fixture {
 	t.Helper()
-	app := flowharness.New(t, opts...)
+	app := wireapp.New(t, opts...)
 	dbPath := filepath.Join(t.TempDir(), "mcp.db")
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
@@ -183,7 +188,7 @@ func TestDbMcpApprovalFlow(t *testing.T) {
 	denied := call()
 	req := f.pending(t)
 	// Contract dbmcp: tests/ui/dbmcp-approval.spec.ts renders this request in the approval dialog.
-	f.app.Contract(t, "dbmcp", "ApprovalsService.List", []approvals.Item{req.Item}, flowharness.Mask("createdAt", "expiresAt"), flowharness.Replace(f.dbPath, "/data/mcp.db"))
+	f.app.Contract(t, "dbmcp", "ApprovalsService.List", []approvals.Item{req.Item}, flowtest.Mask("createdAt", "expiresAt"), flowtest.Replace(f.dbPath, "/data/mcp.db"))
 	f.app.Contract(t, "dbmcp", "args:ApprovalsService.Answer", approvals.AnswerArgs{IDs: []string{req.Item.ID}, Approve: true})
 	if req.Statement != write || req.ConnectionID != f.connID || req.Class == "" {
 		t.Fatalf("pending approval = %+v, want the write statement on the connection", req)
@@ -244,19 +249,6 @@ func TestDbMcpApprovalFlow(t *testing.T) {
 	}
 }
 
-// noClaude is a mcpinstall installer that finds nothing and spawns nothing.
-func noClaude(t *testing.T) harness.MCPInstaller {
-	return mcpinstall.New(mcpinstall.Deps{
-		Candidates: claude.Candidates,
-		LookPath:   func(string) (string, error) { return "", os.ErrNotExist },
-		Stat:       func(string) (os.FileInfo, error) { return nil, os.ErrNotExist },
-		Run: func(context.Context, string, []string) error {
-			t.Error("mcpinstall spawned a process although claude is missing")
-			return nil
-		},
-	})
-}
-
 // an op records who started it: "mcp" for run_query over MCP, "user" for a bridge tree call.
 func TestDbMcpOpsCarrySource(t *testing.T) {
 	f := newFixture(t)
@@ -295,12 +287,22 @@ func TestDbMcpOpsCarrySource(t *testing.T) {
 		t.Fatalf("op sources = %v, want execute=mcp children=user", bySource)
 	}
 	// Contract ops-source: tests/ui/operations.spec.ts renders these rows' source column.
-	f.app.Contract(t, "ops-source", "OpsService.Recent", rows, flowharness.Mask("id", "startedAt", "durationMs", "connectionId"))
+	f.app.Contract(t, "ops-source", "OpsService.Recent", rows, flowtest.Mask("id", "startedAt", "durationMs", "connectionId"))
 }
 
 func TestInstallAgentWithoutCli(t *testing.T) {
-	app := flowharness.New(t)
-	app.W.DbMcp.Installer = noClaude(t)
+	app := wireapp.New(t, wireapp.WithOptions(func(d *testopts.Document) { d.HostSeams.McpInstaller = false }))
+	// No claude anywhere: none linked, none on PATH, none a login shell would add.
+	if err := os.Remove(filepath.Join(app.BinDir, "claude")); err != nil {
+		t.Fatal(err)
+	}
+	stub := filepath.Join(app.BinDir, "stub-shell")
+	if err := os.WriteFile(stub, []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	app.Setenv("SHELL", stub)
+	app.Setenv("PATH", app.BinDir)
+	app.Restart()
 
 	if res := app.W.DbMcp.InstallAgent(ctx); res.Outcome != harness.OutcomeNotFound {
 		t.Fatalf("InstallAgent with the server off = %+v, want notFound", res)
@@ -328,15 +330,19 @@ func TestInstallAgentWithoutCli(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(app.Home, ".claude.json")); err == nil {
 		t.Fatal("install wrote ~/.claude.json")
 	}
+	if runs, _ := filepath.Glob(filepath.Join(app.FakeDir, "claude-*")); len(runs) != 0 {
+		t.Fatalf("install spawned claude: %v", runs)
+	}
 }
 
-func helperToken(t *testing.T, app *flowharness.App) string {
+// helperToken is the file the agent's header helper reads: the plain token.
+func helperToken(t *testing.T, app *wireapp.App) string {
 	t.Helper()
-	plain, ok, err := mcpauth.LoadHelperToken(mcpauth.HelperTokenPathNamed(app.SpaceHome, "mcp-db"))
-	if err != nil || !ok {
-		t.Fatalf("helper token: ok=%v err=%v", ok, err)
+	b, err := os.ReadFile(filepath.Join(app.SpaceHome, "mcp-db-header.token"))
+	if err != nil {
+		t.Fatalf("helper token: %v", err)
 	}
-	return plain
+	return strings.TrimSpace(string(b))
 }
 
 type callOutcome struct {
@@ -427,8 +433,8 @@ func TestDbMcpResponsePreview(t *testing.T) {
 	if strings.Contains(held.Text, "one") || strings.Contains(held.Text, "two") || !strings.Contains(held.Text, "[redacted]") {
 		t.Fatalf("held text = %q, want the masked rows", held.Text)
 	}
-	replace := flowharness.Replace(f.dbPath, "/data/mcp.db")
-	f.app.Contract(t, "dbmcp-preview", "ApprovalsService.List", []approvals.Item{req.Item}, flowharness.Mask("createdAt", "expiresAt"), replace)
+	replace := flowtest.Replace(f.dbPath, "/data/mcp.db")
+	f.app.Contract(t, "dbmcp-preview", "ApprovalsService.List", []approvals.Item{req.Item}, flowtest.Mask("createdAt", "expiresAt"), replace)
 	f.app.Contract(t, "dbmcp-preview", "DbMcpService.PendingResponse", held)
 	f.app.Contract(t, "dbmcp-preview", "args:ApprovalsService.Answer", approvals.AnswerArgs{IDs: []string{req.Item.ID}, Approve: true})
 	f.answer(t, true, req.RequestID)
@@ -503,20 +509,20 @@ func TestDbMcpReviewPerConnection(t *testing.T) {
 		return model.ConnectionSummary{}
 	}
 	setReview := func(value string) (model.ConnectionSummary, error) {
-		var sets []configfs.NodeSet
+		var sets []nodeSet
 		for _, mode := range []string{"read", "write", "ddl", "masked"} {
-			sets = append(sets, configfs.NodeSet{Path: []string{"mcp", "review", mode}, Value: value})
+			sets = append(sets, nodeSet{Path: []string{"mcp", "review", mode}, Value: value})
 		}
-		err := f.app.W.ConnectionFiles.Patch(f.connID, sets...)
+		err := f.tryPatch(t, f.connID, sets...)
 		return current(), err
 	}
-	replace := flowharness.Replace(f.dbPath, "/data/mcp.db")
+	replace := flowtest.Replace(f.dbPath, "/data/mcp.db")
 
 	got, err := setReview("review")
 	if err != nil || got.McpReview != (model.McpReview{Read: "review", Write: "review", Ddl: "review", Masked: "review"}) {
 		t.Fatalf("file edit = %+v (%v), want review", got, err)
 	}
-	f.app.Contract(t, "dbmcp-review-connection", "ConnectionsService.List#review", got, flowharness.Mask("createdAt", "updatedAt"), replace)
+	f.app.Contract(t, "dbmcp-review-connection", "ConnectionsService.List#review", got, flowtest.Mask("createdAt", "updatedAt"), replace)
 
 	done := callAsync(sess, f.connID, read)
 	req := f.pending(t)
@@ -527,7 +533,7 @@ func TestDbMcpReviewPerConnection(t *testing.T) {
 	if err != nil || held.IsError {
 		t.Fatalf("PendingResponse = %+v (%v)", held, err)
 	}
-	f.app.Contract(t, "dbmcp-review-connection", "ApprovalsService.List", []approvals.Item{req.Item}, flowharness.Mask("createdAt", "expiresAt"), replace)
+	f.app.Contract(t, "dbmcp-review-connection", "ApprovalsService.List", []approvals.Item{req.Item}, flowtest.Mask("createdAt", "expiresAt"), replace)
 	f.app.Contract(t, "dbmcp-review-connection", "DbMcpService.PendingResponse", held)
 	f.answer(t, true, req.RequestID)
 	if sent := wait(t, done); sent.IsError || text(sent) != held.Text {
@@ -557,7 +563,7 @@ func TestDbMcpReviewPerConnection(t *testing.T) {
 		t.Fatalf("withheld read = %q, want an error", text(w))
 	}
 
-	if _, err := setReview("maybe"); err == nil {
+	if _, err := setReview("maybe"); err == nil || !strings.Contains(err.Error(), "review") {
 		t.Fatal("file edit accepted an invalid review setting")
 	}
 	if cur := current(); cur.McpReview != (model.McpReview{Read: "inherit", Write: "inherit", Ddl: "inherit", Masked: "inherit"}) {

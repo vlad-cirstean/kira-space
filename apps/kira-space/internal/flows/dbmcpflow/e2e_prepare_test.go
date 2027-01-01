@@ -7,10 +7,11 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/prompts"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -54,6 +55,7 @@ func TestE2EPrepare(t *testing.T) {
 	sess := f.session(t)
 
 	// No window open: the prompts queue with no target until one opens.
+	f.app.WindowMgr.Vanish(t, f.window())
 	for _, c := range []map[string]any{
 		{"kind": "sql", "text": prepSQL, "connectionId": f.connID, "path": ""},
 		{"kind": "curl", "text": prepCurl},
@@ -74,14 +76,16 @@ func TestE2EPrepare(t *testing.T) {
 		}
 	}
 
-	f.app.W.Windows.Add("main", 0, nil, func() {})
+	f.app.Os(t, hostcall.OsEvent{Event: hostcall.OsReopen})
+	testx.WaitUntil(t, 10*time.Second, func() bool { return len(f.app.WindowMgr.Keys()) == 1 })
+	opened := f.window()
 	testx.WaitUntil(t, 10*time.Second, func() bool {
 		ps := preparePrompts(t, f)
 		if len(ps) != 3 {
 			return false
 		}
 		for _, p := range ps {
-			if p.Target != "main" {
+			if p.Target != opened {
 				return false
 			}
 		}

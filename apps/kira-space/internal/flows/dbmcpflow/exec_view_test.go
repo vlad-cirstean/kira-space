@@ -6,8 +6,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execcmd"
 )
+
+// execNote is execcmd.Note, which the wire types carry only inside a payload.
+type execNote struct {
+	Flag string       `json:"flag"`
+	Text string       `json:"text"`
+	Tone execcmd.Tone `json:"tone,omitempty"`
+	Arg  string       `json:"arg,omitempty"`
+}
 
 type viewStage struct {
 	Raw  string        `json:"raw"`
@@ -15,10 +23,10 @@ type viewStage struct {
 }
 
 type viewPayload struct {
-	Raw   string         `json:"raw"`
-	View  *execcmd.View  `json:"view"`
-	Notes []execcmd.Note `json:"notes"`
-	Stage *viewStage     `json:"stage"`
+	Raw   string        `json:"raw"`
+	View  *execcmd.View `json:"view"`
+	Notes []execNote    `json:"notes"`
+	Stage *viewStage    `json:"stage"`
 }
 
 // firstStage decodes the stage of an exec.run card payload; the payload must carry a view.
@@ -36,7 +44,7 @@ func firstStage(t *testing.T, payload []byte) viewStage {
 
 func bytesHasKey(b []byte, key string) bool { return strings.Contains(string(b), key) }
 
-func cardNotes(t *testing.T, payload []byte) []execcmd.Note {
+func cardNotes(t *testing.T, payload []byte) []execNote {
 	t.Helper()
 	var p viewPayload
 	if err := json.Unmarshal(payload, &p); err != nil {

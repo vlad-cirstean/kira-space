@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -61,9 +61,9 @@ func (f *fixture) connectThrottled(t *testing.T, perSec float64) {
 	}
 }
 
-func (f *fixture) userSlow(opID string) chan error {
+func (f *fixture) userSlow(t *testing.T, opID string) chan error {
 	done := make(chan error, 1)
-	go func() { done <- f.exec(opID, slowQuery) }()
+	go func() { done <- f.exec(t, opID, slowQuery) }()
 	return done
 }
 
@@ -85,7 +85,7 @@ func TestThrottleSerialAcrossUserAndMcp(t *testing.T) {
 			defer stop()
 
 			userOp := ids.NewID()
-			userDone := f.userSlow(userOp)
+			userDone := f.userSlow(t, userOp)
 			testx.WaitUntil(t, 10*time.Second, func() bool { return indexOf(marks(), oplog.DbEventOpStart, userOp) >= 0 })
 			if res := runQuery(t, sess, f.connID, "select 1"); res.IsError {
 				t.Fatalf("run_query = %q", text(res))
@@ -122,7 +122,7 @@ func TestThrottlePacesReads(t *testing.T) {
 	f.connectThrottled(t, 10) // burst 10
 	start := time.Now()
 	for i := 0; i < 15; i++ {
-		if err := f.exec(ids.NewID(), "select 1"); err != nil {
+		if err := f.exec(t, ids.NewID(), "select 1"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -149,7 +149,7 @@ func TestThrottleCancelFreesSlot(t *testing.T) {
 	op := waitListed(t, b, func(o listedOp) bool { return o.Type == "op" && o.Kind == "execute" })
 
 	next := make(chan error, 1)
-	go func() { next <- f.exec(ids.NewID(), "select 1") }()
+	go func() { next <- f.exec(t, ids.NewID(), "select 1") }()
 	select {
 	case err := <-next:
 		t.Fatalf("user read ran while the slot was held: %v", err)

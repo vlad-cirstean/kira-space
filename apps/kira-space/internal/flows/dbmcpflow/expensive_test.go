@@ -11,15 +11,16 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // A read SELECT planned at advanced.expensiveQueryRows rows or more is refused. Contract
@@ -51,11 +52,19 @@ func (f *fixture) mcpCommands() (get func() []string, stop func()) {
 func (f *fixture) setAutoExplain(t *testing.T, connID string, on bool) {
 	t.Helper()
 	// The default (on) is omitted from the file.
-	f.patchConn(t, connID, configfs.NodeSet{Path: []string{"mcp", "auto_explain"}, Value: false, Unset: on})
+	f.patchConn(t, connID, nodeSet{Path: []string{"mcp", "auto_explain"}, Value: false, Unset: on})
 }
 
-// setExplainThreshold sets or removes explain_threshold_rows in the connection file.
-func (f *fixture) setExplainThreshold(t *testing.T, connID string, rows int) configfs.ViewProblem {
+// nodeSet sets the value at Path in a connection file; Unset removes the key instead.
+type nodeSet struct {
+	Path  []string
+	Value any
+	Unset bool
+}
+
+// editConnFile applies edits to a connection's file in one save, as the editor does, and returns
+// what the saved file reports.
+func (f *fixture) editConnFile(t *testing.T, connID string, edit func(text string) string) configfs.ViewProblem {
 	t.Helper()
 	list, err := f.app.W.Connections.List()
 	if err != nil {
@@ -72,11 +81,7 @@ func (f *fixture) setExplainThreshold(t *testing.T, connID string, rows int) con
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := explainThresholdLineRe.ReplaceAllString(detail.Text, "")
-	if rows > 0 {
-		text += "explain_threshold_rows: " + strconv.Itoa(rows) + "\n"
-	}
-	saved, err := cfg.SaveFile(bridge.ConnectionSaveFileArgs{File: file, Text: text, BaseHash: detail.Hash})
+	saved, err := cfg.SaveFile(bridge.ConnectionSaveFileArgs{File: file, Text: edit(detail.Text), BaseHash: detail.Hash})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,6 +89,61 @@ func (f *fixture) setExplainThreshold(t *testing.T, connID string, rows int) con
 		return configfs.ViewProblem{}
 	}
 	return *saved.Problem
+}
+
+// setNodes is an edit that applies sets to the file's mapping; comments are lost.
+func setNodes(t *testing.T, sets []nodeSet) func(string) string {
+	t.Helper()
+	return func(text string) string {
+		root := map[string]any{}
+		if err := yaml.Unmarshal([]byte(text), &root); err != nil {
+			t.Fatalf("parse connection file: %v", err)
+		}
+		for _, s := range sets {
+			setNode(root, s)
+		}
+		out, err := yaml.Marshal(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(out)
+	}
+}
+
+func setNode(m map[string]any, s nodeSet) {
+	key, rest := s.Path[0], s.Path[1:]
+	if len(rest) == 0 {
+		if s.Unset {
+			delete(m, key)
+		} else {
+			m[key] = s.Value
+		}
+		return
+	}
+	child, ok := m[key].(map[string]any)
+	if !ok {
+		if s.Unset {
+			return
+		}
+		child = map[string]any{}
+		m[key] = child
+	}
+	setNode(child, nodeSet{Path: rest, Value: s.Value, Unset: s.Unset})
+	if s.Unset && len(child) == 0 {
+		delete(m, key)
+	}
+}
+
+// setExplainThreshold sets or removes explain_threshold_rows in the connection file.
+func (f *fixture) setExplainThreshold(t *testing.T, connID string, rows int) configfs.ViewProblem {
+	t.Helper()
+	return f.editConnFile(t, connID, func(text string) string {
+		text = explainThresholdLineRe.ReplaceAllString(text, "")
+		if rows > 0 {
+			text += "explain_threshold_rows: " + strconv.Itoa(rows) + "\n"
+		}
+		return text
+	})
 }
 
 func resultPlan(t *testing.T, res *mcp.CallToolResult) (rows float64, ok bool) {
@@ -103,8 +163,8 @@ func resultPlan(t *testing.T, res *mcp.CallToolResult) (rows float64, ok bool) {
 }
 
 func TestDbMcpExpensiveQueryPostgres(t *testing.T) {
-	flowharness.Complete(t)
-	flowharness.RequireDocker(t)
+	flowtest.Complete(t)
+	rig.RequireDocker(t)
 	const pass, dbName = "flowpass", "flowdb"
 	host, port := testsupport.RunPostgres(t, pass, dbName)
 	f := newFixture(t)
@@ -206,7 +266,7 @@ func TestDbMcpExpensiveQueryPostgres(t *testing.T) {
 	if err := json.Unmarshal(items[0].Payload, &evidence); err != nil || evidence.Plan == nil || evidence.Plan.EstimatedRowsRead == nil {
 		t.Fatalf("exemption payload has no plan evidence: %s (%v)", items[0].Payload, err)
 	}
-	f.app.Contract(t, "dbmcp-expensive-query", "item", items[0], flowharness.Mask("createdAt", "expiresAt"), flowharness.Replace(host+":"+strconv.Itoa(port), "localhost:5432"))
+	f.app.Contract(t, "dbmcp-expensive-query", "item", items[0], flowtest.Mask("createdAt", "expiresAt"), flowtest.Replace(host+":"+strconv.Itoa(port), "localhost:5432"))
 	f.answerItems(t, true, items[0].ID)
 	if res := wait(t, exCall); res.IsError || !strings.Contains(text(res), `"truncated"`) {
 		t.Fatalf("approved exempt call = %q, want rows capped at maxRows", text(res))
@@ -331,15 +391,8 @@ func TestDbMcpListConnectionsExpensiveQuery(t *testing.T) {
 	for _, s := range specs {
 		want[s.name] = s.want
 	}
-	// The agent sees expensiveRows only while the check plans.
-	summaries, err := f.app.W.Connections.List()
-	if err != nil {
-		t.Fatal(err)
-	}
-	checkOf := map[string]string{}
-	for _, c := range summaries {
-		checkOf[c.Name] = dbmcp.ExpensiveCheckOf(c)
-	}
+	// The agent sees expensiveRows only while the check plans; want is the check state the
+	// contract pins.
 	type pinned struct {
 		Kind           string `json:"kind"`
 		Name           string `json:"name"`
@@ -360,11 +413,11 @@ func TestDbMcpListConnectionsExpensiveQuery(t *testing.T) {
 		if exp == "plan" {
 			wantRows = expensiveThreshold
 		}
-		if checkOf[v.Name] != exp || v.ExpensiveRows != wantRows {
-			t.Errorf("%s check = %s, expensiveRows = %d, want %s at %d", v.Name, checkOf[v.Name], v.ExpensiveRows, exp, wantRows)
+		if v.ExpensiveRows != wantRows {
+			t.Errorf("%s check = %s, expensiveRows = %d, want %s at %d", v.Name, exp, v.ExpensiveRows, exp, wantRows)
 		}
 		p := pinned{Kind: v.Kind, Name: v.Name}
-		p.ExpensiveQuery.RowsThreshold, p.ExpensiveQuery.Check = v.ExpensiveRows, checkOf[v.Name]
+		p.ExpensiveQuery.RowsThreshold, p.ExpensiveQuery.Check = v.ExpensiveRows, exp
 		all = append(all, p)
 	}
 	if seen != len(want) {

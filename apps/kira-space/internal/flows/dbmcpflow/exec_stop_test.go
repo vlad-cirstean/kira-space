@@ -1,6 +1,7 @@
 package dbmcpflow
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -9,9 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -21,8 +24,8 @@ const execStopKey = "dbmcp-exec-stop"
 // TestExecStop: an exec run shows as a running row, Stop ends its process group, and the agent gets
 // the output so far.
 func TestExecStop(t *testing.T) {
-	captureLog(t)
 	k := newExecFixture(t)
+	k.captureLog(t)
 	dir := t.TempDir()
 	pids := func(name string) string { return filepath.Join(dir, name+".pids") }
 	k.app.Scenario(fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{
@@ -80,8 +83,8 @@ func TestExecStop(t *testing.T) {
 	})
 
 	t.Run("time cap", func(t *testing.T) {
-		k.app.W.DbMcp.ExecTimeCapScale = 0.001 // the 30 minute follow cap becomes 1.8 s; 180 ms fired before the fake process printed under load
-		t.Cleanup(func() { k.app.W.DbMcp.ExecTimeCapScale = 0 })
+		k.setExec(t, testseam.SetExecArgs{TimeCapScale: new(0.001)}) // the 30 minute follow cap becomes 1.8 s; 180 ms fired before the fake process printed under load
+		t.Cleanup(func() { k.setExec(t, testseam.SetExecArgs{}) })
 		res := wait(t, follow("cap-pod"))
 		if !res.IsError || !strings.Contains(text(res), "time cap for kubectl follow form") || !strings.Contains(text(res), "capped") {
 			t.Fatalf("capped = error %v %q, want the cap named and the output so far", res.IsError, text(res))
@@ -112,8 +115,8 @@ func TestExecStop(t *testing.T) {
 	})
 }
 
-func execStopMasks() []flowharness.ContractOption {
-	return []flowharness.ContractOption{flowharness.Mask("id", "startedAt", "durationMs")}
+func execStopMasks() []wireapp.ContractOption {
+	return []wireapp.ContractOption{flowtest.Mask("id", "startedAt", "durationMs")}
 }
 
 // execRow waits for the newest exec row of kind in status.
@@ -122,7 +125,9 @@ func (k *execFixture) execRow(t *testing.T, kind, status string) oplog.Record {
 	var row oplog.Record
 	testx.WaitUntil(t, 10*time.Second, func() bool {
 		for _, r := range k.opsRecent(t) {
-			if r.Category == oplog.CategoryExec && r.Kind == kind && r.Status == status && r.Command != nil {
+			if r.Category == oplog.CategoryExec && r.Kind == kind && r.Status == status && r.Command != nil &&
+				// A running row is published before its stop handler, then again with it.
+				(status != oplog.StatusRunning || r.Cancellable) {
 				row = r
 				return true
 			}
@@ -164,4 +169,12 @@ func assertGone(t *testing.T, pid, child int) {
 	t.Helper()
 	gone := func(p int) bool { return syscall.Kill(p, 0) == syscall.ESRCH }
 	testx.WaitUntil(t, 8*time.Second, func() bool { return gone(pid) && gone(child) && gone(-pid) })
+}
+
+// setExec moves the exec test settings; the zero args restore both.
+func (f *fixture) setExec(t *testing.T, args testseam.SetExecArgs) {
+	t.Helper()
+	if err := f.app.Test.SetExec(context.Background(), args); err != nil {
+		t.Fatal(err)
+	}
 }

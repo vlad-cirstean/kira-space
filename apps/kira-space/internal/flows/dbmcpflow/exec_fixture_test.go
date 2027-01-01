@@ -7,11 +7,11 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execrules"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 )
 
 // kubectlLevels lets these flows' kubectl runs go unasked; writes and deletes still ask.
@@ -34,11 +34,12 @@ type execFixture struct {
 	sess *mcp.ClientSession
 }
 
-func newExecFixture(t *testing.T, opts ...flowharness.Opt) *execFixture {
+func newExecFixture(t *testing.T, opts ...wireapp.Opt) *execFixture {
 	t.Helper()
-	f := newFixture(t, opts...)
-	k := &execFixture{fixture: f, cfg: filepath.Join(f.app.Home, "kubeconfig")}
-	t.Setenv("KUBECONFIG", k.cfg)
+	// The backend reads KUBECONFIG from its own environment, set before it starts.
+	cfg := filepath.Join(t.TempDir(), "kubeconfig")
+	f := newFixture(t, append([]wireapp.Opt{wireapp.WithEnv("KUBECONFIG", cfg)}, opts...)...)
+	k := &execFixture{fixture: f, cfg: cfg}
 	var err error
 	k.sess, err = f.connect(t, f.token(t))
 	if err != nil {

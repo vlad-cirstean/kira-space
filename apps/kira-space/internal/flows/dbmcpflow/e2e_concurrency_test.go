@@ -8,8 +8,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -33,7 +34,7 @@ type e13Rig struct {
 func (r e13Rig) raiseFive(t *testing.T) ([]chan callOutcome, []approvals.Item) {
 	t.Helper()
 	f := r.f
-	f.app.W.Kept.ClearAll()
+	f.clearKept(t)
 	f.keep(t, externalScope, "ids", "[1,2]")
 	input := execInputGet(r.envID, "{{base_url}}/echo?m=m4&k={{secret.apikey}}")
 	prompted := withMode(r.promptConn, selectStmt, "read")
@@ -60,8 +61,8 @@ func (r e13Rig) raiseFive(t *testing.T) ([]chan callOutcome, []approvals.Item) {
 }
 
 func TestE2EConcurrency(t *testing.T) {
-	captureLog(t)
-	f := newFixture(t, flowharness.WithDbMcpLimits(fakeRowsLimit{}, fakeTimeLimit{}))
+	f := newFixture(t, wireapp.WithDbMcpLimits("rows", "time"))
+	f.captureLog(t)
 	srv, a, envID := f.execSetup(t, "127.0.0.1", false)
 	s, _ := f.studioSession(t, "e13-s")
 	r := e13Rig{f: f, a: a, b: f.session(t), s: s, envID: envID, echo: srv.URL + "/echo",
@@ -89,7 +90,7 @@ func TestE2EConcurrency(t *testing.T) {
 
 	t.Run("five cards queue in order and are answered in reverse", func(t *testing.T) {
 		calls, items := r.raiseFive(t)
-		ro := append(slices.Clip(opts), flowharness.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
+		ro := append(slices.Clip(opts), flowtest.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
 		f.app.Contract(t, concurrencyKey, "ApprovalsService.List#five", items, ro...)
 		held := f.pendingResponse(t, strings.TrimPrefix(items[2].ID, items[2].Kind+":"))
 		f.app.Contract(t, concurrencyKey, "DbMcpService.PendingResponse#five", held, ro...)
@@ -121,7 +122,7 @@ func TestE2EConcurrency(t *testing.T) {
 		for i, it := range items {
 			ids[i] = it.ID
 		}
-		ro := append(slices.Clip(opts), flowharness.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
+		ro := append(slices.Clip(opts), flowtest.Replace(f.keptID(t, externalScope, "ids"), "kv_ids"))
 		f.app.Contract(t, concurrencyKey, "ApprovalsService.List#all", items, ro...)
 		held := f.pendingResponse(t, strings.TrimPrefix(items[2].ID, items[2].Kind+":"))
 		f.app.Contract(t, concurrencyKey, "DbMcpService.PendingResponse#all", held, ro...)
@@ -147,7 +148,7 @@ func TestE2EConcurrency(t *testing.T) {
 	})
 
 	t.Run("two commits to one name: the last delivered wins and a pinned card is withdrawn", func(t *testing.T) {
-		f.app.W.Kept.ClearAll()
+		f.clearKept(t)
 		f.keep(t, externalScope, "ids", "[9]")
 		notes := f.notesBodies(t)
 		first := callToolAsync(r.a, "run_query", f.querySelectArgs("select id, body from notes order by id", "read", "1", map[string]string{"ids": "[1]"}))
@@ -178,7 +179,7 @@ func TestE2EConcurrency(t *testing.T) {
 	})
 
 	t.Run("an answer for everything approves what can be and leaves the card that needs a value", func(t *testing.T) {
-		f.app.W.Kept.ClearAll()
+		f.clearKept(t)
 		f.keep(t, externalScope, "ids", "[1,2]")
 		exempt := f.querySelectArgs(e12Exempt, "read", ".rowCount", nil, "ids")
 		id := exemptionID(t, callTool(t, r.a, "run_query", exempt))

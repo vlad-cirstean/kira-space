@@ -10,9 +10,11 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/keptvars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -28,7 +30,7 @@ const (
 var dbKeepW = map[string]string{"w": "[1,2]"}
 
 func TestE2EHeldWritesDB(t *testing.T) {
-	f := newFixture(t, flowharness.WithApprovalTimeout(2*time.Second))
+	f := newFixture(t, wireapp.WithApprovalTimeout(2*time.Second))
 	sess := f.session(t)
 	f.mcpSet(t, map[string]string{"review.read": "review"})
 	opts := selectChainOpts(f)
@@ -50,7 +52,7 @@ func TestE2EHeldWritesDB(t *testing.T) {
 	}
 	reset := func(t *testing.T) {
 		t.Helper()
-		f.app.W.Kept.ClearAll()
+		f.clearKept(t)
 		testx.WaitUntil(t, 10*time.Second, func() bool { return f.queueLen(t) == 0 })
 	}
 
@@ -77,8 +79,8 @@ func TestE2EHeldWritesDB(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		f.app.Contract(t, heldKey, "KeptVarsService.List#afterSend", list, flowharness.Mask("createdAt", "expiresAt"), flowharness.Replace(e.ID, "kv_w"))
-		f.app.Contract(t, heldKey, "result#send", text(res), flowharness.Mask("expiresInSeconds"))
+		f.app.Contract(t, heldKey, "KeptVarsService.List#afterSend", list, flowtest.Mask("createdAt", "expiresAt"), flowtest.Replace(e.ID, "kv_w"))
+		f.app.Contract(t, heldKey, "result#send", text(res), flowtest.Mask("expiresInSeconds"))
 		reset(t)
 	})
 
@@ -129,7 +131,7 @@ func TestE2EHeldWritesDB(t *testing.T) {
 
 	t.Run("the name is a user entry", func(t *testing.T) {
 		f.mcpSet(t, map[string]string{"review.read": "send"})
-		user, err := f.app.W.Kept.Put(keptvars.Put{
+		user, err := f.put(t, testseam.KeepVariableArgs{
 			Scope: externalScope, Name: "w", Value: json.RawMessage(`"typed"`), Secret: true,
 			Source: keptvars.Source{Kind: keptvars.SourceUser, MCP: "exec", Tool: "exec", Request: "input w", Client: "claude-code"},
 		})
@@ -137,7 +139,7 @@ func TestE2EHeldWritesDB(t *testing.T) {
 			t.Fatal(err)
 		}
 		res := callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", "1", map[string]string{"w": `"other"`}))
-		if res.IsError || !strings.Contains(text(res), `"tempNotSet":[{"name":"w","error":"`+keptvars.ErrNameTaken.Error()+`"}]`) || strings.Contains(text(res), `"tempSet":[`) {
+		if res.IsError || !strings.Contains(text(res), `"tempNotSet":[{"name":"w","error":"`+keptNameTaken+`"}]`) || strings.Contains(text(res), `"tempSet":[`) {
 			t.Fatalf("result = %q, want the output and tempNotSet naming the user entry", text(res))
 		}
 		if e, ok := f.keptValue(t, "w"); !ok || e.ID != user.ID || string(e.Value) != `"typed"` {
@@ -148,15 +150,15 @@ func TestE2EHeldWritesDB(t *testing.T) {
 	})
 
 	t.Run("the scope holds 64 entries", func(t *testing.T) {
-		for i := range keptvars.MaxScopeEntries {
+		for i := range keptMaxPerScope {
 			f.keep(t, externalScope, fmt.Sprintf("n%d", i), "1")
 		}
 		res := callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", "1", dbKeepW))
-		capMsg, _ := json.Marshal(keptvars.ErrScopeFull.Error())
+		capMsg, _ := json.Marshal(keptScopeFull)
 		if res.IsError || !strings.Contains(text(res), `"tempNotSet":[{"name":"w","error":`+string(capMsg)+`}]`) {
 			t.Fatalf("result = %q, want tempNotSet naming the scope cap", text(res))
 		}
-		if n := len(f.app.W.Kept.List(externalScope)); n != keptvars.MaxScopeEntries {
+		if n := len(f.keptIn(t, externalScope)); n != keptMaxPerScope {
 			t.Fatalf("%d entries, want 64 and nothing evicted", n)
 		}
 		noW(t)

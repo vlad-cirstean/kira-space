@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/internal/llmprompts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/llmprompts"
 )
 
 // Edited instructions and a tool description reach the next MCP session with no restart.
@@ -28,9 +28,9 @@ func TestEditedPromptsReachNewSession(t *testing.T) {
 	var changes []llmprompts.Change
 	for _, p := range l.Prompts {
 		switch p.ID {
-		case llmprompts.DbmcpInstructions.ID():
+		case "dbmcp.instructions":
 			changes = append(changes, llmprompts.Change{ID: p.ID, Text: instructions, BaseHash: p.Hash})
-		case llmprompts.DbmcpToolRunQuery.ID():
+		case "dbmcp.tool.run_query":
 			changes = append(changes, llmprompts.Change{ID: p.ID, Text: runQuery, BaseHash: p.Hash})
 		}
 	}

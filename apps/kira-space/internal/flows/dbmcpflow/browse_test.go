@@ -1,7 +1,6 @@
 package dbmcpflow
 
 import (
-	"context"
 	"encoding/json"
 	"slices"
 	"strconv"
@@ -12,28 +11,28 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
-	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // browse_table. UI half: tests/ui/connection-mcp-masked.spec.ts, contract dbmcp-browse.
 
 func tablePath(db string, parts ...string) string {
-	segs := []model.PathSegment{{Kind: "database", Name: db}}
+	segs := []pathSegment{{Kind: "database", Name: db}}
 	kinds := []string{"schema", "table"}
 	if len(parts) == 1 {
 		kinds = []string{"table"}
 	}
 	for i, p := range parts {
-		segs = append(segs, model.PathSegment{Kind: kinds[i], Name: p})
+		segs = append(segs, pathSegment{Kind: kinds[i], Name: p})
 	}
-	return model.EncodePath(segs)
+	return encodePath(segs)
 }
 
 func (f *fixture) seedPeople(t *testing.T) {
@@ -297,9 +296,7 @@ func TestDbMcpBrowseTables(t *testing.T) {
 	sess := f.session(t)
 	count, stop := f.readOps()
 	defer stop()
-	if err := f.app.W.ConnectionFiles.Patch(f.connID, configfs.NodeSet{Path: []string{"mcp", "tables"}, Value: []string{"notes"}}); err != nil {
-		t.Fatal(err)
-	}
+	f.patchConn(t, f.connID, nodeSet{Path: []string{"mcp", "tables"}, Value: []string{"notes"}})
 	wantRefusal(t, browse(t, sess, f.connID, nil), "not listed: people")
 	time.Sleep(200 * time.Millisecond)
 	if n := count(); n != 0 {
@@ -331,8 +328,8 @@ func TestDbMcpBrowsePrompt(t *testing.T) {
 	sess := f.session(t)
 	f.mcpSet(t, map[string]string{"masked": "prompt"})
 	f.maskColumn(t, "people", "email")
-	replace := flowharness.Replace(f.dbPath, "/data/mcp.db")
-	f.app.Contract(t, "dbmcp-browse", "ConnectionsService.List#masked", f.summary(t), flowharness.Mask("createdAt", "updatedAt"), replace)
+	replace := flowtest.Replace(f.dbPath, "/data/mcp.db")
+	f.app.Contract(t, "dbmcp-browse", "ConnectionsService.List#masked", f.summary(t), flowtest.Mask("createdAt", "updatedAt"), replace)
 
 	args := map[string]any{"columns": []string{"id", "name"}, "filters": []map[string]any{{"column": "name", "op": "eq", "value": "O'Brien"}}, "order": []map[string]any{{"column": "id", "direction": "desc"}}, "limit": 10}
 	done := browseAsync(sess, f.connID, args)
@@ -345,7 +342,7 @@ func TestDbMcpBrowsePrompt(t *testing.T) {
 	if req.Statement != wantSQL {
 		t.Fatalf("statement = %q, want %q", req.Statement, wantSQL)
 	}
-	f.app.Contract(t, "dbmcp-browse", "ApprovalsService.List#browse", []approvals.Item{req.Item}, flowharness.Mask("createdAt", "expiresAt"), replace)
+	f.app.Contract(t, "dbmcp-browse", "ApprovalsService.List#browse", []approvals.Item{req.Item}, flowtest.Mask("createdAt", "expiresAt"), replace)
 	f.answerItems(t, true, req.Item.ID)
 	out := decodeBrowse(t, wait(t, done))
 	if got := out.names("name"); len(got) != 1 || got[0] != "O'Brien" {
@@ -421,9 +418,7 @@ func TestDbMcpBrowseReviewSettingsChanged(t *testing.T) {
 	for name, change := range map[string]func(*testing.T, *fixture){
 		"column review turned on": func(t *testing.T, f *fixture) { f.setReviewed(t, "people.id") },
 		"table taken off the list": func(t *testing.T, f *fixture) {
-			if err := f.app.W.ConnectionFiles.Patch(f.connID, configfs.NodeSet{Path: []string{"mcp", "tables"}, Value: []string{"notes"}}); err != nil {
-				t.Fatal(err)
-			}
+			f.patchConn(t, f.connID, nodeSet{Path: []string{"mcp", "tables"}, Value: []string{"notes"}})
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -498,28 +493,20 @@ func TestDbMcpBrowseList(t *testing.T) {
 
 func TestDbMcpBrowseInvalidMasked(t *testing.T) {
 	f := newFixture(t)
-	err := f.app.W.ConnectionFiles.Patch(f.connID, configfs.NodeSet{Path: []string{"mcp", "masked"}, Value: "sometimes"})
+	before := f.summary(t).McpMaskedMode
+	err := f.tryPatch(t, f.connID, nodeSet{Path: []string{"mcp", "masked"}, Value: "sometimes"})
 	if err == nil || !strings.Contains(err.Error(), "mcp.masked") {
 		t.Fatalf("Patch mcp.masked = %v, want an mcp.masked problem", err)
 	}
-}
-
-// fakeBrowseLimit stands in for the row estimate: a preview filtering on 'big' is over the limit.
-type fakeBrowseLimit struct{}
-
-func (fakeBrowseLimit) Name() string { return dbmcp.LimitExpensiveQuery }
-
-func (fakeBrowseLimit) Check(_ context.Context, c dbmcp.LimitCall) (*dbmcp.LimitHit, error) {
-	if c.Mode != "masked" || !strings.Contains(c.SQL, "'big'") {
-		return nil, nil
+	if after := f.summary(t).McpMaskedMode; after != before {
+		t.Fatalf("masked mode after a refused file edit = %q, want %q", after, before)
 	}
-	return &dbmcp.LimitHit{Limit: dbmcp.LimitExpensiveQuery, Measured: 5000, Max: 1000, Unit: dbmcp.UnitRows}, nil
 }
 
 // A browse over a limit takes the exemption path: the refusal says how to narrow, approve runs the
 // page, deny keeps the limit.
 func TestDbMcpBrowseExemption(t *testing.T) {
-	f := newFixture(t, flowharness.WithDbMcpLimits(fakeBrowseLimit{}))
+	f := newFixture(t, wireapp.WithDbMcpLimits("browse"))
 	f.seedPeople(t)
 	f.execSQL(t, "insert into people (name, email) values ('big', 'big@x.io')")
 	sess := f.session(t)
@@ -560,8 +547,8 @@ func TestDbMcpBrowseExemption(t *testing.T) {
 // Real EXPLAIN: an unfiltered read of a big table is refused with the browse hint, a selective one
 // passes with its plan.
 func TestDbMcpBrowseExpensiveQueryPostgres(t *testing.T) {
-	flowharness.Complete(t)
-	flowharness.RequireDocker(t)
+	flowtest.Complete(t)
+	rig.RequireDocker(t)
 	const pass, dbName = "flowpass", "flowdb"
 	host, port := testsupport.RunPostgres(t, pass, dbName)
 	f := newFixture(t)
@@ -685,7 +672,7 @@ func TestDbMcpBrowseCountPrompt(t *testing.T) {
 
 // A count over a limit takes the exemption path bound to count; dropping count makes another spec.
 func TestDbMcpBrowseCountExemption(t *testing.T) {
-	f := newFixture(t, flowharness.WithDbMcpLimits(fakeBrowseLimit{}))
+	f := newFixture(t, wireapp.WithDbMcpLimits("browse"))
 	f.seedPeople(t)
 	f.execSQL(t, "insert into people (name, email) values ('big', 'big@x.io')")
 	sess := f.session(t)

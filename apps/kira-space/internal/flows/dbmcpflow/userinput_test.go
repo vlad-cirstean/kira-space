@@ -5,10 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/keptvars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // typedSecret is what the user types in the card; nothing the agent, a log or the op log holds may
@@ -33,8 +35,8 @@ type inputPayload struct {
 // gate and shows it once confirmed; UI half: kept-variables-user.spec.ts.
 func TestKeptVarsUserReveal(t *testing.T) {
 	f := newFixture(t)
-	f.app.W.Kept.ClearAll()
-	m, err := f.app.W.Kept.Put(keptvars.Put{
+	f.clearKept(t)
+	m, err := f.put(t, testseam.KeepVariableArgs{
 		Scope: externalScope, Name: "apikey", Value: json.RawMessage(`"` + typedSecret + `"`), Secret: true,
 		Origin: "https://api.example.test",
 		Source: keptvars.Source{Kind: keptvars.SourceUser, MCP: "exec", Tool: "exec", Request: "GET https://api.example.test/users", Client: "claude-code"},
@@ -42,7 +44,7 @@ func TestKeptVarsUserReveal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	opts := []flowharness.ContractOption{flowharness.Replace(m.ID, "kv_apikey"), flowharness.Mask("createdAt", "expiresAt")}
+	opts := []wireapp.ContractOption{flowtest.Replace(m.ID, "kv_apikey"), flowtest.Mask("createdAt", "expiresAt")}
 
 	list, err := f.app.W.KeptVars.List()
 	if err != nil || len(list.Entries) != 1 {

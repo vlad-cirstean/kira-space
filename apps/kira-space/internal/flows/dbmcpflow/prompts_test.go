@@ -2,15 +2,15 @@ package dbmcpflow
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/flowtest/notifysink"
-	"github.com/kirathecat/kira-studio/internal/prompts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/prompts"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -35,9 +35,8 @@ func (f *fixture) dbmcpEntries(t *testing.T, n int) []prompts.Routed {
 
 func TestDbMcpApprovalRoutes(t *testing.T) {
 	f := newFixture(t)
-	sink := notifysink.New()
-	f.app.W.Prompts.SetSink(sink)
-	f.app.W.Windows.Add("w1", 0, nil, func() {})
+	window := f.window()
+	f.away()
 
 	sess, err := f.connect(t, f.token(t))
 	if err != nil {
@@ -54,14 +53,14 @@ func TestDbMcpApprovalRoutes(t *testing.T) {
 
 	req := f.pending(t)
 	e := f.dbmcpEntries(t, 1)[0]
-	if e.Ref != req.Item.ID || e.Target != "w1" || e.Origin != "" {
+	if e.Ref != req.Item.ID || e.Target != window || e.Origin != "" {
 		t.Fatalf("entry = %+v, want ref %s targeted at w1", e, req.Item.ID)
 	}
 	if strings.Contains(e.Title, "insert") || !strings.Contains(e.Title, "notes db") {
 		t.Fatalf("title %q must name the connection and never the statement", e.Title)
 	}
-	f.app.Contract(t, "dbmcp-route", "PromptsService.List#approval", e, flowharness.Mask("createdAt", "id", "ref"))
-	note, ok := sink.Shown("prompt:approval")
+	f.app.Contract(t, "dbmcp-route", "PromptsService.List#approval", e, flowtest.Mask("createdAt", "id", "ref"), flowtest.Replace(window, "w1"))
+	note, ok := f.notified("prompt:approval")
 	if !ok || strings.Contains(note.Title+note.Body, "insert") {
 		t.Fatalf("note = %+v, %v; want one without the statement", note, ok)
 	}
@@ -71,7 +70,7 @@ func TestDbMcpApprovalRoutes(t *testing.T) {
 		t.Fatalf("denied write = %+v, want a tool error", res)
 	}
 	f.dbmcpEntries(t, 0)
-	testx.WaitUntil(t, 10*time.Second, func() bool { _, ok := sink.Shown("prompt:approval"); return !ok })
+	testx.WaitUntil(t, 10*time.Second, func() bool { return slices.Contains(f.app.Notifications.Cleared(), "prompt:approval") })
 
 	// A request abandoned by its client withdraws the popup too.
 	abandon, cancel := context.WithCancel(ctx)

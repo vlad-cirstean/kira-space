@@ -5,11 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execrules"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
@@ -18,8 +19,8 @@ const execKubeSelectKey = "e2e-exec-kube-select"
 // TestE2EExecKubeSelect: kubectl output narrowed with select, kept with keep, then read by a later
 // curl as {{secret.pod}}; UI half: tests/ui/studio/e2e-exec-kube-select.spec.ts.
 func TestE2EExecKubeSelect(t *testing.T) {
-	captureLog(t)
 	k := newExecFixture(t)
+	k.captureLog(t)
 	k.app.Scenario(fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{
 		{Match: "get pods", Stdout: `{"items":[{"metadata":{"name":"web-1"}},{"metadata":{"name":"web-2"}}]}`},
 	}})
@@ -56,7 +57,7 @@ func TestE2EExecKubeSelect(t *testing.T) {
 		args := execCurlArgs(envID, curlCmd("GET", srv.URL+"/echo", hdr("X-Pod", "{{secret.pod}}")))
 		pending := callToolAsync(sess, "exec", args)
 		req := k.pending(t)
-		ro := slices.Concat(opts, []flowharness.ContractOption{flowharness.Replace(k.keptID(t, externalScope, "pod"), "kv_pod")})
+		ro := slices.Concat(opts, []wireapp.ContractOption{flowtest.Replace(k.keptID(t, externalScope, "pod"), "kv_pod")})
 		k.app.Contract(t, execKubeSelectKey, "ApprovalsService.List#curl", []approvals.Item{req.Item}, ro...)
 		k.answerItems(t, true, req.Item.ID)
 		res := wait(t, pending)

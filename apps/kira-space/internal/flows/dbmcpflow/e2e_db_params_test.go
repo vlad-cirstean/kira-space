@@ -5,11 +5,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/keptvars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // Backend half of tests/ui/studio/e2e-db-params.spec.ts (contract e2e-db-params): kept lists and
@@ -25,7 +27,7 @@ const (
 
 func TestE2EDbParams(t *testing.T) {
 	f := newFixture(t)
-	captureLog(t)
+	f.captureLog(t)
 	sess := f.session(t)
 
 	t.Run("keep stores 1000 ids and the next read binds them", func(t *testing.T) {
@@ -61,7 +63,7 @@ func TestE2EDbParams(t *testing.T) {
 			len(pl.Kept) != 1 || pl.Kept[0].ID != word.ID || pl.Kept[0].Preview != string(quoted) {
 			t.Fatalf("payload = %+v, want word at ? 1 with its preview", pl)
 		}
-		opts := []flowharness.ContractOption{flowharness.Mask("createdAt", "expiresAt", "cwd"), flowharness.Replace(word.ID, "kv_word"), flowharness.Replace(f.dbPath, "/data/mcp.db")}
+		opts := []wireapp.ContractOption{flowtest.Mask("createdAt", "expiresAt", "cwd"), flowtest.Replace(word.ID, "kv_word"), flowtest.Replace(f.dbPath, "/data/mcp.db")}
 		f.app.Contract(t, dbParamsKey, "ApprovalsService.List#write", []approvals.Item{req.Item}, opts...)
 		f.app.Contract(t, dbParamsKey, "args:ApprovalsService.Answer#write", approvals.AnswerArgs{IDs: []string{req.Item.ID}, Approve: true})
 		f.answer(t, true, req.RequestID)
@@ -97,7 +99,7 @@ func TestE2EDbParams(t *testing.T) {
 
 	t.Run("a value the user typed is refused as a param", func(t *testing.T) {
 		const typed = "e2e-typed-secret-7Q9"
-		if _, err := f.app.W.Kept.Put(keptvars.Put{
+		if _, err := f.put(t, testseam.KeepVariableArgs{
 			Scope: externalScope, Name: "apikey", Value: json.RawMessage(`"` + typed + `"`), Secret: true,
 			Source: keptvars.Source{Kind: keptvars.SourceUser, MCP: "exec", Tool: "exec", Request: "input apikey", Client: "claude-code"},
 		}); err != nil {

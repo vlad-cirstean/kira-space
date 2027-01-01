@@ -9,10 +9,10 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -109,7 +109,7 @@ func TestDbMcpKeptParams(t *testing.T) {
 		t.Fatalf("sites = %+v in %q, want the ? and params[0]", pl.Kept[0].Sites, pl.Statement)
 	}
 	f.app.Contract(t, "dbmcp-kept-params", "ApprovalsService.List", []approvals.Item{req.Item},
-		flowharness.Mask("createdAt", "expiresAt", "cwd"), flowharness.Replace(word.ID, "kv_word"), flowharness.Replace(f.dbPath, "/data/mcp.db"))
+		flowtest.Mask("createdAt", "expiresAt", "cwd"), flowtest.Replace(word.ID, "kv_word"), flowtest.Replace(f.dbPath, "/data/mcp.db"))
 	f.app.Contract(t, "dbmcp-kept-params", "args:ApprovalsService.Answer", approvals.AnswerArgs{IDs: []string{req.Item.ID}, Approve: true})
 
 	f.answer(t, true, req.RequestID)
@@ -212,7 +212,7 @@ func TestDbMcpKeptParamsRefusals(t *testing.T) {
 	f.keep(t, externalScope, "n", "1")
 	f.keep(t, externalScope, "obj", `{"a":1}`)
 	f.keep(t, externalScope, "mixed", `[1,"a"]`)
-	if _, err := f.app.W.Kept.Put(keptvars.Put{Scope: externalScope, Name: "token", Value: json.RawMessage(`"s3cret"`), Secret: true, Source: keptSource}); err != nil {
+	if _, err := f.put(t, testseam.KeepVariableArgs{Scope: externalScope, Name: "token", Value: json.RawMessage(`"s3cret"`), Secret: true, Source: keptSource}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -256,7 +256,7 @@ func TestDbMcpKeptParamsExemption(t *testing.T) {
 		t.Fatalf("item = %s %+v, want a db.exemption naming n", items[0].Kind, pl)
 	}
 	f.app.Contract(t, "dbmcp-kept-params-exemption", "ApprovalsService.List", items,
-		flowharness.Mask("createdAt", "expiresAt", "cwd"), flowharness.Replace(meta.ID, "kv_n"), flowharness.Replace(f.dbPath, "/data/mcp.db"))
+		flowtest.Mask("createdAt", "expiresAt", "cwd"), flowtest.Replace(meta.ID, "kv_n"), flowtest.Replace(f.dbPath, "/data/mcp.db"))
 	f.answerItems(t, true, items[0].ID)
 	res := wait(t, pending)
 	if res.IsError || !strings.Contains(text(res), "one") {

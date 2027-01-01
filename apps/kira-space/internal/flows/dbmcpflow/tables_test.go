@@ -7,8 +7,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 )
 
 // table allow list, which covers browsing only; UI half: tests/ui/connection-mcp-tables.spec.ts,
@@ -27,7 +26,7 @@ func TestDbMcpTableAllowList(t *testing.T) {
 		t.Fatalf("select without a list = %q, want rows", text(r))
 	}
 
-	if err := f.app.W.ConnectionFiles.Patch(f.connID, configfs.NodeSet{Path: []string{"mcp", "tables"}, Value: []string{"notes"}}); err != nil {
+	if err := f.tryPatch(t, f.connID, nodeSet{Path: []string{"mcp", "tables"}, Value: []string{"notes"}}); err != nil {
 		t.Fatalf("Patch mcp.tables: %v", err)
 	}
 
@@ -132,11 +131,11 @@ func TestDbMcpTableAllowList(t *testing.T) {
 	f.app.Contract(t, "dbmcp-tables", "DbMcpService.Tables", listing)
 
 	// [] means none; removing the key means all again.
-	if err := f.app.W.ConnectionFiles.Patch(f.connID, configfs.NodeSet{Path: []string{"mcp", "tables"}, Value: []string{}}); err != nil {
+	if err := f.tryPatch(t, f.connID, nodeSet{Path: []string{"mcp", "tables"}, Value: []string{}}); err != nil {
 		t.Fatalf("Patch empty list: %v", err)
 	}
 	refused("notes")
-	if err := f.app.W.ConnectionFiles.Patch(f.connID, configfs.NodeSet{Path: []string{"mcp"}, Value: map[string]any{"enabled": true}}); err != nil {
+	if err := f.tryPatch(t, f.connID, nodeSet{Path: []string{"mcp"}, Value: map[string]any{"enabled": true}}); err != nil {
 		t.Fatalf("Patch remove list: %v", err)
 	}
 	allowed("secret")
@@ -151,7 +150,7 @@ func TestDbMcpTableAllowListBypassAttempts(t *testing.T) {
 		"insert into secret (token) values ('hush')",
 		"create view secret_view as select * from secret",
 	)
-	if err := f.app.W.ConnectionFiles.Patch(f.connID, configfs.NodeSet{Path: []string{"mcp", "tables"}, Value: []string{"notes"}}); err != nil {
+	if err := f.tryPatch(t, f.connID, nodeSet{Path: []string{"mcp", "tables"}, Value: []string{"notes"}}); err != nil {
 		t.Fatalf("Patch mcp.tables: %v", err)
 	}
 	notes := tablePath("main", "notes")

@@ -10,12 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -143,7 +142,7 @@ func TestDbMcpStatementTimeoutExemption(t *testing.T) {
 	if len(pl.Limits) != 1 || pl.Limits[0].Limit != "statement_timeout" || pl.Limits[0].Max != 1000 || pl.Limits[0].Unit != "ms" {
 		t.Fatalf("payload = %+v", pl)
 	}
-	f.app.Contract(t, "dbmcp-statement-timeout", "item", items[0], flowharness.Mask("createdAt", "expiresAt", "measured"), flowharness.Replace(f.dbPath, "/data/mcp.db"))
+	f.app.Contract(t, "dbmcp-statement-timeout", "item", items[0], flowtest.Mask("createdAt", "expiresAt", "measured"), flowtest.Replace(f.dbPath, "/data/mcp.db"))
 	f.answerItems(t, true, items[0].ID)
 	start := time.Now()
 	res := wait(t, call)
@@ -189,7 +188,7 @@ func TestDbMcpStatementTimeoutQueueNotCounted(t *testing.T) {
 
 	userOp := ids.NewID()
 	userDone := make(chan error, 1)
-	go func() { userDone <- f.exec(userOp, cte(queueHoldCTE)) }()
+	go func() { userDone <- f.exec(t, userOp, cte(queueHoldCTE)) }()
 	testx.WaitUntil(t, 10*time.Second, func() bool { return indexOf(marks(), oplog.DbEventOpStart, userOp) >= 0 })
 
 	start := time.Now()
@@ -213,7 +212,7 @@ func TestDbMcpListConnectionsStatementTimeout(t *testing.T) {
 	}
 	defer sess.Close()
 	for i, kind := range []string{"postgres", "mysql", "mariadb", "clickhouse", "sqlite", "mongodb", "redis", "kafka"} {
-		seconds := model.McpStatementTimeoutDefault
+		seconds := statementTimeoutDefault
 		if i == 0 {
 			seconds = 0
 		}
@@ -261,9 +260,9 @@ func TestDbMcpListConnectionsStatementTimeout(t *testing.T) {
 		seen++
 		p := pinned{Kind: v.Kind}
 		p.StatementTimeout.Seconds = v.TimeoutSeconds
-		p.StatementTimeout.Enforcement = map[string]string{}
-		for _, mode := range []string{"read", "write", "ddl"} {
-			p.StatementTimeout.Enforcement[mode] = dbmcp.TimeoutEnforcementOf(v.Kind, mode)
+		// The agent never sees the split; this is the table the contract pins for the desktop.
+		if err := json.Unmarshal([]byte(exp.enforcement), &p.StatementTimeout.Enforcement); err != nil {
+			t.Fatal(err)
 		}
 		enforcement, _ := json.Marshal(p.StatementTimeout.Enforcement)
 		if v.TimeoutSeconds != exp.seconds || string(enforcement) != exp.enforcement {

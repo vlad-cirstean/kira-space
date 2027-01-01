@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mask"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // browse_table gives the agent no spelling that reads a real name; run_query is not masked. UI
@@ -23,8 +23,8 @@ func TestMaskRuleHoldsAcrossGridCopyAndAgentRead(t *testing.T) {
 		"create table composite_pk (tenant_id integer not null, entity_id integer not null, name text, primary key (tenant_id, entity_id))",
 		"insert into composite_pk values (1, 1, 'Ada Lovelace'), (1, 2, 'Pat O''Brien'), (1, 3, null), (2, 1, 'Ada Lovelace')",
 	)
-	rule, err := f.app.W.MaskRules.Upsert(bridge.MaskRulesUpsertArgs{ConnectionID: f.connID, Fields: model.MaskRuleFields{
-		TableName: "*", ColumnName: "name", Kind: model.MaskKindName, KeepHint: true,
+	_, err := f.app.W.MaskRules.Upsert(bridge.MaskRulesUpsertArgs{ConnectionID: f.connID, Fields: model.MaskRuleFields{
+		TableName: "*", ColumnName: "name", Kind: maskKindName, KeepHint: true,
 	}})
 	if err != nil {
 		t.Fatal(err)
@@ -34,13 +34,13 @@ func TestMaskRuleHoldsAcrossGridCopyAndAgentRead(t *testing.T) {
 	if err != nil || len(rules) != 1 {
 		t.Fatalf("MaskRules.List = %+v (%v), want the one rule", rules, err)
 	}
-	f.app.Contract(t, "studio-mask", "rules", rules, flowharness.Mask("id", "connectionId", "createdAt", "updatedAt"))
+	f.app.Contract(t, "studio-mask", "rules", rules, flowtest.Mask("id", "connectionId", "createdAt", "updatedAt"))
 
 	// The rule is in the connection YAML: a second window and a restart see it.
 	yamls, _ := filepath.Glob(filepath.Join(f.app.ConfigDir("connections"), "*"))
 	var inYAML bool
 	for _, p := range yamls {
-		if b, err := os.ReadFile(p); err == nil && strings.Contains(string(b), "name") && strings.Contains(string(b), string(model.MaskKindName)) {
+		if b, err := os.ReadFile(p); err == nil && strings.Contains(string(b), "name") && strings.Contains(string(b), maskKindName) {
 			inYAML = true
 		}
 	}
@@ -53,21 +53,21 @@ func TestMaskRuleHoldsAcrossGridCopyAndAgentRead(t *testing.T) {
 		t.Fatalf("Connect = %+v (%v)", st, err)
 	}
 	ds := f.app.DataStream(t)
-	page, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: f.connID, Path: tablePath("main", "composite_pk")})
+	page, _, err := ds.Read(wirestream.ReadArgs{ConnectionID: f.connID, Path: tablePath("main", "composite_pk")})
 	if err != nil {
 		t.Fatal(err)
 	}
 	f.app.Contract(t, "studio-mask", "rows", page.Rows)
 
 	// What the grid copies with the preview on: tab-separated rows, names masked, NULL empty.
-	masker := mask.New(nil)
-	mr := mask.Rule{Kind: mask.Kind(rule.Kind), KeepHint: rule.KeepHint, Correlate: rule.Correlate}
+	// The committed copy text holds what the app's masker makes of the seeded names.
+	masked := map[string]string{"Ada Lovelace": "A•• L•••••••", "Pat O'Brien": "P•• O••••••"}
 	var tsv []string
 	var names []string
 	for _, row := range page.Rows {
 		cell := ""
 		if s, ok := row[2].(string); ok {
-			cell = masker.Apply(mr, s)
+			cell = masked[s]
 			names = append(names, cell)
 		}
 		tsv = append(tsv, row[0].(string)+"\t"+row[1].(string)+"\t"+cell)

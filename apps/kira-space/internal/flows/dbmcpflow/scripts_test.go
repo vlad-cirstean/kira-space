@@ -12,12 +12,13 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/approvals"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -307,7 +308,7 @@ func TestDbMcpScriptApproval(t *testing.T) {
 		t.Fatalf("script payload = %s, want the command and a masked saved token", it.Payload)
 	}
 	// Contract dbmcp-approval-script: tests/ui/dbmcp-approval-script.spec.ts renders this item.
-	f.app.Contract(t, "dbmcp-approval-script", "ApprovalsService.List", []approvals.Item{it}, flowharness.Mask("createdAt", "expiresAt", "cwd", "location"))
+	f.app.Contract(t, "dbmcp-approval-script", "ApprovalsService.List", []approvals.Item{it}, flowtest.Mask("createdAt", "expiresAt", "cwd", "location"))
 	f.app.Contract(t, "dbmcp-approval-script", "args:ApprovalsService.Answer", approvals.AnswerArgs{IDs: []string{it.ID}, Approve: false})
 
 	f.answer(t, false, req.RequestID)
@@ -408,12 +409,12 @@ func TestDbMcpScriptLongRunning(t *testing.T) {
 	if err != nil || len(runs) == 0 || runs[0].ID != run.RunID || runs[0].State != "running" || runs[0].Trigger != scriptruns.TriggerMCP {
 		t.Fatalf("runs = %+v (%v), want the agent run first, running, trigger mcp", runs, err)
 	}
-	runMasks := []flowharness.ContractOption{flowharness.Mask("createdAt", "startedAt", "finishedAt", "id", "cwd"), flowharness.Replace(stop, "<stop>")}
+	runMasks := []wireapp.ContractOption{flowtest.Mask("createdAt", "startedAt", "finishedAt", "id", "cwd"), flowtest.Replace(stop, "<stop>")}
 	snap, err := f.app.W.CustomScripts.List()
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.app.Contract(t, "dbmcp-script-long", "CustomScriptsService.List#long", snap, flowharness.Mask("createdAt"), flowharness.Replace(stop, "<stop>"))
+	f.app.Contract(t, "dbmcp-script-long", "CustomScriptsService.List#long", snap, flowtest.Mask("createdAt"), flowtest.Replace(stop, "<stop>"))
 	f.app.Contract(t, "dbmcp-script-long", "ScriptRunsService.List#running", runs, runMasks...)
 	page, err := f.app.W.ScriptRuns.ReadLog(scriptruns.ReadLogArgs{ID: run.RunID})
 	if err != nil {

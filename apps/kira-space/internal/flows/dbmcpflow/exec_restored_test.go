@@ -3,21 +3,20 @@ package dbmcpflow
 import (
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execrules"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 func (f *fixture) writeDev(t *testing.T, hosts string, autoReads bool) {
@@ -73,12 +72,12 @@ type heldCall struct {
 }
 
 // e2eOpts masks volatile fields and replaces the test server's address, for every API scenario.
-func (f *fixture) e2eOpts(srvURL string, extra ...flowharness.ContractOption) []flowharness.ContractOption {
-	opts := []flowharness.ContractOption{
-		flowharness.Mask("createdAt", "expiresAt", "cwd", "environment.id", "expiresInSeconds"),
+func (f *fixture) e2eOpts(srvURL string, extra ...wireapp.ContractOption) []wireapp.ContractOption {
+	opts := []wireapp.ContractOption{
+		flowtest.Mask("createdAt", "expiresAt", "cwd", "environment.id", "expiresInSeconds"),
 	}
 	opts = append(opts, urlMasks(srvURL)...)
-	opts = append(opts, flowharness.Replace(f.dbPath, "/data/mcp.db"))
+	opts = append(opts, flowtest.Replace(f.dbPath, "/data/mcp.db"))
 	return append(opts, extra...)
 }
 
@@ -120,19 +119,7 @@ func (f *fixture) pendingResponse(t *testing.T, requestID string) bridge.DbMcpPe
 // waiting call ends from the server side.
 func (f *fixture) studioGrant(t *testing.T, id string) (*mcp.ClientSession, func()) {
 	t.Helper()
-	entry, release, err := f.app.W.DbMcpSessions.Grant(dbmcp.SessionIdentity{SessionID: id, Cwd: f.app.Work})
-	if err != nil {
-		t.Fatalf("grant session %s: %v", id, err)
-	}
-	client := mcp.NewClient(&mcp.Implementation{Name: "flow-studio-client", Version: "1"}, nil)
-	sess, err := client.Connect(ctx, &mcp.StreamableClientTransport{
-		Endpoint:   entry.URL,
-		HTTPClient: &http.Client{Transport: headers(entry.Headers), Timeout: clientTimeout},
-	}, nil)
-	if err != nil {
-		release()
-		t.Fatalf("connect session %s: %v", id, err)
-	}
+	sess, release := f.grantSession(t, testseam.DbMcpGrantArgs{SessionID: id, Cwd: f.app.Work})
 	t.Cleanup(func() { _ = sess.Close(); release() })
 	return sess, release
 }
@@ -186,14 +173,15 @@ type responseItem struct {
 	Reason      string
 }
 
-func (f *fixture) keptValue(t *testing.T, name string) (keptvars.Entry, bool) {
+func (f *fixture) keptValue(t *testing.T, name string) (keptEntry, bool) {
 	t.Helper()
-	return f.app.W.Kept.Get(externalScope, name)
+	return f.keptEntry(t, externalScope, name)
 }
 
-func (f *fixture) keptNames(scope string) []string {
+func (f *fixture) keptNames(t *testing.T, scope string) []string {
+	t.Helper()
 	var names []string
-	for _, m := range f.app.W.Kept.List(scope) {
+	for _, m := range f.keptIn(t, scope) {
 		names = append(names, m.Name)
 	}
 	return names

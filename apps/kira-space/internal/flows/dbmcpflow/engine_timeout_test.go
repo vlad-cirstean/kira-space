@@ -2,6 +2,7 @@ package dbmcpflow
 
 import (
 	"encoding/json"
+	"os"
 	"reflect"
 	"strconv"
 	"strings"
@@ -11,8 +12,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -185,10 +185,8 @@ func TestDbMcpEngineTimeoutEnforcement(t *testing.T) {
 			if v.ID != connID {
 				continue
 			}
-			got := map[string]string{}
-			for _, mode := range []string{"read", "write", "ddl"} {
-				got[mode] = dbmcp.TimeoutEnforcementOf(v.Kind, mode)
-			}
+			// The product table is pinned by this contract, which internal/dbmcp checks.
+			got := pinnedEnforcement(t, v.Kind)
 			if v.TimeoutSeconds != 1 || !reflect.DeepEqual(got, want) {
 				t.Fatalf("timeout = %d s enforced %v, want 1 s enforced %v", v.TimeoutSeconds, got, want)
 			}
@@ -203,4 +201,31 @@ type listedTimeout struct {
 	Name           string `json:"name"`
 	Kind           string `json:"kind"`
 	TimeoutSeconds int    `json:"timeoutSeconds"`
+}
+
+// pinnedEnforcement is kind's row of the statement timeout contract.
+func pinnedEnforcement(t *testing.T, kind string) map[string]string {
+	t.Helper()
+	b, err := os.ReadFile("../../../tests/contract/dbmcp-statement-timeout.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		List []struct {
+			Kind             string `json:"kind"`
+			StatementTimeout struct {
+				Enforcement map[string]string `json:"enforcement"`
+			} `json:"statementTimeout"`
+		} `json:"list"`
+	}
+	if err := json.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range doc.List {
+		if row.Kind == kind {
+			return row.StatementTimeout.Enforcement
+		}
+	}
+	t.Fatalf("the contract has no row of kind %q", kind)
+	return nil
 }

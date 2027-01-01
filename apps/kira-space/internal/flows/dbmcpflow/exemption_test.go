@@ -1,7 +1,6 @@
 package dbmcpflow
 
 import (
-	"context"
 	"regexp"
 	"strings"
 	"testing"
@@ -9,49 +8,14 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
-
-// fakeRowsLimit trips on a marker in the statement, standing in for the EXPLAIN threshold.
-type fakeRowsLimit struct{}
-
-func (fakeRowsLimit) Name() string { return dbmcp.LimitExpensiveQuery }
-
-func (fakeRowsLimit) Check(_ context.Context, c dbmcp.LimitCall) (*dbmcp.LimitHit, error) {
-	if !strings.Contains(c.SQL, "/* big */") {
-		return nil, nil
-	}
-	return &dbmcp.LimitHit{Limit: dbmcp.LimitExpensiveQuery, Measured: 5000, Max: 1000, Unit: dbmcp.UnitRows}, nil
-}
-
-// fakeTimeLimit stands in for the statement timeout: a marked non-exempt statement is swapped for
-// one the engine rejects.
-type fakeTimeLimit struct{}
-
-const fakeTimeoutTable = "kira_fake_timeout"
-
-func (fakeTimeLimit) Name() string { return dbmcp.LimitStatementTimeout }
-
-func (fakeTimeLimit) Apply(ctx context.Context, c dbmcp.LimitCall, req *adapterhost.ExecuteRequestWire) (context.Context, func()) {
-	if !c.Exempt && strings.Contains(c.SQL, "/* slow */") {
-		req.Statements = []string{"select * from " + fakeTimeoutTable}
-	}
-	return ctx, func() {}
-}
-
-func (fakeTimeLimit) Hit(_ dbmcp.LimitCall, err error, _ time.Duration) *dbmcp.LimitHit {
-	if !strings.Contains(err.Error(), fakeTimeoutTable) {
-		return nil
-	}
-	return &dbmcp.LimitHit{Limit: dbmcp.LimitStatementTimeout, Measured: 5200, Max: 5000, Unit: dbmcp.UnitMillis}
-}
 
 func newExemptionFixture(t *testing.T) (*fixture, *mcp.ClientSession) {
 	t.Helper()
-	f := newFixture(t, flowharness.WithDbMcpLimits(fakeRowsLimit{}, fakeTimeLimit{}))
+	f := newFixture(t, wireapp.WithDbMcpLimits("rows", "time"))
 	sess, err := f.connect(t, f.token(t))
 	if err != nil {
 		t.Fatal(err)
@@ -139,7 +103,7 @@ func TestDbMcpExemptionApproved(t *testing.T) {
 		len(pl.Limits) != 1 || pl.Limits[0].Limit != "expensive_query" || pl.Limits[0].Measured != 5000 || pl.Limits[0].Max != 1000 || pl.Limits[0].Unit != "rows" {
 		t.Fatalf("payload = %+v", pl)
 	}
-	f.app.Contract(t, "approvals-exemption", "ApprovalsService.List", items, flowharness.Mask("createdAt", "expiresAt"), flowharness.Replace(f.dbPath, "/data/mcp.db"))
+	f.app.Contract(t, "approvals-exemption", "ApprovalsService.List", items, flowtest.Mask("createdAt", "expiresAt"), flowtest.Replace(f.dbPath, "/data/mcp.db"))
 	f.app.Contract(t, "approvals-exemption", "args:ApprovalsService.Answer", approvals.AnswerArgs{IDs: []string{items[0].ID}, Approve: true})
 
 	f.answerItems(t, true, items[0].ID)
@@ -277,7 +241,7 @@ func TestDbMcpExemptionUnion(t *testing.T) {
 	if len(pl.Limits) != 2 || pl.Limits[0].Limit != "expensive_query" || pl.Limits[1].Limit != "statement_timeout" {
 		t.Fatalf("union dialog = %+v", pl)
 	}
-	f.app.Contract(t, "approvals-exemption", "item#union", items[0], flowharness.Mask("createdAt", "expiresAt"), flowharness.Replace(f.dbPath, "/data/mcp.db"))
+	f.app.Contract(t, "approvals-exemption", "item#union", items[0], flowtest.Mask("createdAt", "expiresAt"), flowtest.Replace(f.dbPath, "/data/mcp.db"))
 	f.answerItems(t, true, items[0].ID)
 	if res := wait(t, call); res.IsError || !strings.Contains(text(res), "one") {
 		t.Fatalf("fully exempt call = %q, want the rows", text(res))

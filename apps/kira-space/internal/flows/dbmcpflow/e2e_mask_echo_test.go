@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execcmd"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // Backend half of tests/ui/studio/e2e-mask-echo.spec.ts (contract e2e-mask-echo): a server echoing
@@ -23,8 +23,8 @@ const (
 )
 
 func TestE2EMaskEcho(t *testing.T) {
-	captureLog(t)
 	f := newFixture(t)
+	f.captureLog(t)
 	srv, sess, envID := f.execSetup(t, "127.0.0.1", false)
 	f.allowCurl(t)
 	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)...)
@@ -88,7 +88,7 @@ func TestE2EMaskEcho(t *testing.T) {
 				t.Errorf("the held response holds the form %q", form)
 			}
 		}
-		ro := append(slices.Clip(opts), flowharness.Replace(f.keptID(t, externalScope, "apikey"), "kv_apikey"))
+		ro := append(slices.Clip(opts), flowtest.Replace(f.keptID(t, externalScope, "apikey"), "kv_apikey"))
 		f.app.Contract(t, maskEchoKey, "ApprovalsService.List#forms", []approvals.Item{testWait.req.Item}, ro...)
 		held := testWait.held
 		held.Text, held.Raw = stable(held.Text), stable(held.Raw)
@@ -100,7 +100,7 @@ func TestE2EMaskEcho(t *testing.T) {
 		}
 		agent = append(agent, text(res))
 		f.app.Contract(t, maskEchoKey, "result#forms", text(res))
-		if got := f.app.W.Kept.List(externalScope); len(got) != 1 {
+		if got := f.keptIn(t, externalScope); len(got) != 1 {
 			t.Fatalf("kept = %v, want only the typed value", got)
 		}
 		review(false)

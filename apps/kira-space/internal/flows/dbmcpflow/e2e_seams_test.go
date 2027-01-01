@@ -7,15 +7,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 )
 
 // TestE2ESeams proves each seam works once: a Studio session, the approval timeout, the /forms
 // route, the leak oracle.
 func TestE2ESeams(t *testing.T) {
 	const secret = "se&cret value/1"
-	f := newFixture(t, flowharness.WithApprovalTimeout(300*time.Millisecond))
-	captureLog(t)
+	f := newFixture(t, wireapp.WithApprovalTimeout(300*time.Millisecond))
+	f.captureLog(t)
 
 	t.Run("studio session", func(t *testing.T) {
 		sess, end := f.studioSession(t, "s1")
@@ -28,7 +29,7 @@ func TestE2ESeams(t *testing.T) {
 			t.Fatal("no kept id")
 		}
 		end()
-		if n := len(f.app.W.Kept.List("session:s1")); n != 0 {
+		if n := len(f.keptIn(t, "session:s1")); n != 0 {
 			t.Fatalf("%d kept variables after the session ended, want 0", n)
 		}
 	})
@@ -47,7 +48,7 @@ func TestE2ESeams(t *testing.T) {
 	})
 
 	t.Run("forms route", func(t *testing.T) {
-		srv := flowharness.HTTP(t)
+		srv := rig.HTTP(t)
 		req, _ := http.NewRequest(http.MethodGet, srv.URL+"/forms", nil)
 		req.Header.Set("X-Echo", secret)
 		resp, err := http.DefaultClient.Do(req)

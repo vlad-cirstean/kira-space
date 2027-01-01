@@ -2,22 +2,21 @@ package dbmcpflow
 
 import (
 	"encoding/json"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/ids"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -108,7 +107,7 @@ func TestDbMcpCancelOperation(t *testing.T) {
 	}
 	row := f.waitStatus(t, op.OpID, "running")
 	// Contract ops-running: tests/ui/running-ops-status.spec.ts renders this running row.
-	f.app.Contract(t, "ops-running", "OpsService.Recent", []oplog.Record{row}, flowharness.Mask("id", "startedAt", "durationMs", "connectionId"))
+	f.app.Contract(t, "ops-running", "OpsService.Recent", []oplog.Record{row}, flowtest.Mask("id", "startedAt", "durationMs", "connectionId"))
 
 	if res := cancelOp(t, b, op.OpID); res.IsError || !strings.Contains(text(res), `"cancelled":true`) {
 		t.Fatalf("operations cancel = %q", text(res))
@@ -138,8 +137,9 @@ func TestDbMcpCancelOperation(t *testing.T) {
 	}
 	hiddenOp := ids.NewID()
 	done := make(chan error, 1)
+	ds := f.app.DataStream(t)
 	go func() {
-		_, err := f.app.W.Router.Execute(ctx, adapterhost.ExecuteRequestWire{OpID: hiddenOp, ConnectionID: hidden.ID, Statements: []string{longQuery}})
+		_, _, err := ds.ExecuteOp(hiddenOp, hidden.ID, "", longQuery)
 		done <- err
 	}()
 	f.waitStatus(t, hiddenOp, "running")

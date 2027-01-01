@@ -6,12 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execrules"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -20,7 +21,7 @@ const execReviewScenario = "exec-review"
 
 func (f *fixture) recordExecReview(t *testing.T, key, srvURL string, req pendingReq, held bridge.DbMcpPendingResponse) {
 	t.Helper()
-	opts := append([]flowharness.ContractOption{flowharness.Mask("createdAt", "expiresAt", "cwd", "environment.id")}, urlMasks(srvURL)...)
+	opts := append([]wireapp.ContractOption{flowtest.Mask("createdAt", "expiresAt", "cwd", "environment.id")}, urlMasks(srvURL)...)
 	f.app.Contract(t, execReviewScenario, "ApprovalsService.List#"+key, []approvals.Item{req.Item}, opts...)
 	held.Text, held.Raw = stable(held.Text), stable(held.Raw)
 	f.app.Contract(t, execReviewScenario, "DbMcpService.PendingResponse#"+key, held, opts...)
@@ -163,7 +164,7 @@ func TestExecReview(t *testing.T) {
 		if err := json.Unmarshal(req.Item.Payload, &offer); err != nil || !offer.ReviewOffered || offer.ReviewResult {
 			t.Fatalf("offer = %+v (%v), want review offered and not on", offer, err)
 		}
-		opts := append([]flowharness.ContractOption{flowharness.Mask("createdAt", "expiresAt", "cwd", "environment.id")}, urlMasks(srv.URL)...)
+		opts := append([]wireapp.ContractOption{flowtest.Mask("createdAt", "expiresAt", "cwd", "environment.id")}, urlMasks(srv.URL)...)
 		f.app.Contract(t, execReviewScenario, "ApprovalsService.List#reviewOffered", []approvals.Item{req.Item}, opts...)
 		answer := approvals.AnswerArgs{IDs: []string{req.Item.ID}, Approve: true, Options: map[string]json.RawMessage{req.Item.ID: json.RawMessage(`{"reviewResult":true}`)}}
 		f.app.Contract(t, execReviewScenario, "args:ApprovalsService.Answer#reviewOffered", answer)

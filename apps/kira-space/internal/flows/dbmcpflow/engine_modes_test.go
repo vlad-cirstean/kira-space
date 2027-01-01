@@ -12,8 +12,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -54,11 +53,11 @@ func (e engine) wantRows(t *testing.T, sess *mcp.ClientSession, connID, scratch 
 
 func (f *fixture) exposure(t *testing.T, on bool) {
 	t.Helper()
-	f.patchConn(t, f.connID, configfs.NodeSet{Path: []string{"mcp", "enabled"}, Value: on})
+	f.patchConn(t, f.connID, nodeSet{Path: []string{"mcp", "enabled"}, Value: on})
 }
 
 // rootExec runs one statement as the engine's root user.
-func rootExec(t *testing.T, kind string, cfg model.ResolvedConnectionConfig, database, stmt string) {
+func rootExec(t *testing.T, kind string, cfg containerConfig, database, stmt string) {
 	t.Helper()
 	dsn := testsupport.RootMysqlDSN
 	if kind == "mariadb" {
@@ -86,7 +85,7 @@ func TestDbMcpEngineModes(t *testing.T) {
 		if r := e.run(t, sess, connID, sub(e.read), "read"); r.IsError {
 			t.Fatalf("read = %q", text(r))
 		}
-		if !f.app.W.Router.ReadLaneOpen(connID) {
+		if !f.readLaneOpen(t, connID) {
 			t.Fatal("no read lane open after a mode=read query")
 		}
 		e.wantRows(t, sess, connID, scratch, 1, "after the seed write")
@@ -171,7 +170,7 @@ func TestDbMcpEngineModes(t *testing.T) {
 		f.connID = connID
 
 		if e.kind != "redis" {
-			if err := f.app.W.ConnectionFiles.Patch(connID, configfs.NodeSet{Path: []string{"mcp", "tables"}, Value: []string{e.allowEntry(scratch)}}); err != nil {
+			if err := f.tryPatch(t, connID, nodeSet{Path: []string{"mcp", "tables"}, Value: []string{e.allowEntry(scratch)}}); err != nil {
 				t.Fatalf("Patch mcp.tables: %v", err)
 			}
 			other := e.sql(e.read, scratch)
@@ -190,12 +189,12 @@ func TestDbMcpEngineModes(t *testing.T) {
 			}
 			unlisted := e.customersPathOr()
 			if e.kind == "mongodb" {
-				unlisted = model.EncodePath([]model.PathSegment{{Kind: "database", Name: "kira"}, {Kind: "collection", Name: "p602_unlisted"}})
+				unlisted = encodePath([]pathSegment{{Kind: "database", Name: "kira"}, {Kind: "collection", Name: "p602_unlisted"}})
 			}
 			if r := browse(t, sess, connID, map[string]any{"path": unlisted}); !r.IsError || !strings.Contains(text(r), "not listed") {
 				t.Fatalf("browse_table on an unlisted relation = %q, want a not-listed refusal", text(r))
 			}
-			if err := f.app.W.ConnectionFiles.Patch(connID, configfs.NodeSet{Path: []string{"mcp"}, Value: map[string]any{"enabled": true}}); err != nil {
+			if err := f.tryPatch(t, connID, nodeSet{Path: []string{"mcp"}, Value: map[string]any{"enabled": true}}); err != nil {
 				t.Fatalf("Patch remove list: %v", err)
 			}
 		}
@@ -230,12 +229,12 @@ func TestDbMcpEngineModes(t *testing.T) {
 
 		// 9. Exposure off closes the lane, on again opens a fresh one.
 		f.exposure(t, false)
-		testx.WaitUntil(t, 10*time.Second, func() bool { return !f.app.W.Router.ReadLaneOpen(connID) })
+		testx.WaitUntil(t, 10*time.Second, func() bool { return !f.readLaneOpen(t, connID) })
 		f.exposure(t, true)
 		if r := e.run(t, sess, connID, sub(e.read), "read"); r.IsError {
 			t.Fatalf("read after exposure back on = %q", text(r))
 		}
-		if !f.app.W.Router.ReadLaneOpen(connID) {
+		if !f.readLaneOpen(t, connID) {
 			t.Fatal("no read lane after exposure back on and a read")
 		}
 	})

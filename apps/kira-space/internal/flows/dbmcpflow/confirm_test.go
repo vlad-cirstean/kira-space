@@ -4,10 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-
-	"github.com/kirathecat/kira-studio/internal/approvals"
-	"github.com/kirathecat/kira-studio/internal/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // the agent's confirm arg raises an approval for an allowed op; UI half:
@@ -30,7 +29,7 @@ func TestDbMcpConfirmAllowedQuery(t *testing.T) {
 	if it := items[0]; it.Kind != approvals.KindDbQuery || it.Reason != "confirm" || it.AgentNote != confirmNote {
 		t.Fatalf("item = %+v, want a db.query confirm item with the trimmed note", it)
 	}
-	f.app.Contract(t, "approvals-confirm", "ApprovalsService.List", items, flowharness.Mask("createdAt", "expiresAt"), flowharness.Replace(f.dbPath, "/data/mcp.db"))
+	f.app.Contract(t, "approvals-confirm", "ApprovalsService.List", items, flowtest.Mask("createdAt", "expiresAt"), flowtest.Replace(f.dbPath, "/data/mcp.db"))
 	f.app.Contract(t, "approvals-confirm", "args:ApprovalsService.Answer", approvals.AnswerArgs{IDs: []string{items[0].ID}, Approve: true})
 	f.answerItems(t, true, items[0].ID)
 	if res := wait(t, done); res.IsError || !strings.Contains(text(res), "two") {
@@ -85,7 +84,7 @@ func TestDbMcpConfirmOnPrompt(t *testing.T) {
 	if it := items[0]; it.Reason != "permission" || it.AgentNote != confirmNote {
 		t.Fatalf("item = %+v, want reason permission and the note", it)
 	}
-	f.app.Contract(t, "approvals-confirm", "item#permission", items[0], flowharness.Mask("createdAt", "expiresAt"), flowharness.Replace(f.dbPath, "/data/mcp.db"))
+	f.app.Contract(t, "approvals-confirm", "item#permission", items[0], flowtest.Mask("createdAt", "expiresAt"), flowtest.Replace(f.dbPath, "/data/mcp.db"))
 	f.answerItems(t, true, items[0].ID)
 	if res := wait(t, done); res.IsError {
 		t.Fatalf("approved call = %q", text(res))

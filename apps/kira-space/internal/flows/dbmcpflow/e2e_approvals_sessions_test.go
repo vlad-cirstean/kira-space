@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -17,11 +17,11 @@ import (
 const sessionsKey = "e2e-approvals-sessions"
 
 func TestE2EApprovalsSessions(t *testing.T) {
-	captureLog(t)
 	f := newFixture(t)
+	f.captureLog(t)
 	srv, _, envID := f.execSetup(t, "127.0.0.1", false)
-	a, _ := f.studioSessionAs(t, dbmcp.SessionIdentity{SessionID: "sess-a", TaskID: "task-a", StepID: "step-a", Cwd: f.app.Work})
-	b, _ := f.studioSessionAs(t, dbmcp.SessionIdentity{SessionID: "sess-b", TaskID: "task-b", StepID: "step-b", Cwd: f.app.Work})
+	a, _ := f.studioSessionAs(t, testseam.DbMcpGrantArgs{SessionID: "sess-a", TaskID: "task-a", StepID: "step-a", Cwd: f.app.Work})
+	b, _ := f.studioSessionAs(t, testseam.DbMcpGrantArgs{SessionID: "sess-b", TaskID: "task-b", StepID: "step-b", Cwd: f.app.Work})
 	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)...)
 	req := func(n string) map[string]any { return execCurlArgs(envID, curlCmd("GET", srv.URL+"/echo?n="+n)) }
 

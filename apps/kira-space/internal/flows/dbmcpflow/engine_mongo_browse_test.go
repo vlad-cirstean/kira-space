@@ -12,15 +12,15 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 )
 
 const mongoBrowseColl, mongoBrowseView = "p972_people", "p972_people_view"
 
 func mongoPath(collection string) string {
-	return model.EncodePath([]model.PathSegment{{Kind: "database", Name: testsupport.MongoDatabase}, {Kind: "collection", Name: collection}})
+	return encodePath([]pathSegment{{Kind: "database", Name: testsupport.MongoDatabase}, {Kind: "collection", Name: collection}})
 }
 
 func seedMongoPeople(t *testing.T) {
@@ -72,7 +72,7 @@ type mongoBrowseOut struct {
 
 func TestDbMcpMongoBrowse(t *testing.T) {
 	engineTest(t, []string{"mongodb"}, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
-		flowharness.RequireDocker(t)
+		rig.RequireDocker(t)
 		seedMongoPeople(t)
 		f.engineConn(t, e, func(c *model.ConnectionFields) {
 			c.McpTables = []string{testsupport.MongoDatabase + "." + mongoBrowseColl, testsupport.MongoDatabase + "." + mongoBrowseView}
