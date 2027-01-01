@@ -40,16 +40,16 @@ var table = map[string]string{
 	"phone":      "@mobileweb @mobileterm @lannet internal/pairing",
 	"scripts":    "internal/scripts internal/scriptruns",
 	"configsync": "@configsync",
-	Storage:      "@storage @oplog internal/kiraschema internal/sqlitex internal/sqlb internal/appstorage internal/appsettings",
+	Storage:      "@storage @datastore @oplog internal/kiraschema internal/sqlitex internal/sqlb internal/appstorage internal/appsettings",
 	"files": "internal/fileservice internal/fswatch internal/configfs internal/filelock internal/embedded " +
 		"@filesearch @codeworkspace @openedfiles @filehandlers @filetypes @editorlaunch",
 	"process": "internal/procgroup internal/procroots internal/toolexec internal/loginshell internal/linewriter @cliprobe",
 	"os": "internal/shell internal/windowsvc internal/keepawake internal/metrics internal/imageclip @imageclip internal/startupfail " +
 		"internal/secrets internal/appupdate internal/releaseline internal/logging internal/desknotify @localauth internal/localsock",
 	"approve": "internal/approvals internal/prompts internal/notify",
-	Wiring: "@bridge @appwire @appboot @appcore @buildinfo @config internal/sidecar internal/wireschema internal/boundmethods " +
+	Wiring: "@bridge @doorwire apps/kira-space/cmd/kira-data @appwire @appboot @appcore @buildinfo @config internal/sidecar internal/wireschema internal/boundmethods " +
 		"internal/appevent internal/kirapaths apps/kira-space/cmd/kira-backend apps/kira-space/cmd/genwire apps/kira-space/frontend",
-	Testing: "@flowharness @flows @ipcfixture @testseam internal/flowtest internal/testx internal/conventiontest internal/layeringtest " +
+	Testing: "@doorwire/doorpeer @flowharness @flows @ipcfixture @testseam internal/flowtest internal/testx internal/conventiontest internal/layeringtest " +
 		"apps/kira-space/cmd/wirerecord apps/kira-space/tools @adapters/testsupport internal/runner/runnertest " +
 		"internal/agentsandbox/sandboxtest internal/scripts/scriptstest @repocfg/repocfgtest @apifiles/apifilestest scripts " +
 		"internal/llmprompts/cmd internal/sidecar/client internal/wirereport",
@@ -191,9 +191,13 @@ var Doors = []string{AppPrefix + "door", AppPrefix + "door/in", AppPrefix + "doo
 // Generator writes the doors' Rust types, so it stays with them.
 const Generator = "apps/kira-space/cmd/genwire"
 
+// Program are the packages of the block's program around the block: the entry point, the doors over
+// its pipe and its data file.
+var Program = []string{"apps/kira-space/cmd/kira-data", AppPrefix + "doorwire", AppPrefix + "datastore"}
+
 // Stays reports a package outside the block that outlives the Go core.
 func Stays(pkg string) bool {
-	return Helpers[pkg] != "" || slices.Contains(Doors, pkg) || pkg == Generator
+	return Helpers[pkg] != "" || slices.Contains(Doors, pkg) || slices.Contains(Program, pkg) || pkg == Generator
 }
 
 // Helpers are the packages outside the block that it may import, each with why. A helper imports
