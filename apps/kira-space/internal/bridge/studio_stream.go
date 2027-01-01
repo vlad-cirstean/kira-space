@@ -4,9 +4,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 )
 
-// StreamName is the one named stream.
-const StreamName = "engine"
-
 // ServeEngineStream runs for one connection until the renderer closes; frames run on bounded
 // goroutines, so out-of-order completion is the renderer's contract. strict refuses unknown request
 // fields.

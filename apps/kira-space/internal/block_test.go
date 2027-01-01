@@ -1,6 +1,7 @@
 package internal_test
 
 import (
+	"path"
 	"slices"
 	"testing"
 
@@ -34,10 +35,18 @@ func blockRules(t *testing.T) layeringtest.BlockRules {
 			}
 			return areas.IsBlock(of.Pkg(dir)) || helper(dir) || slices.Contains(areas.Doors, dir)
 		},
-		Helper:      helper,
-		Mixed:       areas.Mixed,
-		Shared:      func(file string) bool { return areas.Shared[file] != "" },
-		Typed:       true,
+		Helper: helper,
+		Mixed:  areas.Mixed,
+		Shared: func(file string) bool { return areas.Shared[file] != "" },
+		Typed:  true,
+		BlockDir: func(dir string) bool {
+			return !areas.Mixed(dir) && areas.IsBlock(of.Pkg(dir))
+		},
+		Composes: func(file, dir string) bool {
+			may, ok := areas.Composition[path.Dir(file)]
+			return ok && (may == nil || slices.Contains(may, dir))
+		},
+		Names:       func(file, dir string) bool { return slices.Contains(areas.CoreMayName[file].Dirs, dir) },
 		Tables:      tables,
 		BlockTables: areas.BlockTables,
 		SplitTables: areas.SplitTables,
@@ -48,7 +57,7 @@ func blockRules(t *testing.T) layeringtest.BlockRules {
 // The Go block (database tools and the API client) reaches the rest only through its two doors, and
 // each side names only its own tables.
 func TestBlockKeepsToItsDoors(t *testing.T) {
-	layeringtest.Block(t, blockRules(t), "testdata/block-known.txt")
+	layeringtest.Block(t, blockRules(t))
 }
 
 func TestDoorsImportNothingElse(t *testing.T) {

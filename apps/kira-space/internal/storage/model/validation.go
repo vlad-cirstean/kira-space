@@ -12,3 +12,10 @@ func (e *ValidationError) Error() string { return e.Msg }
 func Invalid(format string, args ...any) error {
 	return &ValidationError{Msg: fmt.Sprintf(format, args...)}
 }
+
+// Bounds of the expensive-query row threshold, shared by the app setting and per-connection
+// override.
+const (
+	ExplainThresholdRowsMin = 1_000
+	ExplainThresholdRowsMax = 1_000_000_000
+)

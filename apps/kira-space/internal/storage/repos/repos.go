@@ -9,8 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// Variables, Environments and MaskKeys need one, so they come from NewVariables, NewEnvironments
-// and NewMaskKeys once the cipher is wired.
+// Repos are the core's repos. The Go block's own are BlockRepos.
 type Repos struct {
 	Settings              *SettingsRepo
 	Windows               *WindowsRepo
@@ -30,21 +29,9 @@ type Repos struct {
 	AdeSessionSandbox     *AdeSessionSandboxRepo
 	AdeTrackedItems       *AdeTrackedItemsRepo
 	OpLog                 *OpLogRepo
-	DbAudit               *DbAuditRepo
-	Connections           *ConnectionsRepo
-	SavedQueries          *SavedQueriesRepo
-	FilterHistory         *FilterHistoryRepo
 	RunnerSessions        *RunnerSessionsRepo
 	RunnerGrants          *RunnerGrantsRepo
 	HostGitOps            *HostGitOpsRepo
-	Metadata              *MetadataCacheRepo
-	Collections           *CollectionsRepo
-	Variables             *VariablesRepo
-	Environments          *EnvironmentsRepo
-	ResponseHistory       *ResponseHistoryRepo
-	GrpcHistory           *GrpcHistoryRepo
-	MaskRules             *MaskRulesRepo
-	MaskReview            *MaskReviewRepo
 	DockerRestore         *DockerRestoreRepo
 	Proof                 *ProofRepo
 	TaskFiles             *TaskFilesRepo
@@ -88,16 +75,6 @@ func New(db *sql.DB) (*Repos, error) {
 		AdeSessionSandbox:     &AdeSessionSandboxRepo{DB: db},
 		AdeTrackedItems:       &AdeTrackedItemsRepo{DB: db},
 		OpLog:                 &OpLogRepo{DB: db},
-		DbAudit:               &DbAuditRepo{DB: db},
-		Connections:           &ConnectionsRepo{DB: db},
-		SavedQueries:          &SavedQueriesRepo{DB: db},
-		FilterHistory:         &FilterHistoryRepo{DB: db},
-		Metadata:              &MetadataCacheRepo{DB: db},
-		Collections:           &CollectionsRepo{DB: db},
-		ResponseHistory:       &ResponseHistoryRepo{DB: db},
-		GrpcHistory:           &GrpcHistoryRepo{DB: db},
-		MaskRules:             &MaskRulesRepo{DB: db},
-		MaskReview:            &MaskReviewRepo{DB: db},
 		DockerRestore:         &DockerRestoreRepo{DB: db},
 		RunnerSessions:        &RunnerSessionsRepo{DB: db},
 		RunnerGrants:          &RunnerGrantsRepo{DB: db},

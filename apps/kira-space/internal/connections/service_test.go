@@ -167,7 +167,7 @@ func (f *fakeAuthorizer) Authorize(_ context.Context, a door.AuthorizeArgs) (doo
 // authorizer, and a real preconnect supervisor.
 type harness struct {
 	svc     *connections.Service
-	repos   *repos.Repos
+	repos   *repos.BlockRepos
 	files   *connfiles.Loader
 	backend *fakeBackend
 	auth    *fakeAuthorizer
@@ -184,11 +184,7 @@ func newHarness(t *testing.T) *harness {
 	}
 	t.Cleanup(func() { _ = db.Close() })
 
-	r, err := repos.New(db.DB)
-	if err != nil {
-		t.Fatalf("repos.New: %v", err)
-	}
-	t.Cleanup(func() { _ = r.Close() })
+	r := repos.NewBlockRepos(db.DB, nil)
 
 	cipher := secrets.New()
 	if !cipher.Status().Available {

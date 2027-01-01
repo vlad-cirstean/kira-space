@@ -6,3 +6,6 @@ type StreamSession interface {
 	Send(frame []byte) error
 	Receive() ([]byte, error)
 }
+
+// StreamName is the data engine's named stream.
+const StreamName = "engine"

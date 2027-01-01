@@ -18,11 +18,7 @@ func TestMaskSetForDoesNotCacheSetStaleAfterConcurrentWrite(t *testing.T) {
 		t.Fatalf("storage.Open: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	r, err := repos.New(db.DB)
-	if err != nil {
-		t.Fatalf("repos.New: %v", err)
-	}
-	t.Cleanup(func() { _ = r.Close() })
+	r := repos.NewBlockRepos(db.DB, nil)
 	now := kiratime.NowMs()
 	if _, err := db.DB.Exec(
 		`INSERT INTO connections (id, name, kind, color, mode, read_only, created_at, updated_at, sort_order)

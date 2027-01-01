@@ -128,13 +128,6 @@ const (
 	McpStatementTimeoutMax     = 3600
 )
 
-// Bounds of the expensive-query row threshold, shared by the app setting and per-connection
-// override.
-const (
-	ExplainThresholdRowsMin = 1_000
-	ExplainThresholdRowsMax = 1_000_000_000
-)
-
 // ValidExplainThresholdRows reports whether v is 0 (app default) or within the bounds.
 func ValidExplainThresholdRows(v int) bool {
 	return v == 0 || (v >= ExplainThresholdRowsMin && v <= ExplainThresholdRowsMax)

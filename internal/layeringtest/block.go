@@ -17,8 +17,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// BlockRules describe a block of a module: what it may import and which tables are its own. Paths
-// are relative to Root and use slashes; a folder is a package.
+// BlockRules describe a block of a module: what it may import, who may import it and which tables
+// are its own. Paths are relative to Root and use slashes; a folder is a package.
 type BlockRules struct {
 	Root, Module string
 	// Dirs are walked for Go files.
@@ -38,8 +38,17 @@ type BlockRules struct {
 	// declares, and it imports only helpers; nil means none.
 	Shared func(file string) bool
 	// Typed also type checks Dirs: a block file may use from a mixed folder only what a block
-	// file declares.
+	// file declares, and a file outside the block nothing a block file declares.
 	Typed bool
+	// BlockDir reports a folder wholly of the block, which a file outside the block may not import;
+	// nil leaves the direction from the rest into the block unchecked.
+	BlockDir func(dir string) bool
+	// Composes reports a file outside the block that may import dir and use what the block declares
+	// there; nil means none.
+	Composes func(file, dir string) bool
+	// Names reports a file outside the block that may import dir for its types and constants only;
+	// nil means none.
+	Names func(file, dir string) bool
 	// Tables maps the Go name of a table's variable in package kiraschema to the table.
 	Tables map[string]string
 	// BlockTables belong to the block, SplitTables to both sides, every other table to the rest.
@@ -48,55 +57,16 @@ type BlockRules struct {
 	RustDir string
 }
 
-// Block asserts that the violations of rules are exactly those listed in the known file, one
-// `subject -> target: phase` line each.
-func Block(t *testing.T, rules BlockRules, known string) {
+// Block asserts that rules find no violation.
+func Block(t *testing.T, rules BlockRules) {
 	t.Helper()
 	found, err := Violations(rules)
 	if err != nil {
 		t.Fatal(err)
 	}
-	listed, err := readFile(known)
-	if err != nil {
-		t.Fatal(err)
-	}
-	added, stale, err := Compare(found, string(listed))
-	if err != nil {
-		t.Fatalf("%s: %v", known, err)
-	}
-	for _, v := range added {
-		t.Errorf("new violation: %s. The block reaches the rest only through its doors; do not add it to %s", v, known)
-	}
-	for _, v := range stale {
-		t.Errorf("%s lists %q, which is gone: remove the line", known, v)
-	}
-}
-
-// Compare returns the violations the list does not name and the listed ones that are not found.
-func Compare(found []string, list string) (added, stale []string, err error) {
-	listed := map[string]bool{}
-	for line := range strings.Lines(list) {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		v, phase, ok := strings.Cut(line, ": ")
-		if !ok || phase == "" || listed[v] {
-			return nil, nil, fmt.Errorf("bad or repeated line %q, want `subject -> target: phase`", line)
-		}
-		listed[v] = true
-	}
 	for _, v := range found {
-		if !listed[v] {
-			added = append(added, v)
-		}
-		delete(listed, v)
+		t.Errorf("violation: %s. The block and the rest reach each other only through the doors", v)
 	}
-	for v := range listed {
-		stale = append(stale, v)
-	}
-	slices.Sort(stale)
-	return added, stale, nil
 }
 
 // tableUse finds a table named after an SQL keyword.
@@ -189,10 +159,11 @@ func (c *checker) imports(file string, f *ast.File, inBlock bool) error {
 	dir := path.Dir(file)
 	allowed := c.Allowed
 	if !inBlock {
-		if !c.Helper(dir) && !c.shared(file) {
-			return nil
+		if c.Helper(dir) || c.shared(file) {
+			allowed = c.Helper
+		} else {
+			allowed = func(dep string) bool { return !c.closed(file, dep) }
 		}
-		allowed = c.Helper
 	}
 	subject := dir
 	if c.Mixed(dir) {
@@ -211,6 +182,15 @@ func (c *checker) imports(file string, f *ast.File, inBlock bool) error {
 }
 
 func (c *checker) shared(file string) bool { return c.Shared != nil && c.Shared(file) }
+
+// closed reports a block folder that file, outside the block, may not import.
+func (c *checker) closed(file, dir string) bool {
+	return c.BlockDir != nil && c.BlockDir(dir) && !c.composes(file, dir) && !c.names(file, dir)
+}
+
+func (c *checker) composes(file, dir string) bool { return c.Composes != nil && c.Composes(file, dir) }
+
+func (c *checker) names(file, dir string) bool { return c.Names != nil && c.Names(file, dir) }
 
 // data reads the tables a file names, through package kiraschema or in an SQL string.
 func (c *checker) data(file string, f *ast.File, inBlock bool) error {

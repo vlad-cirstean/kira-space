@@ -90,11 +90,7 @@ func upgraded(t *testing.T, rows []oldRow) (*connfiles.Loader, *repos.Connection
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	r, err := repos.New(db.DB)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = r.Close() })
+	r := repos.NewBlockRepos(db.DB, nil)
 	l, err := connfiles.New(connfiles.Options{
 		DB: db.DB, Dir: dir,
 		Secrets: &connfiles.Secrets{Store: secrets.NewStore(db.DB, secrets.New()), DB: db.DB},

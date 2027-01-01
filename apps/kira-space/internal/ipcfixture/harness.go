@@ -30,7 +30,7 @@ const cacheBudgetBytes = 64 << 20
 // App wires the real stack a fixture generator needs: migrated storage, cipher, connections and
 // tree services over a real dispatcher, and bridge services.
 type App struct {
-	Repos       *repos.Repos
+	Repos       *repos.BlockRepos
 	Files       *connfiles.Loader
 	Cipher      *secrets.Cipher
 	Connections *connections.Service
@@ -86,17 +86,12 @@ func NewApp(t *testing.T) *App {
 	}
 	t.Cleanup(func() { _ = db.Close() })
 
-	r, err := repos.New(db.DB)
-	if err != nil {
-		t.Fatalf("ipcfixture: repos.New: %v", err)
-	}
-	t.Cleanup(func() { _ = r.Close() })
-
 	cipher := secrets.New()
 	if !cipher.Status().Available {
 		t.Fatalf("ipcfixture: cipher unavailable: %+v", cipher.Status())
 	}
 
+	r := repos.NewBlockRepos(db.DB, cipher)
 	deps := adapters.Deps{Log: func(level, message string) {}}
 	cache := enginecache.NewCache(cacheBudgetBytes, deps.Log)
 	router := adapterhost.NewRouter(deps, cache)
@@ -129,12 +124,10 @@ func NewApp(t *testing.T) *App {
 
 	treeSvc := tree.New(r.Connections, r.Metadata, router, connectionsSvc)
 
-	// The correlation key needs a Cipher, constructed separately.
-	maskKeysRepo := repos.NewMaskKeys(db.DB, cipher)
-	maskRulesSvc = maskrules.New(r.MaskRules, maskKeysRepo, files)
+	maskRulesSvc = maskrules.New(r.MaskRules, r.MaskKeys, files)
 
 	appDeps := blockcore.Deps{
-		DB: db.DB, Repos: repos.NewBlockRepos(db.DB, cipher), Connections: connectionsSvc, ConnectionFiles: files,
+		DB: db.DB, Repos: r, Connections: connectionsSvc, ConnectionFiles: files,
 		Tree: treeSvc, Router: router, MaskRules: maskRulesSvc,
 		Out: blockcore.Out{Events: discardEmitter{}},
 	}

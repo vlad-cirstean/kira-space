@@ -27,7 +27,7 @@ var table = map[string]string{
 	"studio":   "@adapterhost @adapters @connections @connfiles @datagrip @enginecache @mask @maskreview @maskrules @page @queryplan @tableref @tree @preconnect @block @blockcore @reveal",
 	"api":      "@httpclient @grpcclient @apifiles @postman @environments",
 	"agentapi": "@agentapi @apiaccess @keptvars",
-	"mcpexec":  "@dbmcp @execcmd @execrules @dbaudit @prepared @clisetup",
+	"mcpexec":  "@dbmcp @execcmd @execrules @dbaudit @prepared",
 	"ade":      "@ade @adeflow @bridge/adewire @taskfiles @repocfg @livework @agentnotify @sessionrestore @crsnap internal/llmprompts",
 	"proof":    "@proof",
 	"harness": "internal/harness internal/agentcfg internal/agentctx internal/agentmcp internal/agentport internal/agentsandbox @agentusage " +
@@ -54,7 +54,7 @@ var table = map[string]string{
 		"internal/agentsandbox/sandboxtest internal/scripts/scriptstest @repocfg/repocfgtest @apifiles/apifilestest scripts " +
 		"internal/llmprompts/cmd internal/sidecar/client internal/wirereport",
 	Util: "internal/ids internal/ipcerr internal/jsonx internal/kiratime internal/bytelru internal/lenframe internal/credshape " +
-		"internal/palette internal/redact internal/textloss internal/tokenauth packages/theme/src/i18n @door",
+		"internal/palette internal/redact @clisetup internal/textloss internal/tokenauth packages/theme/src/i18n @door",
 }
 
 // exactAreas hold packages a prefix must not reach: the app's internal root holds only a layering
@@ -208,16 +208,46 @@ func Stays(pkg string) bool {
 var Shared = map[string]string{
 	AppPrefix + "bridge/stream.go":              "the renderer connection the engine stream and git graph read",
 	AppPrefix + "storage/model/textlen.go":      "text length as the renderer counts it",
-	AppPrefix + "storage/model/validation.go":   "validation error of stored records",
+	AppPrefix + "storage/model/validation.go":   "validation error and shared bounds of stored records",
 	AppPrefix + "storage/repos/helpers.go":      "row scan and value helpers",
 	AppPrefix + "storage/repos/instant.go":      "time column format",
 	AppPrefix + "storage/repos/runnergrants.go": "one grant table, one value per side",
+}
+
+// Composition are the folders outside the block that may import it, each with the block folders it
+// may name; nil means all of them. Test support is not listed: the guard does not read it.
+var Composition = map[string][]string{
+	AppPrefix + "appwire": composed,
+	AppPrefix + "appboot": composed,
+	// The channel table and the writer of the doors' Rust types.
+	AppPrefix + "bridge/channeltypes": {AppPrefix + "bridge", AppPrefix + "storage/model"},
+	Generator:                         nil,
+}
+
+var composed = []string{AppPrefix + "block", AppPrefix + "blockcore", AppPrefix + "bridge"}
+
+// Naming lets a file outside the block use the types and constants of block folders.
+type Naming struct {
+	Dirs []string
+	Why  string
+}
+
+const execSettings = "the settings method sends the exec rule types; a copy would rename wire types"
+
+var execFolders = []string{AppPrefix + "execrules", AppPrefix + "execcmd"}
+
+// CoreMayName are the files outside the block that name its types.
+var CoreMayName = map[string]Naming{
+	AppPrefix + "storage/model/dbsettings.go": {execFolders, execSettings},
+	AppPrefix + "storage/model/settings.go":   {execFolders, execSettings},
+	AppPrefix + "storage/repos/settings.go":   {execFolders, execSettings},
 }
 
 // Helpers are the packages outside the block that it may import, each with why. A helper imports
 // only helpers. The block's own files of storage/model and storage/repos move with it.
 var Helpers = map[string]string{
 	AppPrefix + "buildinfo": "version of the program",
+	AppPrefix + "clisetup":  "steps to set up a driven CLI",
 	AppPrefix + "cliprobe":  "finds a driven CLI",
 	AppPrefix + "config":    "environment switches",
 	AppPrefix + "gitpath":   "path of the git binary",
@@ -248,7 +278,6 @@ var Helpers = map[string]string{
 	"internal/notify":      "change subscriptions",
 	"internal/palette":     "colour names",
 	"internal/procgroup":   "child process groups",
-	"internal/procroots":   "process roots for metrics",
 	"internal/ptyfile":     "pty file handling",
 	"internal/redact":      "redaction of text, JSON and argv",
 	"internal/secrets":     "encryption at rest",

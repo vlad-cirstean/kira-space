@@ -83,7 +83,7 @@ func (b *fakeBackend) KeyTypes(ctx context.Context, connectionID string, paths [
 
 type harness struct {
 	svc     *tree.Service
-	repos   *repos.Repos
+	repos   *repos.BlockRepos
 	backend *fakeBackend
 	fake    *fakeStates
 }
@@ -97,11 +97,7 @@ func newHarness(t *testing.T) *harness {
 	}
 	t.Cleanup(func() { _ = db.Close() })
 
-	r, err := repos.New(db.DB)
-	if err != nil {
-		t.Fatalf("repos.New: %v", err)
-	}
-	t.Cleanup(func() { _ = r.Close() })
+	r := repos.NewBlockRepos(db.DB, nil)
 
 	fake := &fakeStates{status: map[string]string{}, since: map[string]int64{}}
 	backend := &fakeBackend{}

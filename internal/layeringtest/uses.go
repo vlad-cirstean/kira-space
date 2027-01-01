@@ -3,6 +3,7 @@ package layeringtest
 import (
 	"errors"
 	"fmt"
+	"go/types"
 	"path"
 	"path/filepath"
 	"strings"
@@ -12,9 +13,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// uses finds what a block file uses that a mixed folder declares outside the block: types,
-// functions, methods and fields alike, so a use through a value counts as much as one by name. It
-// type checks, so only the files of the host's build are seen.
+// uses finds what a block file uses that a mixed folder declares outside the block, and what a file
+// outside the block uses that a block file declares: types, functions, methods and fields alike, so
+// a use through a value counts as much as one by name. It type checks, so only the files of the
+// host's build are seen.
 func (c *checker) uses() error {
 	root, err := filepath.Abs(c.Root)
 	if err == nil {
@@ -58,7 +60,7 @@ func (c *checker) uses() error {
 			}
 			use := file(p.Fset.Position(id.Pos()).Filename)
 			def := file(p.Fset.Position(obj.Pos()).Filename)
-			if use == "" || def == "" || !c.InBlock(use) || c.InBlock(def) || c.shared(def) || !c.Mixed(path.Dir(def)) {
+			if use == "" || def == "" || !c.crosses(use, def, obj) {
 				continue
 			}
 			subject := path.Dir(use)
@@ -69,4 +71,20 @@ func (c *checker) uses() error {
 		}
 	}
 	return nil
+}
+
+// crosses reports that use may not name obj, declared in def.
+func (c *checker) crosses(use, def string, obj types.Object) bool {
+	if c.InBlock(use) {
+		return !c.InBlock(def) && !c.shared(def) && c.Mixed(path.Dir(def))
+	}
+	dir := path.Dir(def)
+	if c.BlockDir == nil || !c.InBlock(def) || c.composes(use, dir) {
+		return false
+	}
+	switch obj.(type) {
+	case *types.TypeName, *types.Const:
+		return !c.names(use, dir)
+	}
+	return true
 }
