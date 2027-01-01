@@ -1,0 +1,59 @@
+{
+  "segmentSize": 300,
+  "outputRetain": 0,
+  "ops": [
+    {
+      "kind": 1,
+      "byte": 97,
+      "len": 5
+    },
+    {
+      "kind": 1,
+      "byte": 98,
+      "len": 7,
+      "dropped": true
+    },
+    {
+      "kind": 3,
+      "byte": 99,
+      "len": 5
+    }
+  ],
+  "output": {
+    "truncatedBytes": 0,
+    "corrupt": false
+  },
+  "events": {
+    "truncatedBytes": 0,
+    "corrupt": false
+  },
+  "records": [
+    {
+      "kind": 1,
+      "seq": 1,
+      "payload": "6161616161"
+    },
+    {
+      "kind": 5,
+      "seq": 2,
+      "payload": "02000007"
+    },
+    {
+      "kind": 3,
+      "seq": 3,
+      "payload": "6363636363"
+    }
+  ],
+  "files": [
+    {
+      "name": "events/00000000000000000002.seg",
+      "len": 23,
+      "crc32c": 561472624
+    },
+    {
+      "name": "output/00000000000000000001.seg",
+      "len": 12,
+      "crc32c": 1214729159
+    }
+  ]
+}
