@@ -33,12 +33,12 @@ func hostState(t *testing.T, app *wireapp.App, id string) bridge.HostView {
 }
 
 // seedBlockedPush leaves a replayed push, refused by the remote, in the host's op queue.
-func seedBlockedPush(app *wireapp.App, hostID, repoID, branch string) {
+func seedBlockedPush(t *testing.T, app *wireapp.App, hostID, repoID, branch string) {
 	app.RestartAfter(func(db *sql.DB) {
 		if _, err := db.Exec(`INSERT INTO host_git_ops (host_id, op_id, op, repo_id, branch, state, reason, replayed, created_ms, done_ms)
 			VALUES (?, 1, 'push', ?, ?, 'blocked', ?, 1, 1700000000000, 1700000001000)`,
 			hostID, repoID, branch, "push origin "+branch+": rejected (non-fast-forward)"); err != nil {
-			panic(err)
+			t.Fatal(err)
 		}
 	})
 }
@@ -52,7 +52,7 @@ func TestHostOffline(t *testing.T) {
 	f := newHostFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, "")
 	app := f.app
 	// A push that waited in the host's queue while the desktop was away and then failed.
-	seedBlockedPush(app, f.hostID, f.repoID, "feat/host-offline")
+	seedBlockedPush(t, app, f.hostID, f.repoID, "feat/host-offline")
 	l := f.startAgent(t, "feat/host-offline")
 	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: f.taskID, Body: "Written while connected."}); err != nil {
 		t.Fatal(err)
@@ -154,7 +154,7 @@ func TestHostOps(t *testing.T) {
 	f := newHostFixture(t, nil, "")
 	app := f.app
 	sb := f.branch(t)
-	seedBlockedPush(app, f.hostID, f.repoID, sb.Name)
+	seedBlockedPush(t, app, f.hostID, f.repoID, sb.Name)
 	mark := app.Events.Mark()
 	hostLink(t, app, true)
 	app.Events.WaitAfter(t, mark, bridge.ChannelHostsChanged, func(e wireapp.Event) bool {

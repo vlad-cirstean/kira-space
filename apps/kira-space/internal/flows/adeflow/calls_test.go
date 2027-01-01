@@ -35,7 +35,7 @@ func grantArgs(call agentmcp.SpaceCall) testseam.AgentGrantArgs {
 	orchestrator := call.Role == agentmcp.RoleOrchestrator
 	return testseam.AgentGrantArgs{
 		TaskID: call.TaskID, RunID: call.RunID, StepID: call.StepID, SessionID: call.SessionID, Role: call.Role,
-		Space: true, Spawn: orchestrator, SpawnAgents: true,
+		Space: true, Spawn: orchestrator,
 	}
 }
 

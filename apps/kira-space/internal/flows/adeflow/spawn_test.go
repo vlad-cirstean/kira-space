@@ -96,7 +96,7 @@ func TestAgentSpawnDefaultTarget(t *testing.T) {
 	f := newSupFixture(t, []fakeagent.Action{{WaitFile: t.TempDir() + "/never"}})
 	l := f.start(t)
 	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
-	caller := agentmcp.SpaceCall{TaskID: f.task.ID, SessionID: l.SessionID}
+	caller := agentmcp.SpaceCall{TaskID: f.task.ID, SessionID: l.SessionID, Role: agentmcp.RoleOrchestrator}
 	res, err := tools(t, f.app).LaunchAgent(ctx, caller, agentmcp.LaunchAgentArgs{Name: "walker", Prompt: "go"})
 	if err != nil {
 		t.Fatalf("agent.spawn with no target: %v", err)
