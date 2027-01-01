@@ -17,7 +17,6 @@ the phone app (TypeScript, rows marked "(phone)").
 | Doors over a pipe | `apps/kira-space/internal/doorwire` | - | The block's program or its test stand-in: `Out` (the `out` side over a `sidecar.Server`), `In` (bound `Door*` services), `doorpeer` (`kiratest`); a new door method is one line in each, never a second client |
 | The Go block's data file | `apps/kira-space/internal/datastore` | - | A table or column of the block: a numbered step in `migrations/`, and until the rows move the same step in `storage`'s (the schema test fails otherwise); `Open(home)` |
 | The Go block's program | `apps/kira-space/cmd/kira-data` | - | The block run over a pipe: `newBlockFunc` takes the assembly (home, database, cipher, core doors); never a second Start gate, lock or key path |
-| Byte-budget LRU cache | `internal/bytelru` | `byte-lru` | Any cache bounded by bytes; pick an oversize policy, never a second list |
 | Coalesce in-flight calls | `lib:golang.org/x/sync` | `singleflight` | Concurrent identical calls share one result |
 | Config file edit | `internal/configfs` | `config-edit` | Read-modify-save of one config file: `Folder.Edit` (decode check, one conflict retry) |
 | Config folder store | `internal/configfs` | - | A folder of config files with list, read, save, hash, watch: `Folder[T]` |

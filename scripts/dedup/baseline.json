@@ -1,7 +1,7 @@
 {
   "base": "907f92f2e1bd40669bf688dd4ddfbc7b0159accd",
   "metrics": {
-    "family.abort": 58,
+    "family.abort": 59,
     "family.cache": 96,
     "family.case": 1,
     "family.clipboard": 3,
@@ -26,7 +26,7 @@
     "family.retry": 10,
     "family.sandbox-denies": 4,
     "family.singleflight": 50,
-    "family.spawn": 56,
+    "family.spawn": 57,
     "family.sql-ident": 7,
     "family.storage-sync": 3,
     "family.tree": 5,
