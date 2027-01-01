@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/windowsvc"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/internal/windowsvc"
 )
 
 func sTab(id string, order int, active bool) model.TabRecord {
@@ -23,7 +23,8 @@ func sTab(id string, order int, active bool) model.TabRecord {
 // Backend half of tests/ui/tabs-scope-db.spec.ts: one tab store holds repository and database
 // kinds.
 func TestTabsScope(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
+	app.SeedWindows("A", "B")
 	for _, key := range []string{"A", "B"} {
 		if _, err := app.W.WindowsSvc.Ensure(windowsvc.EnsureArgs{WindowKey: key}); err != nil {
 			t.Fatal(err)

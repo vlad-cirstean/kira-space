@@ -8,18 +8,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/openedfiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/openedfiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 const linksScenario = "terminal-file-links"
 
 func TestTerminalFileLinks(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	repo := app.NewRepo("proj")
 	repo.Commit("init", map[string]string{
 		"src/a.go":     "package a\n\nfunc a() {}\n",
@@ -78,14 +79,14 @@ func TestTerminalFileLinks(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	windows := func() int { return len(app.WindowMgr.OpenedKeyed) }
+	windows := func() int { return len(app.WindowMgr.Log().OpenedKeyed) }
 
 	t.Run("resolve against the start cwd", func(t *testing.T) {
 		args := bridge.OpenedFilesTerminalResolveArgs{
 			TerminalID: term,
 			Paths:      []string{"src/a.go", "./src/a.go", "missing.go", "src", loose, "x.txt", "~/k.json"},
 		}
-		app.Contract(t, linksScenario, "args:OpenedFilesService.TerminalResolve", args, flowharness.Mask("terminalId"))
+		app.Contract(t, linksScenario, "args:OpenedFilesService.TerminalResolve", args, flowtest.Mask("terminalId"))
 		got, err := app.W.OpenedFilesSvc.TerminalResolve(args)
 		if err != nil {
 			t.Fatal(err)
@@ -108,7 +109,7 @@ func TestTerminalFileLinks(t *testing.T) {
 		if err := app.W.OpenedFilesSvc.TerminalOpen(bridge.OpenedFilesTerminalOpenArgs{TerminalID: term, Path: "src/Makefile"}); err != nil {
 			t.Fatal(err)
 		}
-		got2 := pendingFor(t, app, app.WindowMgr.OpenedKeyed[0])
+		got2 := pendingFor(t, app, app.WindowMgr.Log().OpenedKeyed[0])
 		want2 := []openedfiles.Target{{RepoID: rec.ID, RelPath: "src/Makefile"}}
 		if !slices.Equal(got2, want2) {
 			t.Fatalf("targets = %+v, want %+v", got2, want2)
@@ -153,14 +154,14 @@ func TestTerminalFileLinks(t *testing.T) {
 
 	t.Run("open in a repo places the cursor", func(t *testing.T) {
 		args := bridge.OpenedFilesTerminalOpenArgs{TerminalID: term, Path: "a.go", Line: 2, Col: 5}
-		app.Contract(t, linksScenario, "args:OpenedFilesService.TerminalOpen", args, flowharness.Mask("terminalId"))
+		app.Contract(t, linksScenario, "args:OpenedFilesService.TerminalOpen", args, flowtest.Mask("terminalId"))
 		if err := app.W.OpenedFilesSvc.TerminalOpen(args); err != nil {
 			t.Fatal(err)
 		}
 		if windows() != 1 {
 			t.Fatalf("keyed windows = %d, want 1", windows())
 		}
-		got := pendingFor(t, app, app.WindowMgr.OpenedKeyed[0])
+		got := pendingFor(t, app, app.WindowMgr.Log().OpenedKeyed[0])
 		app.Contract(t, linksScenario, "OpenedFilesService.Pending:terminal", got)
 		want := []openedfiles.Target{{RepoID: rec.ID, RelPath: "src/a.go", Line: 2, Col: 5}}
 		if !slices.Equal(got, want) {
@@ -175,10 +176,10 @@ func TestTerminalFileLinks(t *testing.T) {
 		if windows() != 1 {
 			t.Fatalf("keyed windows = %d, want 1 (reused)", windows())
 		}
-		if f := app.WindowMgr.Focused; len(f) == 0 || f[len(f)-1] != app.WindowMgr.OpenedKeyed[0] {
+		if f := app.WindowMgr.Log().Focused; len(f) == 0 || f[len(f)-1] != app.WindowMgr.Log().OpenedKeyed[0] {
 			t.Fatalf("focused = %v, want the files window raised", f)
 		}
-		got := pendingFor(t, app, app.WindowMgr.OpenedKeyed[0])
+		got := pendingFor(t, app, app.WindowMgr.Log().OpenedKeyed[0])
 		want := []openedfiles.Target{{Path: loose, Line: 1}}
 		if !slices.Equal(got, want) {
 			t.Fatalf("targets = %+v, want %+v", got, want)

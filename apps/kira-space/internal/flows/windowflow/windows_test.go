@@ -7,38 +7,39 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/appevent"
+	corewindowsvc "github.com/kirathecat/kira-studio/internal/windowsvc"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/appevent"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/prompts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/windowsvc"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/prompts"
-	"github.com/kirathecat/kira-studio/internal/shell"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
-	"github.com/kirathecat/kira-studio/internal/windowsvc"
 )
 
 var ctx = context.Background()
 
 const waitFor = 20 * time.Second
 
-func ensure(t *testing.T, app *flowharness.App, key string) {
+func ensure(t *testing.T, app *wireapp.App, key string) {
 	t.Helper()
 	if _, err := app.W.WindowsSvc.Ensure(windowsvc.EnsureArgs{WindowKey: key}); err != nil {
 		t.Fatalf("Ensure %s: %v", key, err)
 	}
 }
 
-func openShell(t *testing.T, app *flowharness.App, id, key string) {
+func openShell(t *testing.T, app *wireapp.App, id, key string) {
 	t.Helper()
 	if _, err := app.W.Terminal.Open(terminal.OpenArgs{TerminalID: id, WindowKey: key, Cwd: app.Home, Cols: 80, Rows: 24}); err != nil {
 		t.Fatalf("Terminal.Open %s in %s: %v", id, key, err)
 	}
 }
 
-func tabIDs(t *testing.T, app *flowharness.App, key string) []string {
+func tabIDs(t *testing.T, app *wireapp.App, key string) []string {
 	t.Helper()
 	tabs, err := app.W.Tabs.List(bridge.TabsListArgs{WindowKey: key})
 	if err != nil {
@@ -53,16 +54,16 @@ func tabIDs(t *testing.T, app *flowharness.App, key string) []string {
 }
 
 func TestTwoWindowsIsolation(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
+	app.SeedWindows("w-a", "w-b")
 	for _, key := range []string{"w-a", "w-b"} {
 		ensure(t, app, key)
-		app.WindowMgr.OpenWindow(shell.WindowRecord{Key: key})
 	}
 	openShell(t, app, "t-a1", "w-a")
 	openShell(t, app, "t-a2", "w-a")
 	openShell(t, app, "t-b1", "w-b")
 	for id, want := range map[string]string{"t-a1": "w-a", "t-a2": "w-a", "t-b1": "w-b"} {
-		if got, ok := app.W.TermRegistry.WindowOf(id); !ok || got != want {
+		if got, ok := windowOf(t, app, id); !ok || got != want {
 			t.Fatalf("WindowOf(%s) = %q, %v, want %s", id, got, ok, want)
 		}
 	}
@@ -82,18 +83,19 @@ func TestTwoWindowsIsolation(t *testing.T) {
 	app.W.Lifecycle.WindowFlushed(bridge.LifecycleWindowFlushedArgs{WindowKey: "w-a"})
 	app.W.Lifecycle.WindowFlushed(bridge.LifecycleWindowFlushedArgs{WindowKey: "w-ghost"})
 
+	// Before the close: closing a window forgets its rows.
+	if got := tabIDs(t, app, "w-a"); !slices.Equal(got, []string{"tab-a"}) {
+		t.Fatalf("w-a tabs = %v", got)
+	}
 	mark := app.Events.Mark()
-	app.W.TermRegistry.CloseWindow("w-a")
+	app.WindowMgr.Close(t, "w-a")
 	for _, id := range []string{"t-a1", "t-a2"} {
-		if _, ok := app.W.TermRegistry.WindowOf(id); ok {
+		if _, ok := windowOf(t, app, id); ok {
 			t.Fatalf("terminal %s outlived its window", id)
 		}
 	}
-	if got, ok := app.W.TermRegistry.WindowOf("t-b1"); !ok || got != "w-b" {
+	if got, ok := windowOf(t, app, "t-b1"); !ok || got != "w-b" {
 		t.Fatalf("closing w-a touched w-b's terminal: %q, %v", got, ok)
-	}
-	if got := tabIDs(t, app, "w-a"); !slices.Equal(got, []string{"tab-a"}) {
-		t.Fatalf("w-a tabs = %v", got)
 	}
 	if got := tabIDs(t, app, "w-b"); !slices.Equal(got, []string{"tab-b"}) {
 		t.Fatalf("w-b tabs = %v", got)
@@ -115,7 +117,11 @@ func TestTwoWindowsIsolation(t *testing.T) {
 }
 
 func TestFocusSessionAcrossWindows(t *testing.T) {
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithTrackerGrace(time.Second))
+	app.SeedWindows("w-a", "w-b")
+	for _, key := range []string{"w-a", "w-b"} {
+		ensure(t, app, key)
+	}
 	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": {{Name: "sleep"}}}})
 	bare := app.NewBare("api-remote")
 	seed := app.NewRepo("api-seed")
@@ -139,10 +145,6 @@ func TestFocusSessionAcrossWindows(t *testing.T) {
 		if br.TaskID == task.ID {
 			branchID = br.ID
 		}
-	}
-	for _, key := range []string{"w-a", "w-b"} {
-		ensure(t, app, key)
-		app.WindowMgr.OpenWindow(shell.WindowRecord{Key: key})
 	}
 	// Starting a branch session needs its worktree, which naming the branch creates.
 	named, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchID, Name: "feat/api-focus"})
@@ -177,7 +179,7 @@ func TestFocusSessionAcrossWindows(t *testing.T) {
 	if err != nil || !focused {
 		t.Fatalf("FocusSession = %v, %v", focused, err)
 	}
-	if got := app.WindowMgr.Focused; len(got) == 0 || got[len(got)-1] != "w-a" {
+	if got := app.WindowMgr.Log().Focused; len(got) == 0 || got[len(got)-1] != "w-a" {
 		t.Fatalf("focused %v, want w-a", got)
 	}
 	app.Events.WaitAfter(t, mark, adewire.ChannelOpenSession, nil, waitFor)
@@ -188,33 +190,47 @@ func TestFocusSessionAcrossWindows(t *testing.T) {
 	}
 
 	// A window that closed meanwhile reads as false, never an error.
-	app.WindowMgr.CloseWindow("w-a")
+	app.WindowMgr.Close(t, "w-a")
 	if focused, err := app.W.AdeTask.FocusSession(ctx, adewire.FocusSessionArgs{SessionID: launch.SessionID}); err != nil || focused {
 		t.Fatalf("FocusSession after its window closed = %v, %v, want false", focused, err)
 	}
 }
 
 func TestOpenNewWindow(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
+	before := len(app.WindowMgr.Log().Opened)
 	if err := app.W.WindowsSvc.OpenNew(); err != nil {
 		t.Fatal(err)
 	}
-	if app.WindowMgr.NewWindows != 1 {
-		t.Fatalf("OpenNewWindow calls = %d, want 1", app.WindowMgr.NewWindows)
+	var key string
+	testx.WaitUntil(t, waitFor, func() bool {
+		opened := app.WindowMgr.Log().Opened
+		if len(opened) > before {
+			key = opened[len(opened)-1].Key
+		}
+		return key != ""
+	})
+	if got := len(app.WindowMgr.Log().Opened) - before; got != 1 {
+		t.Fatalf("OpenNewWindow calls = %d, want 1", got)
 	}
 	// The page the shell opens registers itself on boot.
-	ensure(t, app, "w-new")
-	if res, err := app.W.WindowsSvc.Ensure(windowsvc.EnsureArgs{WindowKey: "w-new"}); err != nil || res.Mode != "git" {
+	ensure(t, app, key)
+	if res, err := app.W.WindowsSvc.Ensure(windowsvc.EnsureArgs{WindowKey: key}); err != nil || res.Mode != "git" {
 		t.Fatalf("Ensure of the new window = %+v, %v, want mode git", res, err)
 	}
-	if err := (&windowsvc.Service{}).OpenNew(); err == nil {
+	if err := (&corewindowsvc.Service{}).OpenNew(); err == nil {
 		t.Fatal("OpenNew without a shell succeeded")
 	}
 }
 
-func quitPrompts(app *flowharness.App) []prompts.Routed {
+func quitPrompts(t *testing.T, app *wireapp.App) []prompts.Routed {
+	t.Helper()
+	list, err := app.W.PromptsSvc.List()
+	if err != nil {
+		t.Fatal(err)
+	}
 	var out []prompts.Routed
-	for _, p := range app.W.Prompts.List() {
+	for _, p := range list {
 		if p.Kind == prompts.KindQuit {
 			out = append(out, p)
 		}

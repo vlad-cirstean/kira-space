@@ -1,15 +1,17 @@
 package windowflow_test
 
 import (
+	"database/sql"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	spacemodel "github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	spacemodel "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 const tabMoveManyScenario = "tab-move-many"
@@ -22,12 +24,14 @@ func entries(recs ...spacemodel.TabRecord) []bridge.TabInbound {
 	return out
 }
 
-func windowRows(t *testing.T, app *flowharness.App) int {
+func windowRows(t *testing.T, app *wireapp.App) int {
 	t.Helper()
 	var n int
-	if err := app.DB().QueryRow(`SELECT count(*) FROM windows`).Scan(&n); err != nil {
-		t.Fatal(err)
-	}
+	app.ReadDB(func(db *sql.DB) {
+		if err := db.QueryRow(`SELECT count(*) FROM windows`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+	})
 	return n
 }
 
@@ -36,16 +40,15 @@ func runningPayload() *bridge.TabTerminal {
 }
 
 func TestTabMoveMany(t *testing.T) {
-	app := flowharness.New(t)
-	ensureWindows(t, app, "A", "B", "C")
-	app.WindowMgr.SetGeometry(
+	app := wireapp.New(t)
+	geoms := []winGeom{
 		geom("A", 0, 0, 0, 1000, 800, 0),
 		geom("B", 1, 1200, 0, 1000, 800, 1),
 		geom("C", 2, 1300, 100, 800, 600, 2),
-	)
+	}
+	setGeometry(t, app, geoms...)
 	tabs := app.W.Tabs
 	term := app.W.Terminal
-	reg := app.W.TermRegistry
 	move := func(args bridge.TabsMoveArgs) (bridge.TabsMoveResult, error) {
 		if args.WindowKey == "" {
 			args.WindowKey = "A"
@@ -69,7 +72,7 @@ func TestTabMoveMany(t *testing.T) {
 		mark := app.Events.Mark()
 		args := bridge.TabsMoveArgs{Tabs: entries(d1, h1, x3), Target: "B"}
 		args.Tabs[2].Incognito = true
-		app.Contract(t, tabMoveManyScenario, "args:TabsService.Move:many", bridge.TabsMoveArgs{WindowKey: "A", Tabs: args.Tabs, Target: "B"}, flowharness.Mask("windowKey"))
+		app.Contract(t, tabMoveManyScenario, "args:TabsService.Move:many", bridge.TabsMoveArgs{WindowKey: "A", Tabs: args.Tabs, Target: "B"}, flowtest.Mask("windowKey"))
 		res, err := move(args)
 		if err != nil || res.WindowKey != "B" || res.Created {
 			t.Fatalf("Move = %+v, %v", res, err)
@@ -136,7 +139,7 @@ func TestTabMoveMany(t *testing.T) {
 			{Tabs: entries(a1, c1), Target: "B"},
 			{Tabs: entries(a1, c1), NewWindow: true},
 		} {
-			windows := len(app.WindowMgr.OpenedTorn)
+			windows := len(app.WindowMgr.Log().OpenedTorn)
 			before := windowRows(t, app)
 			mark := app.Events.Mark()
 			_, err := move(args)
@@ -153,8 +156,8 @@ func TestTabMoveMany(t *testing.T) {
 			if n := len(app.Events.Since(mark, bridge.ChannelTabsInbound)); n != 0 {
 				t.Fatalf("%d nudges after a refused move", n)
 			}
-			if after := windowRows(t, app); after != before || len(app.WindowMgr.OpenedTorn) != windows {
-				t.Fatalf("windows %d -> %d, torn %d -> %d: a refused move leaked a window", before, windowRows(t, app), windows, len(app.WindowMgr.OpenedTorn))
+			if after := windowRows(t, app); after != before || len(app.WindowMgr.Log().OpenedTorn) != windows {
+				t.Fatalf("windows %d -> %d, torn %d -> %d: a refused move leaked a window", before, windowRows(t, app), windows, len(app.WindowMgr.Log().OpenedTorn))
 			}
 		}
 	})
@@ -203,13 +206,13 @@ func TestTabMoveMany(t *testing.T) {
 		reset(t)
 		m1, m2, m3 := tab("p1", "data", 0, true), tab("p2", "data", 1, false), tab("p3", "data", 2, false)
 		saveTabs(t, app, "A", m1, m2, m3)
-		before := len(app.WindowMgr.OpenedTorn)
+		before := len(app.WindowMgr.Log().OpenedTorn)
 		res, err := move(bridge.TabsMoveArgs{Tabs: entries(m1, m2, m3), Drop: &bridge.TabDrop{ClientX: -60, ClientY: 200, GrabX: 120, GrabY: 15, InnerWidth: 1000, InnerHeight: 800}})
 		if err != nil || !res.Created || res.WindowKey == "A" {
 			t.Fatalf("drop miss = %+v, %v", res, err)
 		}
-		if len(app.WindowMgr.OpenedTorn) != before+1 {
-			t.Fatalf("torn windows %d, want %d", len(app.WindowMgr.OpenedTorn), before+1)
+		if len(app.WindowMgr.Log().OpenedTorn) != before+1 {
+			t.Fatalf("torn windows %d, want %d", len(app.WindowMgr.Log().OpenedTorn), before+1)
 		}
 		if got := tabIDsOf(listTabs(t, app, res.WindowKey)); !reflect.DeepEqual(got, []string{"p1", "p2", "p3"}) {
 			t.Fatalf("new window tabs %v, want p1 p2 p3", got)
@@ -250,13 +253,13 @@ func TestTabMoveMany(t *testing.T) {
 		waitHeld(t, app, "tm2", "got:b2")
 		d1 := tab("td1", "data", 1, false)
 		args := bridge.TabsMoveArgs{Tabs: liveEntries(runsTab("tm1"), d1, runsTab("tm2")), Target: "B"}
-		app.Contract(t, tabMoveManyScenario, "args:TabsService.Move:terminals", bridge.TabsMoveArgs{WindowKey: "A", Tabs: args.Tabs, Target: "B"}, flowharness.Mask("windowKey"))
+		app.Contract(t, tabMoveManyScenario, "args:TabsService.Move:terminals", bridge.TabsMoveArgs{WindowKey: "A", Tabs: args.Tabs, Target: "B"}, flowtest.Mask("windowKey"))
 		saveTabs(t, app, "A", d1)
 		if _, err := move(args); err != nil {
 			t.Fatal(err)
 		}
 		for _, id := range []string{"tm1", "tm2"} {
-			if w, ok := reg.WindowOf(id); !ok || w != "B" {
+			if w, ok := windowOf(t, app, id); !ok || w != "B" {
 				t.Fatalf("WindowOf %s = %q, %v, want B", id, w, ok)
 			}
 		}
@@ -281,23 +284,25 @@ func TestTabMoveMany(t *testing.T) {
 		waitOut(t, app, live, "B", "tm1", "got:c1")
 		waitOut(t, app, live, "B", "tm2", "got:c2")
 		for _, id := range []string{"tm1", "tm2"} {
-			for _, ev := range eventsTo(app, live, id) {
+			for _, ev := range eventsTo(t, app, live, id) {
 				if ev.Window != "B" {
 					t.Fatalf("live event for %s to %q, want only B", id, ev.Window)
 				}
 			}
 		}
-		app.CloseWindow("A")
+		app.WindowMgr.Close(t, "A")
 		for _, id := range []string{"tm1", "tm2"} {
-			if w, ok := reg.WindowOf(id); !ok || w != "B" {
+			if w, ok := windowOf(t, app, id); !ok || w != "B" {
 				t.Fatalf("after closing A: WindowOf %s = %q, %v, want B", id, w, ok)
 			}
 		}
 	})
 
 	t.Run("terminal set refused", func(t *testing.T) {
+		if !app.WindowMgr.Live("A") {
+			setGeometry(t, app, geoms...)
+		}
 		reset(t)
-		ensureWindows(t, app, "A")
 		started(t, "tr1")
 		started(t, "tr2")
 		hold(t, "tr1")
@@ -312,7 +317,7 @@ func TestTabMoveMany(t *testing.T) {
 		_, err := move(bridge.TabsMoveArgs{Tabs: liveEntries(runsTab("tr1"), runsTab("tr2"), c1), Target: "B"})
 		wantContract(t, err)
 		for _, id := range []string{"tr1", "tr2"} {
-			if w, ok := reg.WindowOf(id); !ok || w != "A" {
+			if w, ok := windowOf(t, app, id); !ok || w != "A" {
 				t.Fatalf("WindowOf %s = %q, %v, want A after a refused move", id, w, ok)
 			}
 		}
@@ -325,8 +330,10 @@ func TestTabMoveMany(t *testing.T) {
 	})
 
 	t.Run("mixed exited", func(t *testing.T) {
+		if !app.WindowMgr.Live("A") {
+			setGeometry(t, app, geoms...)
+		}
 		reset(t)
-		ensureWindows(t, app, "A")
 		started(t, "te1")
 		started(t, "te2")
 		hold(t, "te1")
@@ -334,7 +341,7 @@ func TestTabMoveMany(t *testing.T) {
 		typeLine(t, app, "te2", "die")
 		deadline := time.Now().Add(wait)
 		for {
-			if _, ok := reg.WindowOf("te2"); !ok {
+			if _, ok := windowOf(t, app, "te2"); !ok {
 				break
 			}
 			if time.Now().After(deadline) {
@@ -348,14 +355,14 @@ func TestTabMoveMany(t *testing.T) {
 		if _, err := move(bridge.TabsMoveArgs{Tabs: in, Target: "B"}); err != nil {
 			t.Fatal(err)
 		}
-		if w, ok := reg.WindowOf("te1"); !ok || w != "B" {
+		if w, ok := windowOf(t, app, "te1"); !ok || w != "B" {
 			t.Fatalf("WindowOf te1 = %q, %v, want B", w, ok)
 		}
 		got := inbound(t, app, "B")
 		if len(got) != 2 || got[1].Terminal == nil || got[1].Terminal.Status != "exited" || got[1].Terminal.ExitCode == nil || *got[1].Terminal.ExitCode != 3 {
 			t.Fatalf("inbox %+v, want te2 to carry its exit status", got)
 		}
-		if _, ok := reg.WindowOf("te2"); ok {
+		if _, ok := windowOf(t, app, "te2"); ok {
 			t.Fatal("exited te2 still has a session")
 		}
 		if _, err := term.Adopt(terminal.AdoptArgs{TerminalID: "te1", WindowKey: "B"}); err != nil {

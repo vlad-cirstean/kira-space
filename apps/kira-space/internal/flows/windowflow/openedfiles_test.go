@@ -1,19 +1,26 @@
 package windowflow_test
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/openedfiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/openedfiles"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-func pendingFor(t *testing.T, app *flowharness.App, key string) []openedfiles.Target {
+func pendingFor(t *testing.T, app *wireapp.App, key string) []openedfiles.Target {
 	t.Helper()
 	got, err := app.W.OpenedFilesSvc.Pending(bridge.OpenedFilesPendingArgs{WindowKey: key})
 	if err != nil {
@@ -23,7 +30,7 @@ func pendingFor(t *testing.T, app *flowharness.App, key string) []openedfiles.Ta
 }
 
 func TestOpenedFilesWindow(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	repo := app.NewRepo("proj")
 	repo.Commit("init", map[string]string{"src/a.go": "package a\n"})
 	rec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
@@ -48,9 +55,10 @@ func TestOpenedFilesWindow(t *testing.T) {
 	if err := os.Symlink(filepath.Join(repo.Dir, "src", "a.go"), link); err != nil {
 		t.Fatal(err)
 	}
-	keyed := func() []string { return app.WindowMgr.OpenedKeyed }
+	keyed := func() []string { return app.WindowMgr.Log().OpenedKeyed }
 
-	app.W.OpenedFiles.Open([]string{filepath.Join(repo.Dir, "src", "a.go"), loose, txt, filepath.Join(notes, "dir.json")})
+	openFiles(t, app, filepath.Join(repo.Dir, "src", "a.go"), loose, txt, filepath.Join(notes, "dir.json"))
+	waitKeyed(t, app, 1)
 	if len(keyed()) != 1 {
 		t.Fatalf("keyed windows = %d, want 1", len(keyed()))
 	}
@@ -58,7 +66,8 @@ func TestOpenedFilesWindow(t *testing.T) {
 	if !strings.HasPrefix(key, openedfiles.WindowKeyPrefix) {
 		t.Fatalf("key = %q, want prefix %q", key, openedfiles.WindowKeyPrefix)
 	}
-	if got := app.WindowMgr.Titles[key]; got != "Opened files" {
+	testx.WaitUntil(t, wait, func() bool { return app.WindowMgr.Log().Titles[key] != "" })
+	if got := app.WindowMgr.Log().Titles[key]; got != "Opened files" {
 		t.Fatalf("title = %q, want Opened files", got)
 	}
 	targets := pendingFor(t, app, key)
@@ -87,7 +96,7 @@ func TestOpenedFilesWindow(t *testing.T) {
 
 	t.Run("window kind", func(t *testing.T) {
 		args := bridge.OpenedFilesWindowArgs{WindowKey: key}
-		app.Contract(t, "opened-files", "args:OpenedFilesService.IsFilesWindow", args, flowharness.Mask("windowKey"))
+		app.Contract(t, "opened-files", "args:OpenedFilesService.IsFilesWindow", args, flowtest.Mask("windowKey"))
 		got, err := app.W.OpenedFilesSvc.IsFilesWindow(args)
 		if err != nil || !got {
 			t.Fatalf("IsFilesWindow(%s) = %v, %v, want true", key, got, err)
@@ -106,11 +115,12 @@ func TestOpenedFilesWindow(t *testing.T) {
 
 	t.Run("a later open reuses the window", func(t *testing.T) {
 		mark := app.Events.Mark()
-		app.W.OpenedFiles.Open([]string{link})
+		openFiles(t, app, link)
+		app.Events.WaitAfter(t, mark, openedfiles.ChannelArrived, nil, wait)
 		if len(keyed()) != 1 {
 			t.Fatalf("keyed windows = %d, want 1", len(keyed()))
 		}
-		if f := app.WindowMgr.Focused; len(f) == 0 || f[len(f)-1] != key {
+		if f := app.WindowMgr.Log().Focused; len(f) == 0 || f[len(f)-1] != key {
 			t.Fatalf("focused = %v, want last %s", f, key)
 		}
 		evs := app.Events.Since(mark, openedfiles.ChannelArrived)
@@ -126,22 +136,24 @@ func TestOpenedFilesWindow(t *testing.T) {
 
 	t.Run("nothing qualifying touches no window", func(t *testing.T) {
 		mark := app.Events.Mark()
-		focused := len(app.WindowMgr.Focused)
-		app.W.OpenedFiles.Open([]string{txt})
-		if len(keyed()) != 1 || len(app.WindowMgr.Focused) != focused || len(app.Events.Since(mark, openedfiles.ChannelArrived)) != 0 {
+		focused := len(app.WindowMgr.Log().Focused)
+		logged := skipped(app, txt)
+		openFiles(t, app, txt)
+		testx.WaitUntil(t, wait, func() bool { return skipped(app, txt) > logged })
+		if len(keyed()) != 1 || len(app.WindowMgr.Log().Focused) != focused || len(app.Events.Since(mark, openedfiles.ChannelArrived)) != 0 {
 			t.Fatalf("a non-qualifying open touched a window")
 		}
 	})
 
 	t.Run("a closed window is replaced", func(t *testing.T) {
-		app.WindowMgr.CloseWindow(key)
-		app.W.OpenedFiles.Forget(key)
-		app.W.OpenedFiles.Open([]string{loose})
+		app.WindowMgr.Close(t, key)
+		openFiles(t, app, loose)
+		waitKeyed(t, app, 2)
 		if len(keyed()) != 2 {
 			t.Fatalf("keyed windows = %d, want 2", len(keyed()))
 		}
 		fresh := keyed()[1]
-		if fresh == key || !openedfiles.IsWindowKey(fresh) {
+		if fresh == key || !strings.HasPrefix(fresh, openedfiles.WindowKeyPrefix) {
 			t.Fatalf("fresh key = %q, old %q", fresh, key)
 		}
 		if got := pendingFor(t, app, key); len(got) != 0 {
@@ -153,9 +165,27 @@ func TestOpenedFilesWindow(t *testing.T) {
 	})
 
 	t.Run("a stale window keeps its targets", func(t *testing.T) {
-		stale := keyed()[1]
-		delete(app.WindowMgr.Known, stale)
-		app.W.OpenedFiles.Open([]string{loose})
+		// The shell fails to open the next files window, so the backend keeps a key it has no window
+		// for.
+		app.WindowMgr.Close(t, keyed()[1])
+		lost := make(chan string, 1)
+		app.Host(hostcall.WindowOpen, func(_ context.Context, args json.RawMessage) (any, error) {
+			var open hostcall.WindowOpenArgs
+			err := json.Unmarshal(args, &open)
+			app.Host(hostcall.WindowOpen, nil)
+			lost <- open.Record.Key
+			return nil, errors.Join(errors.New("shell lost the window"), err)
+		})
+		openFiles(t, app, loose)
+		var stale string
+		select {
+		case stale = <-lost:
+		case <-time.After(wait):
+			t.Fatal("no window was asked for")
+		}
+		testx.WaitUntil(t, wait, func() bool { return len(pendingFor(t, app, stale)) > 0 })
+		openFiles(t, app, loose)
+		waitKeyed(t, app, 3)
 		if len(keyed()) != 3 {
 			t.Fatalf("keyed windows = %d, want 3", len(keyed()))
 		}
@@ -170,12 +200,15 @@ func TestOpenedFilesWindow(t *testing.T) {
 
 	t.Run("forget before pull clears the entry", func(t *testing.T) {
 		k := keyed()[2]
-		app.W.OpenedFiles.Open([]string{loose})
-		app.W.OpenedFiles.Forget(k)
+		mark := app.Events.Mark()
+		openFiles(t, app, loose)
+		app.Events.WaitAfter(t, mark, openedfiles.ChannelArrived, nil, wait)
+		app.WindowMgr.Close(t, k)
 		if got := pendingFor(t, app, k); len(got) != 0 {
 			t.Fatalf("Pending after Forget = %+v, want empty", got)
 		}
-		app.W.OpenedFiles.Open([]string{loose})
+		openFiles(t, app, loose)
+		waitKeyed(t, app, 4)
 		if len(keyed()) != 4 {
 			t.Fatalf("keyed windows = %d, want 4", len(keyed()))
 		}

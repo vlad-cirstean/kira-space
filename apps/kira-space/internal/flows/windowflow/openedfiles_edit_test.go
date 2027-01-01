@@ -5,15 +5,15 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // TestOpenedFileEdit saves a loose file opened in the files window; the UI spec opened-file-edit
 // asserts the same write from the same contract file.
 func TestOpenedFileEdit(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	notes := filepath.Join(app.Work, "notes")
 	if err := os.MkdirAll(notes, 0o755); err != nil {
 		t.Fatal(err)
@@ -36,8 +36,8 @@ func TestOpenedFileEdit(t *testing.T) {
 	other := put("c.json", "{}\n")
 	secret := put("secret.json", "{}\n")
 	svc := app.W.OpenedFilesSvc
-	app.W.OpenedFiles.Open([]string{loose, other})
-	key := app.WindowMgr.OpenedKeyed[0]
+	openFiles(t, app, loose, other)
+	key := waitKeyed(t, app, 1)[0]
 	pendingFor(t, app, key)
 
 	read, err := svc.Read(bridge.OpenedFilesReadArgs{Path: loose})
@@ -118,7 +118,7 @@ func TestOpenedFileEdit(t *testing.T) {
 
 	t.Run("forgetting the window revokes saves", func(t *testing.T) {
 		got, _ := svc.Read(bridge.OpenedFilesReadArgs{Path: other})
-		app.W.OpenedFiles.Forget(key)
+		app.WindowMgr.Close(t, key)
 		refused(t, bridge.OpenedFilesWriteArgs{Path: other, Text: "{}\n", BaseHash: got.Stat.Hash}, "E_FORBIDDEN")
 	})
 }
