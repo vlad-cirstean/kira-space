@@ -10,7 +10,7 @@ import (
 
 	"github.com/moby/moby/client"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/dockerhost"
 )
@@ -18,7 +18,7 @@ import (
 const debianBase = "mirror.gcr.io/library/debian:trixie-slim"
 
 // buildImage runs the layered build against the real engine and removes the layers it made.
-func buildImage(t *testing.T, d *flowharness.Docker, spec hosts.ImageSpec) dockerhost.Image {
+func buildImage(t *testing.T, d *flowrig.Docker, spec hosts.ImageSpec) dockerhost.Image {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
@@ -40,7 +40,7 @@ func buildImage(t *testing.T, d *flowharness.Docker, spec hosts.ImageSpec) docke
 // General suite: a custom host on debian with a setup script gets the three layers, and the final
 // image runs git from the script layer, has user uid 1000 and the runner dir.
 func TestBuildCustomImage(t *testing.T) {
-	d := flowharness.RequireDocker(t)
+	d := flowrig.RequireDocker(t)
 	img := buildImage(t, d, hosts.ImageSpec{
 		Kind: hosts.ImageCustom, Base: debianBase,
 		SetupScript: "apt-get update && apt-get install -y --no-install-recommends git curl ca-certificates",

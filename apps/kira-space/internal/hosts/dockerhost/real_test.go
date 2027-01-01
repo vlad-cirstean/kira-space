@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
 	"github.com/kirathecat/kira-studio/internal/runner/journal"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
@@ -39,7 +39,7 @@ func runPipe(t *testing.T, r *rig, id, script string) (string, []*proto.ExitPayl
 // General suite: build a git+curl image, start the host (create, runner copy-in, start, check),
 // and run a session over `docker exec -i`. It sees the host user, git, and the work volume.
 func TestHostSessionOverExec(t *testing.T) {
-	flowharness.RequireDocker(t)
+	flowrig.RequireDocker(t)
 	r := newRig(t, debianGit(), "t1")
 	img := buildImage(t, r.d, r.h.Image)
 	_ = img

@@ -6,16 +6,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/dockerhost"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/runner/runnertest"
 )
 
 // A second build of the same record reuses every layer.
 func TestCompleteImageCache(t *testing.T) {
-	flowharness.Complete(t)
-	d := flowharness.RequireDocker(t)
+	flowtest.Complete(t)
+	d := flowrig.RequireDocker(t)
 	first := buildImage(t, d, debianGit())
 	second := buildImage(t, d, debianGit())
 	for _, l := range second.Layers {
@@ -30,7 +31,7 @@ func TestCompleteImageCache(t *testing.T) {
 
 // Recreate drops the container and keeps both volumes: the agent's login (home) and the work.
 func TestCompleteRecreateKeepsVolumes(t *testing.T) {
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	r := newRig(t, debianGit(), "t1")
 	buildImage(t, r.d, r.h.Image)
 	if _, err := r.m.Start(ctx(t), r.h.ID); err != nil {
@@ -53,7 +54,7 @@ func TestCompleteRecreateKeepsVolumes(t *testing.T) {
 // A newer desktop copies its runner beside the old one while a session runs under the old one. The
 // session keeps going; the new version starts its own daemon.
 func TestCompleteRunnerUpdateSideBySide(t *testing.T) {
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	r := newRig(t, debianGit(), "v1")
 	buildImage(t, r.d, r.h.Image)
 	ct := ctx(t)
@@ -83,7 +84,7 @@ func TestCompleteRunnerUpdateSideBySide(t *testing.T) {
 
 // Stopping the container takes the host offline; starting it brings the link back.
 func TestCompleteStopThenReconnect(t *testing.T) {
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	r := newRig(t, debianGit(), "t1")
 	buildImage(t, r.d, r.h.Image)
 	if _, err := r.m.Start(ctx(t), r.h.ID); err != nil {
@@ -109,7 +110,7 @@ func TestCompleteStopThenReconnect(t *testing.T) {
 // Alpine ships busybox adduser and no useradd: the user layer still gives uid 1000, and the static
 // runner runs on musl. Plain alpine has no git, so the check fails after the host is up.
 func TestCompleteAlpine(t *testing.T) {
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	r := newRig(t, hosts.ImageSpec{Kind: hosts.ImageCustom, Base: "mirror.gcr.io/library/alpine:3.22"}, "t1")
 	buildImage(t, r.d, r.h.Image)
 	_, err := r.m.Start(ctx(t), r.h.ID)
@@ -124,7 +125,7 @@ func TestCompleteAlpine(t *testing.T) {
 
 // An image without git fails the host check and names the tool, curl included when missing too.
 func TestCompleteMissingTools(t *testing.T) {
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	r := newRig(t, hosts.ImageSpec{Kind: hosts.ImageCustom, Base: debianBase}, "t1")
 	buildImage(t, r.d, r.h.Image)
 	info, err := r.m.Start(ctx(t), r.h.ID)
@@ -140,7 +141,7 @@ func TestCompleteMissingTools(t *testing.T) {
 // A login shell in a host keeps the image PATH: /etc/profile resets it, /etc/profile.d/kira.sh
 // restores /opt/kira/bin, so kira-git resolves on Debian and on Alpine.
 func TestCompleteLoginPath(t *testing.T) {
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	for name, img := range map[string]hosts.ImageSpec{
 		"debian": debianGit(),
 		"alpine": {Kind: hosts.ImageCustom, Base: "mirror.gcr.io/library/alpine:3.22"},

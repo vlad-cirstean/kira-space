@@ -13,7 +13,7 @@ import (
 
 	"github.com/moby/moby/client"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	flowrig "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/dockerhost"
 	"github.com/kirathecat/kira-studio/internal/ids"
@@ -50,7 +50,7 @@ func runnerBinary(goos, goarch string) (string, error) {
 }
 
 // conn is the test engine as a dockerhost.Connection.
-type conn struct{ d *flowharness.Docker }
+type conn struct{ d *flowrig.Docker }
 
 func (c conn) APIClient() (*client.Client, error) { return c.d.Cli, nil }
 func (c conn) CLIEnv() ([]string, error) {
@@ -65,7 +65,7 @@ func (o oneHost) Get(string) (hosts.Host, error) { return o.h, nil }
 // it created.
 type rig struct {
 	t   *testing.T
-	d   *flowharness.Docker
+	d   *flowrig.Docker
 	h   hosts.Host
 	m   *hosts.Manager
 	ver string
@@ -73,7 +73,7 @@ type rig struct {
 
 func newRig(t *testing.T, img hosts.ImageSpec, ver string) *rig {
 	t.Helper()
-	d := flowharness.RequireDocker(t)
+	d := flowrig.RequireDocker(t)
 	r := &rig{t: t, d: d, ver: ver, h: hosts.Host{ID: "t" + ids.NewID()[:8], Name: "test", Kind: hosts.KindDocker, Image: img}}
 	r.m = r.manager(ver)
 	t.Cleanup(func() {

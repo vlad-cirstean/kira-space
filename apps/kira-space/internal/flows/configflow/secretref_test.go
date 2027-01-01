@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
@@ -87,7 +87,7 @@ func TestSecretReferenceResolution(t *testing.T) {
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	t.Cleanup(func() { slog.SetDefault(prev) })
 
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	t.Setenv("KIRA_PROBE_HOST", "probe.example")
 
 	decode, _, err := configfs.YAMLSchema[probe](probeSchema)
