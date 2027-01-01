@@ -34,6 +34,9 @@ type BlockRules struct {
 	Helper func(dir string) bool
 	// Mixed reports a folder of several areas, whose files are named one by one.
 	Mixed func(dir string) bool
+	// Typed also type checks Dirs: a block file may use from a mixed folder only what a block
+	// file declares.
+	Typed bool
 	// Tables maps the Go name of a table's variable in package kiraschema to the table.
 	Tables map[string]string
 	// BlockTables belong to the block, SplitTables to both sides, every other table to the rest.
@@ -106,6 +109,11 @@ func Violations(r BlockRules) ([]string, error) {
 	}
 	if c.blockFiles == 0 {
 		return nil, errors.New("found no file of the block")
+	}
+	if r.Typed {
+		if err := c.uses(); err != nil {
+			return nil, err
+		}
 	}
 	if r.RustDir != "" {
 		if err := c.walk(r.RustDir, ".rs", c.rustFile); err != nil {

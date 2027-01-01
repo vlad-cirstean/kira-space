@@ -39,6 +39,31 @@ func TestViolations(t *testing.T) {
 	}
 }
 
+// What a mixed folder declares outside the block is found however a block file reaches it.
+func TestViolationsByUse(t *testing.T) {
+	got, err := layeringtest.Violations(layeringtest.BlockRules{
+		Root:    "testdata/uses",
+		Module:  "example/",
+		Dirs:    []string{"."},
+		Ignore:  func(string) bool { return false },
+		InBlock: func(file string) bool { return path.Dir(file) == "block" || file == "mixed/inside.go" },
+		Allowed: func(string) bool { return true },
+		Helper:  func(string) bool { return false },
+		Mixed:   func(dir string) bool { return dir == "mixed" },
+		Typed:   true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		"block -> mixed/core.go#Get", "block -> mixed/core.go#Name",
+		"mixed/inside.go -> mixed/core.go#Repo", "mixed/inside.go -> mixed/core.go#helper",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("violations = %q, want %q", got, want)
+	}
+}
+
 func TestCompare(t *testing.T) {
 	added, stale, err := layeringtest.Compare([]string{"a -> b", "c -> d"}, "# kept\na -> b: P1\ne -> f: P1\n")
 	if err != nil {

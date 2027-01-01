@@ -36,6 +36,7 @@ func blockRules(t *testing.T) layeringtest.BlockRules {
 		},
 		Helper:      helper,
 		Mixed:       areas.Mixed,
+		Typed:       true,
 		Tables:      tables,
 		BlockTables: areas.BlockTables,
 		SplitTables: areas.SplitTables,
