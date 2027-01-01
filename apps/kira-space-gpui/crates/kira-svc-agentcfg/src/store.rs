@@ -8,7 +8,9 @@ use std::sync::{Arc, Mutex, Weak};
 
 use futures_util::future::BoxFuture;
 use kira_base::clock::Clock;
-use kira_config::{ConfigError, DocModel, Folder, FolderOptions, FolderWatch, Problem, Projection};
+use kira_config::{
+    ConfigError, Decode, DocModel, Folder, FolderOptions, FolderWatch, Problem, Projection,
+};
 use kira_files::watch::ServiceWatchError;
 use kira_files::{Kind, Service};
 use kira_messages::text::backend::CoreConfigTextTooLargeBody;
@@ -16,6 +18,8 @@ use kira_process::run::Env;
 use kira_process::user_env::{ProbeError, probe_env};
 use kira_svc_agents::registry::Registry;
 use regex::Regex;
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 use tokio_util::sync::CancellationToken;
 
 use crate::docs;
@@ -78,6 +82,25 @@ pub(crate) struct Probed {
     pub(crate) warned: bool,
 }
 
+/// A folder of the agent settings, whose one file is named by `name`.
+pub(crate) fn folder<T: Serialize + DeserializeOwned>(
+    dir: PathBuf,
+    ext: &str,
+    name: Regex,
+    decode: impl Decode<T> + 'static,
+    projection: Box<dyn Projection>,
+    clock: Arc<dyn Clock>,
+) -> Folder<T> {
+    Folder::new(FolderOptions {
+        dir,
+        ext: ext.to_owned(),
+        name: Some(name),
+        decode: Box::new(decode),
+        projection,
+        now: Box::new(move || clock.now().timestamp().as_millisecond()),
+    })
+}
+
 pub struct Store {
     pub(crate) folder: Folder<Settings>,
     pub(crate) doc_model: DocModel,
@@ -108,17 +131,16 @@ impl Store {
                     ..Problem::default()
                 });
             }
-            kira_config::Decode::decode(&schema, file, text)
+            Decode::decode(&schema, file, text)
         };
-        let clock = options.clock;
-        let folder = Folder::new(FolderOptions {
-            dir: options.dir,
-            ext: ".yaml".to_owned(),
-            name: Some(name),
-            decode: Box::new(decode),
-            projection: options.projection,
-            now: Box::new(move || clock.now().timestamp().as_millisecond()),
-        });
+        let folder = folder(
+            options.dir,
+            ".yaml",
+            name,
+            decode,
+            options.projection,
+            options.clock,
+        );
         Ok(Self {
             folder,
             doc_model,

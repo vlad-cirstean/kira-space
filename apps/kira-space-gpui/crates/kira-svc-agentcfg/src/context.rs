@@ -8,9 +8,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use kira_base::clock::Clock;
 use kira_base::sync::lock;
-use kira_config::{
-    ConfigError, DocModel, Folder, FolderOptions, FolderWatch, Problem, Projection, text_hash,
-};
+use kira_config::{ConfigError, DocModel, Folder, FolderWatch, Problem, Projection, text_hash};
 use kira_files::watch::ServiceWatchError;
 use kira_files::{FileKind, Kind, Perm, Service, WriteOptions};
 use kira_messages::messages::catalog::backend::{
@@ -21,6 +19,7 @@ use kira_wire::agentctx::{View, ViewProblem};
 use regex::Regex;
 
 use crate::error::SettingsError;
+use crate::store::folder;
 
 pub const FILE: &str = "context.md";
 /// The cap of the context, which is added to every launch.
@@ -107,15 +106,14 @@ impl ContextStore {
     /// Creates nothing on disk.
     pub fn new(options: Options) -> Result<Self, SettingsError> {
         let name = Regex::new(r"^context\.md$").map_err(SettingsError::failed)?;
-        let clock = Arc::clone(&options.clock);
-        let folder = Folder::new(FolderOptions {
-            dir: options.dir,
-            ext: ".md".to_owned(),
-            name: Some(name),
-            decode: Box::new(decode),
-            projection: options.projection,
-            now: Box::new(move || clock.now().timestamp().as_millisecond()),
-        });
+        let folder = folder(
+            options.dir,
+            ".md",
+            name,
+            decode,
+            options.projection,
+            Arc::clone(&options.clock),
+        );
         Ok(Self {
             folder,
             snapshot_dir: options.snapshot_dir,

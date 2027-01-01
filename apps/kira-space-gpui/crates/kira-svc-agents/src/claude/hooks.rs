@@ -115,12 +115,12 @@ fn wrapped_status_line(shim: &str, user: Option<&StatusLine>) -> StatusLine {
     }
 }
 
-fn pretty(value: &impl Serialize) -> Result<Vec<u8>, AgentError> {
-    serde_json::to_vec_pretty(value).map_err(|_| failed("settings cannot be encoded"))
+fn encode(value: &impl Serialize) -> Result<Vec<u8>, AgentError> {
+    serde_json::to_vec(value).map_err(|_| failed("settings cannot be encoded"))
 }
 
 fn document(shim: &str, status_line: bool, add_dirs: Vec<String>) -> Result<Vec<u8>, AgentError> {
-    pretty(&Document {
+    encode(&Document {
         hooks: EVENTS
             .into_iter()
             .map(|event| (event, [matcher(shim)]))
@@ -209,7 +209,7 @@ fn merge(
             env.push(("KIRA_USER_STATUSLINE".to_owned(), user.command));
         }
     }
-    Ok((pretty(&doc)?, env))
+    Ok((encode(&doc)?, env))
 }
 
 impl HookHost for ClaudeHooks {

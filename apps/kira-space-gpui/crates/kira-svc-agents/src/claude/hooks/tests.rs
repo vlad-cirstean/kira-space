@@ -1,9 +1,10 @@
-use std::io::Write as _;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
+use kira_process::run::Env;
+use kira_process::tool;
 use serde_json::{Value, json};
+use tokio_util::sync::CancellationToken;
 
 use super::*;
 use crate::cut::{MAX_HOOK_MESSAGE_BYTES, MAX_REPLY_BYTES, was_cut};
@@ -112,8 +113,8 @@ fn hooks_join_the_settings_kira_already_wrote() {
 }
 
 /// Nothing is posted without the whole session environment, and the shim still exits 0.
-#[test]
-fn the_shim_is_inert_without_the_session_environment() {
+#[tokio::test]
+async fn the_shim_is_inert_without_the_session_environment() {
     let dir = tempfile::tempdir().expect("folder");
     let shim = dir.path().join("hook");
     let curl = dir.path().join("curl");
@@ -126,31 +127,33 @@ fn the_shim_is_inert_without_the_session_environment() {
         std::fs::write(path, text).expect("written");
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700)).expect("mode");
     }
-    let run = |env: &[(&str, &str)]| {
-        let mut child = Command::new("/bin/sh")
-            .arg(&shim)
-            .env_clear()
-            .env("PATH", std::env::var_os("PATH").unwrap_or_default())
-            .env("KIRA_AGENT_CURL", &curl)
-            .envs(env.iter().copied())
-            .stdin(Stdio::piped())
-            .spawn()
-            .expect("the shim starts");
-        let mut stdin = child.stdin.take().expect("piped");
-        // The shim may exit before it reads.
-        stdin.write_all(br#"{"hook_event_name":"Stop"}"#).ok();
-        drop(stdin);
-        assert!(child.wait().expect("the shim ends").success());
+    let cancel = CancellationToken::new();
+    let run = async |session: &[(&str, &str)]| {
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        let mut env: Env = vec![
+            ("PATH".into(), path),
+            ("KIRA_AGENT_CURL".into(), curl.clone().into()),
+        ];
+        env.extend(
+            session
+                .iter()
+                .map(|&(name, value)| (name.into(), value.into())),
+        );
+        let sh = Path::new("/bin/sh");
+        let event = br#"{"hook_event_name":"Stop"}"#;
+        let out = tool::run_io(&cancel, sh, &[&shim], None, Some(&env), event).await;
+        assert!(out.result.is_ok(), "{:?}", out.result);
     };
     let posts = || std::fs::read_to_string(&posted).map_or(0, |text| text.lines().count());
-    run(&[]);
-    run(&[(TOKEN_ENV, "tok")]);
-    run(&[(TERMINAL_ENV, "t1")]);
+    run(&[]).await;
+    run(&[(TOKEN_ENV, "tok")]).await;
+    run(&[(TERMINAL_ENV, "t1")]).await;
     assert_eq!(posts(), 0);
     run(&[
         (TOKEN_ENV, "tok"),
         (TERMINAL_ENV, "t1"),
         (SOCKET_ENV, "/nowhere"),
-    ]);
+    ])
+    .await;
     assert_eq!(posts(), 1);
 }

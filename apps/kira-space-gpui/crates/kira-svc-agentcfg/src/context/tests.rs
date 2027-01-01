@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, UNIX_EPOCH};
 
 use kira_base::clock::SystemClock;
 use kira_base::sync::lock;
@@ -60,7 +60,7 @@ fn a_snapshot_follows_the_last_good_text_and_old_ones_go() {
     assert!(broken.problem.is_some() && broken.last_good);
     assert_eq!(store.snapshot(), Ok(Some(current.clone())));
 
-    let long_ago = SystemTime::now() - Duration::from_secs(31 * 24 * 60 * 60);
+    let long_ago = UNIX_EPOCH + Duration::from_secs(1);
     for path in [&old, &current] {
         Service::host_private()
             .set_times(path, long_ago)

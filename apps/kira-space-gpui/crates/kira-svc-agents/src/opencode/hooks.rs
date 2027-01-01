@@ -13,7 +13,7 @@ use crate::opencode::facts::HOOK_CONFIG_DIR_ENV;
 use crate::provider::{HookCodec, HookEvent};
 
 const BODY_LIMIT: usize = 64 << 10;
-const PLUGIN: &str = include_str!("hooks/plugin.js");
+const PLUGIN: &str = include_str!("../../../../../../internal/harness/opencode/hooks/plugin.js");
 /// The CLI loads every file of `plugin/` in its config folder, so no config file is written.
 const PLUGIN_FILE: &str = "plugin/kira.js";
 
