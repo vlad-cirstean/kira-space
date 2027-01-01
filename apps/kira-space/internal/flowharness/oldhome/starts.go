@@ -99,7 +99,7 @@ func interrupted(want, after *State) {
 	for key, r := range rows(want, "script_runs") {
 		if r["state"] == "running" {
 			r["state"] = "failed"
-			r["outcome_json"] = `{"reason":"` + restartNote + `","reported":false,"source":"restart","status":"failed"}`
+			r["outcome_json"] = rewrote([]byte(`{"reason":"` + restartNote + `","reported":false,"source":"restart","status":"failed"}`))
 			adopt(r, after, "script_runs", key, "finished_at")
 		}
 	}
@@ -179,10 +179,10 @@ func writeHolds(want, after *State) {
 			mcp["masked"] = r["mcp_masked_mode"]
 		}
 		b, _ := json.Marshal(cfg)
-		r["config_json"], r["mcp_queries_hold"] = string(b), "2"
+		r["config_json"], r["mcp_queries_hold"] = rewrote(b), "2"
 		later(r, after, "connections", key, "updated_at")
 		held[r["id"]] = true
-		name := "config/connections/" + r["stem"] + ".yaml"
+		name := "config/connections/" + plain(r["stem"]) + ".yaml"
 		if sum, ok := after.Files[name]; ok && want.Files[name] != "" {
 			want.Files[name] = sum
 		}

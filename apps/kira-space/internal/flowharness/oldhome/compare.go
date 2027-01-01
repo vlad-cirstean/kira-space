@@ -75,9 +75,34 @@ func expect(old *State, to map[string]int, ran func(step string, rows map[Differ
 	return want
 }
 
+// review.db opens on first use, so an upgrade may leave it as it was.
+const onFirstUse = "review.db"
+
+// Latest is the newest version of each database the steps know.
+func Latest() map[string]int {
+	out := map[string]int{}
+	for _, step := range SQLSteps {
+		out[step.DB] = max(out[step.DB], step.Version)
+	}
+	return out
+}
+
+// reach is the versions after has to be at: the newest for every file old holds, so a step that
+// never ran shows. Only review.db may also be untouched.
+func reach(old, after *State) map[string]int {
+	to := maps.Clone(after.Versions)
+	for db, newest := range Latest() {
+		from, had := old.Versions[db]
+		if had && !(db == onFirstUse && after.Versions[db] == from) {
+			to[db] = max(newest, from)
+		}
+	}
+	return to
+}
+
 // Upgraded compares a home after an upgrade alone: no start, so no other change is allowed.
 func Upgraded(old, after *State) Report {
-	want, changed := Expect(old, after.Versions)
+	want, changed := Expect(old, reach(old, after))
 	return Report{Changed: changed, Differences: diff(want, after)}
 }
 
@@ -94,7 +119,7 @@ func Again(first, second *State) Report {
 }
 
 func started(old, after *State, rules []startRule) Report {
-	want, changed := Expect(old, after.Versions)
+	want, changed := Expect(old, reach(old, after))
 	for _, rule := range rules {
 		before := want.Clone()
 		rule.apply(want, after)
@@ -140,8 +165,8 @@ func diff(want, got *State) []Difference {
 				for _, c := range keys(x, y) {
 					xv, xok := x[c]
 					yv, yok := y[c]
-					if xv != yv || xok != yok {
-						out = append(out, Difference{Table: name, Key: k, Column: c, Old: xv, New: yv, What: "changed"})
+					if xok != yok || !same(xv, yv) {
+						out = append(out, Difference{Table: name, Key: k, Column: c, Old: strings.TrimPrefix(xv, asJSON), New: yv, What: "changed"})
 					}
 				}
 			}

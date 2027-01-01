@@ -67,6 +67,9 @@ func TestUpgradeKilled(t *testing.T) {
 			took := time.Since(began)
 			app.Quit(t)
 			last := read(t, app.SpaceHome).Versions["kira.db"]
+			if newest := oldhome.Latest()["kira.db"]; last != newest {
+				t.Fatalf("the upgrade stopped at %d, want %d", last, newest)
+			}
 
 			early := 0
 			for i := 1; i <= kills; i++ {

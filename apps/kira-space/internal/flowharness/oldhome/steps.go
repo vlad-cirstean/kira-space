@@ -3,6 +3,7 @@ package oldhome
 import (
 	"encoding/json"
 	"maps"
+	"strings"
 )
 
 // Step is one upgrade step: what it makes of the old rows, written by hand from the list of steps,
@@ -110,7 +111,7 @@ var SQLSteps = []Step{
 			delete(data, "waitingOn")
 			data["text"] = waiting
 			b, _ := json.Marshal(data)
-			r["kind"], r["data"] = "status.set", string(b)
+			r["kind"], r["data"] = "status.set", rewrote(b)
 			return true
 		})
 	}},
@@ -232,7 +233,7 @@ func (s *State) drop(table string, cols ...string) {
 
 func jsonObject(s string) map[string]any {
 	out := map[string]any{}
-	_ = json.Unmarshal([]byte(s), &out)
+	_ = json.Unmarshal([]byte(strings.TrimPrefix(s, asJSON)), &out)
 	return out
 }
 
@@ -244,11 +245,7 @@ func jsonField(doc, name string) string {
 // UnchangedSteps lists the .sql steps still to run on old that change none of its rows, index-only
 // steps apart: a home must hold a row for each.
 func UnchangedSteps(old *State) []string {
-	latest := map[string]int{}
-	for _, step := range SQLSteps {
-		latest[step.DB] = max(latest[step.DB], step.Version)
-	}
-	_, changed := Expect(old, latest)
+	_, changed := Expect(old, Latest())
 	var out []string
 	for _, step := range SQLSteps {
 		if n, ran := changed[step.ID]; ran && n == 0 && step.ID != "144" {

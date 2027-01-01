@@ -49,8 +49,8 @@ func TestReviewReplies(t *testing.T) {
 	app.Quit(t)
 
 	after := read(t, app.SpaceHome)
-	if after.Versions["review.db"] <= before.Versions["review.db"] {
-		t.Errorf("review.db stayed at %d", after.Versions["review.db"])
+	if got, newest := after.Versions["review.db"], oldhome.Latest()["review.db"]; got != newest {
+		t.Errorf("review.db is at %d, want %d", got, newest)
 	}
 	// Listing marks the review session used.
 	for key, r := range before.Tables["review_session"].Rows {

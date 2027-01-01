@@ -21,7 +21,8 @@ import (
 // Databases are the files Read looks for; data.db appears once the block's rows have moved.
 var Databases = []string{"kira.db", "review.db", "data.db"}
 
-// Row is one row's columns as text, "NULL" for a null.
+// Row is one row's columns as text, "NULL" for a null. Text that reads like a null, a number or a
+// blob is quoted, so the type stays part of the value.
 type Row map[string]string
 
 // Table is one table's rows by primary key.
@@ -204,7 +205,7 @@ func keyColumns(cols []column) []string {
 	return out
 }
 
-// text writes a value so that equal values give equal text: JSON by meaning, not by spelling.
+// text writes a value so that only equal values of one type give equal text.
 func text(v any) string {
 	switch v := v.(type) {
 	case nil:
@@ -212,10 +213,42 @@ func text(v any) string {
 	case []byte:
 		return "x'" + hex.EncodeToString(v) + "'"
 	case string:
-		return canonicalJSON(v)
+		_, err := strconv.ParseFloat(v, 64)
+		if err == nil || v == "NULL" || strings.HasPrefix(v, "'") || strings.HasPrefix(v, "x'") || strings.HasPrefix(v, asJSON) {
+			return "'" + v + "'"
+		}
+		return v
+	case float64:
+		s := strconv.FormatFloat(v, 'g', -1, 64)
+		if !strings.ContainsAny(s, ".eIN") {
+			s += ".0"
+		}
+		return s
 	default:
 		return fmt.Sprint(v)
 	}
+}
+
+// plain is the text of a value text quoted.
+func plain(s string) string {
+	if len(s) > 1 && s[0] == '\'' && s[len(s)-1] == '\'' {
+		return s[1 : len(s)-1]
+	}
+	return s
+}
+
+// asJSON marks an expected value that a step or start rule wrote as JSON again: such a column is
+// compared by meaning, every other value byte for byte.
+const asJSON = "\x01"
+
+func rewrote(doc []byte) string { return asJSON + canonicalJSON(string(doc)) }
+
+// same reports whether a value found is the one wanted.
+func same(want, got string) bool {
+	if doc, ok := strings.CutPrefix(want, asJSON); ok {
+		return doc == canonicalJSON(got)
+	}
+	return want == got
 }
 
 func canonicalJSON(s string) string {

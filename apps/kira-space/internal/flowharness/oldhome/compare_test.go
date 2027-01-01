@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strconv"
 	"testing"
+
+	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
 // The one path to move with the .sql files.
@@ -97,6 +99,72 @@ func TestCompare(t *testing.T) {
 				t.Errorf("got %q, want %q", got, c.want)
 			}
 		})
+	}
+}
+
+func TestUpgradeMustReachTheNewestStep(t *testing.T) {
+	at := func(kira, review int) *State {
+		return &State{Versions: map[string]int{"kira.db": kira, "review.db": review}, Tables: map[string]*Table{}}
+	}
+	newest := Latest()
+	for name, c := range map[string]struct {
+		after *State
+		want  int
+	}{
+		"never ran":            {at(140, 8), 1},
+		"stopped early":        {at(newest["kira.db"]-2, 8), 1},
+		"review.db not opened": {at(newest["kira.db"], 8), 0},
+		"all newest":           {at(newest["kira.db"], newest["review.db"]), 0},
+	} {
+		for how, report := range map[string]Report{"upgraded": Upgraded(at(140, 8), c.after), "started": Compare(at(140, 8), c.after)} {
+			if len(report.Differences) != c.want {
+				t.Errorf("%s, %s: %d differences, want %d:\n%s", name, how, len(report.Differences), c.want, report.Lines())
+			}
+		}
+	}
+}
+
+// home writes a kira.db holding one row of the values and reads it.
+func home(t *testing.T, doc, null, number any) *State {
+	t.Helper()
+	space := t.TempDir()
+	db, err := sqlitex.Open(filepath.Join(space, "kira.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`CREATE TABLE schema_version (version INTEGER)`, `INSERT INTO schema_version VALUES (155)`,
+		`CREATE TABLE notes (id TEXT PRIMARY KEY, doc, maybe, num)`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := db.Exec(`INSERT INTO notes VALUES ('n1', ?, ?, ?)`, doc, null, number); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Read(space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func TestCompareKeepsTextAndType(t *testing.T) {
+	const doc = `{ "b":1, "a":2, "a":3 }`
+	old := home(t, doc, nil, 7)
+	for name, after := range map[string]*State{
+		"JSON written again":  home(t, `{"a":3,"b":1}`, nil, 7),
+		"null became text":    home(t, doc, "NULL", 7),
+		"integer became text": home(t, doc, nil, "7"),
+		"integer became real": home(t, doc, nil, 7.0),
+	} {
+		if got := Upgraded(old, after).Differences; len(got) != 1 {
+			t.Errorf("%s: differences %v, want one", name, got)
+		}
 	}
 }
 
