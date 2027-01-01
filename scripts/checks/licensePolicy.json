@@ -137,6 +137,9 @@
       "fancy-regex": {
         "reviewed": "2026-12-24"
       },
+      "fastrand": {
+        "reviewed": "2027-01-01"
+      },
       "flatbuffers": {
         "reviewed": "2026-12-22"
       },
