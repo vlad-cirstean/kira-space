@@ -204,11 +204,14 @@ func TestOpenCodeProvider(t *testing.T) {
 	}
 	setProvider(t, app, "opencode")
 	pv, err := app.W.ScriptRuns.Preview(scriptruns.RunArgs{ScriptID: rec.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
 	oc, err := app.W.AgentSvc.InfoFor("opencode")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := i18n.T("backend.core.agent.noCostCap.body", map[string]string{"agent": oc.Label}); err != nil || pv.Blocker != want {
+	if want := i18n.T("backend.core.agent.noCostCap.body", map[string]string{"agent": oc.Label}); pv.Blocker != want {
 		t.Fatalf("Preview blocker = %q, %v, want %q", pv.Blocker, err, want)
 	}
 	// A script with no cost cap passes; Claude keeps enforcing a set cap.
