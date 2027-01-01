@@ -4,6 +4,7 @@
 
 mod args;
 mod bridge;
+pub mod daemon;
 mod home;
 mod idle;
 mod kira_git;
@@ -47,14 +48,6 @@ pub fn run(args: impl IntoIterator<Item = OsString>, version: &str) -> ExitCode 
             say(&mut io::stdout(), version);
             return ExitCode::SUCCESS;
         }
-        // The daemon itself is not part of this build yet.
-        Command::Daemon { state, idle } => {
-            complain(format_args!(
-                "kira-runner: this build has no daemon (state {}, idle {idle:?})",
-                state.display()
-            ));
-            return FAILED.into();
-        }
         _ => {}
     }
     let runtime = match runtime::build() {
@@ -72,7 +65,10 @@ pub fn run(args: impl IntoIterator<Item = OsString>, version: &str) -> ExitCode 
             Command::Stop { home, grace, keep } => stop::run(home, grace, keep).await,
             Command::PackBridge { service, repo } => bridge::run(&service, &repo, version).await,
             Command::KiraGit(args) => kira_git::run(args, version).await,
-            Command::Usage(_) | Command::Version | Command::Daemon { .. } => USAGE_CODE,
+            Command::Daemon { state, idle } => {
+                daemon::run(daemon::Args { state, idle }, version).await
+            }
+            Command::Usage(_) | Command::Version => USAGE_CODE,
         }
     });
     // A blocked read of standard input must not hold the exit.
