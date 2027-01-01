@@ -37,4 +37,3 @@ bridge/http.go -> storage/model/dbsettings.go#MaxResponseMb: P1015
 bridge/http.go -> storage/model/dbsettings.go#RequestTimeoutMs: P1015
 bridge/http.go -> storage/model/dbsettings.go#SSLVerify: P1015
 dbmcp -> internal/agentsandbox: P1015
-dbmcp -> internal/harness: P1015

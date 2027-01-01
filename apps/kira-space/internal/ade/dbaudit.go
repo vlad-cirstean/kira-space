@@ -5,20 +5,15 @@ import (
 	"encoding/json"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 )
-
-// DbAuditReader is the audit store as the board reads it.
-type DbAuditReader interface {
-	ListForTask(taskID string, limit int) ([]model.DbAuditCall, int, error)
-}
 
 // DbAuditPage is how many calls a task's trail lists when the caller names no limit.
 const DbAuditPage = 200
 
 // DbAudit lists a task's newest limit Kira Studio calls (DbAuditPage when 0), newest first, with
 // their approvals; archived tasks too. total is every call the task holds.
-func (b *TaskBoard) DbAudit(_ context.Context, taskID string, limit int) (out []adewire.DbAuditEntry, total int, err error) {
+func (b *TaskBoard) DbAudit(ctx context.Context, taskID string, limit int) (out []adewire.DbAuditEntry, total int, err error) {
 	if _, err := b.deps.Tasks.GetTask(taskID); err != nil {
 		return nil, 0, err
 	}
@@ -29,11 +24,11 @@ func (b *TaskBoard) DbAudit(_ context.Context, taskID string, limit int) (out []
 	if limit <= 0 {
 		limit = DbAuditPage
 	}
-	rows, total, err := b.deps.DbAudit.ListForTask(taskID, limit)
+	trail, err := b.deps.DbAudit.ForTask(ctx, door.AuditQuery{TaskID: taskID, Limit: limit})
 	if err != nil {
 		return nil, 0, err
 	}
-	for _, c := range rows {
+	for _, c := range trail.Calls {
 		e := adewire.DbAuditEntry{
 			ID: c.ID, SessionID: c.SessionID, StepID: c.StepID, StepName: c.StepID, Tool: c.Tool,
 			ConnectionName: c.ConnectionName, Mode: c.Mode, Target: c.Target, Statement: c.Statement,
@@ -66,5 +61,5 @@ func (b *TaskBoard) DbAudit(_ context.Context, taskID string, limit int) (out []
 		}
 		out = append(out, e)
 	}
-	return out, total, nil
+	return out, trail.Total, nil
 }

@@ -1,40 +1,58 @@
 package ade
 
 import (
+	"context"
 	"fmt"
+	"log/slog"
 	"slices"
+	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// DbMcpSessions mints the per-session Kira Studio server entry.
-type DbMcpSessions interface {
-	Grant(dbmcp.SessionIdentity) (harness.MCPServer, func(), error)
-	// Restore registers the stored grants of a session again after a restart.
-	Restore(session string) (func(), error)
-}
+// dbMcpAllowTool allows every tool of the session server (server-level allow rule).
+const dbMcpAllowTool = "mcp__kira-studio-session"
 
 // grantDbMcp adds the Kira Studio tools to g; release is never nil.
-func (b *TaskBoard) grantDbMcp(id dbmcp.SessionIdentity, g *agentmcp.Grant) (release func(), err error) {
+func (b *TaskBoard) grantDbMcp(ctx context.Context, id door.SessionGrant, g *agentmcp.Grant) (release func(), err error) {
 	if b.deps.DbMcp == nil {
 		return func() {}, nil
 	}
-	entry, release, err := b.deps.DbMcp.Grant(id)
+	entry, err := b.deps.DbMcp.Grant(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("Kira Studio tools could not start: %w", err)
 	}
-	g.Extra = append(slices.Clone(g.Extra), entry)
-	return release, nil
+	headers := make(map[string]string, len(entry.Headers))
+	for k, v := range entry.Headers {
+		headers[k] = string(v)
+	}
+	g.Extra = append(slices.Clone(g.Extra), harness.MCPServer{
+		Name: entry.Name, URL: entry.URL, Headers: headers,
+		Timeout: time.Duration(entry.TimeoutMs) * time.Millisecond,
+	})
+	return b.releaseDbMcp(entry.GrantID), nil
+}
+
+// releaseDbMcp releases a grant of the session server; an empty id does nothing.
+func (b *TaskBoard) releaseDbMcp(grantID string) func() {
+	return func() {
+		if grantID == "" {
+			return
+		}
+		if _, err := b.deps.DbMcp.Release(context.Background(), door.GrantRef{GrantID: grantID}); err != nil {
+			slog.Warn("ade: release agent grant", "scope", "ade", "err", err)
+		}
+	}
 }
 
 // withDbMcpTool adds the session server's allow rule.
 func withDbMcpTool(tools []string) []string {
-	if slices.Contains(tools, dbmcp.SessionAllowTool) {
+	if slices.Contains(tools, dbMcpAllowTool) {
 		return tools
 	}
-	return append(slices.Clone(tools), dbmcp.SessionAllowTool)
+	return append(slices.Clone(tools), dbMcpAllowTool)
 }
 
 func joinRelease(a, b func()) func() {

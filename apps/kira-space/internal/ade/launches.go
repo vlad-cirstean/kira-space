@@ -8,7 +8,7 @@ import (
 	"slices"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentcfg"
@@ -454,7 +454,7 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 		return adewire.Launch{}, err
 	}
 	var tools []harness.MCPTool
-	releaseDb, err := b.grantDbMcp(dbmcp.SessionIdentity{SessionID: grant.SessionID, TaskID: tc.task.ID, Cwd: pa.Cwd, RunnerPort: dbPort}, &grant)
+	releaseDb, err := b.grantDbMcp(ctx, door.SessionGrant{SessionID: grant.SessionID, TaskID: tc.task.ID, Cwd: pa.Cwd, RunnerPort: dbPort}, &grant)
 	if err != nil {
 		return adewire.Launch{}, err
 	}

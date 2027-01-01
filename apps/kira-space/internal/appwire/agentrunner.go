@@ -13,6 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/buildinfo"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
@@ -149,8 +150,10 @@ func (w *Wired) mcpAddr(which string) string {
 			port = w.AdeBoard.MCPPort()
 		}
 	case proto.MCPDB:
-		if w.DbMcpSessions != nil {
-			port = w.DbMcpSessions.Port()
+		if w.blockIn.Sessions != nil {
+			if p, err := w.blockIn.Sessions.Port(context.Background(), door.Empty{}); err == nil {
+				port = p.Port
+			}
 		}
 	case proto.MCPScript:
 		if w.runs != nil {

@@ -14,6 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/in"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
@@ -59,7 +60,7 @@ func (w *Wired) wireBlock(deps *appcore.Deps, opts Options) error {
 	w.Environments, w.ApiConfig = local.Environments, local.ApiConfig
 	w.ApiFiles, w.EnvFiles = local.ApiFiles, local.EnvFiles
 	w.ResponseHistory, w.GrpcHistory = local.ResponseHistory, local.GrpcHistory
-	w.DbMcp, w.DbMcpSessions = local.DbMcp, local.DbMcpSessions
+	w.DbMcp = local.DbMcp
 	w.Kept, w.KeptVars, w.Prepared, w.PreparedSvc = local.Kept, local.KeptVars, local.Prepared, local.PreparedSvc
 	return nil
 }
@@ -185,3 +186,6 @@ func (w *Wired) BindProofShell(open func(shell.WindowRecord)) { w.proofShell.ope
 func dockerOptions(opts Options, restore docker.RestoreStore) []docker.Option {
 	return append([]docker.Option{docker.WithRestoreStore(restore)}, opts.DockerExtra...)
 }
+
+// SessionGrants is the block's session grants, for flows.
+func (w *Wired) SessionGrants() in.Sessions { return w.blockIn.Sessions }

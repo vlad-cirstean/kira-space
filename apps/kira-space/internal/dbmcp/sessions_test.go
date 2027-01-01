@@ -70,7 +70,7 @@ func TestSessionPoolLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bearer := strings.TrimPrefix(first.Headers["Authorization"], "Bearer ")
+	bearer := strings.TrimPrefix(string(first.Headers["Authorization"]), "Bearer ")
 	if got := status(t, first.URL, bearer); got == http.StatusUnauthorized {
 		t.Fatalf("live token refused: %d", got)
 	}

@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/internal/mcphttp"
 	"github.com/kirathecat/kira-studio/internal/tokenauth"
 	"github.com/modelcontextprotocol/go-sdk/auth"
@@ -20,7 +20,10 @@ const (
 	// shadows it.
 	SessionServerName = "kira-studio-session"
 	// SessionAllowTool allows every tool of the session server (server-level allow rule).
-	SessionAllowTool = "mcp__" + SessionServerName
+
+	// sessionCallTimeout is the longest an MCP tool holds a call (two 10 min approvals plus run and
+	// margin), as the harness's MCPCallTimeout.
+	sessionCallTimeout = 35 * time.Minute
 )
 
 // Scope is which tools a session server lists to one agent session.
@@ -170,25 +173,25 @@ func NewSessionPool(approvals *ApprovalBroker, build func(*SessionTokens) Config
 }
 
 // Grant mints a token and MCP entry for one agent; release is idempotent, closing the server last.
-func (p *SessionPool) Grant(id SessionIdentity) (harness.MCPServer, func(), error) {
+func (p *SessionPool) Grant(id SessionIdentity) (door.Grant, func(), error) {
 	if id.SessionID == "" {
-		return harness.MCPServer{}, nil, errors.New("dbmcp: session grant needs a session id")
+		return door.Grant{}, nil, errors.New("dbmcp: session grant needs a session id")
 	}
 	plain, hash, salt, err := tokenauth.Mint()
 	if err != nil {
-		return harness.MCPServer{}, nil, fmt.Errorf("dbmcp: mint session token: %w", err)
+		return door.Grant{}, nil, fmt.Errorf("dbmcp: mint session token: %w", err)
 	}
 	if id.RunnerPort != 0 && p.Store == nil {
-		return harness.MCPServer{}, nil, errors.New("dbmcp: a runner grant needs a grant store")
+		return door.Grant{}, nil, errors.New("dbmcp: a runner grant needs a grant store")
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if err := p.startLocked(); err != nil {
-		return harness.MCPServer{}, nil, err
+		return door.Grant{}, nil, err
 	}
 	if id.RunnerPort != 0 {
 		if err := p.persist(id, hash, salt); err != nil {
-			return harness.MCPServer{}, nil, fmt.Errorf("dbmcp: store session grant: %w", err)
+			return door.Grant{}, nil, fmt.Errorf("dbmcp: store session grant: %w", err)
 		}
 	}
 	tokenID := p.tokens.add(hash, salt, id)
@@ -197,11 +200,11 @@ func (p *SessionPool) Grant(id SessionIdentity) (harness.MCPServer, func(), erro
 	if id.RunnerPort != 0 {
 		url = fmt.Sprintf("http://127.0.0.1:%d%s", id.RunnerPort, mcphttp.Path)
 	}
-	entry := harness.MCPServer{
-		Name:    SessionServerName,
-		URL:     url,
-		Headers: map[string]string{"Authorization": "Bearer " + plain},
-		Timeout: harness.MCPCallTimeout,
+	entry := door.Grant{
+		Name:      SessionServerName,
+		URL:       url,
+		Headers:   door.SecretMap{"Authorization": door.Secret("Bearer " + plain)},
+		TimeoutMs: sessionCallTimeout.Milliseconds(),
 	}
 	var once sync.Once
 	return entry, func() { once.Do(func() { p.release(tokenID, id, hash) }) }, nil

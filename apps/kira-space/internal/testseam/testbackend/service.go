@@ -11,7 +11,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
@@ -100,10 +100,10 @@ func (c capture) MCPConfig(servers []harness.MCPServer) ([]byte, error) {
 	return c.Provider.MCPConfig(servers)
 }
 
-func (t *Test) grant(entry harness.MCPServer, release func()) testseam.Grant {
+func (t *Test) grant(url, authorization string, release func()) testseam.Grant {
 	return testseam.Grant{
-		ID: t.b.hold(release), URL: entry.URL,
-		Token: strings.TrimPrefix(entry.Headers["Authorization"], "Bearer "),
+		ID: t.b.hold(release), URL: url,
+		Token: strings.TrimPrefix(authorization, "Bearer "),
 	}
 }
 
@@ -130,18 +130,20 @@ func (t *Test) AgentGrant(_ context.Context, a testseam.AgentGrantArgs) (testsea
 		release()
 		return testseam.Grant{}, ipcerr.T(ipcerr.CodeInternal, "backend.space.testing.noAppServer.body", nil)
 	}
-	return t.grant(servers[i], release), nil
+	return t.grant(servers[i].URL, servers[i].Headers["Authorization"], release), nil
 }
 
-func (t *Test) DbMcpGrant(_ context.Context, a testseam.DbMcpGrantArgs) (testseam.Grant, error) {
-	entry, release, err := t.w().DbMcpSessions.Grant(dbmcp.SessionIdentity{
+func (t *Test) DbMcpGrant(ctx context.Context, a testseam.DbMcpGrantArgs) (testseam.Grant, error) {
+	sessions := t.w().SessionGrants()
+	entry, err := sessions.Grant(ctx, door.SessionGrant{
 		SessionID: a.SessionID, TaskID: a.TaskID, StepID: a.StepID, RunID: a.RunID, Cwd: a.Cwd,
-		Scope: a.Scope, RunnerPort: a.RunnerPort,
+		Scope: string(a.Scope), RunnerPort: a.RunnerPort,
 	})
 	if err != nil {
 		return testseam.Grant{}, ipcerr.Wrap(err)
 	}
-	return t.grant(entry, release), nil
+	release := func() { _, _ = sessions.Release(context.Background(), door.GrantRef{GrantID: entry.GrantID}) }
+	return t.grant(entry.URL, string(entry.Headers["Authorization"]), release), nil
 }
 
 func (t *Test) Release(_ context.Context, a testseam.HoldArgs) error {

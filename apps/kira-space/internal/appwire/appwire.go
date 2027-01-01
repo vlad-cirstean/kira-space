@@ -31,7 +31,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/configsync"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
@@ -324,8 +323,6 @@ type Wired struct {
 	GrpcHistory     *bridge.GrpcHistoryService
 	DataGrip        *bridge.DataGripService
 	DbMcp           *bridge.DbMcpService
-	// DbMcpSessions mints per-session Studio server grants, for flows.
-	DbMcpSessions *dbmcp.SessionPool
 	// Kept is the in-memory kept variable store.
 	Kept     *keptvars.Store
 	KeptVars *bridge.KeptVarsService
@@ -604,7 +601,7 @@ func Build(opts Options) (*Wired, error) {
 				return w.AdeTask.CloseWindow(key)
 			}
 			return w.Windows.Close(key)
-		}, credentialRelay, w.KeepAwake, w.AgentNotify, w.AgentUsage, opts.TaskRequestWait, opts.TaskNow, opts.CRWatch, runs, w.Agents, w.Prompts, w.Approvals, w.RepoConfig, proofSvc, w.DbMcpSessions, w.runnerMCP(), w.adeHosts(), func() { w.ConfigSync.RefreshAsync() }, sandbox)
+		}, credentialRelay, w.KeepAwake, w.AgentNotify, w.AgentUsage, opts.TaskRequestWait, opts.TaskNow, opts.CRWatch, runs, w.Agents, w.Prompts, w.Approvals, w.RepoConfig, proofSvc, w.blockIn.Sessions, w.blockIn.Audit, w.runnerMCP(), w.adeHosts(), func() { w.ConfigSync.RefreshAsync() }, sandbox)
 	runs.ADE = w.AdeBoard
 	// StartAdopted empties the queue, so the ids are read first.
 	adoptedRuns := runs.AdoptedIDs()

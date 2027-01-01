@@ -130,21 +130,15 @@ func (d lifeDoor) Stop(context.Context, door.Empty) (door.Empty, error) {
 }
 
 func (d sessionsDoor) Grant(_ context.Context, g door.SessionGrant) (door.Grant, error) {
-	server, release, err := d.b.DbMcpSessions.Grant(dbmcp.SessionIdentity{
+	grant, release, err := d.b.DbMcpSessions.Grant(dbmcp.SessionIdentity{
 		SessionID: g.SessionID, TaskID: g.TaskID, StepID: g.StepID, RunID: g.RunID, Cwd: g.Cwd,
 		Scope: dbmcp.Scope(g.Scope), RunnerPort: g.RunnerPort,
 	})
 	if err != nil {
 		return door.Grant{}, ipcerr.InternalErr(err)
 	}
-	headers := make(door.SecretMap, len(server.Headers))
-	for k, v := range server.Headers {
-		headers[k] = door.Secret(v)
-	}
-	return door.Grant{
-		GrantID: d.b.holdRelease(release), Name: server.Name, URL: server.URL, Headers: headers,
-		TimeoutMs: server.Timeout.Milliseconds(),
-	}, nil
+	grant.GrantID = d.b.holdRelease(release)
+	return grant, nil
 }
 
 func (b *Block) holdRelease(release func()) string {

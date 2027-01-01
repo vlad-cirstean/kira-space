@@ -5,8 +5,17 @@ import (
 	"log/slog"
 	"slices"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/internal/tokenauth"
 )
+
+// GrantStore keeps the grants of runner agents; pruning touches only the core's own kind, the
+// session server prunes its own.
+type GrantStore interface {
+	tokenauth.Store
+	PruneKind(kind string, keep []string) error
+}
 
 // RunnerHost is the kira-runner a launch's agent may run on: where its MCP proxy listens, so the
 // agent's config carries endpoints that outlive this process, and the headless runs it holds.
@@ -66,8 +75,13 @@ func (b *TaskBoard) RestoreRunnerGrants(recordIDs, alsoKeep []string) {
 			b.bindTUI(id, release)
 		}
 	}
-	if err := b.deps.GrantStore.Prune(keep); err != nil {
+	if err := b.deps.GrantStore.PruneKind(tokenauth.KindAgent, keep); err != nil {
 		slog.Warn("ade: prune agent grants", "scope", "ade", "err", err)
+	}
+	if b.deps.DbMcp != nil {
+		if _, err := b.deps.DbMcp.Keep(context.Background(), door.SessionSet{SessionIDs: keep}); err != nil {
+			slog.Warn("ade: prune session grants", "scope", "ade", "err", err)
+		}
 	}
 }
 
@@ -79,10 +93,12 @@ func (b *TaskBoard) restoreGrants(id string) (release func(), err error) {
 	}
 	releaseDb := func() {}
 	if b.deps.DbMcp != nil {
-		if releaseDb, err = b.deps.DbMcp.Restore(id); err != nil {
+		restored, err := b.deps.DbMcp.Restore(context.Background(), door.SessionRef{SessionID: id})
+		if err != nil {
 			releaseAgent()
 			return nil, err
 		}
+		releaseDb = b.releaseDbMcp(restored.GrantID)
 	}
 	return joinRelease(b.spaceRelease(grants[0], releaseAgent), releaseDb), nil
 }

@@ -19,6 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/buildinfo"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/in"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitaskpass"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
@@ -169,7 +170,7 @@ func wireAdeTask(
 	closeWindow func(key string) bool, credentials *gitcred.Relay, keepAwake *bridge.KeepAwakeService,
 	notifier *agentnotify.Notifier, usage *agentusage.Service, taskRequestWait time.Duration, taskNow func() time.Time, crWatch ade.CRWatchConfig, runs *scriptruns.Service,
 	agents harness.Selector, promptSink prompts.Sink, approvalQueue *approvals.Queue, repoFiles *repocfg.Store,
-	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, runner ade.RunnerHost, hostPlace ade.HostPlace, onReposChanged func(), sandbox agentsandbox.Enforcer,
+	proofs ade.ProofLinks, dbMcp in.Sessions, dbAudit in.Audit, runner ade.RunnerHost, hostPlace ade.HostPlace, onReposChanged func(), sandbox agentsandbox.Enforcer,
 ) *ade.TaskBoard {
 	userHome, err := os.UserHomeDir()
 	if err != nil {
@@ -183,7 +184,7 @@ func wireAdeTask(
 	}
 	board := ade.NewTaskBoard(ade.TaskBoardDeps{
 		Agent:  agents,
-		Proofs: proofs, DbMcp: dbMcp, DbAudit: repositories.DbAudit,
+		Proofs: proofs, DbMcp: dbMcp, DbAudit: dbAudit,
 		AgentRunner: runner, Hosts: hostPlace, GrantStore: repositories.RunnerGrants, Masks: repositories.CustomScripts.Secrets,
 		ContextFile: runs.ContextFile,
 		AgentConfig: runs.AgentConfig, Servers: runs.Servers,

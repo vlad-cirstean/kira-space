@@ -19,6 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adeflow"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/codeworkspace"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/in"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitaskpass"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
@@ -40,7 +41,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 	"github.com/kirathecat/kira-studio/internal/scripts"
 	"github.com/kirathecat/kira-studio/internal/secrets"
-	"github.com/kirathecat/kira-studio/internal/tokenauth"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
@@ -69,16 +69,16 @@ type TaskBoardDeps struct {
 	// Proofs attaches proof sessions to tasks; nil disables the proof tools.
 	Proofs ProofLinks
 	// DbMcp mints the per-session Kira Studio server entry; nil fails db_mcp launches.
-	DbMcp DbMcpSessions
+	DbMcp in.Sessions
 	// AgentRunner says where a launch's agent runs; nil keeps every grant on this process's own
 	// listeners. GrantStore keeps the grants of runner agents across restarts.
 	AgentRunner RunnerHost
 	// Hosts runs the tasks of Docker hosts; nil keeps every task Local.
 	Hosts      HostPlace
-	GrantStore tokenauth.Store
+	GrantStore GrantStore
 	// Masks seals a prepare script's secret mask while it runs on the runner; nil keeps it local.
 	Masks   *secrets.Store
-	DbAudit DbAuditReader
+	DbAudit in.Audit
 	Runner  gitclient.Runner
 	// Ops is the operation log for sessions, setups and MCP calls.
 	Ops *oplog.Log
