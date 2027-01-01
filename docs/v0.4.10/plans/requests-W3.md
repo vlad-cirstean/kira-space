@@ -28,3 +28,26 @@ One section per session, append only.
 
 Confirmed: the Go data program takes no `app.lock` and opens no `kira.db` (only the `kiratest` split mode attaches
 `kira.db` for test reads).
+
+## Session 1
+
+Cross-plan resolutions for P1018, P1019 and P1020. They win over the plan text.
+
+1. `kira-config::palette` (P1020) is dropped. `kira-base::palette` owns the list; `kira-config` calls it.
+2. P1020's config texts use the generated structs in `kira_messages::text::backend`, not `(key, params)`.
+3. P1020's file guard drops the `kira-service/src/log.rs` entry: the sink moves to `kira-log`.
+4. `SecretSource` and the secret rows are implemented in P1035. P1020 defines the trait. P1020's table naming P1018 is
+   wrong.
+5. Ledger row `textloss.TestLost` moves from P1019 to P1024. The ledger is updated.
+6. Wave 3 may hold unused port code when the plan names its first later caller. P1021 checks that list (`SPEC.md`).
+7. P1018 asks for: the door call seam in `kira-service/src/door.rs`, which session 2 agrees (P1016 and P1022 connect the
+   Go program), and the `stopAfter` test option.
+8. Writer order. Step 1: P1019 streams B then C (one writer), P1019 stream A (one writer), P1020 A then B (one writer).
+   Step 2, after step 1 lands: P1018 streams A, B, C (three writers).
+9. P1020's config text call is not in its opening commit: `kira_messages::text` arrives with P1019 stream C. P1020
+   stream B writes the message builders in `kira-config` after C lands.
+11. Door seam, as agreed with session 2 (its P1016 answers below or above hold): a door notice arrives as a channel
+    `Door<Group>.<Method>`, handled in wire order, not as a call. P1018 to P1020 never touch `data.db` or `data.lock`.
+12. P1006 stays blocked on the owner. P1018's keychain work does not wait for it. It uses the fallback: the Go program
+    passes the key over the pipe. `P1018.md` does not describe that fallback yet.
+

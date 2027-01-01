@@ -199,7 +199,8 @@ S1 and S2 are the sessions. Every row is sized for one writer, ports at 3,000 to
 - A port row is Done when its flow tests are off the pending list, its ledger rows are done, and the app serves the area
   from Rust. A test that also needs a later area stays pending with that phase named.
 - A port row takes its app methods, its tables and its wire types with it. No row leaves code that is built but not used,
-  except where the next wave's caller is named in the plan.
+  except where the next wave's caller is named in the plan. Wave 3 exception: unused port code is allowed when the plan
+  names its first later caller; P1021 checks that list.
 
 **Wave 1: contracts**
 

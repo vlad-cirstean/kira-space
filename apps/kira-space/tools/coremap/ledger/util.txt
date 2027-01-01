@@ -11,7 +11,7 @@ internal/bytelru.TestMaxShareOneRefusesOnlyOverWholeBudget: P1019 port
 internal/bytelru.TestMaxShareRefusesAndEvictsNothing: P1019 port
 internal/bytelru.TestSetBudgetShrinksImmediately: P1019 port
 internal/bytelru.TestUpdateKeepsPositionAndTimestamp: P1019 port
-internal/textloss.TestLost: P1019 port
+internal/textloss.TestLost: P1024 port
 packages/theme/src/i18n.TestBackendMessagesUseNamedPlaceholdersOnly: P1019 keep checks the shared message catalog, stays with the helper
 packages/theme/src/i18n.TestEveryGoCallNamesBackendKeyWithAllPlaceholders: P1019 port
 packages/theme/src/i18n.TestTReplacesPlaceholdersAndPanicsOnUnknownKey: P1019 port
