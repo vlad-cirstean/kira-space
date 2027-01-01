@@ -17,7 +17,9 @@ use kira_wire::{Json, Method, SCHEMA_HASH};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::backend::{Backend, Call, CallError, MAX_JSON_MESSAGE, Reply, Stream, stream_lane};
+use crate::backend::{
+    Backend, Call, CallError, MAX_JSON_MESSAGE, Reply, Stream, result_limit, stream_lane,
+};
 use crate::frame::{Lane, PROTOCOL};
 use crate::host::{HostCancel, HostResult, codes, wire_error};
 use crate::inbound::Inbound;
@@ -91,7 +93,13 @@ impl Shared {
     }
 
     /// Answers call `id` once the backend does, after the events it sent before.
-    fn answer<R: Send + 'static>(self: &Arc<Self>, id: u64, call: Call<R>, events: &Pump) {
+    fn answer<R: Send + 'static>(
+        self: &Arc<Self>,
+        id: u64,
+        limit: usize,
+        call: Call<R>,
+        events: &Pump,
+    ) {
         let call = call.after(events.clone());
         let (abort, registration) = AbortHandle::new_pair();
         let (cancel, cancelled) = async_channel::bounded(1);
@@ -112,7 +120,7 @@ impl Shared {
                 let error = wire_error(codes::CANCELLED, "the call was cancelled");
                 Err(CallError::Remote(error))
             });
-            shared.settle(id, reply);
+            shared.settle(id, limit, reply);
         };
         // It fails only once serving ends, which drops the call.
         self.jobs
@@ -120,14 +128,14 @@ impl Shared {
             .ok();
     }
 
-    fn settle(&self, id: u64, reply: Reply) {
+    fn settle(&self, id: u64, limit: usize, reply: Reply) {
         lock(&self.calls).remove(&id);
         let value = reply.map_err(wire).and_then(|value| {
             let size = RESULT_PREFIX.len() + value.len() + 1;
-            if size > MAX_JSON_MESSAGE {
+            if size > limit {
                 return Err(wire_error(
                     codes::INTERNAL,
-                    format!("result of {size} bytes is over the {MAX_JSON_MESSAGE} limit"),
+                    format!("result of {size} bytes is over the {limit} limit"),
                 ));
             }
             let mut payload = Vec::with_capacity(size);
@@ -256,11 +264,17 @@ impl Shared {
         match lane {
             Lane::Control => match parse()? {
                 Control::Call { method, args } => {
-                    self.answer(id, backend.call_raw(&method, args), events);
+                    let limit = result_limit(&method);
+                    self.answer(id, limit, backend.call_raw(&method, args), events);
                 }
                 Control::Cancel => self.cancel(id),
                 Control::Window(state) if state.event == WindowEvent::CLOSING => {
-                    self.answer(id, backend.request_close(&state.key), events);
+                    self.answer(
+                        id,
+                        MAX_JSON_MESSAGE,
+                        backend.request_close(&state.key),
+                        events,
+                    );
                 }
                 Control::Window(state) => backend.report_window(state),
                 Control::Os(event) => backend.report_os(event),

@@ -82,6 +82,9 @@ type Conn struct {
 	calls   map[uint64]func(reply)
 	streams map[uint64]*stream
 	hosts   map[uint64]context.CancelFunc
+	// large holds the result limit of calls that may pass the lane's; kept past a cancel, as the
+	// result may still come.
+	large map[uint64]int
 
 	root   context.Context
 	cancel context.CancelFunc
@@ -97,9 +100,9 @@ func Dial(in io.Reader, out io.WriteCloser, o Options) (*Conn, error) {
 	c := &Conn{
 		opts: o, in: bufio.NewReaderSize(in, sidecar.MaxChunk), rawIn: in, rawOut: out,
 		calls: map[uint64]func(reply){}, streams: map[uint64]*stream{}, hosts: map[uint64]context.CancelFunc{},
-		done: make(chan struct{}),
+		large: map[uint64]int{}, done: make(chan struct{}),
 	}
-	var parts sidecar.Reassembler
+	parts := sidecar.Reassembler{Limit: c.resultLimit}
 	if err := c.greet(&parts); err != nil {
 		return nil, err
 	}
@@ -198,6 +201,11 @@ func (c *Conn) Call(ctx context.Context, method string, args []any, result any) 
 	answer := make(chan reply, 1)
 	if !c.await(id, func(r reply) { answer <- r }) {
 		return c.closedError(method)
+	}
+	if limit := sidecar.ResultLimit(method); limit > sidecar.LaneLimit(sidecar.LaneControl) {
+		c.mu.Lock()
+		c.large[id] = limit
+		c.mu.Unlock()
 	}
 	// A cancel takes its call's queue, so it cannot overtake a call still being written in chunks.
 	bulk := len(b) > sidecar.MaxChunk
@@ -340,6 +348,16 @@ func (c *Conn) take(id uint64) func(reply) {
 
 func (c *Conn) forget(id uint64) { c.take(id) }
 
+// resultLimit is what the message (lane, id) may hold beyond its lane's limit.
+func (c *Conn) resultLimit(lane sidecar.Lane, id uint64) int {
+	if lane != sidecar.LaneControl {
+		return 0
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.large[id]
+}
+
 // end fails what waits on the backend; the first cause wins.
 func (c *Conn) end(cause error) {
 	c.mu.Lock()
@@ -377,6 +395,11 @@ func (c *Conn) read(parts *sidecar.Reassembler) {
 		body, whole, err := parts.Add(f)
 		if err == nil && whole {
 			c.tap(In, f.Lane, f.ID, body)
+			if f.Lane == sidecar.LaneControl {
+				c.mu.Lock()
+				delete(c.large, f.ID)
+				c.mu.Unlock()
+			}
 			select {
 			case <-c.done:
 				continue // closed here: drain, so the backend can finish writing

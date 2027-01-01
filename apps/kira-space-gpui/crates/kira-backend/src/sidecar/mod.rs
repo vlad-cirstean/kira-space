@@ -23,7 +23,7 @@ use kira_wire::{Json, SCHEMA_HASH};
 use self::process::{Process, Tail, wait_exit};
 use crate::backend::{
     Backend, BackendGone, Call, CallError, MAX_JSON_MESSAGE, Replier, Reply, Stream, StreamError,
-    StreamSink, lane_limit, stream_lane,
+    StreamSink, lane_limit, result_limit, stream_lane,
 };
 use crate::frame::{Lane, PROTOCOL};
 use crate::host::{self, DoorCalls, HostCalls, HostCancel, codes, is_door_call, wire_error};
@@ -142,6 +142,9 @@ struct HostRunning {
 struct State {
     /// Calls and close requests waiting for an answer.
     pending: HashMap<u64, Replier>,
+    /// The result limit of calls that may pass the lane's; kept past a cancel, as the result may
+    /// still come.
+    large: HashMap<u64, usize>,
     streams: HashMap<u64, (Lane, async_channel::Sender<Vec<u8>>)>,
     events: Option<async_channel::Sender<Event>>,
     host: Option<Arc<dyn HostCalls>>,
@@ -206,6 +209,12 @@ impl Shared {
                 }
             });
             state.pending.insert(id, replier);
+            if let Control::Call { method, .. } = message {
+                let limit = result_limit(method);
+                if limit > MAX_JSON_MESSAGE {
+                    state.large.insert(id, limit);
+                }
+            }
             call
         };
         if !self.control(Key::Call(id), Lane::Control, id, message) {
@@ -252,6 +261,13 @@ impl Shared {
         unpoisoned(self.process.lock()).kill();
     }
 
+    fn result_limit(&self, lane: Lane, id: u64) -> usize {
+        match lane {
+            Lane::Control => self.state().large.get(&id).copied().unwrap_or(0),
+            _ => 0,
+        }
+    }
+
     fn settle(&self, id: u64, reply: Reply) {
         if let Some(waiter) = self.state().pending.remove(&id) {
             waiter.send(reply);
@@ -265,6 +281,9 @@ impl Shared {
     /// Acts on one message; `Err` is a protocol breach that ends the connection.
     fn receive(self: &Arc<Self>, lane: Lane, id: u64, payload: Vec<u8>) -> Result<(), String> {
         let bad = |error: serde_json::Error| format!("bad {lane:?} message: {error}");
+        if lane == Lane::Control {
+            self.state().large.remove(&id);
+        }
         match lane {
             // Not parsed here: a big result would hold up every frame behind it.
             Lane::Control if is_result(&payload) => self.settle(id, Ok(result_value(payload))),
@@ -545,7 +564,7 @@ fn greet<R: Read>(from: &mut Inbound<R>) -> Greeting {
 
 fn read_loop<R: Read>(shared: &Arc<Shared>, mut from: Inbound<R>) {
     let (reason, grace) = loop {
-        match from.next() {
+        match from.next_within(|lane, id| shared.result_limit(lane, id)) {
             Ok(Some((lane, id, payload))) => {
                 if let Err(reason) = shared.receive(lane, id, payload) {
                     break (reason, BROKEN_GRACE);

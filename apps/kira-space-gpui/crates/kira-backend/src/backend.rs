@@ -20,6 +20,16 @@ use crate::pump::Pump;
 
 /// The largest message on the JSON lanes.
 pub(crate) const MAX_JSON_MESSAGE: usize = 64 << 20;
+/// The largest result message of a call to `method`. Keep in step with Go's `sidecar.ResultLimit`.
+pub(crate) fn result_limit(method: &str) -> usize {
+    match method {
+        // A body of up to settings' api.maxResponseMb (2048), each byte at most 6 in JSON, plus
+        // the rest of the response.
+        "HttpService.Send" => 6 * (2048 << 20) + MAX_JSON_MESSAGE,
+        _ => MAX_JSON_MESSAGE,
+    }
+}
+
 /// The largest message of a lane. Each stream takes what the web stream takes: an engine data frame
 /// up to 64 MiB, a git graph frame up to 32 MiB.
 pub(crate) const fn lane_limit(lane: Lane) -> usize {

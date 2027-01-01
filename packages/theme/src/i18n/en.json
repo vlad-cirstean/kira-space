@@ -12715,6 +12715,9 @@
         "headersFilter": {
           "placeholder": "Filter headers"
         },
+        "preview": {
+          "description": "Showing the first {shown} of {size}. The rest of the body is not displayed."
+        },
         "redirects": {
           "status": "{count} redirect to {url} | {count} redirects to {url}"
         },

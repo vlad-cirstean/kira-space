@@ -43,6 +43,9 @@ use crate::request::{Find, FindHost, HistoryHost as _, RequestView as _, Side, f
 
 /// Bodies up to this are formatted in place, as the web's `INLINE_CHARS`.
 const INLINE_BYTES: usize = 64 * 1024;
+/// The most of a body the editor takes: laying out hundreds of megabytes would stall or end the
+/// app.
+const SHOWN_BYTES: usize = 8 << 20;
 
 pub(super) struct ResponseArea {
     body: Entity<Editor>,
@@ -200,6 +203,11 @@ impl HttpView {
         let view = want.1;
         self.response.shown = Some(want);
         self.response.formatting = None;
+        if response.body.len() > SHOWN_BYTES {
+            let cut = response.body.floor_char_boundary(SHOWN_BYTES);
+            self.show_body(&response.body[..cut], None, view, window, cx);
+            return;
+        }
         if response.body.len() <= INLINE_BYTES {
             let formatted = pretty(&response.body);
             self.show_body(&response.body, formatted, view, window, cx);
@@ -398,6 +406,16 @@ impl HttpView {
                     &[("size", size.into())],
                 );
                 column = column.child(strip("http-body-truncated", AlertVariant::Warn, note));
+            }
+            if response.body.len() > SHOWN_BYTES && response.body_encoding != "base64" {
+                let shown = format::bytes(SHOWN_BYTES as f64);
+                let size = format::bytes(response.body_bytes as f64);
+                let note = t(
+                    cx,
+                    studio::HTTP_RESPONSE_PREVIEW_DESCRIPTION,
+                    &[("shown", shown.into()), ("size", size.into())],
+                );
+                column = column.child(strip("http-body-preview", AlertVariant::Warn, note));
             }
             if !response.redirects.is_empty() {
                 let args = [

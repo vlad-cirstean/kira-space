@@ -18,6 +18,22 @@ const (
 	streamInboxBytes = 128 << 20
 )
 
+// largeResults are the methods whose result may pass maxJSONMessage. Keep in step with
+// kira-backend's `result_limit`.
+var largeResults = map[string]int{
+	// A body of up to settings' api.maxResponseMb (2048), each byte at most 6 in JSON, plus the
+	// rest of the response.
+	"HttpService.Send": 6*(2048<<20) + maxJSONMessage,
+}
+
+// ResultLimit is the largest result message of a call to method.
+func ResultLimit(method string) int {
+	if limit, ok := largeResults[method]; ok {
+		return limit
+	}
+	return maxJSONMessage
+}
+
 // LaneLimit is the largest message of a lane.
 func LaneLimit(lane Lane) int {
 	switch lane {

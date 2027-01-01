@@ -395,7 +395,7 @@ func (s *Server) startCall(id uint64, m inbound) {
 			s.sendError(id, err)
 			return
 		}
-		s.sendResult(id, result)
+		s.sendResult(id, ResultLimit(m.Method), result)
 	}()
 }
 
@@ -459,7 +459,7 @@ func (s *Server) reportLoop() {
 				continue
 			}
 			if s.handlers.Window != nil {
-				s.handlers.Window(r.state, func(value any) { s.sendResult(r.id, value) })
+				s.handlers.Window(r.state, func(value any) { s.sendResult(r.id, maxJSONMessage, value) })
 			}
 		}
 		select {
@@ -470,7 +470,7 @@ func (s *Server) reportLoop() {
 	}
 }
 
-func (s *Server) sendResult(id uint64, value any) {
+func (s *Server) sendResult(id uint64, limit int, value any) {
 	// The envelope goes around the one encoding: marshalling the value inside a struct would read
 	// all of it again.
 	buf := bytes.NewBufferString(resultPrefix)
@@ -480,8 +480,8 @@ func (s *Server) sendResult(id uint64, value any) {
 	}
 	b := buf.Bytes()
 	b[len(b)-1] = '}' // over the encoder's newline
-	if len(b) > maxJSONMessage {
-		s.sendError(id, devError(ipcerr.CodeInternal, "result of %d bytes is over the %d limit", len(b), maxJSONMessage))
+	if len(b) > limit {
+		s.sendError(id, devError(ipcerr.CodeInternal, "result of %d bytes is over the %d limit", len(b), limit))
 		return
 	}
 	s.sendControl(id, b)

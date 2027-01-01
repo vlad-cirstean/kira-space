@@ -300,3 +300,45 @@ fn shutdown_kills_a_child_that_ignores_its_stdin() {
     within(move || backend.shutdown());
     std::fs::remove_file(hello).unwrap();
 }
+
+#[test]
+fn only_a_large_result_method_takes_a_result_over_the_lane_limit() {
+    let (backend, mut peer) = connected(None);
+    let mut result = RESULT_PREFIX.to_vec();
+    result.push(b'"');
+    result.resize(result.len() + MAX_JSON_MESSAGE, b'a');
+    result.extend_from_slice(b"\"}");
+
+    let call = backend.call_raw("HttpService.Send", json!([]));
+    let (_, id, _) = peer.read();
+    let other = backend.call_raw("Other.Method", json!([]));
+    let (_, other_id, _) = peer.read();
+    let sent = result.clone();
+    let writer = std::thread::spawn(move || {
+        for (id, message) in [(id, &sent), (other_id, &result)] {
+            let mut chunks = message.chunks(MAX_CHUNK).peekable();
+            while let Some(chunk) = chunks.next() {
+                let mut bytes = Vec::new();
+                let frame = Frame {
+                    lane: Lane::Control,
+                    more: chunks.peek().is_some(),
+                    id,
+                    payload: chunk.to_vec(),
+                };
+                frame.encode(&mut bytes).unwrap();
+                // The reader goes away at the refused message.
+                if peer.to.write_all(&bytes).is_err() {
+                    return;
+                }
+            }
+        }
+    });
+
+    let value = within(move || call.wait_blocking()).unwrap();
+    assert_eq!(value.as_str().map(str::len), Some(MAX_JSON_MESSAGE));
+    assert!(matches!(
+        within(move || other.wait_blocking()),
+        Err(CallError::BackendGone(_))
+    ));
+    writer.join().unwrap();
+}

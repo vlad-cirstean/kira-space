@@ -9,6 +9,8 @@ import (
 
 // Reassembler joins the chunks of each (lane, id) message. The zero value is ready.
 type Reassembler struct {
+	// Limit, when set, may allow a message more than its lane's limit; asked only for one over it.
+	Limit   func(lane Lane, id uint64) int
 	partial map[bulkKey]*bytes.Buffer
 }
 
@@ -27,8 +29,14 @@ func (r *Reassembler) Add(f Frame) (body []byte, whole bool, err error) {
 		buf = &bytes.Buffer{}
 		r.partial[key] = buf
 	}
-	if limit := LaneLimit(f.Lane); buf.Len()+len(f.Payload) > limit {
-		return nil, false, fmt.Errorf("%w: message over %d bytes", lenframe.ErrTooLarge, limit)
+	if size := buf.Len() + len(f.Payload); size > LaneLimit(f.Lane) {
+		limit := LaneLimit(f.Lane)
+		if r.Limit != nil {
+			limit = max(limit, r.Limit(f.Lane, f.ID))
+		}
+		if size > limit {
+			return nil, false, fmt.Errorf("%w: message over %d bytes", lenframe.ErrTooLarge, limit)
+		}
 	}
 	buf.Write(f.Payload)
 	if f.More {

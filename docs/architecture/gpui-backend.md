@@ -63,7 +63,9 @@ types are `internal/sidecar/hostcall` (`Methods`). A closed connection fails eve
 - **Chunks** of one `(lane, id)` stay in order. Chunks of different ids may interleave.
 - **Limits.** One message: 64 MiB on engine and the JSON lanes, 32 MiB on git graph, as the web streams take. A larger result becomes an `Internal`
   error for that call; a larger incoming message ends the connection. A reader allocates as bytes arrive, never from a
-  declared length.
+  declared length. Exception: the result of `HttpService.Send` carries the response body, so its limit covers a body
+  of `api.maxResponseMb` at its largest (2048 MiB, 6 bytes each in JSON), on both ends (`sidecar.ResultLimit`,
+  `result_limit`). The response view shows only the first 8 MiB of a body.
 - **Back-pressure.** Sending on a stream blocks while its queue holds 4 MiB, as a full socket does. Reader threads
   never block on a consumer, so a slow view cannot stall calls.
 - **Stdout is reserved.** The sidecar keeps the real stdout for frames and points `os.Stdout` at stderr before any
