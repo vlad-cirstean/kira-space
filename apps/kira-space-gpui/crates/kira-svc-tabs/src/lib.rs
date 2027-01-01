@@ -1,3 +1,17 @@
-//! Window rows, tab rows and each window's tab inbox.
+//! Window rows, tab rows and the tab inbox.
 
 #![forbid(unsafe_code)]
+
+mod error;
+mod inbox;
+mod kind;
+mod moves;
+mod service;
+mod sql;
+mod tabs;
+pub mod windows;
+
+pub use kind::is_session as is_session_kind;
+pub use moves::validate_move;
+pub use service::TabsService;
+pub use tabs::{TabMove, list, move_rows, save};
