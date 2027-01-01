@@ -23,7 +23,7 @@ func BlockSettings(settings out.Settings) (door.Settings, error) {
 	if err == nil {
 		return got, nil
 	}
-	slog.Warn("db mcp: read settings, keeping the closed answers", "scope", "dbmcp", "err", err)
+	slog.Warn("read settings, keeping the closed answers", "scope", "settings", "err", err)
 	all := execcmd.ReviewClasses{Read: true, Write: true, Destructive: true}
 	review := map[string]execcmd.ReviewClasses{}
 	for _, e := range execcmd.Entries() {

@@ -51,11 +51,11 @@ func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.R
 		return httpclient.Response{}, ipcerr.Required("tabId")
 	}
 
-	settings, err := s.Deps.Out.Settings.Get(context.Background(), door.Empty{})
+	settings, err := BlockSettings(s.Deps.Out.Settings)
 	if err != nil {
 		return httpclient.Response{}, ipcerr.InternalErr(err)
 	}
-	opts := resolveSendOptions(model.ApiSettings(settings.Api), args.Options, args.Incognito)
+	opts := resolveSendOptions(settings.Api, args.Options, args.Incognito)
 
 	tabID := args.TabID
 	spec := adapterhost.OpSpec{ConnectionID: nil, Kind: "http", OpID: args.OpID, TabID: &tabID, Incognito: args.Incognito}
@@ -122,7 +122,7 @@ func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.R
 }
 
 // resolveSendOptions: a per-request value wins, an absent one inherits the global.
-func resolveSendOptions(g model.ApiSettings, o httpclient.Options, incognito bool) httpclient.Options {
+func resolveSendOptions(g door.ApiSettings, o httpclient.Options, incognito bool) httpclient.Options {
 	out := httpclient.Options{
 		HTTPVersion:      orGlobal(o.HTTPVersion, g.HTTPVersion),
 		RequestTimeoutMs: orGlobal(o.RequestTimeoutMs, g.RequestTimeoutMs),

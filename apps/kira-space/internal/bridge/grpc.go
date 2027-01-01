@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"log/slog"
 	"time"
 
@@ -207,7 +206,7 @@ func (s *GrpcService) Call(ctx context.Context, args GrpcCallArgs) (grpcclient.C
 
 	timeoutMs := args.TimeoutMs
 	if timeoutMs == 0 {
-		settings, err := s.Deps.Out.Settings.Get(context.Background(), door.Empty{})
+		settings, err := BlockSettings(s.Deps.Out.Settings)
 		if err != nil {
 			return grpcclient.CallResult{}, ipcerr.InternalErr(err)
 		}

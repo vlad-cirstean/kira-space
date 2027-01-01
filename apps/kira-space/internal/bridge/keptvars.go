@@ -2,11 +2,9 @@ package bridge
 
 import (
 	"context"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reveal"
 	"log/slog"
-	"sync"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
@@ -22,16 +20,11 @@ type KeptChanged struct {
 	Revision uint64 `json:"revision"`
 }
 
-// KeptRetention reads keptvars.Options.Retention per Put; a read failure falls back to the default
-// with one warning.
+// KeptRetention reads keptvars.Options.Retention per Put; a read failure falls back to the default.
 func KeptRetention(settings out.Settings) func() time.Duration {
-	var warn sync.Once
 	return func() time.Duration {
-		all, err := settings.Get(context.Background(), door.Empty{})
+		all, err := BlockSettings(settings)
 		if err != nil {
-			warn.Do(func() {
-				slog.Warn("temporary variables: read retention, using one hour", "scope", "keptvars", "err", err)
-			})
 			return keptvars.DefaultTTL
 		}
 		return time.Duration(all.DbMcp.KeptRetentionMinutes) * time.Minute
@@ -91,7 +84,7 @@ type KeptList struct {
 }
 
 func (s *KeptVarsService) List() (KeptList, error) {
-	all, err := s.Settings.Get(context.Background(), door.Empty{})
+	all, err := BlockSettings(s.Settings)
 	if err != nil {
 		return KeptList{}, ipcerr.InternalErr(err)
 	}
