@@ -6,20 +6,20 @@ import (
 	"testing"
 	"time"
 
-	"github.com/moby/moby/api/types/container"
-	"github.com/moby/moby/api/types/mount"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/docker"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/docker"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 	"github.com/kirathecat/kira-studio/internal/testx"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/mount"
 )
 
 const writerScript = "mkdir -p /data; dd if=/dev/zero of=/data/f bs=1024 count=1024 2>/dev/null; dd if=/dev/zero of=/rw bs=1024 count=512 2>/dev/null; echo ready; exec sleep 300"
 
 // writer runs a container writing 1 MiB into vol (when set) and 512 KiB into its own layer.
-func writer(d *flowharness.Docker, name, vol string) string {
+func writer(d *rig.Docker, name, vol string) string {
 	var host *container.HostConfig
 	if vol != "" {
 		host = &container.HostConfig{Mounts: []mount.Mount{{Type: mount.TypeVolume, Source: vol, Target: "/data"}}}
@@ -28,7 +28,7 @@ func writer(d *flowharness.Docker, name, vol string) string {
 }
 
 func TestDiskUsage(t *testing.T) {
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	app, d := boot(t)
 	vol := d.Volume("disk", nil)
 	writer(d, "disk", vol)
@@ -69,8 +69,8 @@ func TestDiskUsage(t *testing.T) {
 	}
 	got.VolumeSizes = mine
 	app.Contract(t, "docker-disk", "DockerService.DiskUsage", got,
-		flowharness.Mask("count", "active", "size", "reclaimable", "total", "refCount", "durationMs"),
-		flowharness.Replace(vol, "kira-flow-disk"))
+		flowtest.Mask("count", "active", "size", "reclaimable", "total", "refCount", "durationMs"),
+		flowtest.Replace(vol, "kira-flow-disk"))
 }
 
 func TestContainerSize(t *testing.T) {
@@ -91,7 +91,7 @@ func TestContainerSize(t *testing.T) {
 	if _, err := kiratime.ParseISO(got.TakenAt); err != nil {
 		t.Fatalf("takenAt %q: %v", got.TakenAt, err)
 	}
-	app.Contract(t, "docker-disk", "DockerService.ContainerSize", got, flowharness.Mask("sizeRw", "sizeRootFs", "durationMs"))
+	app.Contract(t, "docker-disk", "DockerService.ContainerSize", got, flowtest.Mask("sizeRw", "sizeRootFs", "durationMs"))
 
 	for id, code := range map[string]string{"": "E_CONTRACT", "kira-flow-no-such-container": "E_NOT_FOUND"} {
 		_, err := app.W.Docker.ContainerSize(docker.IDArgs{ID: id})

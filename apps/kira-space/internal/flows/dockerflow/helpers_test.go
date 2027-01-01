@@ -8,35 +8,35 @@ import (
 	"testing"
 	"time"
 
-	"github.com/moby/moby/api/types/container"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/docker"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/docker"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
+	"github.com/moby/moby/api/types/container"
 )
 
 const wait = 20 * time.Second
 
 // boot returns a booted app and a client to the real engine; skips, or fails under
 // KIRA_FLOW_DOCKER=require, without one.
-func boot(t *testing.T) (*flowharness.App, *flowharness.Docker) {
+func boot(t *testing.T) (*wireapp.App, *rig.Docker) {
 	t.Helper()
-	d := flowharness.RequireDocker(t)
-	return flowharness.New(t), d
+	d := rig.RequireDocker(t)
+	return wireapp.New(t), d
 }
 
 // sleeper starts a labelled container that prints "ready" and sleeps; stops within a second.
-func sleeper(d *flowharness.Docker, name string, labels map[string]string) string {
+func sleeper(d *rig.Docker, name string, labels map[string]string) string {
 	return shellBox(d, name, "echo ready; exec sleep 300", labels)
 }
 
-func shellBox(d *flowharness.Docker, name, script string, labels map[string]string) string {
+func shellBox(d *rig.Docker, name, script string, labels map[string]string) string {
 	return shellBoxWith(d, name, script, nil, labels)
 }
 
 // shellBoxWith runs script in a labelled container with host config; stops within a second.
-func shellBoxWith(d *flowharness.Docker, name, script string, host *container.HostConfig, labels map[string]string) string {
+func shellBoxWith(d *rig.Docker, name, script string, host *container.HostConfig, labels map[string]string) string {
 	stop := 1
 	return d.RunWith(name, container.Config{Cmd: []string{"sh", "-c", script}, StopTimeout: &stop}, host, labels)
 }
@@ -51,10 +51,11 @@ func findContainer(list []docker.Container, id string) *docker.Container {
 }
 
 // logsOf returns the lines and end state of one logs stream recorded since mark.
-func logsOf(app *flowharness.App, mark int, window, streamID string) (lines []docker.LogLine, ended bool, errMsg string) {
+func logsOf(t *testing.T, app *wireapp.App, mark int, window, streamID string) (lines []docker.LogLine, ended bool, errMsg string) {
 	for _, ev := range app.Events.Since(mark, docker.ChannelLogs) {
-		le, ok := ev.Data.(docker.LogsEvent)
-		if !ok || le.StreamID != streamID || ev.Window != window {
+		var le docker.LogsEvent
+		ev.Decode(t, &le)
+		if le.StreamID != streamID || ev.Window != window {
 			continue
 		}
 		lines = append(lines, le.Lines...)
@@ -65,34 +66,35 @@ func logsOf(app *flowharness.App, mark int, window, streamID string) (lines []do
 	return lines, ended, errMsg
 }
 
-func waitLines(t *testing.T, app *flowharness.App, mark int, window, streamID string, n int) []docker.LogLine {
+func waitLines(t *testing.T, app *wireapp.App, mark int, window, streamID string, n int) []docker.LogLine {
 	t.Helper()
 	var lines []docker.LogLine
 	testx.WaitUntil(t, wait, func() bool {
 		var ended bool
-		lines, ended, _ = logsOf(app, mark, window, streamID)
+		lines, ended, _ = logsOf(t, app, mark, window, streamID)
 		return len(lines) >= n || ended
 	})
 	return lines
 }
 
-func waitLogsEnded(t *testing.T, app *flowharness.App, mark int, window, streamID string) []docker.LogLine {
+func waitLogsEnded(t *testing.T, app *wireapp.App, mark int, window, streamID string) []docker.LogLine {
 	t.Helper()
 	var lines []docker.LogLine
 	testx.WaitUntil(t, wait, func() bool {
 		var ended bool
-		lines, ended, _ = logsOf(app, mark, window, streamID)
+		lines, ended, _ = logsOf(t, app, mark, window, streamID)
 		return ended
 	})
 	return lines
 }
 
 // execOut returns the decoded output and exit of one exec session recorded since mark.
-func execOut(app *flowharness.App, mark int, window, id string) (out string, exited bool, code int) {
+func execOut(t *testing.T, app *wireapp.App, mark int, window, id string) (out string, exited bool, code int) {
 	var sb strings.Builder
 	for _, ev := range app.Events.Since(mark, docker.ChannelExec) {
-		te, ok := ev.Data.(terminal.Event)
-		if !ok || te.TerminalID != id || ev.Window != window {
+		var te terminal.Event
+		ev.Decode(t, &te)
+		if te.TerminalID != id || ev.Window != window {
 			continue
 		}
 		if te.Data != "" {
@@ -109,18 +111,19 @@ func execOut(app *flowharness.App, mark int, window, id string) (out string, exi
 	return sb.String(), exited, code
 }
 
-func write(t *testing.T, app *flowharness.App, id, text string) {
+func write(t *testing.T, app *wireapp.App, id, text string) {
 	t.Helper()
 	if err := app.W.Docker.ExecWrite(docker.ExecWriteArgs{TerminalID: id, Data: base64.StdEncoding.EncodeToString([]byte(text))}); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func statsFor(app *flowharness.App, mark int, window, id string) []docker.StatsSample {
+func statsFor(t *testing.T, app *wireapp.App, mark int, window, id string) []docker.StatsSample {
 	var out []docker.StatsSample
 	for _, ev := range app.Events.Since(mark, docker.ChannelStats) {
-		se, ok := ev.Data.(docker.StatsEvent)
-		if !ok || ev.Window != window {
+		var se docker.StatsEvent
+		ev.Decode(t, &se)
+		if ev.Window != window {
 			continue
 		}
 		for _, s := range se.Samples {

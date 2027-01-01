@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/internal/docker"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/docker"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 

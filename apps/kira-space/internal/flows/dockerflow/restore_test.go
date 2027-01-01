@@ -2,6 +2,7 @@ package dockerflow
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"os"
 	"os/exec"
@@ -9,21 +10,23 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/docker"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/docker"
-	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 // The engine is shared with every other test, so assertions see only this run's prefixed
 // containers.
 
 type restoreEnv struct {
-	app *flowharness.App
-	d   *flowharness.Docker
-	gen *flowharness.BootGen
+	app *wireapp.App
+	d   *rig.Docker
+	gen *wireapp.BootGen
 }
 
 func bootRestore(t *testing.T) restoreEnv { return bootRestoreTiming(t, time.Second, 2*time.Second) }
@@ -33,13 +36,16 @@ func bootRestore(t *testing.T) restoreEnv { return bootRestoreTiming(t, time.Sec
 // must observe the waiting status passes one a slow tick cannot outrun.
 func bootRestoreTiming(t *testing.T, grace, policyWait time.Duration) restoreEnv {
 	t.Helper()
-	d := flowharness.RequireDocker(t)
-	gen := &flowharness.BootGen{}
-	app := flowharness.New(t, flowharness.WithDockerOptions(
-		docker.WithRestoreTiming(200*time.Millisecond, grace, policyWait),
-		docker.WithBootProbe(gen.Probe()),
-	))
+	d := rig.RequireDocker(t)
+	gen := &wireapp.BootGen{}
+	app := wireapp.New(t, wireapp.WithDockerOptions(restoreTiming(200*time.Millisecond, grace, policyWait), gen))
 	return restoreEnv{app: app, d: d, gen: gen}
+}
+
+func restoreTiming(tick, grace, policyWait time.Duration) testopts.Docker {
+	return testopts.Docker{Restore: &testopts.DockerRestore{
+		TickMs: tick.Milliseconds(), GraceMs: grace.Milliseconds(), PolicyWaitMs: policyWait.Milliseconds(),
+	}}
 }
 
 func (e restoreEnv) state(t *testing.T) docker.RestoreState {
@@ -103,7 +109,9 @@ func (e restoreEnv) waitState(t *testing.T, what string, pred func(docker.Restor
 
 func (e restoreEnv) inSnapshot(id string) bool {
 	var n int
-	_ = e.app.DB().QueryRow(`SELECT COUNT(*) FROM docker_restore_containers WHERE container_id = ?`, id).Scan(&n)
+	e.app.ReadDB(func(db *sql.DB) {
+		_ = db.QueryRow(`SELECT COUNT(*) FROM docker_restore_containers WHERE container_id = ?`, id).Scan(&n)
+	})
 	return n > 0
 }
 
@@ -134,13 +142,13 @@ func (e restoreEnv) kill(t *testing.T, ids ...string) {
 	}
 }
 
-func (e restoreEnv) opts(ids map[string]string, extra ...flowharness.ContractOption) []flowharness.ContractOption {
-	opts := []flowharness.ContractOption{
-		flowharness.Mask("engineId", "context", "detectedAt", "bootAt"),
+func (e restoreEnv) opts(ids map[string]string, extra ...wireapp.ContractOption) []wireapp.ContractOption {
+	opts := []wireapp.ContractOption{
+		flowtest.Mask("engineId", "context", "detectedAt", "bootAt"),
 	}
 	opts = append(opts, dockerNameMasks(e.d)...)
 	for name, id := range ids {
-		opts = append(opts, flowharness.Replace(id, "id-"+name))
+		opts = append(opts, flowtest.Replace(id, "id-"+name))
 	}
 	return append(opts, extra...)
 }
@@ -149,7 +157,7 @@ func restartPolicy(name container.RestartPolicyMode) *container.HostConfig {
 	return &container.HostConfig{RestartPolicy: container.RestartPolicy{Name: name}}
 }
 
-func keepAlive(d *flowharness.Docker, name string, policy container.RestartPolicyMode) string {
+func keepAlive(d *rig.Docker, name string, policy container.RestartPolicyMode) string {
 	return shellBoxWith(d, name, "exec sleep 300", restartPolicy(policy), nil)
 }
 
@@ -232,14 +240,13 @@ func TestRestoreAfterEngineRestart(t *testing.T) {
 
 	e.waitState(t, "restore to settle", func(s docker.RestoreState) bool { return !hasOpenOurs(e, s) })
 	var sawPending, sawSettled bool
-	var pendingEv flowharness.Event
+	var pendingEv wireapp.Event
+	var pendingState docker.RestoreState
 	for _, ev := range e.app.Events.Since(mark, docker.ChannelRestore) {
-		s, ok := ev.Data.(docker.RestoreState)
-		if !ok {
-			continue
-		}
+		var s docker.RestoreState
+		ev.Decode(t, &s)
 		if s.State == "pending" && e.ours(s)["solo"].Status == "restorable" && !sawPending {
-			sawPending, pendingEv = true, ev
+			sawPending, pendingEv, pendingState = true, ev, s
 		}
 		if sawPending && !hasOpenOurs(e, s) {
 			sawSettled = true
@@ -248,7 +255,7 @@ func TestRestoreAfterEngineRestart(t *testing.T) {
 	if !sawPending || !sawSettled {
 		t.Fatalf("restore events pending=%v settled=%v", sawPending, sawSettled)
 	}
-	pendingEv.Data = e.onlyOurs(pendingEv.Data.(docker.RestoreState))
+	pendingEv.Data = e.onlyOurs(pendingState)
 	e.app.ContractEvent(t, "docker-restore", pendingEv, e.opts(ids)...)
 }
 
@@ -373,8 +380,8 @@ func TestRestoreRealDaemonRestart(t *testing.T) {
 	if os.Getenv("KIRA_FLOW_DOCKER_RESTART") != "1" {
 		t.Skip("set KIRA_FLOW_DOCKER_RESTART=1 to restart the local dockerd")
 	}
-	d := flowharness.RequireDocker(t)
-	app := flowharness.New(t, flowharness.WithDockerOptions(docker.WithRestoreTiming(500*time.Millisecond, 2*time.Second, 5*time.Second)))
+	d := rig.RequireDocker(t)
+	app := wireapp.New(t, wireapp.WithDockerOptions(restoreTiming(500*time.Millisecond, 2*time.Second, 5*time.Second)))
 	e := restoreEnv{app: app, d: d}
 	solo := sleeper(d, "solo", nil)
 	keeper := keepAlive(d, "keeper", "always")
@@ -401,7 +408,7 @@ func TestRestoreRealDaemonRestart(t *testing.T) {
 	})
 
 	waitFor(t, 30*time.Second, "log stream to end with the daemon", func() bool {
-		_, ended, _ := logsOf(app, logMark, "w1", "s1")
+		_, ended, _ := logsOf(t, app, logMark, "w1", "s1")
 		return ended
 	})
 	var st docker.RestoreState
@@ -418,12 +425,14 @@ func TestRestoreRealDaemonRestart(t *testing.T) {
 
 	ends, prompts := 0, 0
 	for _, ev := range app.Events.Since(logMark, docker.ChannelLogs) {
-		if le, ok := ev.Data.(docker.LogsEvent); ok && le.StreamID == "s1" && le.Ended {
+		var le docker.LogsEvent
+		if ev.Decode(t, &le); le.StreamID == "s1" && le.Ended {
 			ends++
 		}
 	}
 	for _, ev := range app.Events.Since(logMark, docker.ChannelRestore) {
-		if s, ok := ev.Data.(docker.RestoreState); ok && s.State == "pending" && e.ours(s)["solo"].Status == "restorable" {
+		var s docker.RestoreState
+		if ev.Decode(t, &s); s.State == "pending" && e.ours(s)["solo"].Status == "restorable" {
 			prompts++
 		}
 	}

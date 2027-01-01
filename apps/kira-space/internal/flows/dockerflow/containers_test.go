@@ -2,17 +2,16 @@ package dockerflow
 
 import (
 	"errors"
-	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
 
-	"github.com/moby/moby/api/types/container"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/docker"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/docker"
+	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/testx"
+	"github.com/moby/moby/api/types/container"
 )
 
 func TestContainerActions(t *testing.T) {
@@ -84,7 +83,7 @@ func TestContainerActions(t *testing.T) {
 	if len(det.NetworkAttachments) == 0 || det.NetworkAttachments[0].Network != "bridge" {
 		t.Fatalf("networks = %+v, want bridge", det.NetworkAttachments)
 	}
-	if det.Labels[flowharness.LabelKey] == "" || det.Raw == "" {
+	if det.Labels[rig.LabelKey] == "" || det.Raw == "" {
 		t.Fatalf("labels/raw missing: %v", det.Labels)
 	}
 
@@ -132,7 +131,7 @@ func TestImagesVolumesNetworks(t *testing.T) {
 			v = &vols[i]
 		}
 	}
-	if v == nil || v.Driver != "local" || v.Labels[flowharness.LabelKey] == "" || len(v.UsedBy) != 1 {
+	if v == nil || v.Driver != "local" || v.Labels[rig.LabelKey] == "" || len(v.UsedBy) != 1 {
 		t.Fatalf("volume %s = %+v, want local, labelled, used by the container", vol, v)
 	}
 

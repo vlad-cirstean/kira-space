@@ -4,10 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/docker"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/sessionrestore"
 	"github.com/moby/moby/client"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/sessionrestore"
-	"github.com/kirathecat/kira-studio/internal/docker"
 )
 
 // The aggregator reads Docker from the live tracker and restores the containers the user picked.

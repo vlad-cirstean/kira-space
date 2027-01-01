@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/docker"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/docker"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -118,7 +118,7 @@ func TestLogsStream(t *testing.T) {
 	}
 
 	t.Run("100000 lines", func(t *testing.T) {
-		flowharness.Complete(t)
+		flowtest.Complete(t)
 		bulk := shellBox(d, "bulk", "seq 1 100000", nil)
 		mark := app.Events.Mark()
 		if err := svc.LogsOpen(docker.LogsOpenArgs{WindowKey: "w1", StreamID: "bulk", ContainerID: bulk, Tail: -1, Follow: true}); err != nil {
@@ -147,12 +147,12 @@ func TestExecSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.Contract(t, "docker-exec", "args:DockerService.ExecOpen", open, flowharness.Mask("containerId"))
+	app.Contract(t, "docker-exec", "args:DockerService.ExecOpen", open, flowtest.Mask("containerId"))
 	app.Contract(t, "docker-exec", "DockerService.ExecOpen", opened)
 	write(t, app, "x1", "echo $((6*7))\n")
 	answer := regexp.MustCompile(`(?m)^42\r?$`)
 	testx.WaitUntil(t, wait, func() bool {
-		out, _, _ := execOut(app, mark, "w1", "x1")
+		out, _, _ := execOut(t, app, mark, "w1", "x1")
 		return answer.MatchString(out)
 	})
 
@@ -161,16 +161,16 @@ func TestExecSession(t *testing.T) {
 	}
 	write(t, app, "x1", "stty size\n")
 	testx.WaitUntil(t, wait, func() bool {
-		out, _, _ := execOut(app, mark, "w1", "x1")
+		out, _, _ := execOut(t, app, mark, "w1", "x1")
 		return regexp.MustCompile(`(?m)^30 100\r?$`).MatchString(out)
 	})
 
 	write(t, app, "x1", "exit 3\n")
 	testx.WaitUntil(t, wait, func() bool {
-		_, exited, _ := execOut(app, mark, "w1", "x1")
+		_, exited, _ := execOut(t, app, mark, "w1", "x1")
 		return exited
 	})
-	if _, _, code := execOut(app, mark, "w1", "x1"); code != 3 {
+	if _, _, code := execOut(t, app, mark, "w1", "x1"); code != 3 {
 		t.Fatalf("exit code = %d, want 3", code)
 	}
 	if err := svc.ExecClose(docker.ExecCloseArgs{TerminalID: "x1"}); err != nil {
@@ -200,7 +200,7 @@ func TestStatsTwoWindows(t *testing.T) {
 	}
 	for _, w := range []string{"A", "B"} {
 		testx.WaitUntil(t, wait, func() bool {
-			for _, s := range statsFor(app, 0, w, id) {
+			for _, s := range statsFor(t, app, 0, w, id) {
 				if s.MemUsage > 0 && s.MemLimit > 0 && s.At > 0 {
 					return true
 				}
@@ -214,16 +214,17 @@ func TestStatsTwoWindows(t *testing.T) {
 	}
 	// An emit in flight may still land; the quiet check starts after B proves a full tick.
 	mark := app.Events.Mark()
-	testx.WaitUntil(t, wait, func() bool { return len(statsFor(app, mark, "B", id)) > 0 })
+	testx.WaitUntil(t, wait, func() bool { return len(statsFor(t, app, mark, "B", id)) > 0 })
 	mark = app.Events.Mark()
-	testx.WaitUntil(t, wait, func() bool { return len(statsFor(app, mark, "B", id)) > 0 })
-	if got := statsFor(app, mark, "A", id); len(got) != 0 {
+	testx.WaitUntil(t, wait, func() bool { return len(statsFor(t, app, mark, "B", id)) > 0 })
+	if got := statsFor(t, app, mark, "A", id); len(got) != 0 {
 		t.Fatalf("window A got %d samples after unsubscribing", len(got))
 	}
 }
 
 func TestWindowCloseEndsStreams(t *testing.T) {
 	app, d := boot(t)
+	app.SeedWindows("A", "B")
 	svc := app.W.Docker
 	ticker := shellBox(d, "ticker", "while :; do echo tick; sleep 0.2; done", nil)
 
@@ -244,24 +245,24 @@ func TestWindowCloseEndsStreams(t *testing.T) {
 	}
 	waitLines(t, app, mark, "A", "la", 1)
 	waitLines(t, app, mark, "B", "lb", 1)
-	testx.WaitUntil(t, wait, func() bool { return len(statsFor(app, mark, "A", ticker)) > 0 })
+	testx.WaitUntil(t, wait, func() bool { return len(statsFor(t, app, mark, "A", ticker)) > 0 })
 
-	app.CloseWindow("A")
+	app.WindowMgr.Close(t, "A")
 	waitLogsEnded(t, app, mark, "A", "la")
 	testx.WaitUntil(t, wait, func() bool {
-		_, exited, _ := execOut(app, mark, "A", "xa")
+		_, exited, _ := execOut(t, app, mark, "A", "xa")
 		return exited
 	})
 	time.Sleep(settle)
 	after := app.Events.Mark()
 	testx.WaitUntil(t, wait, func() bool {
-		lines, _, _ := logsOf(app, after, "B", "lb")
+		lines, _, _ := logsOf(t, app, after, "B", "lb")
 		return len(lines) > 0
 	})
-	if n := len(statsFor(app, after, "A", ticker)); n != 0 {
+	if n := len(statsFor(t, app, after, "A", ticker)); n != 0 {
 		t.Fatalf("window A still gets stats: %d samples", n)
 	}
-	if _, ended, _ := logsOf(app, mark, "B", "lb"); ended {
+	if _, ended, _ := logsOf(t, app, mark, "B", "lb"); ended {
 		t.Fatal("window B's logs ended with window A")
 	}
 }
@@ -339,11 +340,11 @@ func TestQuitEndsStreams(t *testing.T) {
 	app.Quit(t)
 	waitLogsEnded(t, app, mark, "w1", "s1")
 	testx.WaitUntil(t, wait, func() bool {
-		_, exited, _ := execOut(app, mark, "w1", "x1")
+		_, exited, _ := execOut(t, app, mark, "w1", "x1")
 		return exited
 	})
 
-	fresh := flowharness.New(t)
+	fresh := wireapp.New(t)
 	list, err := fresh.W.Docker.Containers(docker.ListArgs{All: true})
 	if err != nil {
 		t.Fatal(err)
@@ -354,7 +355,7 @@ func TestQuitEndsStreams(t *testing.T) {
 }
 
 func TestComposeGrouping(t *testing.T) {
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	app, d := boot(t)
 	if err := exec.Command("docker", "compose", "version").Run(); err != nil {
 		t.Skip("docker compose is not installed")

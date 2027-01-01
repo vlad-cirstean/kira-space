@@ -11,17 +11,18 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/docker"
 	"github.com/moby/moby/client"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/docker"
 )
 
 func TestStatusClasses(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	status := func(t *testing.T, host string) docker.Status {
 		t.Helper()
-		t.Setenv("DOCKER_HOST", host)
+		app.Setenv("DOCKER_HOST", host)
+		app.Restart()
 		return app.W.Docker.Status(docker.StatusArgs{Refresh: true})
 	}
 
@@ -66,8 +67,8 @@ func TestStatusClasses(t *testing.T) {
 	})
 
 	t.Run("ok", func(t *testing.T) {
-		d := flowharness.RequireDocker(t)
-		st := app.W.Docker.Status(docker.StatusArgs{Refresh: true})
+		d := rig.RequireDocker(t)
+		st := status(t, d.Host)
 		if st.State != "ok" || st.Engine == nil {
 			t.Fatalf("status = %+v, want ok with engine facts", st)
 		}

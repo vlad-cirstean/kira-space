@@ -8,15 +8,16 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/docker"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+	"github.com/kirathecat/kira-studio/internal/ipcerr"
+	"github.com/kirathecat/kira-studio/internal/testx"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/client"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/docker"
-	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 const (
@@ -31,30 +32,30 @@ type editBox struct {
 	net, net2 string
 }
 
-func runIDOf(d *flowharness.Docker) string {
+func runIDOf(d *rig.Docker) string {
 	return strings.TrimSuffix(strings.TrimPrefix(d.Prefix(), "kira-flow-"), "-")
 }
 
 // dockerNameMasks replace the run's resource prefix and id, so a contract holds neither.
-func dockerNameMasks(d *flowharness.Docker) []flowharness.ContractOption {
-	return []flowharness.ContractOption{
-		flowharness.Replace(d.Prefix(), "kira-flow-"),
-		flowharness.Replace(runIDOf(d), "run"),
+func dockerNameMasks(d *rig.Docker) []wireapp.ContractOption {
+	return []wireapp.ContractOption{
+		flowtest.Replace(d.Prefix(), "kira-flow-"),
+		flowtest.Replace(runIDOf(d), "run"),
 	}
 }
 
-func editOpts(d *flowharness.Docker, box editBox, extra ...flowharness.ContractOption) []flowharness.ContractOption {
-	opts := []flowharness.ContractOption{
-		flowharness.Mask("id", "baseHash", "oldId"),
+func editOpts(d *rig.Docker, box editBox, extra ...wireapp.ContractOption) []wireapp.ContractOption {
+	opts := []wireapp.ContractOption{
+		flowtest.Mask("id", "baseHash", "oldId"),
 	}
 	opts = append(opts, dockerNameMasks(d)...)
 	if box.anon != "" {
-		opts = append(opts, flowharness.Replace(box.anon, "anon-volume"))
+		opts = append(opts, flowtest.Replace(box.anon, "anon-volume"))
 	}
 	return append(opts, extra...)
 }
 
-func newEditBox(t *testing.T, d *flowharness.Docker, running bool) editBox {
+func newEditBox(t *testing.T, d *rig.Docker, running bool) editBox {
 	t.Helper()
 	box := editBox{vol: d.Volume("edit", nil)}
 	_, box.net = d.Network("edit")
@@ -104,7 +105,7 @@ func newEditBox(t *testing.T, d *flowharness.Docker, running bool) editBox {
 	return box
 }
 
-func stopForEdit(d *flowharness.Docker, id string) error {
+func stopForEdit(d *rig.Docker, id string) error {
 	_, err := d.Cli.ContainerStop(context.Background(), id, client.ContainerStopOptions{})
 	return err
 }
@@ -231,7 +232,7 @@ func TestUpdateContainerInPlace(t *testing.T) {
 		t.Fatalf("networks = %v, want %s attached", c.NetworkSettings.Networks, box.net2)
 	}
 	app.Contract(t, "docker-edit", "args:DockerService.UpdateContainer", args, editOpts(d, box)...)
-	app.Contract(t, "docker-edit", "DockerService.UpdateContainer", got, editOpts(d, box, flowharness.Mask("warnings"))...)
+	app.Contract(t, "docker-edit", "DockerService.UpdateContainer", got, editOpts(d, box, flowtest.Mask("warnings"))...)
 }
 
 func TestUpdateContainerRejects(t *testing.T) {
@@ -282,7 +283,7 @@ func TestUpdateContainerRejects(t *testing.T) {
 	}
 }
 
-func inspectName(t *testing.T, d *flowharness.Docker, id string) string {
+func inspectName(t *testing.T, d *rig.Docker, id string) string {
 	t.Helper()
 	in, err := d.Cli.ContainerInspect(context.Background(), id, client.ContainerInspectOptions{})
 	if err != nil {
@@ -316,7 +317,7 @@ func TestUpdateStoppedContainer(t *testing.T) {
 	args := docker.UpdateArgs{ID: box.id, BaseHash: spec.BaseHash, Spec: want}
 	app.Contract(t, "docker-edit", "DockerService.ContainerEditSpec#stopped", spec, editOpts(d, box)...)
 	app.Contract(t, "docker-edit", "args:DockerService.UpdateContainer#stopped", args, editOpts(d, box)...)
-	app.Contract(t, "docker-edit", "DockerService.UpdateContainer#stopped", got, editOpts(d, box, flowharness.Mask("warnings"))...)
+	app.Contract(t, "docker-edit", "DockerService.UpdateContainer#stopped", got, editOpts(d, box, flowtest.Mask("warnings"))...)
 	in, err := d.Cli.ContainerInspect(context.Background(), box.id, client.ContainerInspectOptions{})
 	if err != nil {
 		t.Fatal(err)
@@ -342,14 +343,14 @@ func recreateArgs(spec docker.EditSpec, image string) docker.RecreateArgs {
 	return docker.RecreateArgs{ID: spec.ID, BaseHash: spec.BaseHash, InPlace: spec.InPlace, Recreate: rc}
 }
 
-func registerRecreated(t *testing.T, d *flowharness.Docker, id string) {
+func registerRecreated(t *testing.T, d *rig.Docker, id string) {
 	t.Helper()
 	t.Cleanup(func() {
 		_, _ = d.Cli.ContainerRemove(context.Background(), id, client.ContainerRemoveOptions{Force: true, RemoveVolumes: true})
 	})
 }
 
-func noTempContainers(t *testing.T, d *flowharness.Docker) {
+func noTempContainers(t *testing.T, d *rig.Docker) {
 	t.Helper()
 	list, err := d.Cli.ContainerList(context.Background(), client.ContainerListOptions{All: true})
 	if err != nil {
@@ -365,7 +366,7 @@ func noTempContainers(t *testing.T, d *flowharness.Docker) {
 }
 
 func TestRecreateContainer(t *testing.T) {
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	app, d := boot(t)
 	box := newEditBox(t, d, true)
 	svc := app.W.Docker
@@ -417,7 +418,7 @@ func TestRecreateContainer(t *testing.T) {
 		t.Fatalf("old anonymous volume: %v, want it kept", err)
 	}
 	testx.WaitUntil(t, wait, func() bool {
-		_, exited, _ := execOut(app, mark, "w1", "x1")
+		_, exited, _ := execOut(t, app, mark, "w1", "x1")
 		return exited
 	})
 
@@ -426,17 +427,17 @@ func TestRecreateContainer(t *testing.T) {
 	}
 	write(t, app, "x2", "cat /data/hello; echo done-$((1+1))\n")
 	testx.WaitUntil(t, wait, func() bool {
-		out, _, _ := execOut(app, mark, "w1", "x2")
+		out, _, _ := execOut(t, app, mark, "w1", "x2")
 		return strings.Contains(out, "hello") && strings.Contains(out, "done-2")
 	})
 	noTempContainers(t, d)
 
 	app.Contract(t, "docker-edit", "args:DockerService.RecreateContainer", args, editOpts(d, box)...)
-	app.Contract(t, "docker-edit", "DockerService.RecreateContainer", got, editOpts(d, box, flowharness.Mask("warnings"))...)
+	app.Contract(t, "docker-edit", "DockerService.RecreateContainer", got, editOpts(d, box, flowtest.Mask("warnings"))...)
 }
 
 func TestRecreateStoppedContainer(t *testing.T) {
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	app, d := boot(t)
 	box := newEditBox(t, d, false)
 	svc := app.W.Docker
@@ -461,7 +462,7 @@ func TestRecreateStoppedContainer(t *testing.T) {
 }
 
 func TestRecreateRollback(t *testing.T) {
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	app, d := boot(t)
 	box := newEditBox(t, d, true)
 	svc := app.W.Docker
@@ -494,11 +495,11 @@ func TestRecreateRollback(t *testing.T) {
 	if len(in.Container.Mounts) != 2 {
 		t.Fatalf("mounts after rollback = %+v, want both volumes still mounted", in.Container.Mounts)
 	}
-	app.Contract(t, "docker-edit", "DockerService.RecreateContainer#rollback", ie, editOpts(d, box, flowharness.Mask("message"))...)
+	app.Contract(t, "docker-edit", "DockerService.RecreateContainer#rollback", ie, editOpts(d, box, flowtest.Mask("message"))...)
 }
 
 func TestRecreateRefusals(t *testing.T) {
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	app, d := boot(t)
 	svc := app.W.Docker
 
@@ -514,7 +515,7 @@ func TestRecreateRefusals(t *testing.T) {
 	}
 	autoBox := editBox{}
 	app.Contract(t, "docker-edit", "DockerService.ContainerEditSpec#auto-remove", aspec, editOpts(d, autoBox)...)
-	app.Contract(t, "docker-edit", "DockerService.RecreateContainer#auto-remove", ie, editOpts(d, autoBox, flowharness.Mask("message"))...)
+	app.Contract(t, "docker-edit", "DockerService.RecreateContainer#auto-remove", ie, editOpts(d, autoBox, flowtest.Mask("message"))...)
 
 	box := newEditBox(t, d, true)
 	spec, err := svc.ContainerEditSpec(docker.IDArgs{ID: box.id})
