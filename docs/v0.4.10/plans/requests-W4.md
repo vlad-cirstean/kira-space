@@ -15,6 +15,9 @@ Cross-session notes (`requests-W<n>.md`).
 
 ## To later planners
 
+- P1022: database operations the Go program started stay "running" when its process is lost: only its notices end
+  them (`kira-svc-oplog/src/block.rs`). Settle them as failed when the connection ends, before a restarted program
+  sends new ones.
 - P1032: `FilesService` (file dialogs) is yours.
 - P1053: the capture popup and `WorkService` are yours.
 - P1029: `TestSessionRestoreDocker` stays pending until P1048; `P1028.md` names code with no caller until wave 5.
