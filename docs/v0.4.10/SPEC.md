@@ -353,6 +353,8 @@ Measured on one machine, 2026-12-31: 12 GB free, Rust build folder 12 GB, Go bui
 - Data move: a filled `data.db` found before the move is set aside in `backups/data-<time>/`, not refused, so a hand
   restore of v0.4.9 still starts; block data changed in v0.4.10 then exists only in that folder.
 - Data move: the history of an unsaved request goes when its tab closes, not at the next launch.
+- Shipping settings into a container refuses links that lead out of its folders and never copies Kira's database or key
+  files. Go allowed both.
 
 ## Risks
 
