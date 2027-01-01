@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N31. Every hit fails; only N28 has a lower-only baseline.
+ * Code convention guard N1-N32. Every hit fails; only N28 has a lower-only baseline.
  *
  * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
  * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
@@ -80,6 +80,10 @@
  * N31 in `.github/workflows/*.yml`, a job step `uses: ./.github/actions/rust` comes after a step
  * `uses: ./.github/actions/setup` in the same job whose `with.bun` is not `"false"`: on a cache miss
  * the Rust action compiles `kira-ui`, whose build script reads `node_modules`.
+ *
+ * N32 the crates of the Rust backend that hold services or config (`kira-svc-*`, `kira-assembly`,
+ * `kira-config`) call no `std::fs`, `File::open`, `File::create` or `flock` outside tests:
+ * `kira-files` owns file access.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -1596,6 +1600,32 @@ const N26_UNDER_TEST =
 const N26_SPEC = /^apps\/kira-space\/tests\/ui\/.+\.spec\.ts$/;
 const N26_DRIVER = /\bgpui\b|\bKIRA_(?:UI_)?DRIVER\b|\bdriver\w*\s*[!=]==?\s*['"]web['"]/i;
 
+const N32_RUST =
+  /^apps\/kira-space-gpui\/crates\/(?:kira-svc-[^/]+|kira-assembly|kira-config)\/src\//;
+const N32_FILES =
+  /\bstd::fs::\w|\buse\s+std::(?:fs\b|\{[^}]*\bfs\b)|\bFile::(?:open|create)\w*\s*\(|\bflock\s*\(/;
+/** Each with its reason. */
+const N32_ALLOW: ReadonlySet<string> = new Set([
+  // The mode of a database file SQLite itself creates.
+  'apps/kira-space-gpui/crates/kira-svc-store/src/open.rs',
+]);
+
+export function rustFileAccessHits(path: string, source: string): Hit[] {
+  if (!N32_RUST.test(path) || N32_ALLOW.has(path) || /\/tests(?:\.rs$|\/)/.test(path)) return [];
+  const code = source.split(/^#\[cfg\(test\)\]\s*\nmod \w+ \{/m, 1)[0] ?? '';
+  return code.split('\n').flatMap((line, i) =>
+    /^\s*\/\//.test(line) || !N32_FILES.test(line)
+      ? []
+      : [
+          {
+            rule: 'N32',
+            path: `${path}:${i + 1}`,
+            message: 'file access of the Rust backend goes through kira-files',
+          },
+        ],
+  );
+}
+
 export function underTestHits(path: string, source: string): Hit[] {
   const rust = N26_RUST.test(path) && !N26_HOOK_OWNERS.test(path);
   if (!rust && !N26_SPEC.test(path)) return [];
@@ -1643,6 +1673,7 @@ function historyHits(): Hit[] {
     hits.push(...agentBlockHits(path, source));
     hits.push(...ownerSettingHits(path, source));
     hits.push(...underTestHits(path, source));
+    hits.push(...rustFileAccessHits(path, source));
     hits.push(...clockReadHits(path, source));
   }
   return hits;

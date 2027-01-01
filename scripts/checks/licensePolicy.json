@@ -101,6 +101,12 @@
       "block2": {
         "reviewed": "2026-12-26"
       },
+      "cap-fs-ext": {
+        "reviewed": "2027-01-01"
+      },
+      "cap-std": {
+        "reviewed": "2027-01-01"
+      },
       "core-foundation-sys": {
         "reviewed": "2026-12-27"
       },
@@ -115,6 +121,9 @@
       },
       "futures-util": {
         "reviewed": "2026-12-26"
+      },
+      "glob": {
+        "reviewed": "2027-01-01"
       },
       "global-hotkey": {
         "reviewed": "2026-12-22"
@@ -181,6 +190,9 @@
       },
       "merman": {
         "reviewed": "2026-12-22"
+      },
+      "notify": {
+        "reviewed": "2027-01-01"
       },
       "objc2": {
         "reviewed": "2026-12-24"

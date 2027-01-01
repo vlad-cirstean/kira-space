@@ -161,6 +161,16 @@ describe('Rust families', () => {
     ['a.rs', 'fn prefix() {\n    value >>= 7;\n}', ['frame-prefix:prefix']],
     ['a.rs', 'fn prefix() {\n    let n = uvarint::read(from);\n}', []],
     ['crates/kira-base/src/uvarint.rs', 'fn prefix() {\n    value >>= 7;\n}', []],
+    [
+      'crates/kira-x/src/a.rs',
+      'fn go() {\n    notify::recommended_watcher(f);\n}',
+      ['file-watch:go'],
+    ],
+    [
+      'crates/kira-files/src/watch/source.rs',
+      'fn go() {\n    notify::recommended_watcher(f);\n}',
+      [],
+    ],
     ['a.go', 'func f() {\n\tbinary.PutUvarint(b, 1)\n}', ['frame-prefix:f']],
     ['internal/lenframe/x.go', 'func f() {\n\tbinary.PutUvarint(b, 1)\n}', []],
   ];

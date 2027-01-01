@@ -40,33 +40,33 @@ internal/configfs.TestWatch_dirCreatedLater: P1020 port
 internal/configfs.TestWholeSecretAndResolve: P1020 port
 internal/configfs.TestYAMLSchemaSkip: P1020 port
 internal/configfs.TestYAMLSchemaZeroSkipFailsFirstProblem: P1020 port
-internal/fileservice.TestContainSymlinks: P1020 port
-internal/fileservice.TestErrorsArePathErrors: P1020 port
-internal/fileservice.TestExclusiveWriteRace: P1020 port
-internal/fileservice.TestRefusePlainOnly: P1020 port
-internal/fileservice.TestRootedNames: P1020 port
-internal/fswatch.TestCloseIdempotentAndFromReader: P1020 port
-internal/fswatch.TestCloseWhileConsumerStalled: P1020 port
-internal/fswatch.TestDebouncerMaxWaitCapsSteadyStream: P1020 port
-internal/fswatch.TestDebouncerStopWaitsAndSilences: P1020 port
-internal/fswatch.TestDepthAndSkip: P1020 port
-internal/fswatch.TestFSEventsCaseInsensitiveRoot: P1020 port
-internal/fswatch.TestFSEventsManyStreamsNoFDPerFile: P1020 port
-internal/fswatch.TestFileOpsInRoot: P1020 port
-internal/fswatch.TestMissingRootFails: P1020 port
-internal/fswatch.TestNFDRootReportsNFC: P1020 port
-internal/fswatch.TestNestedRootsAttributeToDeepest: P1020 port
-internal/fswatch.TestNewDirWithinDepth: P1020 port
-internal/fswatch.TestRootRemoved: P1020 port
-internal/fswatch.TestScopeDeepestRootAndCaseFold: P1020 port
-internal/fswatch.TestScopeDeliveryFilter: P1020 port
-internal/fswatch.TestScopeNewDirIsWalkedAndAdded: P1020 port
-internal/fswatch.TestScopeRescanRewalks: P1020 port
-internal/fswatch.TestScopeVerdictPersistsAndForgets: P1020 port
-internal/fswatch.TestScopeWalkRespectsDepthAndSkip: P1020 port
-internal/fswatch.TestSinkOverflowDeliversOneRescan: P1020 port
-internal/fswatch.TestSinkPendingAbsorbs: P1020 port
-internal/fswatch.TestSymlinkedRootKeepsCallerSpelling: P1020 port
+internal/fileservice.TestContainSymlinks: P1020 ported kira-files contained_links
+internal/fileservice.TestErrorsArePathErrors: P1020 ported kira-files errors_name_the_call_and_not_the_root
+internal/fileservice.TestExclusiveWriteRace: P1020 ported kira-files one_exclusive_writer_wins
+internal/fileservice.TestRefusePlainOnly: P1020 ported kira-files refused_links_and_special_files
+internal/fileservice.TestRootedNames: P1020 ported kira-files rooted_names
+internal/fswatch.TestCloseIdempotentAndFromReader: P1020 ported kira-files close_is_idempotent_and_never_waits_for_a_reader
+internal/fswatch.TestCloseWhileConsumerStalled: P1020 ported kira-files close_is_idempotent_and_never_waits_for_a_reader
+internal/fswatch.TestDebouncerMaxWaitCapsSteadyStream: P1020 ported kira-files a_steady_stream_still_runs_at_the_cap
+internal/fswatch.TestDebouncerStopWaitsAndSilences: P1020 ported kira-files stop_waits_for_a_run_and_silences
+internal/fswatch.TestDepthAndSkip: P1020 ported kira-files depth_and_skip_limit_delivery
+internal/fswatch.TestFSEventsCaseInsensitiveRoot: P1020 ported kira-files a_root_matches_whatever_the_case
+internal/fswatch.TestFSEventsManyStreamsNoFDPerFile: P1020 ported kira-files many_streams_hold_no_descriptor_per_file
+internal/fswatch.TestFileOpsInRoot: P1020 ported kira-files file_operations_in_a_root
+internal/fswatch.TestMissingRootFails: P1020 ported kira-files a_missing_root_and_none_fail
+internal/fswatch.TestNFDRootReportsNFC: P1020 ported kira-files an_nfd_root_reports_nfc
+internal/fswatch.TestNestedRootsAttributeToDeepest: P1020 ported kira-files nested_roots_count_for_the_deepest
+internal/fswatch.TestNewDirWithinDepth: P1020 ported kira-files a_new_folder_within_depth_is_watched
+internal/fswatch.TestRootRemoved: P1020 ported kira-files a_removed_root_is_told
+internal/fswatch.TestScopeDeepestRootAndCaseFold: P1020 ported kira-files the_deepest_root_wins_and_case_folds_when_asked
+internal/fswatch.TestScopeDeliveryFilter: P1020 ported kira-files delivery_follows_the_parent
+internal/fswatch.TestScopeNewDirIsWalkedAndAdded: P1020 ported kira-files a_new_folder_is_walked_and_a_rescan_rewalks
+internal/fswatch.TestScopeRescanRewalks: P1020 ported kira-files a_new_folder_is_walked_and_a_rescan_rewalks
+internal/fswatch.TestScopeVerdictPersistsAndForgets: P1020 ported kira-files a_verdict_holds_until_remove_or_rename
+internal/fswatch.TestScopeWalkRespectsDepthAndSkip: P1020 ported kira-files walk_respects_depth_and_skip
+internal/fswatch.TestSinkOverflowDeliversOneRescan: P1020 ported kira-files overflow_delivers_one_rescan
+internal/fswatch.TestSinkPendingAbsorbs: P1020 ported kira-files an_owed_rescan_absorbs_later_events
+internal/fswatch.TestSymlinkedRootKeepsCallerSpelling: P1020 ported kira-files a_linked_root_keeps_the_caller_spelling
 internal/fswatch.TestWatchPerf: P1020 drop opt-in report-only probe, asserts nothing
 
 # testdata folders, with the phase that moves them

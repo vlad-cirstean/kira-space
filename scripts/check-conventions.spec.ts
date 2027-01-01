@@ -24,6 +24,7 @@ import {
   piniaHits,
   rawIdHits,
   rawSqlHits,
+  rustFileAccessHits,
   rustSetupHits,
   rustShortcutDisplayHits,
   selectionClassHits,
@@ -814,5 +815,31 @@ describe('N31 Rust action in CI', () => {
     expect(hits(rust, setup)).toBe(1);
     expect(hits(setup, '        with:', '          bun: "false"', rust)).toBe(1);
     expect(hits(setup, rust)).toBe(0);
+  });
+});
+
+describe('N32 file access of the Rust backend', () => {
+  const service = 'apps/kira-space-gpui/crates/kira-svc-git/src/lib.rs';
+
+  test('a service or config crate reaches files through kira-files', () => {
+    for (const line of [
+      'std::fs::read(path)?;',
+      'use std::fs;',
+      'use std::{fs, io};',
+      'File::open(path)?;',
+      'flock(&file, op)?;',
+    ]) {
+      expect(rustFileAccessHits(service, line)).toHaveLength(1);
+    }
+    expect(rustFileAccessHits(service, 'Service::host().read(path, 0)?;')).toEqual([]);
+  });
+
+  test('tests, the owner and other crates may', () => {
+    const line = 'std::fs::read(path)?;';
+    expect(rustFileAccessHits(service, `#[cfg(test)]\nmod tests {\n    ${line}\n}`)).toEqual([]);
+    expect(rustFileAccessHits('apps/kira-space-gpui/crates/kira-files/src/a.rs', line)).toEqual([]);
+    expect(
+      rustFileAccessHits('apps/kira-space-gpui/crates/kira-svc-store/src/open.rs', line),
+    ).toEqual([]);
   });
 });

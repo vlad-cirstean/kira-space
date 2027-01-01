@@ -22,6 +22,7 @@ kira-core = { path = "crates/kira-core" }
 kira-css = { path = "crates/kira-css" }
 kira-data = { path = "crates/kira-data" }
 kira-editor = { path = "crates/kira-editor" }
+kira-files = { path = "crates/kira-files" }
 kira-git = { path = "crates/kira-git" }
 kira-git-state = { path = "crates/kira-git-state" }
 kira-graph = { path = "crates/kira-graph" }
@@ -116,6 +117,11 @@ which = "8"
 crc32c = "0.6.9"
 backon = { version = "1.7.1", default-features = false, features = ["std", "std-blocking-sleep"] }
 proptest = "1.12.0"
+# Rooted file access: no path leaves the root, also in a race.
+cap-std = "3.4.6"
+cap-fs-ext = "3.4.6"
+glob = "0.3"
+notify = { version = "9.0.1", default-features = false, features = ["macos_fsevent"] }
 
 [workspace.lints.rust]
 dead_code = "warn"

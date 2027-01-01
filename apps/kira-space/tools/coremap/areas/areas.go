@@ -211,7 +211,7 @@ var Helpers = map[string]string{
 	"internal/configfs":    "file-backed records",
 	"internal/credshape":   "credential patterns to redact",
 	"internal/drainread":   "bounded read of a child",
-	"internal/embedded":    "files built into the program",
+	"internal/embedded":    "on and off switch of a server behind a setting",
 	"internal/filelock":    "file locks",
 	"internal/fileservice": "file access",
 	"internal/fswatch":     "file watching",

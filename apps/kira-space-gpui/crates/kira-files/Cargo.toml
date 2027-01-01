@@ -4,6 +4,20 @@ version = "0.0.0"
 edition.workspace = true
 publish.workspace = true
 
+[dependencies]
+cap-fs-ext.workspace = true
+cap-std.workspace = true
+glob.workspace = true
+notify.workspace = true
+rustix = { workspace = true, features = ["fs"] }
+sha2.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+unicode-normalization.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt", "time"] }
+
 [lints]
 workspace = true
 

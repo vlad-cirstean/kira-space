@@ -234,7 +234,12 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)internal\/fswatch\//,
     },
     ts: { name: n('watch(?:er)?') },
-    lib: { go: /internal\/fswatch/ },
+    rs: {
+      // Not a bare `notify::`: a crate may have its own module of that name.
+      body: /\bnotify::(?:\{|recommended_watcher|\w*Watcher|Config\b|Event|RecursiveMode)/,
+      notIn: /(?:^|\/)crates\/kira-files\/src\/watch\//,
+    },
+    lib: { go: /internal\/fswatch/, rs: /\bkira_files::watch\b/ },
   },
   {
     id: 'virtualization',
