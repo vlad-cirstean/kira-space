@@ -364,6 +364,10 @@ Measured on one machine, 2026-12-31: 12 GB free, Rust build folder 12 GB, Go bui
   hook token. Every other token variable, scheme and header still fails.
 - Script schedules: a cron pattern with a bad later item is always refused; Go accepted some of them depending on the time
   it started.
+- Config sync files: YAML anchors, merge keys and number or date keys in a synced entry are refused; Go accepted them.
+  The unit is blocked and keeps its base.
+- Script sharing check: `export PASSWORD=value` passes, in Go and in Rust. Only token shapes and addresses with a
+  password are caught. Tightening it is not part of this chapter.
 
 ## Risks
 
