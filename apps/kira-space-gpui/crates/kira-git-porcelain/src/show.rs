@@ -51,12 +51,10 @@ pub fn parse_trailer_block(raw: &str) -> Vec<CommitTrailer> {
 }
 
 fn is_trailer_line(line: &str) -> bool {
-    static TRAILER: LazyLock<Regex> = LazyLock::new(|| {
-        #[expect(clippy::expect_used, reason = "a literal pattern")]
-        Regex::new(r"^[A-Za-z][A-Za-z0-9-]*:").expect("pattern")
-    });
+    static TRAILER: LazyLock<Option<Regex>> =
+        LazyLock::new(|| Regex::new(r"^[A-Za-z][A-Za-z0-9-]*:").ok());
     // The second half is a folded continuation.
-    TRAILER.is_match(line) || line.starts_with(char::is_whitespace)
+    TRAILER.as_ref().is_some_and(|p| p.is_match(line)) || line.starts_with(char::is_whitespace)
 }
 
 fn without_blank_tail<'a, 'b>(mut lines: &'b [&'a str]) -> &'b [&'a str] {

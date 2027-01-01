@@ -60,11 +60,12 @@ pub(crate) enum Track {
 }
 
 pub(crate) fn parse_track(raw: &str) -> Track {
-    static AHEAD: LazyLock<Regex> = LazyLock::new(|| count_pattern(r"ahead ([0-9]+)"));
-    static BEHIND: LazyLock<Regex> = LazyLock::new(|| count_pattern(r"behind ([0-9]+)"));
-    let count = |pattern: &Regex| {
+    static AHEAD: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"ahead ([0-9]+)").ok());
+    static BEHIND: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"behind ([0-9]+)").ok());
+    let count = |pattern: &Option<Regex>| {
         pattern
-            .captures(raw)
+            .as_ref()
+            .and_then(|p| p.captures(raw))
             .and_then(|found| found[1].parse().ok())
             .unwrap_or(0)
     };
@@ -76,11 +77,6 @@ pub(crate) fn parse_track(raw: &str) -> Track {
             behind: count(&BEHIND),
         },
     }
-}
-
-fn count_pattern(source: &str) -> Regex {
-    #[expect(clippy::expect_used, reason = "a literal pattern")]
-    Regex::new(source).expect("pattern")
 }
 
 fn classify(refname: &str) -> (&'static str, &str) {

@@ -82,21 +82,16 @@ pub enum ParsedBody {
     Empty(EmptyReason),
 }
 
-fn pattern(source: &str) -> BytesRegex {
-    #[expect(clippy::expect_used, reason = "a literal pattern")]
-    BytesRegex::new(source).expect("pattern")
-}
-
-static INDEX_LINE: LazyLock<BytesRegex> =
-    LazyLock::new(|| pattern(r"(?-u)^index ([0-9a-f]+)\.\.([0-9a-f]+)(?: \d+)?$"));
-static HUNK_HEADER: LazyLock<BytesRegex> =
-    LazyLock::new(|| pattern(r"(?-u)^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$"));
-static LFS_POINTER: LazyLock<Regex> = LazyLock::new(|| {
-    #[expect(clippy::expect_used, reason = "a literal pattern")]
+static INDEX_LINE: LazyLock<Option<BytesRegex>> =
+    LazyLock::new(|| BytesRegex::new(r"(?-u)^index ([0-9a-f]+)\.\.([0-9a-f]+)(?: \d+)?$").ok());
+static HUNK_HEADER: LazyLock<Option<BytesRegex>> = LazyLock::new(|| {
+    BytesRegex::new(r"(?-u)^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$").ok()
+});
+static LFS_POINTER: LazyLock<Option<Regex>> = LazyLock::new(|| {
     Regex::new(
         r"^version https://git-lfs\.github\.com/spec/v1\noid (sha256:[0-9a-f]{64})\nsize ([0-9]+)(?:\n|$)",
     )
-    .expect("pattern")
+    .ok()
 });
 
 /// [`file_diff_args`]' output. A hunk that disagrees with its header's counts is an error.
@@ -119,7 +114,8 @@ pub fn parse_file_diff_body(raw: &[u8]) -> Result<ParsedBody> {
         } else if line.starts_with(b"@@ ") {
             return Ok(lfs_or_text(parse_hunks(&lines[i..])?));
         } else if line.starts_with(b"index ") {
-            let found = INDEX_LINE.captures(line).ok_or_else(|| {
+            let found = INDEX_LINE.as_ref().and_then(|p| p.captures(line));
+            let found = found.ok_or_else(|| {
                 invalid!("porcelain: unrecognised index line {:?}", line.as_bstr())
             })?;
             oids = Some((wire_text(&found[1]), wire_text(&found[2])));
@@ -157,7 +153,7 @@ fn lfs_pointer(hunks: &[DiffHunk]) -> Option<ParsedBody> {
     if last?.no_newline_at_eof {
         text.pop();
     }
-    let found = LFS_POINTER.captures(&text)?;
+    let found = LFS_POINTER.as_ref()?.captures(&text)?;
     Some(ParsedBody::LfsPointer {
         oid: found[1].to_owned(),
         bytes: found[2].parse().ok()?,
@@ -168,7 +164,8 @@ fn parse_hunks(lines: &[&[u8]]) -> Result<Vec<DiffHunk>> {
     let mut hunks = Vec::new();
     let mut i = 0;
     while i < lines.len() {
-        let header = HUNK_HEADER.captures(lines[i]).ok_or_else(|| {
+        let header = HUNK_HEADER.as_ref().and_then(|p| p.captures(lines[i]));
+        let header = header.ok_or_else(|| {
             invalid!(
                 "porcelain: expected a hunk header, got {:?}",
                 lines[i].as_bstr()
