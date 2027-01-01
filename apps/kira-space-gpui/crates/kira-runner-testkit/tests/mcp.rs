@@ -12,6 +12,7 @@ mod restart;
 mod cases {
     use std::net::Ipv4Addr;
     use std::sync::Arc;
+    use std::time::Duration;
 
     use bytes::Bytes;
     use http_body_util::{BodyExt as _, Full};
@@ -25,6 +26,7 @@ mod cases {
     use kira_runner_testkit::program::Kind;
     use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
     use tokio::net::{TcpListener, TcpStream};
+    use tokio::sync::oneshot;
 
     use crate::common::{Running, run};
     use crate::harness::test;
@@ -32,6 +34,8 @@ mod cases {
 
     /// `daemon.OfflineBody` of the runner.
     const OFFLINE_BODY: &str = r#"{"error":"Kira desktop offline"}"#;
+
+    const CHUNK_LIMIT: Duration = Duration::from_secs(10);
 
     async fn post(port: i64, token: &str) -> (StatusCode, String) {
         let port = u16::try_from(port).expect("port");
@@ -110,6 +114,68 @@ mod cases {
         }));
         client.wait().await.expect("link");
         client
+    }
+
+    /// Answers one request with a first chunk, then holds the response open until `rest` fires.
+    async fn stream_in_two(listener: TcpListener, rest: oneshot::Receiver<()>) {
+        let (mut stream, _) = listener.accept().await.expect("accept");
+        let mut request = Vec::new();
+        while !request.ends_with(b"\r\n\r\n{}") {
+            let read = stream.read_buf(&mut request).await.expect("request");
+            assert_ne!(read, 0, "a cut request");
+        }
+        let head = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nfirst\r\n";
+        stream.write_all(head.as_bytes()).await.expect("head");
+        rest.await.expect("the test");
+        stream.write_all(b"0\r\n\r\n").await.expect("end");
+        stream.shutdown().await.ok();
+    }
+
+    /// A server that answers a bit at a time reaches the agent a bit at a time.
+    #[test]
+    fn mcp_proxy_streams() {
+        test(async || {
+            let temp = tempfile::tempdir().expect("temp dir");
+            let proc = Proc::new(temp.path(), Kind::Released)
+                .await
+                .expect("daemon");
+            let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
+                .await
+                .expect("listen");
+            let addr = listener.local_addr().expect("addr").to_string();
+            let (release, rest) = oneshot::channel();
+            let upstream = tokio::spawn(stream_in_two(listener, rest));
+            let desk = linked_client(&proc, Some(addr)).await;
+            let port = desk.mcp_env().await.expect("env").agent;
+            let port = u16::try_from(port).expect("port");
+
+            let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port))
+                .await
+                .expect("proxy");
+            let (mut sender, connection) =
+                hyper::client::conn::http1::handshake(TokioIo::new(stream))
+                    .await
+                    .expect("handshake");
+            let request = Request::post("/mcp")
+                .header(HOST, "127.0.0.1")
+                .body(Full::new(Bytes::from_static(b"{}")))
+                .expect("request");
+            let connection = tokio::spawn(connection);
+            let response = sender.send_request(request).await.expect("response");
+            let mut body = response.into_body();
+            let first = tokio::time::timeout(CHUNK_LIMIT, body.frame())
+                .await
+                .expect("the first chunk while the response is open")
+                .expect("a frame")
+                .expect("body");
+            assert_eq!(first.into_data().expect("data"), "first");
+            release.send(()).expect("the upstream waits");
+            assert!(body.frame().await.is_none(), "more than one chunk");
+            drop((sender, body));
+            connection.await.expect("connection").ok();
+            upstream.await.expect("upstream");
+            desk.close().await;
+        });
     }
 
     #[test]

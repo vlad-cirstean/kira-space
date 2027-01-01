@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Mutex;
 use std::time::Duration;
@@ -39,6 +39,10 @@ impl Hooks {
             token: Box::new(token),
             acked: Mutex::new(HashMap::new()),
         }
+    }
+
+    pub fn socket(&self) -> &Path {
+        &self.socket
     }
 
     /// Posts one hook that asks no decision. A 200 means the daemon made it durable, so the body
