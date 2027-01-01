@@ -58,5 +58,6 @@ fact goes in its topic file; a new topic gets a new file and a line here.
 - [`check-pipeline.md`](architecture/check-pipeline.md): Check pipeline (where each check runs, stamps).
 - [`site.md`](architecture/site.md): Presentation site.
 - [`primitives.md`](architecture/primitives.md): Shared primitives to extend, never reimplement.
+- [`terminal.md`](architecture/terminal.md): Rust terminal core: end order, lock order, start thread, hold.
 - [`known-open-items.md`](architecture/known-open-items.md): Known open items, the one list of open limitations.
 - [`kira-db-state-audit.md`](architecture/kira-db-state-audit.md): kira.db state audit (classes, readers, proposed cuts).
