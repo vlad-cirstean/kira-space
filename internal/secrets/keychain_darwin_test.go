@@ -93,6 +93,36 @@ func TestRealKeychainRoundTrip(t *testing.T) {
 	}
 }
 
+// TestRealKeychainReadKey shows the read for another process changes nothing.
+func TestRealKeychainReadKey(t *testing.T) {
+	const (
+		testService = "Kira Space Secrets (test read)"
+		testAccount = "Kira Space (test read)"
+	)
+	cleanup := func() { _ = loadOrCreateKeyDelete(testService, testAccount) }
+	t.Cleanup(cleanup)
+	cleanup()
+
+	if _, state, err := readKeyIn(testService, testAccount, false); state != KeyMissing {
+		t.Fatalf("missing item, no create: %s (%v)", state, err)
+	}
+	if _, found, err := findKey(testService, testAccount); found || err != nil {
+		t.Fatalf("a read without create made an item: %v, %v", found, err)
+	}
+
+	wrong := itemQuery(testService, testAccount)
+	wrong.SetData([]byte("short"))
+	if err := keychain.AddItem(wrong); err != nil {
+		t.Fatalf("add a short item: %v", err)
+	}
+	if key, state, _ := readKeyIn(testService, testAccount, true); state != KeyMalformed || key != nil {
+		t.Errorf("a short item: %s", state)
+	}
+	if data, _, err := findKey(testService, testAccount); err != nil || string(data) != "short" {
+		t.Errorf("the short item changed: %d bytes, %v", len(data), err)
+	}
+}
+
 func loadOrCreateKeyDelete(service, account string) error {
 	item := keychain.NewItem()
 	item.SetSecClass(keychain.SecClassGenericPassword)

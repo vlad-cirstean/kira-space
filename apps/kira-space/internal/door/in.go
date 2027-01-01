@@ -26,6 +26,22 @@ type StoreStatus struct {
 	Reason           *string `json:"reason"`
 }
 
+// KeyRead asks the program for the storage key, before Start. MayCreate says the core found no
+// sealed value of its own.
+type KeyRead struct {
+	Home      string `json:"home"`
+	MayCreate bool   `json:"mayCreate"`
+}
+
+// StorageKey answers KeyRead. State is ok, missing, refused, locked, malformed or failed; Key is
+// the 32 raw bytes in base64 and empty unless State is ok.
+type StorageKey struct {
+	State string `json:"state"`
+	Key   Secret `json:"key"`
+}
+
+func (s StorageKey) LogValue() slog.Value { return printed(s) }
+
 // Texts is the user's prompt text overrides by prompt id; revision 0 when there is no file.
 type Texts struct {
 	Revision  uint64            `json:"revision"`

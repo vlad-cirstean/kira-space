@@ -15,6 +15,7 @@ DoorGit.WriteProtected
 DoorInstaller.Command
 DoorInstaller.Install
 DoorInstaller.Status
+DoorKey.Read
 DoorLife.Reconcile
 DoorLife.Start
 DoorLife.Stop

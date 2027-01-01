@@ -15,7 +15,7 @@ own program. The app does not start it yet. Doors: package `door`.
 
 ## Start and stop
 
-- Only `DoorLife.Start` is answered until it finished; other calls wait. The core answers door calls while Start is
+- Only `DoorLife.Start` and `DoorKey.Read` are answered until Start finished; other calls wait. The core answers door calls while Start is
   pending.
 - Start opens the log folder of the home, takes `data.lock` (tried for 5 seconds, as the program before can still be
   closing), opens and migrates `data.db`, builds the cipher, then the block.
@@ -27,8 +27,16 @@ own program. The app does not start it yet. Doors: package `door`.
 
 - `DoorLife.Start` carries the 32 raw bytes in base64, and the core's secret store status. An unavailable store sends
   no key; saving a secret then fails.
-- The program never reads a keychain or `KIRA_INSECURE_SECRETS`. The key is in no argument, environment variable, file,
-  log or error. Its bytes are cleared once the cipher is built; Go cannot clear the string copies of the message.
+- The program reads the keychain only to answer `DoorKey.Read`, before Start, and hands the key to the core. The block
+  never reads it. The program never reads `KIRA_INSECURE_SECRETS`, and never changes or deletes an item. The key is in
+  no argument, environment variable, file, log or error. Its bytes are cleared once the cipher is built and once
+  `DoorKey.Read` answered; Go cannot clear the string copies of the messages.
+- `DoorKey.Read` may wait on the system's prompt. It answers a state (`ok`, `missing`, `refused`, `locked`,
+  `malformed`, `failed`) and the key only for `ok`. Once Start began it fails with `E_CONTRACT`.
+- A new item is made only when none exists, the core says `mayCreate`, and `data.db` holds no sealed value. An
+  unreadable `data.db` counts as holding some.
+- `kira-data` is another program than the one that made the item, so macOS may prompt under its name, likely once per
+  build (inferred from code-hash access, not measured).
 
 ## Files
 
@@ -36,3 +44,10 @@ own program. The app does not start it yet. Doors: package `door`.
   works on both. `ade_db_audit.task_id` has no foreign key there. Steps in `datastore/migrations` number from 1. The
   file is at `schema_version` 1 after the baseline.
 - `data.lock`, and `logs/data-<date>.log` with the app log's rules and sweep.
+
+## Test builds
+
+- `KIRA_TEST_BACKEND=split` runs the flow tests with the block here: `kira-backend` starts this program and stands in
+  for the Rust side (`testseam/splitblock`).
+- A `kiratest` build reads the block's part of the options document, binds the block's `Test` calls, and answers
+  `DoorKey.Read` with the development key without touching a keychain.

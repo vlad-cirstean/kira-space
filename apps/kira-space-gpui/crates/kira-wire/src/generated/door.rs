@@ -40,6 +40,22 @@ pub struct LifeStart {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 #[serde(default)]
+pub struct KeyRead {
+    pub home: String,
+    #[serde(rename = "mayCreate")]
+    pub may_create: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+pub struct StorageKey {
+    pub state: String,
+    pub key: Secret,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+#[serde(default)]
 pub struct LiveRefs {
     #[serde(rename = "tabIds", deserialize_with = "crate::null_default")]
     pub tab_ids: Vec<String>,

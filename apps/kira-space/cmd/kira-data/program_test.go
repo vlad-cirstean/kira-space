@@ -31,13 +31,18 @@ import (
 // The test binary is also the program, over a fake block, when these are set.
 const (
 	modeEnv = "KIRA_DATA_TEST_BLOCK"
+	// realBlockMode runs the program as shipped, over the real block.
+	realBlockMode = "real"
 	// markEnv names a file that takes one line per Close of the fake block.
 	markEnv = "KIRA_DATA_TEST_MARK"
 )
 
 func TestMain(m *testing.M) {
 	if mode := os.Getenv(modeEnv); mode != "" {
-		os.Exit(run(fakeBlock(mode)))
+		if mode == realBlockMode {
+			os.Exit(run(buildBlock, storageKey))
+		}
+		os.Exit(run(fakeBlock(mode), fakeKey(mode)))
 	}
 	os.Exit(m.Run())
 }
@@ -418,5 +423,27 @@ func TestStop(t *testing.T) {
 				t.Errorf("exit: %v, block closed %d times\n%s", err, r.closes(), r.stderr)
 			}
 		})
+	}
+}
+
+// fakeKey answers the test's key, or does what the mode asks of a key read.
+func fakeKey(mode string) keyReader {
+	return func(create bool) ([]byte, secrets.KeyState, error) {
+		// A state comes with the key, which must then stay here.
+		if state, ok := strings.CutPrefix(mode, "state:"); ok {
+			return bytes.Clone(testKey), secrets.KeyState(state), errors.New("the keychain said no")
+		}
+		switch mode {
+		case "key-hang":
+			fmt.Fprintln(os.Stderr, "reading the key")
+			select {}
+		case "key-panic":
+			panic(fmt.Sprintf("key %s %s", testKey, base64.StdEncoding.EncodeToString(testKey)))
+		case "key-if-made":
+			if !create {
+				return nil, secrets.KeyMissing, nil
+			}
+		}
+		return bytes.Clone(testKey), secrets.KeyOK, nil
 	}
 }

@@ -29,3 +29,4 @@ pub const DOOR_ENVIRONMENTS_RUN_ENV: Method<door::EnvBinding, door::RunEnv> =
     Method::new("DoorEnvironments.RunEnv");
 pub const DOOR_REMOVED_TABS: Method<door::Ids, Empty> = Method::new("DoorRemoved.Tabs");
 pub const DOOR_REMOVED_TASKS: Method<door::Ids, Empty> = Method::new("DoorRemoved.Tasks");
+pub const DOOR_KEY_READ: Method<door::KeyRead, door::StorageKey> = Method::new("DoorKey.Read");

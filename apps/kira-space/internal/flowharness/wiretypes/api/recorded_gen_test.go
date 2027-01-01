@@ -1053,6 +1053,8 @@ var recordedRows = []struct {
 	{"doors.json", "DoorEnvironments.RunEnv", "result", false, []any{new(door.RunEnv)}},
 	{"doors.json", "DoorRemoved.Tabs", "args", false, []any{new(door.IDs)}},
 	{"doors.json", "DoorRemoved.Tasks", "args", false, []any{new(door.IDs)}},
+	{"doors.json", "DoorKey.Read", "args", false, []any{new(door.KeyRead)}},
+	{"doors.json", "DoorKey.Read", "result", false, []any{new(door.StorageKey)}},
 	{"streams.json", "adapterhost.requestFrame", "toGo", false, []any{new(adapterhost.RequestFrame)}},
 	{"streams.json", "adapterhost.ReadRequestWire", "toGo", false, []any{new(adapterhost.ReadRequestWire)}},
 	{"streams.json", "adapterhost.CountRequestWire", "toGo", false, []any{new(adapterhost.CountRequestWire)}},

@@ -4,7 +4,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -14,6 +13,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/buildinfo"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/doorwire"
 	"github.com/kirathecat/kira-studio/internal/sidecar"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 	"github.com/kirathecat/kira-studio/internal/wireschema"
@@ -22,21 +22,16 @@ import (
 // exitWait bounds the call that tells the core a quit is done.
 const exitWait = 5 * time.Second
 
-// unbuilt stands where the block is assembled: a program without one fails its Start.
-func unbuilt(context.Context, blockOptions) (*block, error) {
-	return nil, errors.New("kira-data: this build carries no block")
-}
-
 func main() {
 	// Lets packaging checks read the stamped version: -trimpath drops the ldflags from build info.
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
 		fmt.Println(buildinfo.Version)
 		return
 	}
-	os.Exit(run(unbuilt))
+	os.Exit(run(buildBlock, storageKey))
 }
 
-func run(newBlock newBlockFunc) int {
+func run(newBlock newBlockFunc, readKey keyReader) int {
 	in, out, err := sidecar.ReserveStdio()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "kira-data:", err)
@@ -48,8 +43,8 @@ func run(newBlock newBlockFunc) int {
 	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE)
 
 	server := sidecar.NewServer(sidecar.Options{In: in, Out: out, Schema: wireschema.Hash, Version: buildinfo.Version})
-	p := newProgram(server, newBlock)
-	server.Early(sidecar.NewBindings([]any{DoorLife{p}}), p.answered)
+	p := newProgram(server, newBlock, readKey)
+	server.Early(sidecar.NewBindings([]any{DoorLife{p}, doorwire.DoorKey{Key: keyDoor{p}}}), p.answered)
 	server.Start()
 
 	exit := func() error {

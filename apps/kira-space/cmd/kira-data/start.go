@@ -70,6 +70,7 @@ const (
 type program struct {
 	server   *sidecar.Server
 	newBlock newBlockFunc
+	readKey  keyReader
 
 	// settled closes once Start's answer, good or not, is queued.
 	settled    chan struct{}
@@ -84,11 +85,18 @@ type program struct {
 	lock    *os.File
 }
 
-func newProgram(server *sidecar.Server, newBlock newBlockFunc) *program {
-	return &program{server: server, newBlock: newBlock, settled: make(chan struct{})}
+func newProgram(server *sidecar.Server, newBlock newBlockFunc, readKey keyReader) *program {
+	return &program{server: server, newBlock: newBlock, readKey: readKey, settled: make(chan struct{})}
 }
 
-// DoorLife is the one service answered before Start finished; boundmethods reads its name.
+// unstarted reports that no Start arrived yet.
+func (p *program) unstarted() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.state == idle
+}
+
+// DoorLife is answered before Start finished, as DoorKey is; boundmethods reads its name.
 type DoorLife struct{ p *program }
 
 // Start opens the home and assembles the block.

@@ -284,6 +284,16 @@
       "probed": ["Probed"]
     }
   },
+  "DoorKey.Read": {
+    "args": {
+      "home": "Home",
+      "mayCreate": true
+    },
+    "result": {
+      "key": "sample-secret",
+      "state": "State"
+    }
+  },
   "DoorLife.Reconcile": {
     "args": {
       "tabIds": ["TabIDs"],

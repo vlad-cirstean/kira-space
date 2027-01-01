@@ -30,6 +30,16 @@ type StoreStatus struct {
 	Reason           *string `json:"reason"`
 }
 
+type KeyRead struct {
+	Home      string `json:"home"`
+	MayCreate bool   `json:"mayCreate"`
+}
+
+type StorageKey struct {
+	State string `json:"state"`
+	Key   Secret `json:"key"`
+}
+
 type Texts struct {
 	Revision  uint64            `json:"revision"`
 	Overrides map[string]string `json:"overrides"`

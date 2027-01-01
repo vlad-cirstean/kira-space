@@ -8650,6 +8650,13 @@ pub(super) const RECORDED: &[(&str, &str, &str, Decoder)] = &[
     ),
     ("doors.json", "DoorRemoved.Tabs", "args", rt::<door::Ids>),
     ("doors.json", "DoorRemoved.Tasks", "args", rt::<door::Ids>),
+    ("doors.json", "DoorKey.Read", "args", rt::<door::KeyRead>),
+    (
+        "doors.json",
+        "DoorKey.Read",
+        "result",
+        rt::<door::StorageKey>,
+    ),
     (
         "streams.json",
         "adapterhost.requestFrame",

@@ -44,7 +44,7 @@ func TestCallInSendsEveryRowByName(t *testing.T) {
 	defer server.Close()
 	defer func() { _ = conn.Close() }()
 
-	peer := sidecar.NewBindings(doorwire.In(doorpeer.CallIn(conn)))
+	peer := sidecar.NewBindings(append(doorwire.In(doorpeer.CallIn(conn)), doorwire.DoorKey{Key: doorpeer.CallKey(conn)}))
 	var want []string
 	for _, r := range in.Rows() {
 		want = append(want, r.Name)

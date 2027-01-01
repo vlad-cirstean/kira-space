@@ -149,6 +149,12 @@ func decryptFailure(err error) error {
 	return ipcerr.T(ipcerr.CodeSecretStore, "backend.core.secrets.decryptFailed.error", map[string]string{"detail": err.Error()})
 }
 
+// developmentKey is the insecure fallback's key.
+func developmentKey() []byte {
+	sum := sha256.Sum256([]byte(insecureKeyMaterial))
+	return sum[:]
+}
+
 func probe(goos, insecureEnv string, loadKey func() ([]byte, error)) (Status, []byte) {
 	switch goos {
 	case "darwin":
@@ -159,8 +165,7 @@ func probe(goos, insecureEnv string, loadKey func() ([]byte, error)) (Status, []
 		return Status{Available: true, Backend: BackendKeychain}, key
 	case "linux":
 		if insecureEnv != "" && insecureEnv != "0" && insecureEnv != "false" {
-			sum := sha256.Sum256([]byte(insecureKeyMaterial))
-			return Status{Available: true, Backend: BackendBasicText, InsecureFallback: true}, sum[:]
+			return Status{Available: true, Backend: BackendBasicText, InsecureFallback: true}, developmentKey()
 		}
 		return Status{Available: false, Backend: BackendUnavailable, Reason: reason(linuxUnavailableReason())}, nil
 	default:

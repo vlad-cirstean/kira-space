@@ -120,7 +120,7 @@ func TestOutSendsEveryRowByName(t *testing.T) {
 
 func TestInBindsEveryRowByName(t *testing.T) {
 	var got, want []string
-	for _, m := range boundmethods.Of(doorwire.In(doorwire.Block{})) {
+	for _, m := range boundmethods.Of(append(doorwire.In(doorwire.Block{}), doorwire.DoorKey{})) {
 		got = append(got, m.FullName())
 	}
 	for _, r := range in.Rows() {

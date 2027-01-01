@@ -6,6 +6,7 @@ import (
 	"context"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/in"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/doorwire"
 	"github.com/kirathecat/kira-studio/internal/sidecar/client"
 )
@@ -18,6 +19,9 @@ func CallIn(conn *client.Conn) doorwire.Block {
 		Settings: settings{p}, Texts: texts{p}, Environments: environments{p}, Removed: removed{p},
 	}
 }
+
+// CallKey asks the program behind conn for the storage key.
+func CallKey(conn *client.Conn) in.Key { return key{peer{conn}} }
 
 type peer struct{ conn *client.Conn }
 
@@ -37,7 +41,12 @@ type (
 	texts        struct{ p peer }
 	environments struct{ p peer }
 	removed      struct{ p peer }
+	key          struct{ p peer }
 )
+
+func (k key) Read(ctx context.Context, a door.KeyRead) (door.StorageKey, error) {
+	return call[door.StorageKey](ctx, k.p, "DoorKey.Read", a)
+}
 
 func (l life) Start(ctx context.Context, a door.LifeStart) (door.Empty, error) {
 	return call[door.Empty](ctx, l.p, "DoorLife.Start", a)

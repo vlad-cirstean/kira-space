@@ -60,6 +60,8 @@ type (
 	DoorTexts        struct{ in.Texts }
 	DoorEnvironments struct{ in.Environments }
 	DoorRemoved      struct{ in.Removed }
+	// DoorKey is the program's own: it is not part of Block.
+	DoorKey struct{ in.Key }
 )
 
 // In lists b as services to bind.

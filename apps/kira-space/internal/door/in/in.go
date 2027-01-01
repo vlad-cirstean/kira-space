@@ -9,6 +9,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 )
 
+// Key is served by the program that holds the block, not by the block.
+type Key interface {
+	// Read answers before Start only.
+	Read(context.Context, door.KeyRead) (door.StorageKey, error)
+}
+
 type Life interface {
 	Start(context.Context, door.LifeStart) (door.Empty, error)
 	// Reconcile drops history and links of tabs and tasks that are gone.
@@ -61,7 +67,7 @@ type Removed interface {
 var Groups = []reflect.Type{
 	reflect.TypeFor[Life](), reflect.TypeFor[Sessions](), reflect.TypeFor[Audit](), reflect.TypeFor[Approvals](),
 	reflect.TypeFor[Ops](), reflect.TypeFor[Settings](), reflect.TypeFor[Texts](), reflect.TypeFor[Environments](),
-	reflect.TypeFor[Removed](),
+	reflect.TypeFor[Removed](), reflect.TypeFor[Key](),
 }
 
 // Rows are the methods of every group.
