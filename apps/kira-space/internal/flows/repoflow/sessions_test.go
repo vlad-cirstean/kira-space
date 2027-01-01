@@ -116,6 +116,31 @@ func catFileCount(t *testing.T, root string) int {
 	return n
 }
 
+// The quit teardown's close: it ends the processes of open workspaces and forgets their sessions, so
+// a later read starts new ones.
+func TestShutdownClosesSessions(t *testing.T) {
+	app := newApp(t)
+	cw := app.W.CodeWorkspace
+	r := app.NewRepo("closing")
+	r.Commit("init", map[string]string{"a.txt": "needle\n"})
+	root := real(t, r.Dir)
+	rec := importVia(t, app, r.Dir)
+	read := bridge.CodeWorkspaceReadFileArgs{ID: rec.ID, Path: "a.txt"}
+	if err := cw.OpenWorkspace(ctx, idArgs(rec.ID)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cw.ReadDiff(ctx, read); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, 5*time.Second, func() bool { return catFileCount(t, root) > 0 })
+
+	cw.Shutdown()
+	waitFor(t, 5*time.Second, func() bool { return catFileCount(t, root) == 0 })
+	if _, err := cw.ReadDiff(ctx, read); err != nil {
+		t.Fatalf("ReadDiff after Shutdown: %v", err)
+	}
+}
+
 func TestRemoveRepoClosesSessions(t *testing.T) {
 	app := newApp(t)
 	cw := app.W.CodeWorkspace
