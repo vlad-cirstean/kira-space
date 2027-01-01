@@ -7,6 +7,7 @@ use granit_parser::{Event, Parser, ScalarStyle, Span, StructureStyle, Tag};
 
 use super::scalar::{self, Resolved};
 use super::value::Value;
+use crate::walk::Mark;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -107,6 +108,18 @@ impl Node {
                 Resolved::Merge => "!!merge",
                 Resolved::Str => "!!str",
             },
+        }
+    }
+
+    /// What `scalar_value` does not carry over.
+    pub(crate) fn mark(&self) -> Option<Mark> {
+        match self.tag() {
+            "!!timestamp" => Some(Mark::Date),
+            "!!float" => match scalar::resolve(&self.value) {
+                Resolved::Float(float) if !float.is_finite() => Some(Mark::NotFinite),
+                _ => None,
+            },
+            _ => None,
         }
     }
 

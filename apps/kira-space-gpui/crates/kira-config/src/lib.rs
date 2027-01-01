@@ -33,7 +33,7 @@ pub use resolve::{ResolveError, Resolver, SecretError, SecretSource, Used};
 pub use schema::{Decode, Rule, Schema, SchemaError};
 pub use skip::{Skip, Skipped};
 pub use view::{FileView, problem_view};
-pub use walk::Locator;
+pub use walk::{Locator, Mark, YamlFile, read_yaml};
 pub use watch::{FolderWatch, watch_dir};
 pub use yaml::{Doc, EditError, Kind, Node, RenderOptions, Style, SyntaxError, edit_yaml, render};
 

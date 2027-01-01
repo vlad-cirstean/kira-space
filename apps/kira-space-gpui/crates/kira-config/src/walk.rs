@@ -1,6 +1,6 @@
 //! A document's nodes as the JSON value they stand for, each field's place kept by pointer.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use serde_json::Value as Json;
 
@@ -37,9 +37,29 @@ fn place(node: &Node) -> (i64, i64) {
     (number(node.line()), number(node.column()))
 }
 
+/// A scalar whose JSON value does not say what the file said.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mark {
+    /// A date or time; the value is the text as written.
+    Date,
+    /// Infinity or not-a-number, which JSON cannot hold; the value is the text as written.
+    NotFinite,
+}
+
+/// A file as the JSON value it stands for.
+#[derive(Debug)]
+pub struct YamlFile {
+    /// `Null` for a file with no content.
+    pub value: Json,
+    pub at: Locator,
+    /// The marked scalars by pointer.
+    pub marks: BTreeMap<String, Mark>,
+}
+
 #[derive(Default)]
 struct Walker {
     locator: Locator,
+    marks: BTreeMap<String, Mark>,
     problem: Option<Problem>,
 }
 
@@ -99,13 +119,18 @@ impl Walker {
                     })
                     .collect(),
             ),
-            Kind::Scalar => node.scalar_value().into_json(),
+            Kind::Scalar => {
+                if let Some(mark) = node.mark() {
+                    self.marks.insert(pointer.to_owned(), mark);
+                }
+                node.scalar_value().into_json()
+            }
         }
     }
 }
 
 /// The document's value, or the first thing in it that config files do not allow.
-pub(crate) fn walk(text: &[u8]) -> Result<(Json, Locator), Problem> {
+pub fn read_yaml(text: &[u8]) -> Result<YamlFile, Problem> {
     let text = std::str::from_utf8(text).map_err(|_| {
         Message::Syntax {
             detail: "the text is not UTF-8",
@@ -127,6 +152,15 @@ pub(crate) fn walk(text: &[u8]) -> Result<(Json, Locator), Problem> {
     };
     match walker.problem {
         Some(problem) => Err(problem),
-        None => Ok((value, walker.locator)),
+        None => Ok(YamlFile {
+            value,
+            at: walker.locator,
+            marks: walker.marks,
+        }),
     }
+}
+
+/// `read_yaml` without the marks, for a schema check.
+pub(crate) fn walk(text: &[u8]) -> Result<(Json, Locator), Problem> {
+    read_yaml(text).map(|file| (file.value, file.at))
 }
