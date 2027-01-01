@@ -7,21 +7,21 @@ apps/kira-space/internal/oplog.TestConcurrentOpsEmitRunningFirstFinalLast: P1018
 apps/kira-space/internal/oplog.TestEvictionKeepsEvictedOpLive: P1018 port
 apps/kira-space/internal/oplog.TestRedactArgv: P1018 port
 apps/kira-space/internal/oplog.TestRedactJSON: P1018 port
-apps/kira-space/internal/storage.TestKiraSchemaGenerated: P1018 port
-apps/kira-space/internal/storage.TestSchemaInvariants: P1018 port
-apps/kira-space/internal/storage.TestSchemaSnapshot: P1018 port
+apps/kira-space/internal/storage.TestKiraSchemaGenerated: P1018 drop statements are prepared instead
+apps/kira-space/internal/storage.TestSchemaInvariants: P1018 ported kira-svc-store every_table_is_strict_and_every_foreign_key_is_indexed
+apps/kira-space/internal/storage.TestSchemaSnapshot: P1018 ported kira-svc-store a_fresh_database_has_the_golden_schema
 # upgradeflow.TestUpgradeKeepsEveryRow covers the rewrite; long text and kept old status words are asserted only here
-apps/kira-space/internal/storage.TestTaskStatusMigration: P1018 port
+apps/kira-space/internal/storage.TestTaskStatusMigration: P1018 ported kira-svc-store the_task_status_step_keeps_the_words
 apps/kira-space/internal/storage/model.TestStrict: P1018 port
 apps/kira-space/internal/storage/model.TestTruncateUTF16: P1018 port
 apps/kira-space/internal/storage/repos.TestAHistorySecretOpensOnlyUnderItsOwnScope: P1018 port
-apps/kira-space/internal/storage/repos.TestAdeTaskRepo_DetachBranch: P1018 port
-apps/kira-space/internal/storage/repos.TestAdeTaskRepo_DetachBranch_missing: P1018 port
-apps/kira-space/internal/storage/repos.TestAdeTaskRepo_RestoreTask: P1018 port
+apps/kira-space/internal/storage/repos.TestAdeTaskRepo_DetachBranch: P1039 port
+apps/kira-space/internal/storage/repos.TestAdeTaskRepo_DetachBranch_missing: P1039 port
+apps/kira-space/internal/storage/repos.TestAdeTaskRepo_RestoreTask: P1039 port
 apps/kira-space/internal/storage/repos.TestGrpcHistory_ByteBudgetSumUsesCoveringIndex: P1018 port
 apps/kira-space/internal/storage/repos.TestHotQueryPlans: P1018 port
 apps/kira-space/internal/storage/repos.TestOpLogRepo_Prune: P1018 port
-apps/kira-space/internal/storage/repos.TestPickColorSlotFarthest: P1018 port
+apps/kira-space/internal/storage/repos.TestPickColorSlotFarthest: P1039 port
 apps/kira-space/internal/storage/repos.TestResponseHistory_ByteBudgetSumUsesCoveringIndex: P1018 port
 apps/kira-space/internal/storage/repos.TestTabsRepoSaveAndListRoundTrip: P1018 port
 apps/kira-space/internal/storage/repos.TestTabsRepoSaveDoesNotDeleteAnUnrelatedTabsRow: P1018 port
@@ -31,9 +31,9 @@ apps/kira-space/internal/storage/repos.TestTabsRepoSaveScopesUpsertAndPruneByWin
 apps/kira-space/internal/storage/repos.TestTabsRepoSaveUpsertsAnExistingRecordInPlace: P1018 port
 apps/kira-space/internal/storage/repos.TestTabsRepoSaveWithNoRecordsClearsTheWindow: P1018 port
 # no flow test makes a step fail on a foreign key
-internal/sqlitex.TestForeignKeysOffStepRollsBackOnViolation: P1018 port
+internal/sqlitex.TestForeignKeysOffStepRollsBackOnViolation: P1018 ported kira-svc-store a_step_that_leaves_an_orphan_rolls_back_whole
 # upgradeflow.TestUpgradeRefused opens the Go store, not the backend under test
-internal/sqlitex.TestSchemaTooOld: P1018 port
+internal/sqlitex.TestSchemaTooOld: P1018 ported kira-svc-store a_database_outside_the_known_versions_is_refused
 
 # testdata folders, with the phase that moves them
 apps/kira-space/internal/storage/testdata: P1018

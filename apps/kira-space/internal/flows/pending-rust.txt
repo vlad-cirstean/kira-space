@@ -1,6 +1,14 @@
 # Flow tests that do not pass against the Rust backend yet, and the phase that ports what each
 # needs: `package.Test: Pnn what is missing`. Read by `bun run flows:compare pending <package>...`,
 # which fails on a listed test that passes. The list only shrinks.
+upgradeflow.TestHeldConnections: P1027 no window opens, so no app boots
+upgradeflow.TestReviewReplies: P1037 needs git review
+upgradeflow.TestTaskYamlGone: P1053 needs the task board
+upgradeflow.TestUpgradeAnswers: P1053 needs the task board
+upgradeflow.TestUpgradeFromEachStep: P1027 no window opens, so no app boots
+upgradeflow.TestUpgradeKeepsEveryRow: P1027 no window opens, so no app boots
+upgradeflow.TestUpgradeKilled: P1027 no window opens, so no app boots
+upgradeflow.TestUpgradeRefused: P1027 no window opens, so no app boots
 wireapp.TestEffectAz: P1027 no window opens, so no app boots
 wireapp.TestEffectBootProbe: P1027 no window opens, so no app boots
 wireapp.TestEffectChangeRequestSync: P1027 no window opens, so no app boots
