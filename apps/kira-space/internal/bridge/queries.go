@@ -3,8 +3,8 @@ package bridge
 import (
 	"encoding/json"
 	"errors"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -12,7 +12,7 @@ import (
 
 // QueriesService wraps Deps.Repos.SavedQueries and FilterHistory with a guard and ipcerr
 // translation.
-type QueriesService struct{ Deps appcore.Deps }
+type QueriesService struct{ Deps blockcore.Deps }
 
 // SavedQueriesChangedEvent is ChannelSavedQueriesChanged's payload: whose list changed and which
 // kind ("filter" or "console").
@@ -30,7 +30,7 @@ type FilterHistoryChangedEvent struct {
 // notifySaved broadcasts a successful write; a failed one changed nothing.
 func (s *QueriesService) notifySaved(q model.SavedQuery, err error) {
 	if err == nil {
-		s.Deps.Events.Emit(ChannelSavedQueriesChanged, SavedQueriesChangedEvent{ConnectionID: q.ConnectionID, Kind: q.Kind})
+		s.Deps.Out.Events.Emit(ChannelSavedQueriesChanged, SavedQueriesChangedEvent{ConnectionID: q.ConnectionID, Kind: q.Kind})
 	}
 }
 
@@ -188,6 +188,6 @@ func (s *QueriesService) HistoryRecord(args QueriesHistoryRecordArgs) error {
 	if err := s.Deps.Repos.FilterHistory.Record(args.ConnectionID, args.Path, args.Where, args.OrderBy); err != nil {
 		return ipcerr.InternalErr(err)
 	}
-	s.Deps.Events.Emit(ChannelFilterHistoryChanged, FilterHistoryChangedEvent{ConnectionID: args.ConnectionID, Path: args.Path})
+	s.Deps.Out.Events.Emit(ChannelFilterHistoryChanged, FilterHistoryChangedEvent{ConnectionID: args.ConnectionID, Path: args.Path})
 	return nil
 }

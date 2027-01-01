@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles/apifilestest"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/grpcclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
@@ -127,18 +127,12 @@ func newGrpcServiceForTest(t *testing.T) (svc *GrpcService, db *storage.DB, seed
 	}
 	t.Cleanup(func() { _ = db.Close() })
 
-	repositories, err := repos.New(db.DB)
-	if err != nil {
-		t.Fatalf("repos.New: %v", err)
-	}
 	cipher := secrets.New()
-	variablesRepo := repos.NewVariables(db.DB, cipher)
-	repositories.Variables = variablesRepo
-	repositories.Environments = repos.NewEnvironments(db.DB, cipher)
+	repositories := repos.NewBlockRepos(db.DB, cipher)
 	fx := apifilestest.New(t, db.DB, cipher)
-	apiVars := environments.NewService(repositories.Environments, variablesRepo, nil, fx.EnvSecrets, fx.Secrets)
+	apiVars := environments.NewService(repositories.Environments, repositories.Variables, nil, fx.EnvSecrets, fx.Secrets)
 
-	svc = &GrpcService{Deps: appcore.Deps{DB: db.DB, Repos: repositories, Environments: apiVars}}
+	svc = &GrpcService{Deps: blockcore.Deps{DB: db.DB, Repos: repositories, Environments: apiVars}}
 	seedProbes = func(secretVars map[string]string) string {
 		t.Helper()
 		var vars []apifilestest.Var
@@ -304,7 +298,7 @@ func TestRunServerStream_MasksDialTargetSecretBeforeEmittingErrorEvent(t *testin
 	}
 
 	emitter := &fakeEmitter{}
-	svc := &GrpcService{Deps: appcore.Deps{Events: emitter}}
+	svc := &GrpcService{Deps: blockcore.Deps{Out: blockcore.Out{Events: emitter}}}
 
 	used := []environments.UsedSecret{{Name: "host", Rendered: secretHost, Placeholder: "{{host}}"}}
 	req := grpcclient.CallRequest{
@@ -377,7 +371,7 @@ func TestRunServerStream_RecordsHistoryBeforeEmittingTerminalEvent(t *testing.T)
 	}
 
 	emitter := &raceCheckEmitter{history: svc.Deps.Repos.GrpcHistory, tabID: "tab1"}
-	svc.Deps.Events = emitter
+	svc.Deps.Out.Events = emitter
 
 	args := GrpcCallArgs{
 		OpID: "7d836f4b-efca-7bda-8e8a-bb1f7bd93345", TabID: "tab1", WindowKey: "win-1", Streaming: true,

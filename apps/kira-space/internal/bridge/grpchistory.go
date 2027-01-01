@@ -1,14 +1,14 @@
 package bridge
 
 import (
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 // GrpcHistoryService is ResponseHistoryService's gRPC sibling: no op-log row, one local read or
 // single-row write.
-type GrpcHistoryService struct{ Deps appcore.Deps }
+type GrpcHistoryService struct{ Deps blockcore.Deps }
 
 type GrpcHistoryScopeArgs struct {
 	ItemID string `json:"itemId"`

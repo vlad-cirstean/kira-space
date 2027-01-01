@@ -1,7 +1,7 @@
 package bridge
 
 import (
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/datagrip"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -11,7 +11,7 @@ import (
 // DataGripService is the importer; the project folder crosses the bridge as a path only, and the
 // decrypted password never does.
 type DataGripService struct {
-	Deps appcore.Deps
+	Deps blockcore.Deps
 }
 
 type DataGripScanArgs struct {

@@ -36,7 +36,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/maskreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/maskrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
@@ -50,7 +49,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/docker"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/loginshell"
-	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/internal/secrets"
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
@@ -69,14 +67,12 @@ type Options struct {
 
 // Old is what packages of the block still take from a core in the same process.
 type Old struct {
-	Deps       appcore.Deps
-	Authorizer *localauth.Authorizer
-	Prompts    *prompts.Router
-	Approvals  *approvals.Queue
-	OpLog      *oplog.Log
-	Installer  harness.MCPInstaller
-	UserEnv    *loginshell.UserEnv
-	ExecGit    *dbmcp.LateGit
+	Deps      appcore.Deps
+	Approvals *approvals.Queue
+	OpLog     *oplog.Log
+	Installer harness.MCPInstaller
+	UserEnv   *loginshell.UserEnv
+	ExecGit   *dbmcp.LateGit
 	// DockerContexts lists the docker contexts exec may name; nil until docker is built.
 	DockerContexts func() ([]docker.ContextInfo, error)
 	// AuditChanged tells the windows that a task's database audit trail changed.
@@ -155,10 +151,7 @@ func New(o Options) (Surface, error) {
 	old := o.Old
 	deps := old.Deps
 	emitter := o.Out.Events
-	repositories := deps.Repos
 	own := repos.NewBlockRepos(o.DB, o.Cipher)
-	// The bridge services read the block's tables through the core's aggregate.
-	repositories.Variables, repositories.Environments = own.Variables, own.Environments
 
 	b := &Block{releases: map[string]func(){}}
 
@@ -201,7 +194,7 @@ func New(o Options) (Surface, error) {
 	if err != nil {
 		return Surface{}, err
 	}
-	envs := environments.NewService(own.Environments, own.Variables, old.Authorizer, envSecrets, apiSecrets)
+	envs := environments.NewService(own.Environments, own.Variables, o.Out.Auth, envSecrets, apiSecrets)
 	envs.UseBindings(func(collectionID string) (environments.Binding, bool, error) {
 		binding, err := apiFiles.Binding(collectionID)
 		if errors.Is(err, apifiles.ErrNotFound) {
@@ -220,7 +213,7 @@ func New(o Options) (Surface, error) {
 
 	connectionsSvc = connections.New(connections.Deps{
 		Conns: own.Connections, Files: connFiles, Metadata: own.Metadata,
-		Auth: old.Authorizer, Backend: router, Preconnect: preconnect.New(), Prompts: old.Prompts,
+		Auth: o.Out.Auth, Backend: router, Preconnect: preconnect.New(o.Out.Processes), Prompts: o.Out.Prompts,
 	})
 	connectionsSvc.Start()
 	treeSvc := tree.New(own.Connections, own.Metadata, router, connectionsSvc)
@@ -230,7 +223,7 @@ func New(o Options) (Surface, error) {
 	// variable after connFiles.Start.
 	maskReviewSvc = maskreview.New(maskreview.Deps{
 		Conns: own.Connections, States: connectionsSvc, Tree: treeSvc, Rules: maskRulesSvc,
-		Reviewed: own.MaskReview, Prompts: old.Prompts,
+		Reviewed: own.MaskReview, Prompts: o.Out.Prompts,
 	})
 	connectionsSvc.OnMetadataInvalidated(maskReviewSvc.Connected)
 	connectionsSvc.OnStateChange(func(st model.ConnectionState) {
@@ -261,7 +254,7 @@ func New(o Options) (Surface, error) {
 		Emit: old.AuditChanged,
 	})
 	b.buildAgentTools(o, envSecrets)
-	b.buildServices(old.Authorizer, connFiles)
+	b.buildServices(connFiles)
 
 	stopOps := forwardOps(router.Host(), own.Connections, o.Out.DbOps)
 	b.stopOnce = sync.OnceFunc(func() {
@@ -301,16 +294,16 @@ func (b *Block) buildAgentTools(o Options, envSecrets *environments.Secrets) {
 	old := o.Old
 	repositories := old.Deps.Repos
 	emitter := o.Out.Events
-	b.Prepared = prepared.New(old.Prompts)
+	b.Prepared = prepared.New(o.Out.Prompts)
 	b.Kept = keptvars.New(keptvars.Options{
-		Retention: bridge.KeptRetention(repositories.Settings),
+		Retention: bridge.KeptRetention(o.Out.Settings),
 		OnChange:  func(rev uint64) { emitter.Emit(bridge.ChannelKeptChanged, bridge.KeptChanged{Revision: rev}) },
 	})
 	agentAPI := &agentapi.Service{
 		Kept: b.Kept, Envs: b.EnvFiles, Secrets: envSecrets, Ops: b.deps.Router.Host(),
 		Globals: bridge.AgentAPIGlobals(repositories.Settings), Access: bridge.AgentAPIAccess(repositories.Settings),
 	}
-	b.Environments = &bridge.EnvironmentsService{Deps: b.oldDeps, Files: b.EnvFiles, Agent: agentAPI}
+	b.Environments = &bridge.EnvironmentsService{Deps: b.deps, Files: b.EnvFiles, Agent: agentAPI}
 
 	// The approval broker is built here so its subscription survives a server restart.
 	broker := dbmcp.NewApprovalBroker(time.Now, old.Approvals)
@@ -334,8 +327,8 @@ func (b *Block) buildAgentTools(o Options, envSecrets *environments.Secrets) {
 }
 
 // buildServices builds the bound services over deps.
-func (b *Block) buildServices(auth *localauth.Authorizer, connFiles *connfiles.Loader) {
-	deps, apiFiles, envFiles := b.oldDeps, b.ApiFiles, b.EnvFiles
+func (b *Block) buildServices(connFiles *connfiles.Loader) {
+	deps, apiFiles, envFiles := b.deps, b.ApiFiles, b.EnvFiles
 	o := b.deps.Out
 	b.Connections = &bridge.ConnectionsService{Deps: deps}
 	b.MaskRules = &bridge.MaskRulesService{Deps: deps}
@@ -349,13 +342,13 @@ func (b *Block) buildServices(auth *localauth.Authorizer, connFiles *connfiles.L
 	b.Grpc = &bridge.GrpcService{Deps: deps}
 	b.Collections = &bridge.CollectionsService{Deps: deps, Files: apiFiles, Env: envFiles}
 	b.Variables = &bridge.VariablesService{Deps: deps}
-	b.VariablesEdit = &bridge.VariablesEditService{Deps: deps, Files: apiFiles, Env: envFiles, Auth: auth}
+	b.VariablesEdit = &bridge.VariablesEditService{Deps: deps, Files: apiFiles, Env: envFiles, Auth: o.Auth}
 	b.ApiConfig = &bridge.ApiConfigService{Deps: deps, Files: apiFiles, Env: envFiles}
 	b.ResponseHistory = &bridge.ResponseHistoryService{Deps: deps}
 	b.GrpcHistory = &bridge.GrpcHistoryService{Deps: deps}
 	b.DataGrip = &bridge.DataGripService{Deps: deps}
 	b.KeptVars = &bridge.KeptVarsService{
-		Store: b.Kept, Settings: deps.Repos.Settings, Auth: auth, Staged: b.DbMcp.Approvals,
+		Store: b.Kept, Settings: o.Settings, Auth: o.Auth, Staged: b.DbMcp.Approvals,
 		TaskTitle: func(id string) string {
 			t, err := o.Tasks.Title(context.Background(), door.TaskRef{TaskID: id})
 			if err != nil {

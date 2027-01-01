@@ -5,12 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"log/slog"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/grpcclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -21,7 +22,7 @@ import (
 // GrpcService is the bound schema discovery and call service, run through HttpService's op
 // scheduler.
 type GrpcService struct {
-	Deps appcore.Deps
+	Deps blockcore.Deps
 }
 
 // GrpcDescribeArgs names a descriptor source plus the scope stage 2 resolves against: collectionID
@@ -206,7 +207,7 @@ func (s *GrpcService) Call(ctx context.Context, args GrpcCallArgs) (grpcclient.C
 
 	timeoutMs := args.TimeoutMs
 	if timeoutMs == 0 {
-		settings, err := s.Deps.Repos.Settings.GetAll()
+		settings, err := s.Deps.Out.Settings.Get(context.Background(), door.Empty{})
 		if err != nil {
 			return grpcclient.CallResult{}, ipcerr.InternalErr(err)
 		}
@@ -348,7 +349,7 @@ type grpcCoalescerFinal struct {
 // grpcCoalescer wraps appevent.Coalescer, flushing on 60 ms, 64 messages or a terminal event
 // (always flushed, even empty, so the renderer sees done:true).
 type grpcCoalescer struct {
-	emit      appcore.Emitter
+	emit      appevent.Emitter
 	windowKey string
 	callID    string
 	nextSeq   int
@@ -359,7 +360,7 @@ func grpcMessageWeight(m grpcclient.Message) int {
 	return max(len(m.JSON), grpcCoalesceMaxBytes/grpcCoalesceMaxBatch)
 }
 
-func newGrpcCoalescer(emit appcore.Emitter, windowKey, callID string) *grpcCoalescer {
+func newGrpcCoalescer(emit appevent.Emitter, windowKey, callID string) *grpcCoalescer {
 	c := &grpcCoalescer{emit: emit, windowKey: windowKey, callID: callID}
 	c.gen = appevent.NewCoalescer(grpcCoalesceInterval, grpcCoalesceMaxBytes, grpcMessageWeight, c.flush)
 	return c
@@ -385,7 +386,7 @@ var serverStreamFn = grpcclient.ServerStream
 // runServerStream holds one op for the stream's life and returns the terminal CallResult; history
 // records before finish so a woken renderer finds the row.
 func (s *GrpcService) runServerStream(ctx context.Context, args GrpcCallArgs, req grpcclient.CallRequest, used []environments.UsedSecret) (grpcclient.CallResult, error) {
-	coalescer := newGrpcCoalescer(s.Deps.Events, args.WindowKey, args.OpID)
+	coalescer := newGrpcCoalescer(s.Deps.Out.Events, args.WindowKey, args.OpID)
 
 	result, err := serverStreamFn(ctx, req, coalescer.push)
 	if err != nil {

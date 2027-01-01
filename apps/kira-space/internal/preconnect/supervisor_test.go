@@ -70,7 +70,7 @@ func (c *exitCollector) last() Exit {
 
 // A script exiting 0 before the settle window must win the race and be one-shot, never a sidecar.
 func TestOneShotExitZero(t *testing.T) {
-	s := New()
+	s := New(nil)
 	got, err := s.Start(context.Background(), "c1", "true", nil, 0)
 	if err != nil {
 		t.Fatalf("Start: %v", err)
@@ -91,7 +91,7 @@ func TestFailureBeforeSettleCarriesStderrTail(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s := New()
+			s := New(nil)
 			_, err := s.Start(context.Background(), "c1", tt.command, nil, 0)
 			if err == nil {
 				t.Fatalf("Start: want an error, got none")
@@ -104,7 +104,7 @@ func TestFailureBeforeSettleCarriesStderrTail(t *testing.T) {
 }
 
 func TestDiedBetweenStartAndArm(t *testing.T) {
-	s := New()
+	s := New(nil)
 	var oe exitCollector
 	s.OnExit(oe.handle)
 
@@ -139,7 +139,7 @@ func TestDiedBetweenStartAndArm(t *testing.T) {
 
 func TestSelfInflictedKillDoesNotFireOnExit(t *testing.T) {
 	t.Run("Stop on an armed sidecar", func(t *testing.T) {
-		s := New()
+		s := New(nil)
 		var oe exitCollector
 		s.OnExit(oe.handle)
 
@@ -155,7 +155,7 @@ func TestSelfInflictedKillDoesNotFireOnExit(t *testing.T) {
 	})
 
 	t.Run("Start superseding a previous entry", func(t *testing.T) {
-		s := New()
+		s := New(nil)
 		var oe exitCollector
 		s.OnExit(oe.handle)
 
@@ -185,7 +185,7 @@ func TestStopOnAlreadyDeadEntrySkipsSignalling(t *testing.T) {
 
 	// A script that settles as a sidecar, then exits alone; "sleep 0.2" outlasts the 80ms test
 	// settle window.
-	s := New()
+	s := New(nil)
 	got, err := s.Start(context.Background(), "c1", "sleep 0.2; exit 0", nil, 0)
 	if err != nil {
 		t.Fatalf("Start: %v", err)
@@ -206,7 +206,7 @@ func TestStopOnAlreadyDeadEntrySkipsSignalling(t *testing.T) {
 
 // A script ignoring SIGTERM must be dead when Stop returns, and Stop must block for the real exit.
 func TestSigtermEscalatesToSigkill(t *testing.T) {
-	s := New()
+	s := New(nil)
 	if _, err := s.Start(context.Background(), "c1", `trap "" TERM; sleep 30`, nil, 0); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
@@ -227,7 +227,7 @@ func TestSigtermEscalatesToSigkill(t *testing.T) {
 // A helper that left the process group (setsid) holding the stderr pipe must not delay Start or
 // Stop.
 func TestBackgroundedSetsidChildDoesNotDelayStart(t *testing.T) {
-	s := New()
+	s := New(nil)
 	var oe exitCollector
 	s.OnExit(oe.handle)
 
@@ -251,7 +251,7 @@ func TestBackgroundedSetsidChildDoesNotDelayStart(t *testing.T) {
 func TestOneShotWithBackgroundChildKeepsRealExitAndIsReaped(t *testing.T) {
 	t.Run("non-zero exit is an error and kills the child", func(t *testing.T) {
 		pidFile := t.TempDir() + "/pid"
-		s := New()
+		s := New(nil)
 		_, err := s.Start(context.Background(), "c1", fmt.Sprintf("sleep 30 & echo $! > %s; echo boom >&2; exit 3", pidFile), nil, 0)
 		if err == nil || !strings.Contains(err.Error(), "exit 3") || !strings.Contains(err.Error(), "boom") {
 			t.Fatalf("Start error = %v, want exit 3 with stderr tail", err)
@@ -261,7 +261,7 @@ func TestOneShotWithBackgroundChildKeepsRealExitAndIsReaped(t *testing.T) {
 
 	t.Run("exit zero is one-shot and Stop kills the child", func(t *testing.T) {
 		pidFile := t.TempDir() + "/pid"
-		s := New()
+		s := New(nil)
 		got, err := s.Start(context.Background(), "c1", fmt.Sprintf("sleep 30 >/dev/null 2>&1 & echo $! > %s", pidFile), nil, 0)
 		if err != nil || got.Kind != KindOneShot {
 			t.Fatalf("Start = %+v, %v, want one-shot", got, err)
@@ -296,7 +296,7 @@ func TestStartAbortsOnContextCancellationDuringSettle(t *testing.T) {
 	}
 	_ = pidFile.Close()
 
-	s := New()
+	s := New(nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	// Well inside settleWindow the process must still run when ctx is cancelled.
 	time.AfterFunc(20*time.Millisecond, cancel)
@@ -332,7 +332,7 @@ func TestStartAbortsOnContextCancellationDuringSettle(t *testing.T) {
 // A script that backgrounds a child must not leave that grandchild running after Stop (Setpgid,
 // kill(-pgid)).
 func TestProcessGroupKillReachesGrandchild(t *testing.T) {
-	s := New()
+	s := New(nil)
 	if _, err := s.Start(context.Background(), "c1", "sleep 300 & sleep 300", nil, 0); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
@@ -353,7 +353,7 @@ func fileReady(path string) *ReadyCheck {
 // A script alive past settleWindow is not ready until the probe says so.
 func TestStartWaitsForProbePastSettleWindow(t *testing.T) {
 	flag := t.TempDir() + "/up"
-	s := New()
+	s := New(nil)
 	t.Cleanup(s.StopAll)
 
 	start := time.Now()
@@ -379,7 +379,7 @@ func TestStartProbeTimeoutKillsScript(t *testing.T) {
 	t.Cleanup(func() { readyTimeout = old })
 
 	pidFile := t.TempDir() + "/pid"
-	s := New()
+	s := New(nil)
 	_, err := s.Start(context.Background(), "c1", fmt.Sprintf("echo $$ > %s; sleep 30", pidFile), fileReady(t.TempDir()+"/never"), 0)
 	if err == nil || !strings.Contains(err.Error(), "not ready") {
 		t.Fatalf("Start error = %v, want a not-ready error", err)
@@ -394,7 +394,7 @@ func TestStartProbeTimeoutKillsScript(t *testing.T) {
 
 func TestStartCancelDuringProbeWait(t *testing.T) {
 	pidFile := t.TempDir() + "/pid"
-	s := New()
+	s := New(nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(150*time.Millisecond, cancel)
 
@@ -441,7 +441,7 @@ func TestStartDelay(t *testing.T) {
 			if tt.timeout > 0 {
 				readyTimeout = tt.timeout
 			}
-			s := New()
+			s := New(nil)
 			t.Cleanup(s.StopAll)
 			start := time.Now()
 			got, err := s.Start(context.Background(), "c1", tt.command, tt.ready, tt.delay)
@@ -464,7 +464,7 @@ func TestStartDelay(t *testing.T) {
 
 	t.Run("cancel during delay kills group", func(t *testing.T) {
 		pidFile := t.TempDir() + "/pid"
-		s := New()
+		s := New(nil)
 		t.Cleanup(s.StopAll)
 		ctx, cancel := context.WithCancel(context.Background())
 		time.AfterFunc(100*time.Millisecond, cancel)

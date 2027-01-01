@@ -1,10 +1,10 @@
 package bridge
 
 import (
+	"github.com/kirathecat/kira-studio/internal/appevent"
 	"sort"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
@@ -32,12 +32,12 @@ type ApiDataChanged struct {
 	Changes []ApiDataChange `json:"changes"`
 }
 
-func emitApiData(e appcore.Emitter, changes ...ApiDataChange) {
+func emitApiData(e appevent.Emitter, changes ...ApiDataChange) {
 	e.Emit(ChannelApiDataChanged, ApiDataChanged{Changes: changes})
 }
 
 // EmitApiChanges pushes what a config file load or write made stale, as one event.
-func EmitApiChanges(e appcore.Emitter, ch apifiles.Changes) {
+func EmitApiChanges(e appevent.Emitter, ch apifiles.Changes) {
 	var out []ApiDataChange
 	if ch.Tree {
 		out = append(out, treeChange())
@@ -67,12 +67,12 @@ func EmitApiChanges(e appcore.Emitter, ch apifiles.Changes) {
 }
 
 // emitEnvironments pushes environment changes on their own channel, same payload shape.
-func emitEnvironments(e appcore.Emitter, changes ...ApiDataChange) {
+func emitEnvironments(e appevent.Emitter, changes ...ApiDataChange) {
 	e.Emit(ChannelEnvironmentsChanged, ApiDataChanged{Changes: changes})
 }
 
 // EmitEnvironmentChanges pushes what an environment file load or write made stale, as one event.
-func EmitEnvironmentChanges(e appcore.Emitter, ch environments.Changes) {
+func EmitEnvironmentChanges(e appevent.Emitter, ch environments.Changes) {
 	var out []ApiDataChange
 	if ch.List {
 		out = append(out, environmentsChange())

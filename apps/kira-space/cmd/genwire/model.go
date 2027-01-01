@@ -292,6 +292,13 @@ func (u *universe) named(n *types.Named, path string) (*rtype, error) {
 		return &rtype{kind: kindDecl, decl: d}, nil
 	}
 	if obj.Pkg() != nil {
+		to, err := u.sameAs(n)
+		if err != nil {
+			return nil, err
+		}
+		if to != n {
+			return u.rust(to, path)
+		}
 		if t, ok, err := u.mapped(n, path); ok {
 			return t, err
 		}
@@ -309,6 +316,35 @@ func (u *universe) named(n *types.Named, path string) (*rtype, error) {
 		return u.namedBasic(n, under, path)
 	}
 	return u.rust(n.Underlying(), path)
+}
+
+// sameWire names the types written as another Go type: a package that may not import the owner
+// declares the same shape.
+var sameWire = map[string][2]string{
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge.IDArgs": {
+		"github.com/kirathecat/kira-studio/internal/prompts", "IDArgs",
+	},
+}
+
+// sameAs is the type n is written as.
+func (u *universe) sameAs(n *types.Named) (*types.Named, error) {
+	obj := n.Obj()
+	if obj.Pkg() == nil {
+		return n, nil
+	}
+	to, ok := sameWire[obj.Pkg().Path()+"."+obj.Name()]
+	if !ok {
+		return n, nil
+	}
+	t, err := u.lookup(to[0], to[1])
+	if err != nil {
+		return nil, err
+	}
+	named, ok := t.(*types.Named)
+	if !ok {
+		return nil, fmt.Errorf("%s.%s is not a named type", to[0], to[1])
+	}
+	return named, nil
 }
 
 // mapped is n's type when a table names it; ok is false when none does.

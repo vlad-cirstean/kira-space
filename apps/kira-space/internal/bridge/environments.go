@@ -2,7 +2,7 @@ package bridge
 
 import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -12,7 +12,7 @@ import (
 // EnvironmentsService serves the environment list, its lifecycle, the active selection and the
 // variables a request reads.
 type EnvironmentsService struct {
-	Deps  appcore.Deps
+	Deps  blockcore.Deps
 	Files *environments.Store
 	Agent *agentapi.Service
 }
@@ -100,7 +100,7 @@ func (s *EnvironmentsService) SetActive(args EnvironmentsIDArgs) error {
 	if err := s.Deps.Repos.Environments.SetActive(args.ID); err != nil {
 		return ipcerr.InternalErr(err)
 	}
-	emitEnvironments(s.Deps.Events, environmentsChange())
+	emitEnvironments(s.Deps.Out.Events, environmentsChange())
 	return nil
 }
 

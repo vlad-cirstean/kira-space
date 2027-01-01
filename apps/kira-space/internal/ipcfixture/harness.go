@@ -8,7 +8,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
@@ -120,7 +120,7 @@ func NewApp(t *testing.T) *App {
 	}
 	t.Cleanup(files.Close)
 
-	pre := preconnect.New()
+	pre := preconnect.New(nil)
 	connectionsSvc = connections.New(connections.Deps{
 		Conns: r.Connections, Files: files, Metadata: r.Metadata, Backend: router, Preconnect: pre,
 	})
@@ -133,9 +133,10 @@ func NewApp(t *testing.T) *App {
 	maskKeysRepo := repos.NewMaskKeys(db.DB, cipher)
 	maskRulesSvc = maskrules.New(r.MaskRules, maskKeysRepo, files)
 
-	appDeps := appcore.Deps{
-		DB: db.DB, Repos: r, Connections: connectionsSvc, ConnectionFiles: files, Tree: treeSvc, Router: router,
-		MaskRules: maskRulesSvc,
+	appDeps := blockcore.Deps{
+		DB: db.DB, Repos: repos.NewBlockRepos(db.DB, cipher), Connections: connectionsSvc, ConnectionFiles: files,
+		Tree: treeSvc, Router: router, MaskRules: maskRulesSvc,
+		Out: blockcore.Out{Events: discardEmitter{}},
 	}
 
 	app.Files, app.Connections, app.Tree = files, connectionsSvc, treeSvc

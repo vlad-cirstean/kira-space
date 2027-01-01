@@ -2,10 +2,11 @@ package bridge
 
 import (
 	"errors"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
+	"github.com/kirathecat/kira-studio/internal/appevent"
 	"slices"
 	"strings"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/maskreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/maskrules"
@@ -23,7 +24,7 @@ const maxConnectionSecretBytes = 64 << 10
 type ConnectionConfigChangedEvent struct{}
 
 type ConnectionConfigService struct {
-	Deps appcore.Deps
+	Deps blockcore.Deps
 	// Files is the connections folder.
 	Files *connfiles.Loader
 }
@@ -92,7 +93,7 @@ func (s *ConnectionConfigService) DeleteFile(args ConnectionFileArgs) error {
 		}
 		return connfiles.IPCError(err)
 	}
-	s.Deps.Events.Emit(ChannelConnectionConfigChanged, ConnectionConfigChangedEvent{})
+	s.Deps.Out.Events.Emit(ChannelConnectionConfigChanged, ConnectionConfigChangedEvent{})
 	return nil
 }
 
@@ -140,7 +141,7 @@ func (s *ConnectionConfigService) SetSecret(args ConnectionSecretArgs) (connfile
 	if err := s.Files.PutSecret(args.Kind, args.Name, args.Value); err != nil {
 		return connfiles.View{}, ipcerr.Wrap(err)
 	}
-	s.Deps.Events.Emit(ChannelConnectionConfigChanged, ConnectionConfigChangedEvent{})
+	s.Deps.Out.Events.Emit(ChannelConnectionConfigChanged, ConnectionConfigChangedEvent{})
 	return s.View()
 }
 
@@ -152,7 +153,7 @@ type ConnectionFiltersChangedEvent struct {
 }
 
 // EmitConnectionChanges pushes what a connection file load or write made stale.
-func EmitConnectionChanges(e appcore.Emitter, masks *maskrules.Service, review *maskreview.Service, ch connfiles.Changes) {
+func EmitConnectionChanges(e appevent.Emitter, masks *maskrules.Service, review *maskreview.Service, ch connfiles.Changes) {
 	for _, c := range ch.Items {
 		if c.New == nil {
 			continue

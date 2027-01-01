@@ -1,7 +1,7 @@
 package bridge
 
 import (
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -10,7 +10,7 @@ import (
 // VariablesService serves the variable rows of collections and environments, their history and the
 // gated reveal.
 type VariablesService struct {
-	Deps appcore.Deps
+	Deps blockcore.Deps
 }
 
 // VariablesScopeArgs names one scope's owner: 'collection' or 'environment' plus that table's id.

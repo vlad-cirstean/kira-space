@@ -4,11 +4,12 @@ package prepared
 
 import (
 	"fmt"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 	"sync"
 	"time"
 
 	"github.com/kirathecat/kira-studio/internal/ids"
-	"github.com/kirathecat/kira-studio/internal/prompts"
 )
 
 type Kind string
@@ -18,6 +19,9 @@ const (
 	KindCurl   Kind = "curl"
 	KindScript Kind = "script"
 )
+
+// promptKind is the core's prompt kind of a prepared item.
+const promptKind = "prepared"
 
 const (
 	maxPending      = 16
@@ -41,14 +45,14 @@ func (e ErrFull) Error() string {
 
 // Store is safe for concurrent use.
 type Store struct {
-	sink prompts.Sink
+	sink out.Prompts
 
 	mu    sync.Mutex
 	items map[string]Item
 	bytes int
 }
 
-func New(sink prompts.Sink) *Store {
+func New(sink out.Prompts) *Store {
 	return &Store{sink: sink, items: map[string]Item{}}
 }
 
@@ -64,10 +68,7 @@ func (s *Store) Put(it Item, title string) (string, error) {
 	s.bytes += len(it.Text)
 	if s.sink != nil {
 		// Under mu so a fast Take cannot Close before this Open.
-		s.sink.Open(prompts.Prompt{
-			ID: prompts.ID(prompts.KindPrepared, id), Kind: prompts.KindPrepared, Ref: id, Title: title,
-			CreatedAt: time.Now().UnixMilli(),
-		})
+		s.sink.Open(door.PromptOpen{Kind: promptKind, Ref: id, Title: title, CreatedAt: time.Now().UnixMilli()})
 	}
 	return id, nil
 }
@@ -83,7 +84,7 @@ func (s *Store) Take(id string) (Item, bool) {
 	delete(s.items, id)
 	s.bytes -= len(it.Text)
 	if s.sink != nil {
-		s.sink.Close(prompts.ID(prompts.KindPrepared, id))
+		s.sink.Close(door.PromptRef{Kind: promptKind, Ref: id})
 	}
 	return it, true
 }

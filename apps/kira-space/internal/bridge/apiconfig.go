@@ -1,13 +1,15 @@
 package bridge
 
 import (
+	"context"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reveal"
 	"log/slog"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/secrets"
@@ -19,7 +21,7 @@ const maxApiSecretBytes = 64 << 10
 // ApiConfigService is the Api module's config surface: file status, secret names (never values) and
 // write-only secret edits, over the collection and environment files together.
 type ApiConfigService struct {
-	Deps  appcore.Deps
+	Deps  blockcore.Deps
 	Files *apifiles.Store
 	Env   *environments.Store
 }
@@ -145,20 +147,20 @@ func (s *ApiConfigService) DeleteSecret(args ApiSecretNameArgs) (ApiConfigView, 
 
 func (s *ApiConfigService) emitConfig(owner string) {
 	if owner == environments.SecretOwner {
-		emitEnvironments(s.Deps.Events, configChange())
+		emitEnvironments(s.Deps.Out.Events, configChange())
 		return
 	}
-	emitApiData(s.Deps.Events, configChange())
+	emitApiData(s.Deps.Out.Events, configChange())
 }
 
 // VariablesEditService edits variables in collection and environment files together: one batch
 // validates every file before the first write.
 type VariablesEditService struct {
-	Deps  appcore.Deps
+	Deps  blockcore.Deps
 	Files *apifiles.Store
 	Env   *environments.Store
 	// Auth gates Unlock; the shared authorizer, so one grace window.
-	Auth *localauth.Authorizer
+	Auth out.Auth
 }
 
 const maxVariableEdits = 500
@@ -272,15 +274,15 @@ func (s *VariablesEditService) Unlock(args ApiUnlockArgs) (ApiUnlockResult, erro
 		e.Confirmed = true
 		edits[i] = e
 	}
-	outcome, err := s.Auth.Authorize(unlockReason, args.Confirmed)
-	if err != nil {
+	outcome, _, err := reveal.Gated(context.Background(), s.Auth, unlockReason, args.Confirmed,
+		func() (*string, error) { return nil, nil })
+	switch outcome {
+	case reveal.AuthError:
 		slog.Warn("local authentication errored before unlock", "scope", "apiconfig", "err", err)
 		return ApiUnlockResult{}, ipcerr.InternalErr(err)
-	}
-	switch outcome {
-	case localauth.Cancelled:
+	case reveal.Cancelled:
 		return ApiUnlockResult{Outcome: UnlockCancelled}, nil
-	case localauth.Unavailable:
+	case reveal.ConfirmationRequired:
 		return ApiUnlockResult{Outcome: UnlockConfirmationRequired}, nil
 	}
 	if err := s.commit(edits); err != nil {

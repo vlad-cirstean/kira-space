@@ -1,14 +1,14 @@
 package bridge
 
 import (
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 // ResponseHistoryService is the CollectionsService shape over Deps.Repos.ResponseHistory, with no
 // op-log row: each method is one local read or write.
-type ResponseHistoryService struct{ Deps appcore.Deps }
+type ResponseHistoryService struct{ Deps blockcore.Deps }
 
 // scopeKey computes the scope a history row's GENERATED column does (itemId, else "tab:"+tabId), so
 // Go and SQLite agree.

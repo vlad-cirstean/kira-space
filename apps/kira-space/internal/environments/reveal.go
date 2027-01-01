@@ -1,11 +1,12 @@
 package environments
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reveal"
 	"log/slog"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
@@ -76,7 +77,7 @@ func (s *Service) revealHistoryValue(historyID string) (string, error) {
 }
 
 func (s *Service) reveal(reason, id string, confirmed bool, decrypt func(string) (string, error), subject string) RevealResult {
-	outcome, value, err := localauth.Gated(s.deps.Auth.Authorize, reason, confirmed, func() (*string, error) {
+	outcome, value, err := reveal.Gated(context.Background(), s.deps.Auth, reason, confirmed, func() (*string, error) {
 		v, err := decrypt(id)
 		if err != nil {
 			return nil, err
@@ -84,16 +85,16 @@ func (s *Service) reveal(reason, id string, confirmed bool, decrypt func(string)
 		return &v, nil
 	})
 	switch outcome {
-	case localauth.GateAuthError:
+	case reveal.AuthError:
 		msg := err.Error()
 		slog.Warn("local authentication errored before reveal", "scope", "environments", "subject", subject, "id", id, "err", msg)
 		return RevealResult{Outcome: OutcomeError, Error: &msg}
-	case localauth.GateCancelled:
+	case reveal.Cancelled:
 		// The user cancelled on purpose: no message, that would nag.
 		return RevealResult{Outcome: OutcomeCancelled}
-	case localauth.GateConfirmationRequired:
+	case reveal.ConfirmationRequired:
 		return RevealResult{Outcome: OutcomeConfirmationRequired}
-	case localauth.GateFetchError:
+	case reveal.FetchError:
 		msg := err.Error()
 		slog.Warn("reveal failed", "scope", "environments", "subject", subject, "id", id, "err", msg)
 		return RevealResult{Outcome: OutcomeError, Error: &msg}

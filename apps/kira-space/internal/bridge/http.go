@@ -4,11 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"log/slog"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -17,7 +18,7 @@ import (
 
 // HttpService runs one outbound HTTP request through the DB adapters' op scheduler.
 type HttpService struct {
-	Deps appcore.Deps
+	Deps blockcore.Deps
 }
 
 // HttpSendArgs adds op-log addressing to httpclient.Request; TabID lets the Operations panel find a
@@ -50,11 +51,11 @@ func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.R
 		return httpclient.Response{}, ipcerr.Required("tabId")
 	}
 
-	settings, err := s.Deps.Repos.Settings.GetAll()
+	settings, err := s.Deps.Out.Settings.Get(context.Background(), door.Empty{})
 	if err != nil {
 		return httpclient.Response{}, ipcerr.InternalErr(err)
 	}
-	opts := resolveSendOptions(settings.Api, args.Options, args.Incognito)
+	opts := resolveSendOptions(model.ApiSettings(settings.Api), args.Options, args.Incognito)
 
 	tabID := args.TabID
 	spec := adapterhost.OpSpec{ConnectionID: nil, Kind: "http", OpID: args.OpID, TabID: &tabID, Incognito: args.Incognito}

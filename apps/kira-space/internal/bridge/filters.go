@@ -1,9 +1,9 @@
 package bridge
 
 import (
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"strings"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/configfs"
@@ -13,7 +13,7 @@ import (
 // FiltersService reads and edits the left panel visibility in a connection's file, the file being
 // the source and the tree section its node.
 type FiltersService struct {
-	Deps appcore.Deps
+	Deps blockcore.Deps
 }
 
 type FiltersListArgs struct {

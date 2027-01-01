@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
@@ -12,7 +12,7 @@ import (
 // ConnectionsService id-taking methods must reject a bare id before touching connections.Service;
 // Deps.Connections is nil on purpose, so a missing guard panics.
 func TestConnectionsServiceRejectsBareID(t *testing.T) {
-	svc := &bridge.ConnectionsService{Deps: appcore.Deps{}}
+	svc := &bridge.ConnectionsService{Deps: blockcore.Deps{}}
 
 	assertContract := func(t *testing.T, err error) {
 		t.Helper()

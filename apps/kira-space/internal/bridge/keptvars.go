@@ -1,14 +1,16 @@
 package bridge
 
 import (
+	"context"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reveal"
 	"log/slog"
 	"sync"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
@@ -22,10 +24,10 @@ type KeptChanged struct {
 
 // KeptRetention reads keptvars.Options.Retention per Put; a read failure falls back to the default
 // with one warning.
-func KeptRetention(settings *repos.SettingsRepo) func() time.Duration {
+func KeptRetention(settings out.Settings) func() time.Duration {
 	var warn sync.Once
 	return func() time.Duration {
-		all, err := settings.GetAll()
+		all, err := settings.Get(context.Background(), door.Empty{})
 		if err != nil {
 			warn.Do(func() {
 				slog.Warn("temporary variables: read retention, using one hour", "scope", "keptvars", "err", err)
@@ -41,11 +43,11 @@ func KeptRetention(settings *repos.SettingsRepo) func() time.Duration {
 type KeptVarsService struct {
 	Store *keptvars.Store
 	// Settings gives the retention shown in the view.
-	Settings *repos.SettingsRepo
+	Settings out.Settings
 	// TaskTitle names an ADE task for the scope label.
 	TaskTitle func(taskID string) string
 	// Auth gates Reveal; shared authorizer, so one grace window.
-	Auth *localauth.Authorizer
+	Auth out.Auth
 	// Staged reads a secret value a held result will keep.
 	Staged StagedSecrets
 }
@@ -89,7 +91,7 @@ type KeptList struct {
 }
 
 func (s *KeptVarsService) List() (KeptList, error) {
-	all, err := s.Settings.GetAll()
+	all, err := s.Settings.Get(context.Background(), door.Empty{})
 	if err != nil {
 		return KeptList{}, ipcerr.InternalErr(err)
 	}
@@ -191,17 +193,17 @@ func (s *KeptVarsService) Reveal(args KeptRevealArgs) (KeptReveal, error) {
 
 // reveal runs fetch behind the local-auth gate.
 func (s *KeptVarsService) reveal(confirmed bool, fetch func() (*string, error)) (KeptReveal, error) {
-	outcome, value, err := localauth.Gated(s.Auth.Authorize, keptRevealReason, confirmed, fetch)
+	outcome, value, err := reveal.Gated(context.Background(), s.Auth, keptRevealReason, confirmed, fetch)
 	switch outcome {
-	case localauth.GateCancelled:
+	case reveal.Cancelled:
 		return KeptReveal{Outcome: environments.OutcomeCancelled}, nil
-	case localauth.GateConfirmationRequired:
+	case reveal.ConfirmationRequired:
 		return KeptReveal{Outcome: environments.OutcomeConfirmationRequired}, nil
-	case localauth.GateAuthError:
+	case reveal.AuthError:
 		slog.Warn("local authentication errored before reveal", "scope", "keptvars", "err", err)
 		msg := err.Error()
 		return KeptReveal{Outcome: environments.OutcomeError, Error: &msg}, nil
-	case localauth.GateFetchError:
+	case reveal.FetchError:
 		return KeptReveal{}, err
 	}
 	return KeptReveal{Outcome: environments.OutcomeRevealed, Value: value}, nil

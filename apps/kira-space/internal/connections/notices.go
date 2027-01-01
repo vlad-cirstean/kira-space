@@ -2,8 +2,8 @@ package connections
 
 import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
@@ -36,17 +36,18 @@ func (s *Service) syncNotices(list []model.ConnectionSummary) {
 			continue
 		}
 		held[c.ID] = true
-		s.deps.Prompts.Open(prompts.Prompt{ID: noticeID(c.ID), Kind: prompts.KindMcpHeld, Ref: c.ID, Title: title})
+		s.deps.Prompts.Open(door.PromptOpen{Kind: noticeKind, Ref: c.ID, Title: title})
 	}
 	for id := range s.noticed {
 		if !held[id] {
-			s.deps.Prompts.Close(noticeID(id))
+			s.deps.Prompts.Close(door.PromptRef{Kind: noticeKind, Ref: id})
 		}
 	}
 	s.noticed = held
 }
 
-func noticeID(id string) string { return prompts.ID(prompts.KindMcpHeld, id) }
+// noticeKind is the core's prompt kind of these notices.
+const noticeKind = "mcp-held"
 
 // DismissMcpNotice keeps the connection closed to agents and drops its notice.
 func (s *Service) DismissMcpNotice(id string) error {

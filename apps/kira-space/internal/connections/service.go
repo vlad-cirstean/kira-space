@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reveal"
 	"log/slog"
 	"reflect"
 	"sort"
@@ -14,7 +16,6 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/preconnect"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
@@ -22,7 +23,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/notify"
-	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/internal/secrets"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
@@ -81,11 +81,6 @@ const (
 	revealURIReason = "reveal a saved connection URI."
 )
 
-// Authorizer is the reveal gate (localauth.Authorizer); an interface so tests inject outcomes.
-type Authorizer interface {
-	Authorize(reason string, confirmed bool) (localauth.Outcome, error)
-}
-
 // Deps is everything the service needs from the rest of the app.
 type Deps struct {
 	// Conns reads the projected rows; only connfiles writes them.
@@ -93,11 +88,11 @@ type Deps struct {
 	// Files is the connections folder: the source of every connection's config and secret refs.
 	Files      *connfiles.Loader
 	Metadata   *repos.MetadataCacheRepo
-	Auth       Authorizer
+	Auth       out.Auth
 	Backend    Backend
 	Preconnect *preconnect.Supervisor
 	// Prompts takes the upgrade notices; nil drops them.
-	Prompts prompts.Sink
+	Prompts out.Prompts
 }
 
 // attempt is one in-flight Connect(id) shared per id; cancel lets Disconnect/Remove abort it so it
@@ -476,18 +471,18 @@ func (s *Service) Reveal(id string, confirmed bool) RevealResult {
 		}
 		return v, err
 	}
-	outcome, value, err := localauth.Gated(s.deps.Auth.Authorize, reason, confirmed, fetch)
+	outcome, value, err := reveal.Gated(context.Background(), s.deps.Auth, reason, confirmed, fetch)
 	switch outcome {
-	case localauth.GateAuthError:
+	case reveal.AuthError:
 		msg := errorMessage(err)
 		slog.Warn("local authentication errored before reveal", "scope", "connections", "id", id, "err", msg)
 		return RevealResult{Outcome: revealOutcomeError, Error: &msg}
-	case localauth.GateCancelled:
+	case reveal.Cancelled:
 		// A deliberate cancel gets no message.
 		return RevealResult{Outcome: revealOutcomeCancelled}
-	case localauth.GateConfirmationRequired:
+	case reveal.ConfirmationRequired:
 		return RevealResult{Outcome: revealOutcomeConfirmationRequired}
-	case localauth.GateFetchError:
+	case reveal.FetchError:
 		msg := errorMessage(err)
 		slog.Warn("secret reveal failed", "scope", "connections", "id", id, "err", msg)
 		return RevealResult{Outcome: revealOutcomeError, Error: &msg}

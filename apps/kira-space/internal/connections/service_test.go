@@ -14,7 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/preconnect"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -147,20 +147,20 @@ func (b *fakeBackend) lastConnectConfig() model.ResolvedConnectionConfig {
 
 type fakeAuthorizer struct {
 	mu            sync.Mutex
-	outcome       localauth.Outcome
+	outcome       door.AuthOutcome
 	err           error
 	calls         int
 	lastConfirmed bool
 }
 
-func newFakeAuthorizer() *fakeAuthorizer { return &fakeAuthorizer{outcome: localauth.Granted} }
+func newFakeAuthorizer() *fakeAuthorizer { return &fakeAuthorizer{outcome: door.AuthGranted} }
 
-func (f *fakeAuthorizer) Authorize(reason string, confirmed bool) (localauth.Outcome, error) {
+func (f *fakeAuthorizer) Authorize(_ context.Context, a door.AuthorizeArgs) (door.Authorization, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.calls++
-	f.lastConfirmed = confirmed
-	return f.outcome, f.err
+	f.lastConfirmed = a.Confirmed
+	return door.Authorization{Outcome: f.outcome}, f.err
 }
 
 // harness wires migrated SQLite, a connections folder with secret store, fake backend and
@@ -194,7 +194,7 @@ func newHarness(t *testing.T) *harness {
 	if !cipher.Status().Available {
 		t.Fatalf("cipher unavailable: %+v", cipher.Status())
 	}
-	pre := preconnect.New()
+	pre := preconnect.New(nil)
 	backend := newFakeBackend()
 	auth := newFakeAuthorizer()
 

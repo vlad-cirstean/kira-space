@@ -553,7 +553,7 @@ func Build(opts Options) (*Wired, error) {
 		Agent: w.Agents, ContextFile: w.AgentContext.ContextFile, AgentConfig: w.agentConfig(),
 		Hermetic:    hermetic,
 		Servers:     agentcfg.ServerSource{Store: w.AgentSettings, Hermetic: hermetic},
-		Environment: deps.Environments.RunEnv,
+		Environment: w.runEnv,
 	}
 	if opts.Clock != nil {
 		runs.Now = opts.Clock.Now

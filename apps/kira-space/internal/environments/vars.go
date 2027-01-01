@@ -1,7 +1,7 @@
 package environments
 
 import (
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
@@ -17,18 +17,12 @@ type SecretStore interface {
 	Reveal(name string) (string, error)
 }
 
-// Authorizer is connections.Service's seam, redeclared so tests inject outcomes without a real
-// clock or OS-auth probe.
-type Authorizer interface {
-	Authorize(reason string, confirmed bool) (localauth.Outcome, error)
-}
-
 // Deps is everything the service needs: the rows and secret namespace of each layer. The repos
 // hold the Cipher only for a history entry's old sealed value.
 type Deps struct {
 	Env         *repos.EnvironmentsRepo
 	Collections *repos.VariablesRepo
-	Auth        Authorizer
+	Auth        out.Auth
 	EnvSecrets  SecretStore
 	CollSecrets SecretStore
 }
@@ -48,8 +42,7 @@ type BindingSource func(collectionID string) (b Binding, found bool, err error)
 // store is handed in after both exist.
 func (s *Service) UseBindings(src BindingSource) { s.bindings = src }
 
-// NewService takes the *localauth.Authorizer app wiring also passes connections.Service, so the
-// 5-minute reveal grace is shared.
-func NewService(env *repos.EnvironmentsRepo, collections *repos.VariablesRepo, auth *localauth.Authorizer, envSecrets, collSecrets SecretStore) *Service {
+// NewService takes the auth connections.Service gets too, so the reveal grace is shared.
+func NewService(env *repos.EnvironmentsRepo, collections *repos.VariablesRepo, auth out.Auth, envSecrets, collSecrets SecretStore) *Service {
 	return &Service{deps: Deps{Env: env, Collections: collections, Auth: auth, EnvSecrets: envSecrets, CollSecrets: collSecrets}}
 }

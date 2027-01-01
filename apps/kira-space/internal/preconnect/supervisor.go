@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 	"io"
 	"log/slog"
 	"net"
@@ -18,7 +20,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/drainread"
 	"github.com/kirathecat/kira-studio/internal/notify"
-	"github.com/kirathecat/kira-studio/internal/procroots"
 )
 
 // Kind values are the Start discriminant.
@@ -130,10 +131,13 @@ type Supervisor struct {
 	mu      sync.Mutex
 	entries map[string]*entry
 	exits   notify.Emitter[Exit]
+	// procs counts the children in the app's metrics.
+	procs out.Processes
 }
 
-func New() *Supervisor {
-	return &Supervisor{entries: make(map[string]*entry)}
+// New takes where to report each child process; nil reports nowhere.
+func New(procs out.Processes) *Supervisor {
+	return &Supervisor{entries: make(map[string]*entry), procs: procs}
 }
 
 // OnExit registers fn for every exit after arming (or found dead-on-arm); returns an unsubscribe
@@ -155,7 +159,7 @@ func (s *Supervisor) Start(ctx context.Context, connectionID, command string, re
 		s.killEntry(connectionID, existing)
 	}
 
-	e, outcomeCh, err := spawn(connectionID, command)
+	e, outcomeCh, err := s.spawn(connectionID, command)
 	if err != nil {
 		return Start{}, err
 	}
@@ -280,7 +284,7 @@ func (w *startWait) stop() {
 }
 
 // spawn starts command in its own process group; returns its entry and the exit-outcome channel.
-func spawn(connectionID, command string) (*entry, chan outcome, error) {
+func (s *Supervisor) spawn(connectionID, command string) (*entry, chan outcome, error) {
 	dir, err := os.UserHomeDir()
 	if err != nil {
 		return nil, nil, fmt.Errorf("Pre-connect script could not start: %w", err)
@@ -310,7 +314,7 @@ func spawn(connectionID, command string) (*entry, chan outcome, error) {
 	}
 	_ = stderrW.Close()
 	e.pid = cmd.Process.Pid
-	untrack := procroots.Scripts.Track(e.pid)
+	s.track(e.pid, true)
 
 	e.stderr = drainread.New(stderrR, func() { _ = stderrR.SetReadDeadline(time.Now()) })
 	go func() {
@@ -322,7 +326,7 @@ func spawn(connectionID, command string) (*entry, chan outcome, error) {
 	outcomeCh := make(chan outcome, 1)
 	go func() {
 		out := classifyExit(cmd.Wait())
-		untrack()
+		s.track(e.pid, false)
 		if syscall.Kill(-e.pid, 0) == syscall.ESRCH {
 			close(e.groupGone)
 		} else {
@@ -332,6 +336,12 @@ func spawn(connectionID, command string) (*entry, chan outcome, error) {
 		close(e.exited)
 	}()
 	return e, outcomeCh, nil
+}
+
+func (s *Supervisor) track(pid int, alive bool) {
+	if s.procs != nil {
+		s.procs.Track(door.Process{Pid: pid, Alive: alive})
+	}
 }
 
 // finishExit classifies a script that exited before it was ready.

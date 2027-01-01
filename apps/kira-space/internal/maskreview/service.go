@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 	"log/slog"
 	"slices"
 	"strings"
@@ -14,7 +16,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tableref"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tree"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
@@ -93,7 +94,7 @@ type Deps struct {
 		ListForConnection(id string) ([]string, error)
 	}
 	// Prompts receives the review popup; nil drops it.
-	Prompts prompts.Sink
+	Prompts out.Prompts
 	Now     func() time.Time
 	// MaxContainers and MaxColumns override the caps (tests); 0 takes the defaults.
 	MaxContainers, MaxColumns int
@@ -463,11 +464,12 @@ func (s *Service) check(ctx context.Context, summary model.ConnectionSummary, o 
 	return e, nil
 }
 
-func promptID(id string) string { return prompts.ID(prompts.KindMasking, id) }
+// promptKind is the core's prompt kind of the masking popup.
+const promptKind = "masking"
 
 func (s *Service) closePrompt(id string) {
 	if s.d.Prompts != nil {
-		s.d.Prompts.Close(promptID(id))
+		s.d.Prompts.Close(door.PromptRef{Kind: promptKind, Ref: id})
 	}
 }
 
@@ -480,8 +482,8 @@ func (s *Service) syncPrompt(summary model.ConnectionSummary, e *entry) {
 		s.closePrompt(summary.ID)
 		return
 	}
-	s.d.Prompts.Open(prompts.Prompt{
-		ID: promptID(summary.ID), Kind: prompts.KindMasking, Ref: summary.ID,
+	s.d.Prompts.Open(door.PromptOpen{
+		Kind: promptKind, Ref: summary.ID,
 		Title: i18n.T("backend.prompt.masking.title", map[string]string{"name": summary.Name}),
 	})
 }

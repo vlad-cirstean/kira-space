@@ -3,8 +3,8 @@ package bridge
 import (
 	"database/sql"
 	"errors"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
@@ -12,7 +12,7 @@ import (
 // MaskRulesService is the Privacy tab and header menu surface; arguments are checked with
 // ipcerr.BadRequest here.
 type MaskRulesService struct {
-	Deps appcore.Deps
+	Deps blockcore.Deps
 }
 
 // writeErr labels write failures: caller-input problems are E_BAD_REQUEST, anything else
@@ -56,7 +56,7 @@ func (s *MaskRulesService) broadcastRules(connectionID string, keyRegenerated bo
 	if err != nil {
 		return
 	}
-	s.Deps.Events.Emit(ChannelMaskRulesChanged, MaskRulesChangedEvent{
+	s.Deps.Out.Events.Emit(ChannelMaskRulesChanged, MaskRulesChangedEvent{
 		ConnectionID:   connectionID,
 		Rules:          rows,
 		KeyRegenerated: keyRegenerated,

@@ -3,18 +3,18 @@ package bridge
 import (
 	"context"
 	"errors"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"log/slog"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/queryplan"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 // ConsoleService is the SQL console's own ops that are more than a data:execute passthrough.
 type ConsoleService struct {
-	Deps appcore.Deps
+	Deps blockcore.Deps
 }
 
 // ConsoleExplainArgs carries the source statements; Go composes the EXPLAIN text.

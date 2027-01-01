@@ -1,14 +1,14 @@
 package bridge
 
 import (
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 type ConnectionsService struct {
-	Deps appcore.Deps
+	Deps blockcore.Deps
 }
 
 func (s *ConnectionsService) List() ([]model.ConnectionSummary, error) {

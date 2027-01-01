@@ -3,12 +3,12 @@ package bridge
 import (
 	"encoding/json"
 	"errors"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"io"
 	"path/filepath"
 	"strconv"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/postman"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -24,7 +24,7 @@ import (
 // CollectionsService guards and translates errors like QueriesService; Go reads and writes the
 // file, as renderer chunking of 10-50 MB would take 20-100 round trips.
 type CollectionsService struct {
-	Deps  appcore.Deps
+	Deps  blockcore.Deps
 	Files *apifiles.Store
 	// Env takes imported Postman environments.
 	Env *environments.Store
@@ -518,10 +518,10 @@ func (s *CollectionsService) Import(args CollectionsImportArgs) (ImportResult, e
 		changes = append(changes, treeChange())
 	}
 	if len(changes) > 0 {
-		emitApiData(s.Deps.Events, changes...)
+		emitApiData(s.Deps.Out.Events, changes...)
 	}
 	if envsChanged {
-		emitEnvironments(s.Deps.Events, environmentsChange())
+		emitEnvironments(s.Deps.Out.Events, environmentsChange())
 	}
 	return result, nil
 }

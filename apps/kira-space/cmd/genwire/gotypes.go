@@ -175,6 +175,10 @@ func ownsJSON(t types.Type) bool {
 }
 
 func (g *goGen) visitNamed(n *types.Named, path string) error {
+	n, err := g.u.sameAs(n)
+	if err != nil {
+		return err
+	}
 	obj := n.Obj()
 	if obj.Pkg() == nil || g.seen[n] {
 		return nil
@@ -303,6 +307,10 @@ func (f *goFile) expr(t types.Type) string {
 }
 
 func (f *goFile) named(n *types.Named) string {
+	// visit resolved n already, so a lookup cannot fail here.
+	if to, err := f.g.u.sameAs(n); err == nil {
+		n = to
+	}
 	obj := n.Obj()
 	if obj.Pkg() == nil {
 		return obj.Name()
