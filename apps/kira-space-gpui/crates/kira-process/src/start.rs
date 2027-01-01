@@ -14,7 +14,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use process_wrap::tokio::{CommandWrap, ProcessSession};
 use rustix::process::Pid;
-use tokio::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command};
+use tokio::process::{Child, ChildStderr, ChildStdin, ChildStdout};
 
 use crate::locate::program_path;
 use crate::run::Env;
@@ -35,22 +35,24 @@ pub struct Piped {
     pub stderr: ChildStderr,
 }
 
-/// The command of `argv` with exactly `env`, dying with the thread that starts it
-/// ([`kira_os::child::die_with_parent`], so see there before choosing that thread).
-pub(crate) fn owned_command(
+/// The command of `argv` in `dir` with exactly `env`. A bare name is looked up in this process's
+/// `PATH`, not in the child's.
+pub(crate) fn command_of(
     argv: &[OsString],
     env: Env,
     dir: Option<&Path>,
-) -> io::Result<Command> {
+) -> io::Result<CommandWrap> {
     let Some((program, args)) = argv.split_first() else {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, "empty argv"));
     };
     let found = program_path(program)?;
-    let mut command = Command::new(
+    let mut wrapped = CommandWrap::with_new(
         found
             .as_deref()
             .map_or(program.as_os_str(), Path::as_os_str),
+        |_| {},
     );
+    let command = wrapped.command_mut();
     if found.is_some() {
         command.arg0(program);
     }
@@ -58,8 +60,19 @@ pub(crate) fn owned_command(
     if let Some(dir) = dir {
         command.current_dir(dir);
     }
-    kira_os::child::die_with_parent(command.as_std_mut());
-    Ok(command)
+    Ok(wrapped)
+}
+
+/// [`command_of`] dying with the thread that starts it ([`kira_os::child::die_with_parent`], so
+/// see there before choosing that thread).
+pub(crate) fn owned_command(
+    argv: &[OsString],
+    env: Env,
+    dir: Option<&Path>,
+) -> io::Result<CommandWrap> {
+    let mut wrapped = command_of(argv, env, dir)?;
+    kira_os::child::die_with_parent(wrapped.command_mut().as_std_mut());
+    Ok(wrapped)
 }
 
 pub(crate) fn pid_of(child: &Child) -> io::Result<Pid> {
@@ -73,12 +86,12 @@ pub(crate) fn pid_of(child: &Child) -> io::Result<Pid> {
 /// Starts `argv` on pipes, in a session of its own. On Linux the child dies with the calling
 /// thread. Needs a tokio runtime.
 pub fn piped(argv: &[OsString], env: Env, dir: Option<&Path>) -> io::Result<Piped> {
-    let mut command = owned_command(argv, env, dir)?;
-    command
+    let mut wrapped = owned_command(argv, env, dir)?;
+    wrapped
+        .command_mut()
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let mut wrapped = CommandWrap::from(command);
     wrapped.wrap(ProcessSession);
     // The leader alone: the wrapper's `wait` would reap the whole group.
     let child: Box<dyn Any> = {

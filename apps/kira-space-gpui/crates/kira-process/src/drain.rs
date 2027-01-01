@@ -5,6 +5,7 @@ use std::pin::Pin;
 use std::task::{Context, Poll};
 use std::time::Duration;
 
+use kira_base::clock::deadline;
 use tokio::io::{AsyncRead, ReadBuf};
 use tokio::task::coop::has_budget_remaining;
 use tokio::time::{Instant, Sleep, sleep_until};
@@ -46,6 +47,13 @@ impl<R> Drain<R> {
     }
 }
 
+impl<R> Drain<R> {
+    /// Whether reading ended because the other end was still held, not because it closed.
+    pub fn was_cut(&self) -> bool {
+        self.cut || self.after >= TAIL
+    }
+}
+
 impl<R: AsyncRead + Unpin> AsyncRead for Drain<R> {
     fn poll_read(
         mut self: Pin<&mut Self>,
@@ -77,7 +85,7 @@ impl<R: AsyncRead + Unpin> AsyncRead for Drain<R> {
             return Poll::Pending;
         }
         // A wait that was in progress at the exit counts from here.
-        let since = *this.since.get_or_insert_with(Instant::now);
+        let since = *this.since.get_or_insert_with(|| deadline(Duration::ZERO));
         let left = this.left;
         let timer = this
             .timer

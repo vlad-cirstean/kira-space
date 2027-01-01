@@ -75,7 +75,8 @@ pub fn spawn(
     cols: u16,
     rows: u16,
 ) -> io::Result<Pty> {
-    let command = pty_process::Command::from(start::owned_command(argv, env, dir)?);
+    let command = start::owned_command(argv, env, dir)?.into_command();
+    let command = pty_process::Command::from(command);
     // Held from the opening of the terminal: it is not close-on-exec at once.
     let _starting = start::lock();
     let (pty, pts) = pty_process::open().map_err(failed)?;

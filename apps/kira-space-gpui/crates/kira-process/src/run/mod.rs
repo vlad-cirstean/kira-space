@@ -14,7 +14,7 @@ use std::process::{ExitStatus, Stdio};
 use std::time::Duration;
 
 use kira_base::clock::deadline;
-use process_wrap::tokio::{CommandWrap, ProcessSession};
+use process_wrap::tokio::ProcessSession;
 use rustix::io::Errno;
 use rustix::process::{Pid, Signal, kill_process_group};
 use tokio::io::{AsyncRead, AsyncReadExt as _, AsyncWriteExt as _};
@@ -22,7 +22,6 @@ use tokio::process::ChildStdin;
 use tokio::time::{Instant, sleep_until};
 use tokio_util::sync::CancellationToken;
 
-use crate::locate::program_path;
 use crate::start;
 
 /// The whole environment of a child; a later entry of a name wins.
@@ -152,9 +151,9 @@ pub async fn run(
     if timeout == Some(Duration::ZERO) {
         return Err(invalid("procgroup: Opts.Timeout must be positive"));
     }
-    let Some((program, args)) = argv.split_first() else {
+    if argv.is_empty() {
         return Err(invalid("procgroup: empty argv"));
-    };
+    }
     if cancel.is_cancelled() {
         return Err(io::Error::new(
             io::ErrorKind::Interrupted,
@@ -162,21 +161,8 @@ pub async fn run(
         ));
     }
 
-    let found = program_path(program)?;
-    let mut wrapped = CommandWrap::with_new(
-        found
-            .as_deref()
-            .map_or(program.as_os_str(), Path::as_os_str),
-        |_| {},
-    );
+    let mut wrapped = start::command_of(argv, env, dir)?;
     let command = wrapped.command_mut();
-    if found.is_some() {
-        command.arg0(program);
-    }
-    command.args(args).env_clear().envs(env);
-    if let Some(dir) = dir {
-        command.current_dir(dir);
-    }
     let input = match stdin {
         Stdin::Null => {
             command.stdin(Stdio::null());
