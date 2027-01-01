@@ -18,6 +18,7 @@ kira-messages.workspace = true
 kira-process.workspace = true
 kira-runner-proto.workspace = true
 kira-service.workspace = true
+kira-svc-store.workspace = true
 kira-wire.workspace = true
 percent-encoding.workspace = true
 rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }

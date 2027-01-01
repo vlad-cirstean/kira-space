@@ -1,12 +1,16 @@
-//! What ran before an engine restart: the snapshot, how an observation changes it, and the order
-//! containers start again in. Pure but for the dependency wait; the caller owns the store and the
-//! timer.
+//! What ran before an engine restart: the snapshot, how an observation changes it, the order
+//! containers start again in, and the tracker that watches, stores and restores.
 
+mod actions;
 mod order;
 mod reconcile;
+mod sql;
+mod store;
+mod tracker;
 
 pub use order::{HEALTH_WAIT, depends_on, order, wait_dependencies};
 pub use reconcile::{build_state, item_statuses, rebuild_tracking, reconcile};
+pub use tracker::{BootProbe, Tracker, Watched, bridge_probe};
 
 use std::time::Duration;
 

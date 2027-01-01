@@ -1,11 +1,15 @@
 //! The event watcher and the per-window streams against a fake engine.
 
 #[cfg(test)]
+#[allow(
+    dead_code,
+    reason = "each test binary uses its part of the fake engine"
+)]
 mod fake;
 
 #[cfg(test)]
 mod cases {
-    use std::sync::Arc;
+    use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
     use base64::Engine as _;
@@ -17,9 +21,12 @@ mod cases {
     use kira_svc_docker::engine::Engine;
     use kira_svc_docker::exec::Execs;
     use kira_svc_docker::logs::Logs;
+    use kira_svc_docker::restore::{Timing, Tracker, bridge_probe};
     use kira_svc_docker::stats::Hub;
     use kira_svc_docker::watcher::Watcher;
-    use kira_wire::docker::{ExecOpenArgs, LogsOpenArgs};
+    use kira_svc_store::Db;
+    use kira_svc_store::steps::KIRA;
+    use kira_wire::docker::{ExecOpenArgs, LogsOpenArgs, RestoreArgs};
     use serde_json::{Value, json};
 
     use crate::fake::{Answer, Fake, Seen, env};
@@ -290,5 +297,79 @@ mod cases {
             calls.iter().filter(|call| call.contains("size=1")).count(),
             1
         );
+    }
+
+    #[test]
+    fn a_restarted_engine_leaves_its_containers_to_restore() {
+        // The bridge network's id, and whether the one container runs.
+        let engine_state = Arc::new(Mutex::new(("boot-1", true)));
+        let seen_by_route = engine_state.clone();
+        let bench = Bench::new(move |seen| {
+            let (boot, running) = *seen_by_route.lock().unwrap();
+            let state = if running { "running" } else { "exited" };
+            match seen.call().as_str() {
+                "GET /info" => ok(json!({"ID": "engine-1"})),
+                "GET /networks/bridge" => ok(json!({"Id": boot})),
+                "GET /containers/json?all=1" => ok(json!([
+                    {"Id": "c1", "Names": ["/web"], "State": state},
+                ])),
+                "POST /containers/c1/start" => {
+                    seen_by_route.lock().unwrap().1 = true;
+                    (204, String::new())
+                }
+                _ => ok(json!({"HostConfig": {"RestartPolicy": {"Name": "no"}}})),
+            }
+        });
+        let db = Db::new(kira_svc_store::testkit::fresh(KIRA).unwrap());
+        let tracker = Tracker::new(
+            &bench.ctx,
+            bench.engine.clone(),
+            db.clone(),
+            Timing::default(),
+            bridge_probe(),
+            Box::new(|| false),
+        );
+        let events = bench.events();
+        let ctx = bench.ctx.clone();
+        let engine = bench.engine.clone();
+        bench.run(async move {
+            assert_eq!(tracker.state_now().await.state, "none");
+            *engine_state.lock().unwrap() = ("boot-2", false);
+            let pending = tracker.state_now().await;
+            assert_eq!(pending.state, "pending");
+            assert_eq!(pending.items[0].status, "restorable");
+            gather(&events, "kira:docker:restore", |seen| !seen.is_empty()).await;
+
+            // What was stored outlives the tracker.
+            let after = Tracker::new(
+                &ctx,
+                engine,
+                db,
+                Timing::default(),
+                bridge_probe(),
+                Box::new(|| false),
+            );
+            assert_eq!(after.state_now().await.state, "pending");
+            let refused = after.restore(restore_args("other")).await.unwrap_err();
+            assert_eq!(refused.code, "E_BAD_REQUEST");
+            let done = after.restore(restore_args("c1")).await.unwrap();
+            assert!(done.items[0].ok, "{done:?}");
+            assert_eq!(after.current().state, "none");
+            let late = after.dismiss("engine-1").await.unwrap_err();
+            assert_eq!(late.code, "E_CONFLICT");
+        });
+        assert!(
+            bench
+                .fake
+                .calls()
+                .contains(&"POST /containers/c1/start".to_owned())
+        );
+    }
+
+    fn restore_args(id: &str) -> RestoreArgs {
+        RestoreArgs {
+            engine_id: "engine-1".to_owned(),
+            ids: vec![id.to_owned()],
+        }
     }
 }

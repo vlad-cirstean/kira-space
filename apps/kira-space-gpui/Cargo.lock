@@ -4935,6 +4935,7 @@ dependencies = [
  "kira-process",
  "kira-runner-proto",
  "kira-service",
+ "kira-svc-store",
  "kira-wire",
  "percent-encoding",
  "rustls",
