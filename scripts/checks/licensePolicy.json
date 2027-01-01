@@ -170,6 +170,9 @@
       "log": {
         "reviewed": "2026-12-22"
       },
+      "lru": {
+        "reviewed": "2027-01-01"
+      },
       "lsp-types": {
         "reviewed": "2026-12-22"
       },
