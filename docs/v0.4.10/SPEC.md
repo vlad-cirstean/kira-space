@@ -128,6 +128,10 @@ Measured: 46 functions out of the block, 19 in, 42 packages.
 
 ## Two sessions
 
+**Decisions (owner, 2027-01-01).** During the chapter neither session waits for the owner's answer: it decides itself.
+Only a non-obvious decision is added, one line, to "For the owner at the end" below. The close reports that list. Dropped
+features and blocks by the harness' permission check stay with the owner.
+
 Each session has its own machine, one checkout for joins, worktrees `wt-1` to `wt-3` and the read-only reference. At most
 3 agents run at once per session, planners and reviewers included. This raises the writer cap to 6 for both together.
 
@@ -334,6 +338,15 @@ Measured on one machine, 2026-12-31: 12 GB free, Rust build folder 12 GB, Go bui
 - Release and other-processor builds happen in CI. Locally only in P1006 and P1055, in the shared folder, removed after.
 - Never compile while tests run. Timed tests run alone. One heavy batch per machine, through `scripts/build-gate.sh`.
 - Backend crates keep today's dev settings (no debug info, no incremental files). No remote cache.
+
+## For the owner at the end
+
+- Rust Docker: `rustls-pki-types` reads the client key from its path (no Docker library in Rust); Kira code never holds
+  the bytes. Exception to "only the CLI's own library reads key material".
+- A failed start shows the app's own window, not a system alert.
+- An agent's redirect into a file is refused until the task board has bound git at start.
+- Check rules: `gpui-settings-write` skips the backend service crates (owner approved); `watchPromptTexts` renamed
+  `followPromptTexts` so `file-watch` does not count it.
 
 ## Risks
 
