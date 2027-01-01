@@ -19,4 +19,5 @@ pub mod sessions;
 pub mod settings;
 pub mod state;
 pub mod tree;
+mod value;
 pub mod words;

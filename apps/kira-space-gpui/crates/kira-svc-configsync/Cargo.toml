@@ -4,6 +4,24 @@ version = "0.0.0"
 edition.workspace = true
 publish.workspace = true
 
+[dependencies]
+backon.workspace = true
+jiff.workspace = true
+kira-agent-texts.workspace = true
+kira-base.workspace = true
+kira-config.workspace = true
+kira-files.workspace = true
+kira-git-porcelain.workspace = true
+kira-messages.workspace = true
+kira-wire.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
 [lints]
 workspace = true
 

@@ -5139,6 +5139,22 @@ dependencies = [
 [[package]]
 name = "kira-svc-configsync"
 version = "0.0.0"
+dependencies = [
+ "backon",
+ "jiff 1.1.1",
+ "kira-agent-texts",
+ "kira-base",
+ "kira-config",
+ "kira-files",
+ "kira-git-porcelain",
+ "kira-messages",
+ "kira-wire",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tracing",
+]
 
 [[package]]
 name = "kira-svc-datamove"
