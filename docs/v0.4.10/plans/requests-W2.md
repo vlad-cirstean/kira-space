@@ -46,3 +46,13 @@ One section per session, append only.
   variables `loginshell.ScrubGitEnv` drops. Builds keep the environment from before.
 - The typed `DockerService.Status` returns `(docker.Status, error)` (`addedError` in `cmd/genwire`). Other typed
   methods whose bound method has no error still panic on a failed call.
+
+## Stream B
+
+- Seeds built by the test process (`rig.gitEnv`, `os.Environ()`) read the developer's global git config. With
+  `commit.gpgsign=true` the mobile SHA contracts drift locally; run with `GIT_CONFIG_GLOBAL=/dev/null`. The old
+  harness isolated it.
+- A shell refusal of `shortcut.register` reaches `HotkeyState.Reason` as the wire error's JSON text
+  (`internal/shell/hotkey.go` takes `err.Error()`). Product follow-up; the flow test unwraps it.
+- `notifysink/wire.go` answers the notify host calls. `wireapp` has no geometry seeding helper, and
+  `WithUpdateChecker` takes no asset.
