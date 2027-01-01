@@ -1284,6 +1284,18 @@
         "decryptFailed": {
           "error": "The stored credential couldn’t be decrypted ({detail}). It may have been written on a different machine or after a keychain reset. Enter it again to fix this connection."
         },
+        "keyLocked": {
+          "body": "The macOS keychain is locked, so passwords can’t be saved. Unlock it, then restart Kira Space."
+        },
+        "keyMalformed": {
+          "body": "The storage key in the macOS keychain has the wrong length, so passwords can’t be saved. The item was left unchanged."
+        },
+        "keyMissing": {
+          "body": "The storage key is missing from the macOS keychain, so passwords can’t be saved."
+        },
+        "keyRefused": {
+          "body": "Access to the storage key was denied, so passwords can’t be saved. Restart Kira Space to be asked again."
+        },
         "linuxUnavailable": {
           "body": "No system keychain is available in this build. Set {variable}=1 for local development, or run on macOS."
         },

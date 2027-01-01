@@ -52,6 +52,15 @@ impl Ctx {
         }
     }
 
+    /// A context of the backend and of no caller, for work that several callers share. Cancelled
+    /// once the backend has stopped.
+    pub fn detached(&self) -> Self {
+        Self {
+            shared: self.shared.clone(),
+            token: self.shared.closing.child_token(),
+        }
+    }
+
     pub fn events(&self) -> Emitter {
         Emitter(self.shared.events.clone())
     }

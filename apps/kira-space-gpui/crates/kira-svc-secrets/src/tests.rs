@@ -1,10 +1,12 @@
 use std::future::Future;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use kira_service::{BoxFuture, ServiceError, codes, testkit};
+use tokio::sync::Notify;
 
 use super::*;
 
@@ -25,8 +27,8 @@ where
 struct Fixed;
 
 impl KeySource for Fixed {
-    fn read(&self, _: Ctx) -> BoxFuture<'static, Result<Key, KeyError>> {
-        Box::pin(async { Ok(Key::from_bytes(&[1; KEY_BYTES]).unwrap()) })
+    fn read(&self, _: Ctx) -> BoxFuture<'static, Result<KeyAnswer, ServiceError>> {
+        Box::pin(async { Ok(KeyAnswer::Ok(Key::from_bytes(&[1; KEY_BYTES]).unwrap())) })
     }
 }
 
@@ -205,14 +207,14 @@ struct Counted {
 }
 
 impl KeySource for Counted {
-    fn read(&self, _: Ctx) -> BoxFuture<'static, Result<Key, KeyError>> {
+    fn read(&self, _: Ctx) -> BoxFuture<'static, Result<KeyAnswer, ServiceError>> {
         let first = self.reads.fetch_add(1, Ordering::SeqCst) == 0;
         Box::pin(async move {
-            Err(if first {
-                KeyError::Unreachable(ServiceError::new(codes::UNAVAILABLE, "no program"))
+            if first {
+                Err(ServiceError::new(codes::UNAVAILABLE, "no program"))
             } else {
-                KeyError::Refused
-            })
+                Ok(KeyAnswer::Refused)
+            }
         })
     }
 }
@@ -232,4 +234,38 @@ fn an_unreachable_program_is_asked_again_and_a_refusal_is_kept() {
         assert_eq!(secrets.wire_key(&ctx).await.unwrap().0, "");
     });
     assert_eq!(source.reads.load(Ordering::SeqCst), 2);
+}
+
+/// Answers only once a person did.
+#[derive(Default)]
+struct Prompted {
+    reads: AtomicUsize,
+    answered: Arc<Notify>,
+}
+
+impl KeySource for Prompted {
+    fn read(&self, _: Ctx) -> BoxFuture<'static, Result<KeyAnswer, ServiceError>> {
+        self.reads.fetch_add(1, Ordering::SeqCst);
+        let answered = self.answered.clone();
+        Box::pin(async move {
+            answered.notified().await;
+            Ok(KeyAnswer::Locked)
+        })
+    }
+}
+
+#[test]
+fn a_caller_that_stops_waiting_leaves_the_one_read_running() {
+    let source = Arc::new(Prompted::default());
+    let secrets = Secrets::new(Keyring::probe("macos", "", Some(source.clone())));
+    let answered = source.answered.clone();
+    with_ctx(move |ctx| async move {
+        let gave_up = tokio::time::timeout(Duration::from_millis(20), secrets.status(&ctx)).await;
+        assert!(gave_up.is_err());
+        answered.notify_one();
+        let status = secrets.status(&ctx).await.unwrap();
+        assert!(!status.available);
+        assert!(status.reason.unwrap().contains("locked"));
+    });
+    assert_eq!(source.reads.load(Ordering::SeqCst), 1);
 }

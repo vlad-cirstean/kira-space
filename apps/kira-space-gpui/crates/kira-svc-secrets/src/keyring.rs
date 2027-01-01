@@ -4,8 +4,11 @@
 use std::fmt;
 use std::sync::Arc;
 
+use kira_messages::message::Message;
 use kira_messages::messages::catalog::backend::{
-    CORE_SECRETS_DARWIN_UNAVAILABLE_BODY, CORE_SECRETS_OTHER_PLATFORM_UNAVAILABLE_BODY,
+    CORE_SECRETS_DARWIN_UNAVAILABLE_BODY, CORE_SECRETS_KEY_LOCKED_BODY,
+    CORE_SECRETS_KEY_MALFORMED_BODY, CORE_SECRETS_KEY_MISSING_BODY, CORE_SECRETS_KEY_REFUSED_BODY,
+    CORE_SECRETS_OTHER_PLATFORM_UNAVAILABLE_BODY,
 };
 use kira_messages::text::backend::CoreSecretsLinuxUnavailableBody;
 use kira_service::{BoxFuture, Ctx, ServiceError};
@@ -25,18 +28,26 @@ const INSECURE_VARIABLE: &str = "KIRA_INSECURE_SECRETS";
 /// passphrase prompt in a headless container.
 const INSECURE_KEY_MATERIAL: &[u8] = b"kira-studio:v2:insecure-development-key";
 
-/// Why the program that holds the key gave none.
+/// What the key's place holds. Each is an answer: it is kept and not asked for again.
 #[derive(Debug)]
-pub enum KeyError {
-    /// The item is missing, locked, refused or of another length. It is not asked for again.
+pub enum KeyAnswer {
+    Ok(Key),
+    /// No item, and none was made.
+    Missing,
+    /// A person denied access.
     Refused,
-    /// The program could not be asked; the next use asks again.
-    Unreachable(ServiceError),
+    Locked,
+    /// The item is not [`crate::KEY_BYTES`] long.
+    Malformed,
+    /// Any other failure. It does not prove that a person refused.
+    Failed,
 }
 
-/// The program that reads the Keychain item.
+/// The reader of the Keychain item.
 pub trait KeySource: Send + Sync + 'static {
-    fn read(&self, ctx: Ctx) -> BoxFuture<'static, Result<Key, KeyError>>;
+    /// May wait on a person, without a time limit. An error is a fault of the call itself, such as
+    /// a lost program: nothing is kept, and the next use asks again.
+    fn read(&self, ctx: Ctx) -> BoxFuture<'static, Result<KeyAnswer, ServiceError>>;
 }
 
 /// What the key's place answered.
@@ -113,11 +124,15 @@ impl Keyring {
 
     pub(crate) async fn load(&self, ctx: &Ctx) -> Result<Loaded, ServiceError> {
         let darwin = || unavailable(CORE_SECRETS_DARWIN_UNAVAILABLE_BODY.text().to_owned());
+        let because = |message: Message| unavailable(message.text().to_owned());
         Ok(match &self.0 {
-            Place::Program(program) => match program.read(ctx.clone()).await {
-                Ok(key) => available(BACKEND_KEYCHAIN, false, key),
-                Err(KeyError::Refused) => darwin(),
-                Err(KeyError::Unreachable(error)) => return Err(error),
+            Place::Program(program) => match program.read(ctx.clone()).await? {
+                KeyAnswer::Ok(key) => available(BACKEND_KEYCHAIN, false, key),
+                KeyAnswer::Missing => because(CORE_SECRETS_KEY_MISSING_BODY),
+                KeyAnswer::Refused => because(CORE_SECRETS_KEY_REFUSED_BODY),
+                KeyAnswer::Locked => because(CORE_SECRETS_KEY_LOCKED_BODY),
+                KeyAnswer::Malformed => because(CORE_SECRETS_KEY_MALFORMED_BODY),
+                KeyAnswer::Failed => darwin(),
             },
             Place::NoKeychain => darwin(),
             Place::Insecure => {

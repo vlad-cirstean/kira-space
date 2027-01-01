@@ -140,3 +140,20 @@ Cross-plan resolutions for P1018, P1019 and P1020. They win over the plan text.
     (`OpenError::Settings` is there).
 19. The plan's "limit between copy and step" has no value on the old homes: every step writes less than the copy
     holds. `TestCommandOnAFullDisk` leaves the copy with `upgrade.stopAfter` and then limits the step.
+
+20. Answers to session 2's "Storage key through the Go program", by ask:
+    1. Done. `KeySource::read` is async, has no time limit and answers a `KeyAnswer` (`Ok`, `Missing`, `Refused`,
+       `Locked`, `Malformed`, `Failed`); an error is a fault of the call. P1022 writes the source over `DoorKey.Read`.
+    2. Done. One read for all callers, kept, unavailable answers too. A failed call is not kept. The read runs on
+       `Ctx::detached`, so a caller that stops waiting cancels no prompt.
+    3. `Ctx::door` already has no time limit and waits for no `DoorLife.Start`. Holding app calls until Start, and
+       Start again after a restart: P1022, with the sender of entry 17.
+    4. P1022, with the source: `mayCreate` has no receiver before it. It reads block tables from Rust, so that phase
+       settles the exception from the block's table rule.
+    5. `P1018.md` corrected. Rust writes no keychain item.
+    6. Codes become states where the item is read: the Go side, P1016 Part B. A direct reader maps them the same way.
+    7. Done. One text per state in `backend.core.secrets`; `Failed` keeps today's. `Secrets::status` carries it into
+       `store.reason`.
+    8. Done. `Key` is zeroed and prints as hidden. The wire `Secret` string of the answer is not zeroed.
+    9. No direct reader. Whoever takes the direct route after the owner's Mac check writes it as a `KeySource`.
+    10. Open, needs the owner's yes. P1022 builds it, before owner trial 1 (P1029).
