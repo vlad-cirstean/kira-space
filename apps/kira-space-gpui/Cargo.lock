@@ -4594,6 +4594,7 @@ dependencies = [
  "jiff 1.1.1",
  "kira-assembly",
  "kira-backend",
+ "kira-base",
  "kira-service",
  "kira-wire",
  "rustix",

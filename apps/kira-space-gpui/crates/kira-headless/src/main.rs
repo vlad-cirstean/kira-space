@@ -21,6 +21,7 @@ use std::sync::Arc;
 
 use kira_assembly::{Doors, Keyring, OpenError, Options, Seams};
 use kira_backend::StartOptions;
+use kira_base::path::space_home;
 use kira_service::{Clock, Running, SystemClock, Upstream, log};
 use signal_hook::consts::{SIGINT, SIGQUIT, SIGTERM};
 use signal_hook::iterator::Signals;
@@ -72,14 +73,6 @@ fn reserve_stdio() -> io::Result<(File, File)> {
     Ok((input.into(), output.into()))
 }
 
-/// The app's home.
-fn home_dir() -> Option<PathBuf> {
-    std::env::var_os("KIRA_SPACE_HOME")
-        .filter(|home| !home.is_empty())
-        .map(PathBuf::from)
-        .or_else(|| Some(std::env::home_dir()?.join(".kira-space")))
-}
-
 fn run(args: Args) -> Result<(), (u8, String)> {
     let failed = |why: String| (1, why);
     let (input, output) = reserve_stdio().map_err(|error| failed(format!("stdio: {error}")))?;
@@ -87,7 +80,7 @@ fn run(args: Args) -> Result<(), (u8, String)> {
     // Before anything slow, so that no signal is lost.
     let mut signals = Signals::new([SIGTERM, SIGINT, SIGQUIT])
         .map_err(|error| failed(format!("signals: {error}")))?;
-    let home = home_dir().ok_or_else(|| failed("no home folder".into()))?;
+    let home = space_home().ok_or_else(|| failed("no home folder".into()))?;
     kira_assembly::ensure_layout(&home).map_err(|error| failed(error.to_string()))?;
     let logs = home.join("logs");
     log::init(log::Target::Daily(logs.clone()), false)

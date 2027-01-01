@@ -9,6 +9,7 @@ futures-util.workspace = true
 jiff.workspace = true
 kira-assembly.workspace = true
 kira-backend.workspace = true
+kira-base.workspace = true
 kira-service.workspace = true
 kira-wire.workspace = true
 rustix = { workspace = true, features = ["process", "stdio"] }
