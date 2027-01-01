@@ -56,3 +56,12 @@ One section per session, append only.
   (`internal/shell/hotkey.go` takes `err.Error()`). Product follow-up; the flow test unwraps it.
 - `notifysink/wire.go` answers the notify host calls. `wireapp` has no geometry seeding helper, and
   `WithUpdateChecker` takes no asset.
+
+## Session 1, join
+
+- The old `flowharness` root, `flowharness/fakehost` and `bridge/channeltypes/check.go` are deleted. `wiretest` stays: the
+  converted tests use it. `lint:dead:go` is green, with a `kiratest` pass in `scripts/checks/deadcode.ts`.
+- A typed `api` method with no error result now ends its test with `t.Fatal` (`api.Caller` has `Broke`). A panic ended the
+  package run, and the empty backend run reported every later test as not finished.
+- `wireapp` has `App.TerminalOutput` and `ErrorFields`.
+- `TestOpIDs` can use `Test.ExecuteWithoutOpID` to run a statement with no op id.
