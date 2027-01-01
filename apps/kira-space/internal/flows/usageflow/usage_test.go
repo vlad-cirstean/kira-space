@@ -1,6 +1,7 @@
 package usageflow_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -9,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentusage"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentusage"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
@@ -20,7 +21,7 @@ func TestStatusLineFeed(t *testing.T) {
 	mark := app.Events.Mark()
 	doc, _, env := launch(t, app, "tab-1", "")
 	fiveReset, sevenReset := in(2*time.Hour), in(72*time.Hour)
-	out := runStatusLine(t, doc, env, payload(23.5, fiveReset, 41.2, sevenReset))
+	out := runStatusLine(t, app, doc, env, payload(23.5, fiveReset, 41.2, sevenReset))
 	if out != "" {
 		t.Fatalf("wrapper printed %q with no user statusline, want nothing", out)
 	}
@@ -39,7 +40,7 @@ func TestStatusLineFeed(t *testing.T) {
 	app.ContractEvent(t, "agent-usage", pushed, usageMask)
 }
 
-var usageMask = flowharness.Mask("resetsAt", "updatedAt")
+var usageMask = flowtest.Mask("resetsAt", "updatedAt")
 
 func TestUserStatusLineFromAppSettings(t *testing.T) {
 	app := newApp(t)
@@ -49,13 +50,16 @@ func TestUserStatusLineFromAppSettings(t *testing.T) {
 	userBody := `{"statusLine":{"type":"command","command":"printf USER","padding":2}}`
 	writeFile(t, userFile, userBody)
 	doc, _, env := launch(t, app, "tab-user", "")
-	if got := runStatusLine(t, doc, env, payload(1, in(time.Hour), 2, in(time.Hour))); got != "" {
+	if got := runStatusLine(t, app, doc, env, payload(1, in(time.Hour), 2, in(time.Hour))); got != "" {
 		t.Fatalf("wrapper output = %q, want no user statusline", got)
 	}
 
 	cfg := filepath.Join(app.Work, "app-settings.json")
 	writeFile(t, cfg, `{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"echo mine"}]}]},"statusLine":{"type":"command","command":"printf APP","padding":2}}`)
-	command, env, err := app.W.AgentHooks.Compose("claude", "tab-app", "", "claude", cfg, nil)
+	composed, err := app.Test.AgentHooks(context.Background(), testseam.AgentHooksArgs{
+		Provider: "claude", TerminalID: "tab-app", Command: "claude", ConfigFile: cfg,
+	})
+	command, env := composed.Command, composed.Env
 	if err != nil || command != "claude" {
 		t.Fatalf("Compose into app settings = %q, %v, want the command unchanged", command, err)
 	}
@@ -67,7 +71,7 @@ func TestUserStatusLineFromAppSettings(t *testing.T) {
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		t.Fatal(err)
 	}
-	if got := runStatusLine(t, doc, env, payload(1, in(time.Hour), 2, in(time.Hour))); got != "APP" {
+	if got := runStatusLine(t, app, doc, env, payload(1, in(time.Hour), 2, in(time.Hour))); got != "APP" {
 		t.Fatalf("wrapper output = %q, want the app settings' statusline", got)
 	}
 	if sl, _ := doc["statusLine"].(map[string]any); sl["padding"] != float64(2) {
@@ -86,9 +90,9 @@ func TestStatusLineThrottle(t *testing.T) {
 	app := newApp(t)
 	doc, _, env := launch(t, app, "tab-1", "")
 	reset := in(time.Hour)
-	runStatusLine(t, doc, env, payload(10, reset, 20, reset))
+	runStatusLine(t, app, doc, env, payload(10, reset, 20, reset))
 	waitState(t, app, func(s agentusage.Snapshot) bool { return s.State == agentusage.StateOK })
-	runStatusLine(t, doc, env, payload(55, reset, 60, reset))
+	runStatusLine(t, app, doc, env, payload(55, reset, 60, reset))
 	time.Sleep(700 * time.Millisecond)
 	if snap := usage(t, app); snap.FiveHour.UsedPercent != 10 {
 		t.Fatalf("five_hour = %v after a second payload inside 30 s, want the first (10)", snap.FiveHour.UsedPercent)
@@ -98,11 +102,13 @@ func TestStatusLineThrottle(t *testing.T) {
 func TestUsageOffNoInjection(t *testing.T) {
 	app := newApp(t)
 	setUsage(t, app, false)
-	command, env, _ := app.W.AgentHooks.Compose("claude", "tab-1", "", "claude", "", nil)
-	if len(env) == 0 || !strings.Contains(command, app.W.AgentHooks.Status("claude").SettingsPath) {
+	composed := hooks(t, app, testseam.AgentHooksArgs{Provider: "claude", TerminalID: "tab-1", Command: "claude"})
+	command, env := composed.Command, composed.Env
+	settingsPath := hooks(t, app, testseam.AgentHooksArgs{Provider: "claude"}).SettingsPath
+	if len(env) == 0 || !strings.Contains(command, settingsPath) {
 		t.Fatalf("command = %q, want the plain hooks file", command)
 	}
-	raw, err := os.ReadFile(app.W.AgentHooks.Status("claude").SettingsPath)
+	raw, err := os.ReadFile(settingsPath)
 	if err != nil || strings.Contains(string(raw), "statusLine") {
 		t.Fatalf("hooks file has a statusLine (%v): %s", err, raw)
 	}
@@ -114,7 +120,7 @@ func TestUsageOffNoInjection(t *testing.T) {
 func TestExpiredWindowDropped(t *testing.T) {
 	app := newApp(t)
 	doc, _, env := launch(t, app, "tab-1", "")
-	runStatusLine(t, doc, env, payload(30, in(time.Hour), 90, in(-time.Minute)))
+	runStatusLine(t, app, doc, env, payload(30, in(time.Hour), 90, in(-time.Minute)))
 	snap := waitState(t, app, func(s agentusage.Snapshot) bool { return s.State == agentusage.StateOK })
 	if snap.FiveHour == nil || snap.SevenDay != nil {
 		t.Fatalf("snapshot = %+v, want only the five_hour window", snap)
@@ -125,7 +131,7 @@ func TestExpiredWindowDropped(t *testing.T) {
 func TestSnapshotSurvivesRestart(t *testing.T) {
 	app := newApp(t)
 	doc, _, env := launch(t, app, "tab-1", "")
-	runStatusLine(t, doc, env, payload(23.5, in(time.Hour), 41.2, in(48*time.Hour)))
+	runStatusLine(t, app, doc, env, payload(23.5, in(time.Hour), 41.2, in(48*time.Hour)))
 	before := waitState(t, app, func(s agentusage.Snapshot) bool { return s.State == agentusage.StateOK })
 	app.Restart()
 	after := usage(t, app)
