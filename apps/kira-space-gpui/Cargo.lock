@@ -4713,6 +4713,18 @@ dependencies = [
 [[package]]
 name = "kira-svc-oplog"
 version = "0.0.0"
+dependencies = [
+ "jiff 1.1.1",
+ "kira-base",
+ "kira-service",
+ "kira-svc-store",
+ "kira-wire",
+ "regex",
+ "rusqlite",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
 
 [[package]]
 name = "kira-svc-secrets"

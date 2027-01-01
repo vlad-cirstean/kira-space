@@ -1,12 +1,12 @@
 apps/kira-space/internal/datastore.TestFileHoldsTheBlockTablesOnly: P1022 keep the Go data program stays and owns its data file
 apps/kira-space/internal/datastore.TestSchemaEqualsTheCoreFiles: P1022 keep the Go data program stays and owns its data file
 # Test ledger, area storage. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
-apps/kira-space/internal/oplog.TestBackgroundFailureDedupe: P1018 port
-apps/kira-space/internal/oplog.TestCancelNeverRunsAfterClearCancel: P1018 port
-apps/kira-space/internal/oplog.TestConcurrentOpsEmitRunningFirstFinalLast: P1018 port
-apps/kira-space/internal/oplog.TestEvictionKeepsEvictedOpLive: P1018 port
-apps/kira-space/internal/oplog.TestRedactArgv: P1018 port
-apps/kira-space/internal/oplog.TestRedactJSON: P1018 port
+apps/kira-space/internal/oplog.TestBackgroundFailureDedupe: P1018 ported kira-svc-oplog a_repeated_background_failure_folds_into_the_first
+apps/kira-space/internal/oplog.TestCancelNeverRunsAfterClearCancel: P1018 ported kira-svc-oplog a_cleared_cancel_never_runs
+apps/kira-space/internal/oplog.TestConcurrentOpsEmitRunningFirstFinalLast: P1018 ported kira-svc-oplog concurrent_operations_emit_running_first_and_the_outcome_last
+apps/kira-space/internal/oplog.TestEvictionKeepsEvictedOpLive: P1018 ported kira-svc-oplog an_evicted_running_operation_stays_live
+apps/kira-space/internal/oplog.TestRedactArgv: P1018 ported kira-svc-oplog argv_hides_keyed_values_and_url_credentials
+apps/kira-space/internal/oplog.TestRedactJSON: P1018 ported kira-svc-oplog json_hides_secrets_and_keeps_numbers
 apps/kira-space/internal/storage.TestKiraSchemaGenerated: P1018 drop statements are prepared instead
 apps/kira-space/internal/storage.TestSchemaInvariants: P1018 ported kira-svc-store every_table_is_strict_and_every_foreign_key_is_indexed
 apps/kira-space/internal/storage.TestSchemaSnapshot: P1018 ported kira-svc-store a_fresh_database_has_the_golden_schema
@@ -20,7 +20,7 @@ apps/kira-space/internal/storage/repos.TestAdeTaskRepo_DetachBranch_missing: P10
 apps/kira-space/internal/storage/repos.TestAdeTaskRepo_RestoreTask: P1039 port
 apps/kira-space/internal/storage/repos.TestGrpcHistory_ByteBudgetSumUsesCoveringIndex: P1018 port
 apps/kira-space/internal/storage/repos.TestHotQueryPlans: P1018 port
-apps/kira-space/internal/storage/repos.TestOpLogRepo_Prune: P1018 port
+apps/kira-space/internal/storage/repos.TestOpLogRepo_Prune: P1018 ported kira-svc-oplog pruning_keeps_the_newest_of_each_scope
 apps/kira-space/internal/storage/repos.TestPickColorSlotFarthest: P1039 port
 apps/kira-space/internal/storage/repos.TestResponseHistory_ByteBudgetSumUsesCoveringIndex: P1018 port
 apps/kira-space/internal/storage/repos.TestTabsRepoSaveAndListRoundTrip: P1018 port
