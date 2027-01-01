@@ -179,7 +179,7 @@ A review row follows every wave.
 | Checkpoint | Base | Tip after fixes | Wave gate | Pending tests | CI run |
 |---|---|---|---|---|---|
 | P1007 | chapter start | | | | |
-| P1014 | | | | | |
+| P1014 | `5c64d52c44` | `9efefa931a` | `check:phase ba43530ad7` green | 40 lines in `pending-rust.txt` | `53111971206`, green |
 | P1021 (pins the reference) | | | | | |
 | P1029 | | | | | |
 | P1036 | | | | | |
@@ -224,7 +224,7 @@ S1 and S2 are the sessions. Every row is sized for one writer, ports at 3,000 to
 | P1011: Agent database server tests | S2 | `dbmcpflow`, 163 tests | P1007 | Done. Result: `dbmcpflow`, 163 tests over the wire; new `internal/dbmcp/contract_tables_test.go`. Changed checks as `plans/P1011.md` lists; also `TestOpIDs` checks the minted id on a disconnect row (`Test.ExecuteWithoutOpID` can restore the Execute case). One `compare-exempt.txt` line. CI split into `containers/dbmcpflow1` and `dbmcpflow2`; `test-matrix` timeout 30 min, not yet measured on CI. Green: `check:phase 23a183883b` at `e0db37ca14` (session 1's run, which includes this join). |
 | P1012: Studio and API tests | S2 | `dbflow`, `apiflow`, `httpflow`, `grpcflow`, `envflow`: 141 tests | P1007 | Done. Result: `dbflow` 77, `apiflow` 28, `httpflow` 19, `grpcflow` 15, `envflow` 2, over the wire, Docker tests included. Changed checks as `plans/P1012.md` lists. Green: `check:phase 23a183883b` at `e0db37ca14` (session 1's run, which includes this join). |
 | P1013: Git, review, Docker and proof tests | S2 | `gitflow`, `repoflow`, `githostflow`, `reviewflow`, `proofflow`, `configflow`, `configsyncflow`, `dockerflow`, `coverage`: 204 tests. Also the 5 test files of `internal/hosts/dockerhost` that use the old harness | P1007 | Done. Result: 204 tests in nine flow packages plus the `dockerhost` files over the wire; contract files unchanged. Weakened checks as `plans/P1013.md` lists. `compare-exempt.txt` 3 lines, `empty-exempt.txt` 2 lines. Found: a proof image over about 48 MiB cannot be saved (`known-open-items.md`). Green: `check:phase 23a183883b` at `e0db37ca14` (session 1's run, which includes this join). |
-| P1014: Review 2 | both | All flow tests green over the wire, complete suite included. No lost test or assertion. Old inside access deleted. Reviewers read samples and every weakened check, and seed breaks in Go code to see tests fail | P1008 to P1013 | Open |
+| P1014: Review 2 | both | All flow tests green over the wire, complete suite included. No lost test or assertion. Old inside access deleted. Reviewers read samples and every weakened check, and seed breaks in Go code to see tests fail | P1008 to P1013 | Done. Result: `plans/review-W2-s1.md` 2 important, 8 minor; `plans/review-W2-s2.md` 7 minor. All fixed. Approved guard change: `flowharness/wiretypes` exempt from the error code literal rule only. `pr.yml` run `53111971206` green, macOS build included, after the phone app build moved ahead of lint |
 
 **Wave 3: boundary and shared base** (the only wave with the same code in both languages)
 
