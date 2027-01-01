@@ -14,3 +14,4 @@ pub mod place;
 pub mod redraw;
 pub mod rows;
 pub mod runs;
+pub mod session;

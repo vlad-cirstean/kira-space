@@ -31,7 +31,7 @@ use crate::launch::{self, Environment, RunKind};
 use crate::rows::{Row, Rows};
 
 /// Bounds one request to the runner, the wait for a link included.
-const RPC: Duration = Duration::from_secs(15);
+pub(crate) const RPC: Duration = Duration::from_secs(15);
 
 /// A runner as a run needs it: this machine's or a host's.
 pub trait RunHost: Send + Sync {
@@ -92,6 +92,20 @@ impl fmt::Display for Message {
 
 impl StdError for Message {}
 
+/// Removes the row of a session and what was shipped for it.
+pub(crate) async fn drop_row(host: &dyn RunHost, session: &str) {
+    if host.rows().delete(session).await.is_err() {
+        tracing::warn!(
+            scope = "ade",
+            session,
+            "agent runner: session row not deleted"
+        );
+    }
+    if let Some(remote) = host.remote() {
+        remote.unship(session).await;
+    }
+}
+
 /// One headless run, keyed by its run id.
 pub struct Run {
     host: Arc<dyn RunHost>,
@@ -129,16 +143,6 @@ impl Run {
     fn failed(&self, what: impl fmt::Display) -> SpawnError {
         let text = format!("agent runner: run {}: {what}", self.id);
         SpawnError::Failed(Box::new(Message(text)))
-    }
-
-    /// Removes the row and what was shipped for the session.
-    async fn drop_row(&self) {
-        if self.host.rows().delete(&self.id).await.is_err() {
-            tracing::warn!(scope = "ade", run = %self.id, "agent runner: run row not deleted");
-        }
-        if let Some(remote) = self.host.remote() {
-            remote.unship(&self.id).await;
-        }
     }
 
     /// The spawn of `child`, shipped into the host when there is one.
@@ -297,7 +301,7 @@ impl Run {
                 if !matches!(timeout(RPC, session.forget()).await, Ok(Ok(()))) {
                     tracing::warn!(scope = "ade", run = %self.id, "agent runner: run not forgotten");
                 }
-                self.drop_row().await;
+                drop_row(self.host.as_ref(), &self.id).await;
                 let code = exit::code(&exit);
                 Ok(Exit {
                     code,
@@ -313,7 +317,7 @@ impl Run {
             }
             Outcome::Detached => Err(SpawnError::Detached),
             Outcome::Gone(error) => {
-                self.drop_row().await;
+                drop_row(self.host.as_ref(), &self.id).await;
                 Err(self.failed(error))
             }
             Outcome::Broken(Some(error)) => Err(self.failed(error)),
@@ -355,7 +359,7 @@ impl Spawner for Run {
             let pid = match self.start(cancel, &client, spec).await {
                 Ok(pid) => pid,
                 Err(error) => {
-                    self.drop_row().await;
+                    drop_row(self.host.as_ref(), &self.id).await;
                     return Err(error);
                 }
             };
