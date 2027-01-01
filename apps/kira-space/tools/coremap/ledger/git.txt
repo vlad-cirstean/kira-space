@@ -1,22 +1,22 @@
 # Test ledger, area git. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
 apps/kira-space/internal/bridge.TestPatchTouchesRestrictedField_CoversEveryPatchField: P1038 port
 apps/kira-space/internal/gitaskpass.TestAskpassHelperProcess: P1028 drop re-exec entry point for other tests in the Go test binary, no assertion of its own
-apps/kira-space/internal/gitaskpass.TestBroker_AnswerPathReachesGitAsStdout: P1028 port
-apps/kira-space/internal/gitaskpass.TestBroker_BrokerTimeoutEndsTheWait: P1028 port
-apps/kira-space/internal/gitaskpass.TestBroker_DismissalExitsNonZeroPromptly: P1028 port
-apps/kira-space/internal/gitaskpass.TestBroker_OpCancellationEndsTheWait: P1028 port
-apps/kira-space/internal/gitaskpass.TestBroker_OwningConnectionDiesEndsTheWait: P1028 port
-apps/kira-space/internal/gitaskpass.TestBroker_StaleOpIDIsRefused: P1028 port
-apps/kira-space/internal/gitaskpass.TestBroker_WrongTokenIsRefused: P1028 port
-apps/kira-space/internal/gitaskpass.TestBuildShim_NoCharacterNeedsRefusing: P1028 port
-apps/kira-space/internal/gitaskpass.TestBuildShim_ShellMetacharactersDoNotExpand: P1028 port
-apps/kira-space/internal/gitaskpass.TestDeriveMasked: P1028 port
-apps/kira-space/internal/gitaskpass.TestRunHelper_BrokerNeverAnswersExitsOneWithinItsOwnTimeout: P1028 port
-apps/kira-space/internal/gitaskpass.TestRunHelper_MissingEnvExitsOne: P1028 port
-apps/kira-space/internal/gitaskpass.TestRunHelper_MissingPromptArgExitsOne: P1028 port
-apps/kira-space/internal/gitaskpass.TestRunHelper_SSHAskPassPromptConfirm_AnswerNeverPrintedExitCodeCarriesTheDecision: P1028 port
-apps/kira-space/internal/gitaskpass.TestRunHelper_SSHAskPassPromptNone_NeverContactsTheBroker: P1028 port
-apps/kira-space/internal/gitaskpass.TestShouldInterpose: P1028 port
+apps/kira-space/internal/gitaskpass.TestBroker_AnswerPathReachesGitAsStdout: P1028 ported kira-svc-gitcred an_answer_reaches_git_as_stdout
+apps/kira-space/internal/gitaskpass.TestBroker_BrokerTimeoutEndsTheWait: P1028 ported kira-svc-gitcred the_broker_timeout_ends_the_wait
+apps/kira-space/internal/gitaskpass.TestBroker_DismissalExitsNonZeroPromptly: P1028 ported kira-svc-gitcred a_dismissal_exits_non_zero
+apps/kira-space/internal/gitaskpass.TestBroker_OpCancellationEndsTheWait: P1028 ported kira-svc-gitcred an_operation_cancel_ends_the_wait
+apps/kira-space/internal/gitaskpass.TestBroker_OwningConnectionDiesEndsTheWait: P1028 ported kira-svc-gitcred a_dead_owning_connection_ends_the_wait
+apps/kira-space/internal/gitaskpass.TestBroker_StaleOpIDIsRefused: P1028 ported kira-svc-gitcred a_stale_operation_is_refused
+apps/kira-space/internal/gitaskpass.TestBroker_WrongTokenIsRefused: P1028 ported kira-svc-gitcred a_wrong_token_is_refused
+apps/kira-space/internal/gitaskpass.TestBuildShim_NoCharacterNeedsRefusing: P1028 ported kira-svc-gitcred a_shim_takes_every_character
+apps/kira-space/internal/gitaskpass.TestBuildShim_ShellMetacharactersDoNotExpand: P1028 ported kira-svc-gitcred shell_metacharacters_in_a_shim_do_not_expand
+apps/kira-space/internal/gitaskpass.TestDeriveMasked: P1028 ported kira-svc-gitcred only_a_user_name_prompt_is_unmasked
+apps/kira-space/internal/gitaskpass.TestRunHelper_BrokerNeverAnswersExitsOneWithinItsOwnTimeout: P1028 ported kira-svc-gitcred a_silent_broker_ends_within_the_helpers_own_timeout
+apps/kira-space/internal/gitaskpass.TestRunHelper_MissingEnvExitsOne: P1028 ported kira-svc-gitcred a_missing_environment_exits_one
+apps/kira-space/internal/gitaskpass.TestRunHelper_MissingPromptArgExitsOne: P1028 ported kira-svc-gitcred a_missing_prompt_argument_exits_one
+apps/kira-space/internal/gitaskpass.TestRunHelper_SSHAskPassPromptConfirm_AnswerNeverPrintedExitCodeCarriesTheDecision: P1028 ported kira-svc-gitcred prompt_confirm_answers_by_exit_code_and_prints_nothing
+apps/kira-space/internal/gitaskpass.TestRunHelper_SSHAskPassPromptNone_NeverContactsTheBroker: P1028 ported kira-svc-gitcred prompt_none_never_contacts_the_broker
+apps/kira-space/internal/gitaskpass.TestShouldInterpose: P1028 ported kira-svc-gitcred the_users_own_askpass_wins
 apps/kira-space/internal/gitclient.TestBuildArgv_ConfigOverridesThenNoPagerFirst: P1028 ported kira-svc-gitclient build_argv_config_overrides_then_no_pager_first
 apps/kira-space/internal/gitclient.TestBuildArgv_ReadOnlyAddsNoOptionalLocks: P1028 ported kira-svc-gitclient build_argv_read_only_adds_no_optional_locks
 apps/kira-space/internal/gitclient.TestBuildArgv_WriteOmitsNoOptionalLocks: P1028 ported kira-svc-gitclient build_argv_write_omits_no_optional_locks

@@ -4895,6 +4895,19 @@ dependencies = [
 [[package]]
 name = "kira-svc-gitcred"
 version = "0.0.0"
+dependencies = [
+ "futures-util",
+ "kira-base",
+ "kira-files",
+ "kira-process",
+ "serde",
+ "serde_json",
+ "subtle",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "zeroize",
+]
 
 [[package]]
 name = "kira-svc-oplog"

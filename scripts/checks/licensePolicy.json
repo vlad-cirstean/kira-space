@@ -110,6 +110,9 @@
       "bollard": {
         "reviewed": "2027-01-01"
       },
+      "bstr": {
+        "reviewed": "2027-01-01"
+      },
       "bytes": {
         "reviewed": "2027-01-01"
       },
@@ -169,6 +172,9 @@
       },
       "hdrhistogram": {
         "reviewed": "2026-12-22"
+      },
+      "hex": {
+        "reviewed": "2027-01-01"
       },
       "hmac": {
         "reviewed": "2026-12-23"
