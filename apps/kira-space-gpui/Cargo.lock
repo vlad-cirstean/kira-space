@@ -4996,6 +4996,7 @@ version = "0.0.0"
 dependencies = [
  "futures-util",
  "kira-base",
+ "kira-files",
  "kira-messages",
  "kira-process",
  "kira-wire",
@@ -5006,6 +5007,7 @@ dependencies = [
  "tokio",
  "tokio-util",
  "tracing",
+ "url",
 ]
 
 [[package]]
