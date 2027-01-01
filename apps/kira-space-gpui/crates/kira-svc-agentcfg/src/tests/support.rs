@@ -90,11 +90,11 @@ impl McpHost for Fake {
     }
 
     fn list_command(&self) -> &dyn ListCommand {
-        unimplemented!("no test lists servers")
+        unreachable!("no test lists servers")
     }
 
     fn installer(&self) -> &dyn Installer {
-        unimplemented!("no test installs")
+        unreachable!("no test installs")
     }
 }
 

@@ -13,7 +13,6 @@ hyper.workspace = true
 hyper-util.workspace = true
 jiff.workspace = true
 kira-base.workspace = true
-kira-files.workspace = true
 kira-log.workspace = true
 kira-process.workspace = true
 kira-runner-client.workspace = true
@@ -32,6 +31,7 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 
 [dev-dependencies]
+kira-files.workspace = true
 proptest.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
