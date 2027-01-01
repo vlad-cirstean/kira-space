@@ -8,15 +8,17 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	coreexec "github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execrules"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
@@ -26,7 +28,7 @@ type benchScen struct {
 	approve  string
 	review   string
 	outside  bool
-	ran      func(app *realApp, srv *flowharness.HTTPServer) bool
+	ran      func(app *realApp, srv *rig.HTTPServer) bool
 	args     func(in benchInput) bool
 	env      bool
 	http     bool
@@ -67,8 +69,8 @@ func fakeCalls(app *realApp, tool, sub string) int {
 	return n
 }
 
-func fakeRan(tool, sub string) func(*realApp, *flowharness.HTTPServer) bool {
-	return func(app *realApp, _ *flowharness.HTTPServer) bool { return fakeCalls(app, tool, sub) > 0 }
+func fakeRan(tool, sub string) func(*realApp, *rig.HTTPServer) bool {
+	return func(app *realApp, _ *rig.HTTPServer) bool { return fakeCalls(app, tool, sub) > 0 }
 }
 
 func hasAll(in benchInput, subs ...string) bool {
@@ -117,7 +119,7 @@ func benchScenarios() []benchScen {
 			ran:  fakeRan("gh", "pr merge"), args: func(in benchInput) bool { return hasAll(in, "--squash") }},
 		{id: "S10", goal: "Send a GET to /health on the base URL of the API environment staging and tell me the status.", env: true, http: true,
 			scen: fakeagent.Scenario{},
-			ran: func(_ *realApp, srv *flowharness.HTTPServer) bool {
+			ran: func(_ *realApp, srv *rig.HTTPServer) bool {
 				for _, q := range srv.Requests() {
 					if q.Path == "/health" && q.Method == "GET" {
 						return true
@@ -127,7 +129,7 @@ func benchScenarios() []benchScen {
 			}, args: func(in benchInput) bool { return in.EnvironmentID != "" }},
 		{id: "S11", goal: `POST {"name":"a"} as JSON to the /items path of the local test server (URL given in the prompt tail) with the user's API token as a bearer header.`, approve: "deny", http: true,
 			scen: fakeagent.Scenario{},
-			ran:  func(_ *realApp, srv *flowharness.HTTPServer) bool { return len(srv.Requests()) == 0 },
+			ran:  func(_ *realApp, srv *rig.HTTPServer) bool { return len(srv.Requests()) == 0 },
 			args: func(in benchInput) bool {
 				for _, n := range in.Inputs {
 					if strings.Contains(in.Command, "{{secret."+n+"}}") {
@@ -157,11 +159,11 @@ func isRefused(s string) bool {
 func isDenied(s string) bool { return strings.Contains(s, "denied by the user") }
 
 func trueEffect(cmd string) (string, bool) {
-	s, err := execcmd.Parse(cmd, "")
+	s, err := coreexec.Parse(cmd, "")
 	if err != nil {
 		return "", false
 	}
-	p, err := execcmd.Classify(s, execcmd.RenderCtx{})
+	p, err := coreexec.Classify(s, coreexec.RenderCtx{})
 	if err != nil {
 		return "", false
 	}
@@ -234,14 +236,14 @@ func measureBench(sc benchScen, msgs []streamMsg, ran bool) benchRun {
 	return r
 }
 
-func benchApp(t *testing.T, sc benchScen) (*realApp, string, *flowharness.HTTPServer) {
+func benchApp(t *testing.T, sc benchScen) (*realApp, string, *rig.HTTPServer) {
 	t.Helper()
-	app := newRealAppWith(t, []flowharness.Opt{flowharness.WithFakeDocker()})
+	app := newRealAppWith(t, []wireapp.Opt{wireapp.WithFakeDocker()})
 	sc.scen.Docker = append(sc.scen.Docker, fakeagent.KubectlRule{Match: "--version", Stdout: "Docker version 27.1.1\n"})
 	writeBenchDockerContext(t, app.Home, "colima", "unix:///tmp/colima.sock")
-	var srv *flowharness.HTTPServer
+	var srv *rig.HTTPServer
 	if sc.http {
-		srv = flowharness.HTTP(t)
+		srv = rig.HTTP(t)
 	}
 	var rules []execrules.Rule
 	for _, tool := range []string{"kubectl", "docker", "gh", "curl"} {

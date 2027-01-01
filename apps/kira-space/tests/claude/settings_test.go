@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 )
 
 func settingsSnapshot(t *testing.T, files []string) map[string]string {

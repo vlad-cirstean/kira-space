@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	coreade "github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 // TestAdePassiveGit has a session switch branches, add a worktree in its task folder and push in
@@ -15,7 +15,7 @@ func TestAdePassiveGit(t *testing.T) {
 	f := newAdeFixture(t, allowShell)
 	task := f.createTask(t, "Real passive git")
 	launch, mark := f.openOrchestrator(t, task, "feat/start")
-	extra := filepath.Join(ade.TaskWorktreeRoot(f.Home, task.ID), "extra", "api")
+	extra := filepath.Join(coreade.TaskWorktreeRoot(f.Home, task.ID), "extra", "api")
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Do these in Bash, in order, and do not retry a refusal. " +
 		"1. Run git switch -c feat/switched. " +
 		"2. Run git worktree add " + extra + " -b feat/extra main. " +

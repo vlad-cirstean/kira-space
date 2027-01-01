@@ -5,9 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg/repocfgtest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/repocfg"
+	corerepocfg "github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
+	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -22,11 +23,7 @@ func TestAdeMergePrompt(t *testing.T) {
 	f.repo.Commit("work a", map[string]string{"a.txt": "a\n"})
 	f.repo.Git("push", "-q", "origin", "feat/a")
 	f.repo.Checkout("main")
-	rec, err := f.W.Repos.CodeRepos.Get(f.repoID)
-	if err != nil || rec == nil {
-		t.Fatalf("code repo %s: %v", f.repoID, err)
-	}
-	repocfgtest.Set(t, f.W.RepoConfig, rec.RepoID, func(rf *repocfg.File) { rf.IntegrationBranches = []string{"develop"} })
+	f.setIntegrationBranches(t, "develop")
 
 	prompt := llmprompts.AdeMergePrompt.Text(llmprompts.Defaults(), llmprompts.MergeVars{
 		Repo: "api", Branch: "feat/work", Target: "develop", Remote: "origin", Push: true,
@@ -61,4 +58,20 @@ func TestAdeMergePrompt(t *testing.T) {
 		t.Fatalf("approvals answered = %d, want none for the merge push", n)
 	}
 	f.requireCostUnder(t)
+}
+
+// setIntegrationBranches saves the fixture repo's first config file, as the settings page does.
+func (f *adeFixture) setIntegrationBranches(t *testing.T, branches ...string) {
+	t.Helper()
+	view, err := f.W.RepoConfigSvc.File(repocfg.FileArgs{Path: f.repoPath})
+	if err != nil || view.Exists {
+		t.Fatalf("RepoConfig.File = %+v, %v, want no config yet", view, err)
+	}
+	text, err := configfs.RenderYAML(corerepocfg.File{Path: corerepocfg.Key(f.repoPath), IntegrationBranches: branches}, "")
+	if err != nil {
+		t.Fatalf("render repo config: %v", err)
+	}
+	if _, err := f.W.RepoConfigSvc.SaveFile(repocfg.SaveArgs{Path: f.repoPath, File: view.File, Text: string(text), BaseHash: view.Hash}); err != nil {
+		t.Fatalf("RepoConfig.SaveFile: %v", err)
+	}
 }

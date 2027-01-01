@@ -20,12 +20,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
-	"github.com/kirathecat/kira-studio/internal/approvals"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 )
 
 const (
@@ -232,7 +232,7 @@ func TestAgentTrial(t *testing.T) {
 	t.Logf("trial report: %s", outDir)
 
 	f := newAdeFixtureWith(t, allowTrial)
-	t.Setenv("ANTHROPIC_MODEL", model)
+	f.setModel(model)
 	if _, err := f.W.AdeTask.SavePlaybook(ctx, adewire.SavePlaybookArgs{FileName: "trial.md", Text: trialPlaybook}); err != nil {
 		t.Fatalf("SavePlaybook: %v", err)
 	}

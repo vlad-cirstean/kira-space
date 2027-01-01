@@ -1,12 +1,13 @@
 package claude
 
 import (
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -17,10 +18,11 @@ import (
 func TestAdeTimelineActions(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	parent := f.createTask(t, "Real parent")
-	child, err := f.W.AdeBoard.SpawnTask(ctx, agentmcp.SpaceCall{TaskID: parent.ID, Role: agentmcp.RoleOrchestrator},
-		agentmcp.CreateTaskArgs{Title: "Real timeline", Brief: "Wait for instructions.", Repos: []agentmcp.CreateTaskRepo{{Repo: "api"}}})
-	if err != nil || child.TaskID == "" {
-		t.Fatalf("SpawnTask = %+v, %v", child, err)
+	spawner := f.agentTools(t, testseam.AgentGrantArgs{TaskID: parent.ID, Role: agentmcp.RoleOrchestrator, Spawn: true})
+	var child agentmcp.CreateTaskResult
+	callTool(t, spawner, "create_task", agentmcp.CreateTaskArgs{Title: "Real timeline", Brief: "Wait for instructions.", Repos: []agentmcp.CreateTaskRepo{{Repo: "api"}}}, &child)
+	if child.TaskID == "" {
+		t.Fatalf("SpawnTask = %+v", child)
 	}
 	task := adewire.Task{ID: child.TaskID}
 	launch, mark := f.openOrchestrator(t, task, "feat/real-timeline")
@@ -86,12 +88,10 @@ func TestAdeMailboxDelivery(t *testing.T) {
 		t.Fatalf("Send: %v", err)
 	}
 	time.Sleep(4 * time.Second)
-	call := agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleOrchestrator}
-	res, err := f.W.AdeBoard.SendMessage(ctx, call, launch.SessionID, "Reply with the single word PONG.", "")
-	if err != nil {
-		t.Fatalf("SendMessage: %v", err)
-	}
-	if len(res.Delivered) != 1 || len(res.Queued) != 0 {
+	sender := f.agentTools(t, testseam.AgentGrantArgs{TaskID: task.ID, Role: agentmcp.RoleOrchestrator})
+	res := callState(t, sender, "message.send", map[string]any{"to": launch.SessionID, "text": "Reply with the single word PONG."})
+	// Done is delivered; a queued message reads pending.
+	if res.Status != agentmcp.StatusDone {
 		t.Fatalf("result = %+v, want delivered to the open session at its turn end", res)
 	}
 	if s := f.mailState(t, task.ID); s != adewire.MailQueued {
@@ -101,10 +101,8 @@ func TestAdeMailboxDelivery(t *testing.T) {
 	f.waitDelivered(t, task.ID)
 
 	folded := f.createTask(t, "Real folded mail")
-	call = agentmcp.SpaceCall{TaskID: folded.ID, Role: agentmcp.RoleOrchestrator}
-	if _, err := f.W.AdeBoard.SendMessage(ctx, call, "orchestrator", "Reply with the single word PONG.", ""); err != nil {
-		t.Fatalf("SendMessage: %v", err)
-	}
+	sender = f.agentTools(t, testseam.AgentGrantArgs{TaskID: folded.ID, Role: agentmcp.RoleOrchestrator})
+	callState(t, sender, "message.send", map[string]any{"to": "orchestrator", "text": "Reply with the single word PONG."})
 	launch, mark = f.openOrchestrator(t, folded, "feat/real-mailfold")
 	if s := f.mailState(t, folded.ID); s == adewire.MailQueued {
 		t.Fatal("the launch left its mail queued")

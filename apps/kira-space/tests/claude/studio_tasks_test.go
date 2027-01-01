@@ -3,16 +3,16 @@ package claude
 import (
 	"database/sql"
 	"encoding/json"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execrules"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
@@ -101,7 +101,7 @@ func TestStudioMcpTasksThroughClaude(t *testing.T) {
 	})
 
 	t.Run("exec curl with an environment variable", func(t *testing.T) {
-		srv := flowharness.HTTP(t)
+		srv := rig.HTTP(t)
 		rules := []execrules.Rule{{Action: execcmd.Allow, Tool: "curl", Verbs: []string{"*"}, Targets: []string{"*"}, Effects: []string{"*"}}}
 		app, cfg := execApp(t, fakeagent.Scenario{}, rules, nil)
 		app.WriteEnvironmentFile(t, "dev.environment.yaml", []byte("name: Dev\ncolor: green\nvariables:\n"+

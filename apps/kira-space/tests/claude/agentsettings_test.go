@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/internal/agentcfg"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentcfg"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 

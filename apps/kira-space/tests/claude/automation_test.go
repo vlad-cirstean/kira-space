@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/ade"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -46,7 +46,7 @@ func smartRun(t *testing.T, app *realApp, prompt string, tools []string, mcp ...
 // TestSmartScriptSurvivesUpdate updates the app under a smart script whose real agent sits in a
 // tool call on the runner: the next start follows it and its finish_step reaches the new process.
 func TestSmartScriptSurvivesUpdate(t *testing.T) {
-	app := newRealAppWith(t, []flowharness.Opt{flowharness.WithRunner()})
+	app := newRealAppWith(t, []wireapp.Opt{wireapp.WithRunner()})
 	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
 		Name: "real", Kind: scripts.KindSmart, Color: "blue",
 		Command: "With the Bash tool run exactly `sleep 20`, then call finish_step with status done and a one-line summary.",

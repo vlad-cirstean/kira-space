@@ -1,25 +1,32 @@
 package claude
 
 import (
+	"encoding/json"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 type adeFixture struct {
 	*realApp
-	repo   *flowharness.Repo
-	bare   *flowharness.Bare
+	repo   *rig.Repo
+	bare   *rig.Bare
 	repoID string
+	// repoPath is the repo config's key.
+	repoPath string
 
 	dialogMu sync.Mutex
 	dialogs  []trialDialog
@@ -29,7 +36,7 @@ func newAdeFixture(t *testing.T, files map[string]string) *adeFixture {
 	return newAdeFixtureWith(t, files)
 }
 
-func newAdeFixtureWith(t *testing.T, files map[string]string, opts ...flowharness.Opt) *adeFixture {
+func newAdeFixtureWith(t *testing.T, files map[string]string, opts ...wireapp.Opt) *adeFixture {
 	t.Helper()
 	app := newRealAppWith(t, opts)
 	bare := app.NewBare("api-remote")
@@ -41,7 +48,7 @@ func newAdeFixtureWith(t *testing.T, files map[string]string, opts ...flowharnes
 	if err != nil {
 		t.Fatalf("ImportRepo: %v", err)
 	}
-	return &adeFixture{realApp: app, repo: clone, bare: bare, repoID: rec.ID}
+	return &adeFixture{realApp: app, repo: clone, bare: bare, repoID: rec.ID, repoPath: rec.RepoID}
 }
 
 func mergeFiles(a, b map[string]string) map[string]string {
@@ -289,4 +296,42 @@ func TestAdeSessionBrief(t *testing.T) {
 		t.Fatalf("reply after /clear = %q, want the task folder %s", reply, folder.Path)
 	}
 	f.requireCostUnder(t)
+}
+
+// agentTools is the agent MCP server as one of the task's sessions sees it.
+func (a *realApp) agentTools(t *testing.T, g testseam.AgentGrantArgs) *mcp.ClientSession {
+	t.Helper()
+	g.Space = true
+	grant, err := a.Test.AgentGrant(ctx, g)
+	if err != nil {
+		t.Fatalf("AgentGrant: %v", err)
+	}
+	return a.AgentTools(grant)
+}
+
+// callTool runs one agent tool and decodes its structured result.
+func callTool(t *testing.T, s *mcp.ClientSession, name string, args, out any) {
+	t.Helper()
+	res, err := s.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
+	if err != nil {
+		t.Fatalf("%s: %v", name, err)
+	}
+	raw, err := json.Marshal(res.StructuredContent)
+	if err != nil || res.IsError {
+		t.Fatalf("%s refused: %s (%v)", name, raw, err)
+	}
+	if err := json.Unmarshal(raw, out); err != nil {
+		t.Fatalf("%s result %s: %v", name, raw, err)
+	}
+}
+
+// callState runs one state action and returns its item, failing on a refused or failed one.
+func callState(t *testing.T, s *mcp.ClientSession, action string, args map[string]any) agentmcp.Item {
+	t.Helper()
+	var reply agentmcp.Reply
+	callTool(t, s, "state", map[string]any{"action": action, "args": args}, &reply)
+	if len(reply.Items) == 0 || (reply.Items[0].Status != agentmcp.StatusDone && reply.Items[0].Status != agentmcp.StatusPending) {
+		t.Fatalf("state %s = %+v", action, reply)
+	}
+	return reply.Items[0]
 }

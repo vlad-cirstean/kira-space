@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,10 +19,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/approvals"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 )
 
 var ctx = context.Background()
@@ -40,16 +41,18 @@ const (
 )
 
 type realApp struct {
-	*flowharness.App
+	*wireapp.App
 	Claude string
 	tee    string
+	// passed is the environment handed to the backend by name.
+	passed map[string]string
 }
 
 func newRealApp(t *testing.T, trustDirs ...string) *realApp {
 	return newRealAppWith(t, nil, trustDirs...)
 }
 
-func newRealAppWith(t *testing.T, opts []flowharness.Opt, trustDirs ...string) *realApp {
+func newRealAppWith(t *testing.T, opts []wireapp.Opt, trustDirs ...string) *realApp {
 	t.Helper()
 	found, err := exec.LookPath("claude")
 	if err != nil {
@@ -63,8 +66,14 @@ func newRealAppWith(t *testing.T, opts []flowharness.Opt, trustDirs ...string) *
 	if parentSession == "" {
 		parentSession = os.Getenv("CLAUDE_CODE_REMOTE_SESSION_ID")
 	}
-	app := flowharness.New(t, opts...)
-	ra := &realApp{App: app, Claude: real, tee: filepath.Join(app.Root, "claude-tee.jsonl")}
+	passed := passedEnv()
+	env := make([]wireapp.Opt, 0, len(passed)+len(opts))
+	for k, v := range passed {
+		env = append(env, wireapp.WithEnv(k, v))
+	}
+	// A caller's WithEnv comes after, so it wins.
+	app := wireapp.New(t, append(env, opts...)...)
+	ra := &realApp{App: app, Claude: real, tee: filepath.Join(app.Root, "claude-tee.jsonl"), passed: passed}
 
 	// Interactive launches exec the real binary directly.
 	wrapper := filepath.Join(app.BinDir, "claude")
@@ -85,13 +94,8 @@ exec %q "$@"
 		t.Fatal(err)
 	}
 
-	// CLAUDE_CODE_CHILD_SESSION makes a TUI skip its transcript (CLI 2.1.330), so --resume finds no
-	// conversation.
-	t.Setenv("ANTHROPIC_MODEL", claudeModel)
-	for _, k := range []string{"CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_REMOTE_SESSION_ID", "CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION"} {
-		t.Setenv(k, "")
-		_ = os.Unsetenv(k)
-	}
+	// The backend probed the harness's fake claude at start; it must see the wrapper.
+	app.Restart()
 	ra.seedClaudeJSON(t, trustDirs...)
 	preflight(t, ra, parentSession)
 	return ra
@@ -189,13 +193,64 @@ func tail(s string, n int) string {
 	return s
 }
 
+// passes reports whether the backend and claude -p take name from the test's environment. A parent
+// agent session's own variables never pass: CLAUDE_CODE_CHILD_SESSION makes a TUI skip its
+// transcript (CLI 2.1.330), so --resume finds no conversation.
+func passes(name string) bool {
+	switch name {
+	case "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_REMOTE_SESSION_ID", "CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION":
+		return false
+	case "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR":
+		return true
+	}
+	return strings.HasPrefix(name, "ANTHROPIC_") || strings.HasPrefix(name, "CLAUDE_") ||
+		strings.HasSuffix(name, "_PROXY") || strings.HasSuffix(name, "_proxy")
+}
+
+// passedEnv is what the backend gets from the test's environment over the app's home, by name.
+// The values can be credentials: never log, compare or report them.
+func passedEnv() map[string]string {
+	out := map[string]string{}
+	for _, e := range os.Environ() {
+		if k, v, _ := strings.Cut(e, "="); passes(k) {
+			out[k] = v
+		}
+	}
+	out["ANTHROPIC_MODEL"] = claudeModel
+	return out
+}
+
+// cliEnv is the environment of a claude process the test starts: the app's home, what the backend
+// inherits, and the passed variables.
+func (a *realApp) cliEnv() []string {
+	env := a.Dirs.Env()
+	for _, k := range []string{"TMPDIR", "LANG", "LC_ALL", "USER", "LOGNAME", "SHELL"} {
+		if v, ok := os.LookupEnv(k); ok {
+			env[k] = v
+		}
+	}
+	maps.Copy(env, a.passed)
+	out := make([]string, 0, len(env))
+	for k, v := range env {
+		out = append(out, k+"="+v)
+	}
+	return out
+}
+
+// setModel changes the model of later sessions and claude -p runs.
+func (a *realApp) setModel(model string) {
+	a.passed["ANTHROPIC_MODEL"] = model
+	a.Setenv("ANTHROPIC_MODEL", model)
+	a.Restart()
+}
+
 func (a *realApp) run(t *testing.T, dir string, extraEnv []string, args ...string) (stdout, stderr string, err error) {
 	t.Helper()
 	c, cancel := context.WithTimeout(ctx, testTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(c, a.Claude, args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), extraEnv...)
+	cmd.Env = append(a.cliEnv(), extraEnv...)
 	var so, se bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &so, &se
 	err = cmd.Run()

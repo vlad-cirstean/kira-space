@@ -1,8 +1,8 @@
 package claude
 
 import (
-	"context"
 	"encoding/base64"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"os/exec"
 	"regexp"
 	"slices"
@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -44,21 +44,48 @@ func (o *opened) all() []string {
 func (f *adeFixture) installOpener(t *testing.T, cwd string) *opened {
 	t.Helper()
 	o := &opened{}
-	f.W.AdeBoard.SetLaunchOpener(func(_ context.Context, l adewire.Launch, _, _ string) error {
-		f.seedClaudeJSON(t, f.repo.Dir, l.Cwd)
-		_, err := f.W.Terminal.Open(terminal.OpenArgs{
-			TerminalID: l.TerminalID, WindowKey: window, Cwd: l.Cwd, Cols: 120, Rows: 40,
-			Command: l.Command, LaunchKind: terminal.LaunchKindAgent,
-		})
-		if err == nil {
-			t.Cleanup(func() { _ = f.W.Terminal.Close(terminal.CloseArgs{TerminalID: l.TerminalID}) })
-			o.mu.Lock()
-			o.ids = append(o.ids, l.TerminalID)
-			o.mu.Unlock()
+	mark := f.Events.Mark()
+	stop, done := make(chan struct{}), make(chan struct{})
+	t.Cleanup(func() { close(stop); <-done })
+	go func() {
+		defer close(done)
+		for seen := 0; ; {
+			select {
+			case <-stop:
+				return
+			case <-time.After(20 * time.Millisecond):
+			}
+			asked := f.Events.Since(mark, bridge.ChannelMobileOpenLaunch)
+			for ; seen < len(asked); seen++ {
+				var ev bridge.WindowOpenLaunchEvent
+				asked[seen].Decode(t, &ev)
+				f.openAsked(t, o, ev.Launch)
+			}
 		}
-		return err
-	})
+	}()
 	return o
+}
+
+// openAsked opens one launch's terminal and answers the backend, which waits for the answer.
+func (f *adeFixture) openAsked(t *testing.T, o *opened, l adewire.Launch) {
+	t.Helper()
+	f.seedClaudeJSON(t, f.repo.Dir, l.Cwd)
+	_, err := f.W.Terminal.Open(terminal.OpenArgs{
+		TerminalID: l.TerminalID, WindowKey: window, Cwd: l.Cwd, Cols: 120, Rows: 40,
+		Command: l.Command, LaunchKind: terminal.LaunchKindAgent,
+	})
+	failure := ""
+	if err != nil {
+		failure = err.Error()
+	} else {
+		t.Cleanup(func() { _ = f.W.Terminal.Close(terminal.CloseArgs{TerminalID: l.TerminalID}) })
+		o.mu.Lock()
+		o.ids = append(o.ids, l.TerminalID)
+		o.mu.Unlock()
+	}
+	if err := f.W.Mobile.LaunchOpened(bridge.MobileLaunchOpenedArgs{TerminalID: l.TerminalID, Error: failure}); err != nil {
+		t.Errorf("LaunchOpened: %v", err)
+	}
 }
 
 // approvePrompts presses Enter on every permission dialog the session raises (a Notification

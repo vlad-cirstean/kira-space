@@ -10,16 +10,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/prompts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/harness/claude/mcpinstall"
 	"github.com/kirathecat/kira-studio/internal/loginshell"
-	"github.com/kirathecat/kira-studio/internal/prompts"
-	"github.com/kirathecat/kira-studio/internal/scripts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 	_ "modernc.org/sqlite"
 )
@@ -56,7 +56,7 @@ func enableDbMcp(t *testing.T, app *realApp, tweak ...func(*model.ConnectionFiel
 		t.Fatalf("installer fake saw %d installs, want 1", len(app.McpInstaller.Installs))
 	}
 	in := app.McpInstaller.Installs[0]
-	return connName, in.URL, in.Token
+	return connName, in.URL, in.HelperPath
 }
 
 func TestDbMcpThroughClaude(t *testing.T) {
@@ -492,7 +492,11 @@ func TestDbMcpPrepareThroughClaude(t *testing.T) {
 		t.Fatalf("run_query called %d times, want 0", n)
 	}
 	var id string
-	for _, p := range app.W.Prompts.List() {
+	pending, err := app.W.PromptsSvc.List()
+	if err != nil {
+		t.Fatalf("Prompts.List: %v", err)
+	}
+	for _, p := range pending {
 		if p.Kind == prompts.KindPrepared {
 			id = p.Ref
 		}

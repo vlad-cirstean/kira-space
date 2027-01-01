@@ -4,15 +4,14 @@ package claude
 
 import (
 	"fmt"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"os"
 	"testing"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// TestMain runs flowharness.Main (askpass and the fake gh re-executions), then reports the spend.
+// TestMain runs rig.Main (askpass and the fake gh re-executions), then reports the spend.
 func TestMain(m *testing.M) {
-	code := flowharness.Main(m)
+	code := rig.Main(m)
 	// Re-executed helper processes (fake gh) spend nothing and must keep stdout clean.
 	spendMu.Lock()
 	if spent > 0 {

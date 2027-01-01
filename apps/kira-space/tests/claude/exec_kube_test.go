@@ -2,17 +2,17 @@ package claude
 
 import (
 	"encoding/json"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execrules"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
@@ -134,7 +134,7 @@ func TestExecKubectlThroughClaudeReviewWithheld(t *testing.T) {
 
 func TestExecKeptChainThroughClaude(t *testing.T) {
 	const crashPod = "checkout-7d9f6"
-	srv := flowharness.HTTP(t)
+	srv := rig.HTTP(t)
 	list := `{"items":[{"metadata":{"name":"` + crashPod + `"},"status":{"phase":"CrashLoopBackOff"}}]}`
 	rules := append(allowKubectl(), execrules.Rule{Action: execcmd.Allow, Tool: "curl", Verbs: []string{"*"}, Targets: []string{"*"}, Effects: []string{"*"}})
 	app, cfg := execApp(t, fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{{Match: "get pods", Stdout: list}}}, rules, nil)

@@ -1,13 +1,19 @@
 package claude
 
 import (
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	coremodel "github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
+	"github.com/kirathecat/kira-studio/internal/sqlb"
+	"github.com/kirathecat/kira-studio/internal/sqlitex"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -35,14 +41,7 @@ func TestAdeStopGate(t *testing.T) {
 		t.Fatalf("Send to the orchestrator: %v", err)
 	}
 	f.waitTurns(t, orchMark, orch.TerminalID, 1)
-	board := f.W.AdeBoard
-	call := agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleOrchestrator}
-	if _, err := board.SetSteps(ctx, call, []agentmcp.StepEntry{{Name: "Work"}}); err != nil {
-		t.Fatalf("SetSteps: %v", err)
-	}
-	if _, err := board.EnterStep(ctx, call, "Work"); err != nil {
-		t.Fatalf("EnterStep: %v", err)
-	}
+	f.enterWorkStep(t, task.ID)
 
 	// The spawned agent is told only to reply; the gate is what makes it finish the step.
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: orch.SessionID, Message: "Call the state tool once: action agent.spawn, " +
@@ -108,23 +107,14 @@ func TestAdeSyncReminder(t *testing.T) {
 		t.Fatalf("Send to the orchestrator: %v", err)
 	}
 	f.waitTurns(t, orchMark, orch.TerminalID, 1)
-	board := f.W.AdeBoard
-	call := agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleOrchestrator}
-	if _, err := board.SetSteps(ctx, call, []agentmcp.StepEntry{{Name: "Work"}}); err != nil {
-		t.Fatalf("SetSteps: %v", err)
-	}
-	if _, err := board.EnterStep(ctx, call, "Work"); err != nil {
-		t.Fatalf("EnterStep: %v", err)
-	}
+	f.enterWorkStep(t, task.ID)
 	const stepSession = "sync-step"
-	if err := f.W.Repos.AdeSessions.InsertTUI(model.AdeSession{ID: stepSession, Mode: model.AdeSessionModeTUI, State: model.AdeSessionStateRunning, TaskID: task.ID, Name: "work", Cwd: orch.Cwd}); err != nil {
-		t.Fatalf("InsertTUI: %v", err)
+	f.insertSession(t, coremodel.AdeSession{ID: stepSession, Mode: coremodel.AdeSessionModeTUI, State: coremodel.AdeSessionStateRunning, TaskID: task.ID, Name: "work", Cwd: orch.Cwd})
+	step := f.agentTools(t, testseam.AgentGrantArgs{TaskID: task.ID, StepID: "work", SessionID: stepSession, Role: agentmcp.RoleStep})
+	callState(t, step, "step.finish", map[string]any{"status": "done"})
+	if _, err := f.Test.StopCheck(ctx, testseam.SessionArgs{SessionID: stepSession}); err != nil {
+		t.Fatalf("StopCheck: %v", err)
 	}
-	step := agentmcp.SpaceCall{TaskID: task.ID, StepID: "work", SessionID: stepSession, Role: agentmcp.RoleStep}
-	if _, err := board.FinishStep(ctx, step, agentmcp.FinishStepArgs{Outcome: "done"}); err != nil {
-		t.Fatalf("FinishStep: %v", err)
-	}
-	board.OnStop(stepSession)
 	decided := func() bool {
 		for _, e := range f.timelineOf(t, task.ID).Events {
 			if e.Decision != "" && e.Actor.SessionID == orch.SessionID {
@@ -139,4 +129,25 @@ func TestAdeSyncReminder(t *testing.T) {
 		}
 	}
 	f.requireCostUnder(t)
+}
+
+// enterWorkStep gives the task one step and enters it, as its orchestrator would.
+func (f *adeFixture) enterWorkStep(t *testing.T, taskID string) {
+	t.Helper()
+	orch := f.agentTools(t, testseam.AgentGrantArgs{TaskID: taskID, Role: agentmcp.RoleOrchestrator})
+	callState(t, orch, "steps.set", map[string]any{"steps": []agentmcp.StepEntry{{Name: "Work"}}})
+	callState(t, orch, "step.enter", map[string]any{"name": "Work"})
+}
+
+// insertSession records a session no process backs, on the running backend's database.
+func (f *adeFixture) insertSession(t *testing.T, rec coremodel.AdeSession) {
+	t.Helper()
+	db, err := sqlitex.Open(filepath.Join(f.SpaceHome, "kira.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := (&repos.AdeSessionsRepo{DB: db, Dialect: sqlb.Dialect{}}).InsertTUI(rec); err != nil {
+		t.Fatalf("InsertTUI: %v", err)
+	}
 }

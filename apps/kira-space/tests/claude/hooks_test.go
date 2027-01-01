@@ -3,6 +3,7 @@ package claude
 import (
 	"bufio"
 	"encoding/json"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"os"
 	"path/filepath"
 	"slices"
@@ -10,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 )
 
 // TestTerminalAgentHooks launches the real TUI through Terminal.Open and expects the injected
@@ -244,7 +245,10 @@ func keys[V any](m map[string]V) []string {
 func TestShimInertForPlainClaude(t *testing.T) {
 	repo := flowRepo(t)
 	app := newRealApp(t, repo)
-	status := app.W.AgentHooks.Status("claude")
+	status, err := app.Test.AgentHooks(ctx, testseam.AgentHooksArgs{Provider: "claude"})
+	if err != nil {
+		t.Fatalf("AgentHooks: %v", err)
+	}
 	if !status.Running || status.SettingsPath == "" {
 		t.Fatalf("agent hooks not running: %+v", status)
 	}
@@ -255,6 +259,9 @@ func TestShimInertForPlainClaude(t *testing.T) {
 		t.Fatalf("claude output = %q, want pong", tail(out, 300))
 	}
 	time.Sleep(time.Second)
+	if err := app.Test.FlushAgentHooks(ctx); err != nil {
+		t.Fatalf("FlushAgentHooks: %v", err)
+	}
 	if got := app.Events.Since(mark, "kira:agent:event"); len(got) != 0 {
 		t.Fatalf("listener received %d hook events from a plain claude, want 0", len(got))
 	}
@@ -263,7 +270,7 @@ func TestShimInertForPlainClaude(t *testing.T) {
 // TestRunnerAgentSurvivesRestart quits the app under a live agent on the runner and checks the
 // reattached agent still reports its hooks: the shim and its settings outlive the temp dir.
 func TestRunnerAgentSurvivesRestart(t *testing.T) {
-	f := newAdeFixtureWith(t, nil, flowharness.WithRunner())
+	f := newAdeFixtureWith(t, nil, wireapp.WithRunner())
 	task := f.createTask(t, "Real survive")
 	launch, mark := f.openOrchestrator(t, task, "feat/survive")
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Reply with the single word pong."}); err != nil {
@@ -283,7 +290,11 @@ func TestRunnerAgentSurvivesRestart(t *testing.T) {
 	}
 	f.waitAgentEvent(t, mark, launch.TerminalID, "PreToolUse", 90*time.Second)
 	f.waitAgentEvent(t, mark, launch.TerminalID, "Stop", 90*time.Second)
-	if out := string(f.W.TermRegistry.HeldOutput(launch.TerminalID)); strings.Contains(out, "hook error") {
+	held, err := f.Test.Terminal(ctx, testseam.TerminalArgs{TerminalID: launch.TerminalID})
+	if err != nil {
+		t.Fatalf("Terminal: %v", err)
+	}
+	if out := string(held.Held); strings.Contains(out, "hook error") {
 		t.Fatalf("terminal output after the restart holds a hook error:\n%s", out)
 	}
 }

@@ -10,16 +10,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentsandbox"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // sandboxFixture runs the real enforcer: enforcing on macOS, "not enforced" elsewhere.
 func sandboxFixture(t *testing.T) *adeFixture {
 	t.Helper()
-	return newAdeFixtureWith(t, allowDraft, flowharness.WithSandbox(agentsandbox.System()))
+	return newAdeFixtureWith(t, allowDraft, wireapp.WithSandbox(testopts.Sandbox{Mode: testopts.SandboxSystem}))
 }
 
 // spawnBoxed sets the task's sandbox to access, as the owner does in the launch menu, has the
