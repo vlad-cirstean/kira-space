@@ -257,7 +257,7 @@ S1 and S2 are the sessions. Every row is sized for one writer, ports at 3,000 to
 | Phase | S | Scope | Needs | Status |
 |---|---|---|---|---|
 | P1030: Git sessions | S1 | Locks, queues, operations, checks before an operation, fetch and push, stash, worktrees, auto fetch: about 6,500 lines. One writer, moved whole | P1029 | Open |
-| P1031: Code hosts | S1 | GitHub and Azure, change requests: about 4,200 lines | P1029 | Open |
+| P1031: Code hosts | S1 | GitHub and Azure, change requests: the change request index and sync (from P1030), about 6,100 lines | P1029 | Open |
 | P1032: File workspace | S1 | Code workspace, open files, file handlers, search, external editors: about 3,800 lines | P1029 | Open |
 | P1033: Runner program | S2 | `daemon`, stop command, git helper, `cmd/kira-runner`: about 4,700 lines. Whole suite of P1025 green. Older runners stopped with a notice | P1029 | Open |
 | P1034: Hosts and agent placement | S2 | `hosts`, `agentrunner`: about 5,500 lines | P1029 | Open |
@@ -281,7 +281,7 @@ S1 and S2 are the sessions. Every row is sized for one writer, ports at 3,000 to
 | Phase | S | Scope | Needs | Status |
 |---|---|---|---|---|
 | P1044: Task board 2: task files | S1 | `taskfiles`, `state.yaml`, repo settings, watching, saves, their upgrade steps: about 6,500 lines | P1043 | Open |
-| P1045: Task board 3: worktrees | S1 | Worktrees, setup, archive, rebase, integration, git facts: about 6,000 lines | P1043 | Open |
+| P1045: Task board 3: worktrees | S1 | Worktrees, setup, archive, rebase, integration, git facts: about 6,000 lines. `gitprepare` (from P1030; needs `termtext` of P1040) | P1043 | Open |
 | P1046: Proofs | S1 | Proof pages, screenshots, cache: about 3,000 lines | P1043 | Open |
 | P1047: Task board 4: agent sessions | S2 | Tracker, launch, restart, restore, supervision, sandboxed terminals: about 6,500 lines | P1043 | Open |
 | P1048: Script runs | S2 | Runs, schedules, outcome, their agent calls: about 4,900 lines | P1043 | Open |
