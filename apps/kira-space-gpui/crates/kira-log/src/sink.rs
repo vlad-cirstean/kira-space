@@ -46,9 +46,14 @@ pub enum Target {
     Rotating { path: PathBuf, max: u64 },
 }
 
+/// The log as a layer, for a program that composes it with one of its own.
+pub fn layer(target: Target, dev: bool) -> io::Result<impl Layer<Registry> + Send + Sync> {
+    Sink::new(target, dev, Arc::new(SystemClock))
+}
+
 /// Sets the process's one log, and stderr too in a dev build. A second call fails.
 pub fn init(target: Target, dev: bool) -> io::Result<()> {
-    let sink = Sink::new(target, dev, Arc::new(SystemClock))?;
+    let sink = layer(target, dev)?;
     tracing::subscriber::set_global_default(Registry::default().with(sink))
         .map_err(io::Error::other)
 }
