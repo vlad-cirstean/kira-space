@@ -2,7 +2,6 @@ package appflow_test
 
 import (
 	"context"
-	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,8 +9,6 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/prompts"
-	coremodel "github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
@@ -91,33 +88,4 @@ func writeExecutable(t *testing.T, path, body string) {
 	if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
 		t.Fatal(err)
 	}
-}
-
-// defaultSizes is the product's default panel sizes in the wire copy of the type.
-func defaultSizes(t *testing.T) model.PanelSizes {
-	t.Helper()
-	raw, err := json.Marshal(coremodel.DefaultPanelSizes())
-	if err != nil {
-		t.Fatal(err)
-	}
-	var out model.PanelSizes
-	if err := json.Unmarshal(raw, &out); err != nil {
-		t.Fatal(err)
-	}
-	return out
-}
-
-func quitPrompts(t *testing.T, app *wireapp.App) []prompts.Routed {
-	t.Helper()
-	list, err := app.W.PromptsSvc.List()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var out []prompts.Routed
-	for _, p := range list {
-		if p.Kind == prompts.KindQuit {
-			out = append(out, p)
-		}
-	}
-	return out
 }

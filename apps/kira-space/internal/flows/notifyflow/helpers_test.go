@@ -136,9 +136,7 @@ func hook(t *testing.T, app *wireapp.App, terminalID, payload string) {
 		t.Fatalf("hooks not running: %+v", res)
 	}
 	cmd := exec.Command(filepath.Join(filepath.Dir(res.SettingsPath), "hook"))
-	for name, value := range app.Dirs.Env() {
-		cmd.Env = append(cmd.Env, name+"="+value)
-	}
+	cmd.Env = append(cmd.Env, app.Dirs.Environ()...)
 	cmd.Env = append(cmd.Env, res.Env...)
 	cmd.Stdin = strings.NewReader(payload)
 	if out, err := cmd.CombinedOutput(); err != nil {

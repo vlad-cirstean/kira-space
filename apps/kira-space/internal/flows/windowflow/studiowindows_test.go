@@ -9,8 +9,6 @@ import (
 	"testing"
 	"time"
 
-	coremodel "github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/appevent"
@@ -24,20 +22,6 @@ import (
 )
 
 const wait = 20 * time.Second
-
-// defaultSizes is the product's default panel sizes in the wire copy of the type.
-func defaultSizes(t *testing.T) spacemodel.PanelSizes {
-	t.Helper()
-	raw, err := json.Marshal(coremodel.DefaultPanelSizes())
-	if err != nil {
-		t.Fatal(err)
-	}
-	var out spacemodel.PanelSizes
-	if err := json.Unmarshal(raw, &out); err != nil {
-		t.Fatal(err)
-	}
-	return out
-}
 
 func tab(id, kind string, order int, active bool) spacemodel.TabRecord {
 	return spacemodel.TabRecord{ID: id, Path: "p/" + id, Kind: kind, State: json.RawMessage(`{}`), Order: order, Active: active}
@@ -77,7 +61,7 @@ func TestStudioWindows(t *testing.T) {
 	}
 	for _, key := range []string{"A", "B"} {
 		res, err := w.Ensure(windowsvc.EnsureArgs{WindowKey: key})
-		if err != nil || res.Mode != coremodel.WindowModes.Default {
+		if err != nil || res.Mode != "git" {
 			t.Fatalf("Ensure %s = %+v (%v), want the default mode", key, res, err)
 		}
 	}
@@ -139,7 +123,7 @@ func TestStudioWindows(t *testing.T) {
 		t.Fatalf("Layout.Set = %+v (%v)", merged, err)
 	}
 	// sizes are per module, so another module keeps its defaults.
-	if got := merged.Modes["api"]; got != defaultSizes(t) {
+	if got := merged.Modes["api"]; got != wireapp.DefaultPanelSizes() {
 		t.Fatalf("api sizes = %+v, want the defaults untouched", got)
 	}
 	if got, err := app.W.Layout.GetAll(); err != nil || !reflect.DeepEqual(got, merged) {
@@ -164,7 +148,7 @@ func TestStudioWindows(t *testing.T) {
 	if a, _ := app.W.WindowsSvc.Ensure(windowsvc.EnsureArgs{WindowKey: "A"}); a.Mode != "automations" {
 		t.Fatalf("window A mode after a relaunch = %q", a.Mode)
 	}
-	if got, _ := app.W.Layout.GetAll(); got.Modes["studio"].Project.Width != wide || got.Modes["api"] != defaultSizes(t) {
+	if got, _ := app.W.Layout.GetAll(); got.Modes["studio"].Project.Width != wide || got.Modes["api"] != wireapp.DefaultPanelSizes() {
 		t.Fatalf("layout after a relaunch = %+v", got)
 	}
 	_, err = app.W.Layout.Set(bridge.LayoutSetArgs{Patch: spacemodel.LayoutPatch{Modes: map[string]spacemodel.PanelSizesPatch{"bogus": {}}}})
@@ -203,7 +187,7 @@ func TestQuitHandshake(t *testing.T) {
 		t.Log(err)
 		t.Fatal("first ShouldQuit allowed the quit before the flush")
 	}
-	if p := quitPrompts(t, app); p != nil {
+	if p := app.QuitPrompts(); p != nil {
 		t.Fatalf("quit prompts with nothing live = %+v, want none", p)
 	}
 	app.WaitExit(t)

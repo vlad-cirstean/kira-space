@@ -49,14 +49,14 @@ func TestUnsavedClose(t *testing.T) {
 			t.Log(err)
 			t.Fatal("ShouldQuit allowed a quit with unsaved files")
 		}
-		testx.WaitUntil(t, waitFor, func() bool { return len(quitPrompts(t, app)) == 1 })
+		testx.WaitUntil(t, waitFor, func() bool { return len(app.QuitPrompts()) == 1 })
 		asking, _ := app.W.Lifecycle.QuitStatus()
 		app.Contract(t, "unsaved-close", "LifecycleService.QuitStatus#asking", asking)
 		if len(app.Events.Since(seeded, appevent.ChannelFlushBeforeClose)) != 0 {
 			t.Fatal("the flush started before the user confirmed")
 		}
 		app.W.Lifecycle.CancelQuit()
-		testx.WaitUntil(t, waitFor, func() bool { return len(quitPrompts(t, app)) == 0 })
+		testx.WaitUntil(t, waitFor, func() bool { return len(app.QuitPrompts()) == 0 })
 	})
 
 	t.Run("discarding releases and closes the window", func(t *testing.T) {
@@ -91,7 +91,7 @@ func TestUnsavedClose(t *testing.T) {
 			t.Fatal("first ShouldQuit allowed the quit before the flush")
 		}
 		app.Events.WaitAfter(t, seeded, appevent.ChannelFlushBeforeClose, nil, waitFor)
-		if p := quitPrompts(t, app); p != nil {
+		if p := app.QuitPrompts(); p != nil {
 			t.Fatalf("quit prompts = %+v, want none", p)
 		}
 	})

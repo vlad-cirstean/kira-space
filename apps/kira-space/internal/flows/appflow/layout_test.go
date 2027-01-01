@@ -113,13 +113,13 @@ func TestLayoutPanelSizesPerModule(t *testing.T) {
 	if err != nil || merged.Modes["git"].Project.Width != width || merged.Modes["git"].Operations.Height != height {
 		t.Fatalf("Layout.Set = %+v, %v, want 410/310", merged.Modes["git"], err)
 	}
-	if got := merged.Modes["automations"]; got != defaultSizes(t) {
+	if got := merged.Modes["automations"]; got != wireapp.DefaultPanelSizes() {
 		t.Errorf("automations sizes = %+v, want the defaults untouched", got)
 	}
 
 	app.Restart()
 	got, err := app.W.Layout.GetAll()
-	if err != nil || got.Modes["git"].Project.Width != width || !got.Modes["git"].Project.WidthUserSet || got.Modes["automations"] != defaultSizes(t) {
+	if err != nil || got.Modes["git"].Project.Width != width || !got.Modes["git"].Project.WidthUserSet || got.Modes["automations"] != wireapp.DefaultPanelSizes() {
 		t.Fatalf("Layout.GetAll after restart = %+v, %v", got.Modes, err)
 	}
 

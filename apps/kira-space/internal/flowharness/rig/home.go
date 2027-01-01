@@ -158,3 +158,13 @@ func (h *Dirs) pathTail(t testing.TB, o HomeOptions) string {
 }
 
 func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+
+// Environ is Env in a process environment's form.
+func (h *Dirs) Environ() []string {
+	env := h.Env()
+	out := make([]string, 0, len(env))
+	for name, value := range env {
+		out = append(out, name+"="+value)
+	}
+	return out
+}
