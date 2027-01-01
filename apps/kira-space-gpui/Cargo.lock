@@ -5482,6 +5482,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "tokio-util",
+ "tower-service",
  "tracing",
 ]
 

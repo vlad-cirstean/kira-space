@@ -14,7 +14,8 @@ use http_body_util::Full;
 use hyper::body::Incoming;
 use hyper::header::{CONTENT_TYPE, HeaderMap, HeaderValue, PROXY_AUTHORIZATION};
 use hyper::upgrade::OnUpgrade;
-use hyper::{Method, Request, Response, StatusCode};
+use hyper::{Method, Request, Response, StatusCode, Uri};
+use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::TokioIo;
 use kira_base::sync::lock;
 use kira_base::{random, token};
@@ -25,6 +26,7 @@ use kira_runner_proto::relay;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::TcpStream;
 use tokio_util::sync::CancellationToken;
+use tower_service::Service as _;
 
 use crate::denials::{Denial, Hub};
 
@@ -58,6 +60,9 @@ pub trait Dial: Send + Sync {
     -> BoxFuture<'a, io::Result<Box<dyn Upstream>>>;
 }
 
+/// The limit of one direct connection, name lookup included.
+const DIAL_TIMEOUT: Duration = Duration::from_secs(15);
+
 /// A direct connection.
 pub struct Direct;
 
@@ -68,8 +73,22 @@ impl Dial for Direct {
         port: u16,
     ) -> BoxFuture<'a, io::Result<Box<dyn Upstream>>> {
         Box::pin(async move {
-            let stream = TcpStream::connect((host, port)).await?;
-            Ok(Box::new(stream) as Box<dyn Upstream>)
+            // It starts the other address family after 300 ms, so one family that drops packets
+            // does not hold up the tunnel.
+            let mut connector = HttpConnector::new();
+            connector.enforce_http(false);
+            // Shared out between the addresses of a family, so a silent one is left behind.
+            connector.set_connect_timeout(Some(DIAL_TIMEOUT));
+            let target =
+                Uri::try_from(format!("http://{host}:{port}")).map_err(io::Error::other)?;
+            std::future::poll_fn(|cx| connector.poll_ready(cx))
+                .await
+                .map_err(io::Error::other)?;
+            let stream = tokio::time::timeout(DIAL_TIMEOUT, connector.call(target))
+                .await
+                .map_err(|_| io::Error::from(io::ErrorKind::TimedOut))?
+                .map_err(io::Error::other)?;
+            Ok(Box::new(stream.into_inner()) as Box<dyn Upstream>)
         })
     }
 }
