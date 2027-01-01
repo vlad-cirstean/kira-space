@@ -2,6 +2,7 @@ package apiflow
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -11,18 +12,18 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/postman"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/secrets"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/httpclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"go.yaml.in/yaml/v3"
 )
 
 func TestSavedRequestHistory(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 
 	mark := app.Events.Mark()
 	col := newCollection(t, app, "orders")
@@ -90,11 +91,11 @@ func TestSavedRequestHistory(t *testing.T) {
 }
 
 func TestVariablePrecedence(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
-	col := app.SeedCollection(t, "scoped", flowharness.APIVar{Name: "who", Value: "from-collection", Secret: true})
-	dev := app.SeedEnvironment(t, "dev", flowharness.APIVar{Name: "who", Value: "from-dev", Secret: true})
-	prod := app.SeedEnvironment(t, "prod", flowharness.APIVar{Name: "who", Value: "from-prod", Secret: true})
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
+	col := app.SeedCollection(t, "scoped", wireapp.APIVar{Name: "who", Value: "from-collection", Secret: true})
+	dev := app.SeedEnvironment(t, "dev", wireapp.APIVar{Name: "who", Value: "from-dev", Secret: true})
+	prod := app.SeedEnvironment(t, "prod", wireapp.APIVar{Name: "who", Value: "from-prod", Secret: true})
 
 	sendWho := func(envID string) string {
 		t.Helper()
@@ -152,13 +153,20 @@ func TestVariablePrecedence(t *testing.T) {
 		if err != nil || len(vars) != 1 {
 			t.Fatalf("variables = %+v (%v), want one", vars, err)
 		}
-		sealed, err := secrets.NewInsecure(true).Encrypt(secrets.ScopeVariableHistory, "legacy-old")
+		// "legacy-old" sealed once with the development key under the variable history scope.
+		const sealed = "kira:v3:eB3YqkoyvqPyKtBNhtZ5n0RYLNuKaNR6hxZq5SF4TYh8keIT3Po="
+		app.RestartAfter(func(db *sql.DB) {
+			if _, err := db.Exec(`INSERT INTO environment_variable_history (id, variable_id, value, is_secret, secret_value, recorded_at)
+			VALUES ('legacy-h1', ?, '', 1, ?, 1767225600000)`, vars[0].ID, sealed); err != nil {
+				t.Fatal(err)
+			}
+		})
+		again, err := app.W.Variables.List(bridge.VariablesScopeArgs{Scope: model.VariableScopeEnvironment, OwnerID: dev.ID})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := app.DB().Exec(`INSERT INTO environment_variable_history (id, variable_id, value, is_secret, secret_value, recorded_at)
-			VALUES ('legacy-h1', ?, '', 1, ?, 1767225600000)`, vars[0].ID, sealed); err != nil {
-			t.Fatal(err)
+		if len(again) != 1 || again[0].ID != vars[0].ID {
+			t.Fatalf("variables after the restart = %+v, want the same variable", again)
 		}
 		old := app.W.Variables.RevealHistory(bridge.VariablesRevealHistoryArgs{HistoryID: "legacy-h1", Confirmed: true})
 		if old.Outcome != "revealed" || old.Value == nil || *old.Value != "legacy-old" {
@@ -167,8 +175,8 @@ func TestVariablePrecedence(t *testing.T) {
 	})
 
 	t.Run("a plain value edited in the file keeps its history", func(t *testing.T) {
-		plain := app.SeedEnvironment(t, "plain", flowharness.APIVar{Name: "mode", Value: "one"})
-		app.SeedEnvironment(t, "plain", flowharness.APIVar{Name: "mode", Value: "two"})
+		plain := app.SeedEnvironment(t, "plain", wireapp.APIVar{Name: "mode", Value: "one"})
+		app.SeedEnvironment(t, "plain", wireapp.APIVar{Name: "mode", Value: "two"})
 		vars, err := app.W.Variables.List(bridge.VariablesScopeArgs{Scope: model.VariableScopeEnvironment, OwnerID: plain.ID})
 		if err != nil || len(vars) != 1 || vars[0].Value != "two" {
 			t.Fatalf("variables = %+v (%v), want mode=two", vars, err)
@@ -180,7 +188,7 @@ func TestVariablePrecedence(t *testing.T) {
 	})
 }
 
-func tree(t *testing.T, app *flowharness.App, collectionID string) []string {
+func tree(t *testing.T, app *wireapp.App, collectionID string) []string {
 	t.Helper()
 	all, err := app.W.Collections.List()
 	if err != nil {
@@ -225,8 +233,8 @@ func mustHeaders(r model.SavedRequest) string {
 }
 
 func TestPostmanImportSendExport(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 
 	fixture, err := os.ReadFile(filepath.Join("testdata", "collection.json"))
 	if err != nil {
@@ -241,13 +249,13 @@ func TestPostmanImportSendExport(t *testing.T) {
 	// Contract api-postman, read by tests/ui/collections.spec.ts "Postman import builds the tree
 	// and export asks for a save path".
 	const sc = "api-postman"
-	pathOpts := []flowharness.ContractOption{flowharness.Replace(dir, "<tmp>"), flowharness.Replace(srv.URL, "<http>")}
+	pathOpts := []flowtest.ContractOption{flowtest.Replace(dir, "<tmp>"), flowtest.Replace(srv.URL, "<http>")}
 	app.Dialogs.AnswerFiles(imported)
 	chosen, err := app.W.Files.ChooseOpenMany(bridge.FilesChooseOpenArgs{})
 	if err != nil || len(chosen.Files) != 1 {
 		t.Fatalf("ChooseOpenMany = %+v (%v)", chosen, err)
 	}
-	app.Contract(t, sc, "FilesService.ChooseOpenMany", chosen, append(pathOpts, flowharness.Mask("size"))...)
+	app.Contract(t, sc, "FilesService.ChooseOpenMany", chosen, append(pathOpts, flowtest.Mask("size"))...)
 	importArgs := bridge.CollectionsImportArgs{Paths: []string{chosen.Files[0].Path}}
 	app.Contract(t, sc, "args:CollectionsService.Import", importArgs, pathOpts...)
 	res, err := app.W.Collections.Import(importArgs)
@@ -264,8 +272,8 @@ func TestPostmanImportSendExport(t *testing.T) {
 		warnings[w.Kind] = w.Count
 	}
 	for kind, count := range map[string]int{
-		postman.WarnScriptsInert: 3, postman.WarnAuthInert: 2, postman.WarnVariablesImported: 2,
-		postman.WarnGraphQLBody: 1, postman.WarnUnresolvedFile: 1,
+		"scripts_inert": 3, "auth_inert": 2, "variables_imported": 2,
+		"graphql_body": 1, "unresolved_file": 1,
 	} {
 		if warnings[kind] != count {
 			t.Errorf("warning %s = %d, want %d (all: %v)", kind, warnings[kind], count, warnings)
@@ -377,7 +385,7 @@ func headerOf(h model.SavedHeader) httpclient.Header {
 }
 
 func TestGrpcItemSaveAndRestart(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	cs := app.W.Collections
 	from := newCollection(t, app, "from")
 	folder, err := cs.CreateItem(bridge.CollectionsCreateItemArgs{CollectionID: from.ID, Kind: model.CollectionItemFolder, Name: "dir"})
@@ -443,7 +451,7 @@ func TestGrpcItemSaveAndRestart(t *testing.T) {
 }
 
 func TestPostmanImportCollectionAndEnvironment(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	dir := t.TempDir()
 	write := func(name, body string) string {
 		p := filepath.Join(dir, name)
@@ -464,13 +472,13 @@ func TestPostmanImportCollectionAndEnvironment(t *testing.T) {
 	// Contract api-postman-multi, read by tests/ui/collections.spec.ts "Postman import of a
 	// collection, an environment and a bad file".
 	const sc = "api-postman-multi"
-	pathOpts := []flowharness.ContractOption{flowharness.Replace(dir, "<tmp>")}
+	pathOpts := []flowtest.ContractOption{flowtest.Replace(dir, "<tmp>")}
 	app.Dialogs.AnswerFiles(collection, environment, bad, wrapped)
 	chosen, err := app.W.Files.ChooseOpenMany(bridge.FilesChooseOpenArgs{})
 	if err != nil || len(chosen.Files) != 4 {
 		t.Fatalf("ChooseOpenMany = %+v (%v)", chosen, err)
 	}
-	app.Contract(t, sc, "FilesService.ChooseOpenMany", chosen, append(pathOpts, flowharness.Mask("size"))...)
+	app.Contract(t, sc, "FilesService.ChooseOpenMany", chosen, append(pathOpts, flowtest.Mask("size"))...)
 	paths := make([]string, len(chosen.Files))
 	for i, f := range chosen.Files {
 		paths[i] = f.Path
@@ -499,8 +507,8 @@ func TestPostmanImportCollectionAndEnvironment(t *testing.T) {
 		t.Fatalf("collection entry = %+v", colEntry)
 	}
 	if diff := cmp.Diff(map[string]int{
-		postman.WarnVariablesImported: 4, postman.WarnEmptyValues: 1, postman.WarnDisabledVariables: 1,
-		postman.WarnUnnamedVariables: 1, postman.WarnMissingRequest: 1,
+		"variables_imported": 4, "empty_values": 1, "disabled_variables": 1,
+		"unnamed_variables": 1, "missing_request": 1,
 	}, warningCounts(colEntry.Collection.Warnings)); diff != "" {
 		t.Errorf("collection warnings (-want +got):\n%s", diff)
 	}
@@ -508,7 +516,7 @@ func TestPostmanImportCollectionAndEnvironment(t *testing.T) {
 	if envEntry.Kind != "environment" || envEntry.Environment == nil || envEntry.Environment.Variables != 6 {
 		t.Fatalf("environment entry = %+v, want 6 variables", envEntry)
 	}
-	if diff := cmp.Diff(map[string]int{postman.WarnDisabledVariables: 1, postman.WarnEmptyValues: 1},
+	if diff := cmp.Diff(map[string]int{"disabled_variables": 1, "empty_values": 1},
 		warningCounts(envEntry.Environment.Warnings)); diff != "" {
 		t.Errorf("environment warnings (-want +got):\n%s", diff)
 	}
@@ -518,7 +526,7 @@ func TestPostmanImportCollectionAndEnvironment(t *testing.T) {
 	wrapEntry := res.Files[3]
 	if wrapEntry.Kind != "environment" || wrapEntry.Environment == nil || wrapEntry.Environment.Name != "Wrapped" ||
 		wrapEntry.Environment.Variables != 3 ||
-		!cmp.Equal(map[string]int{postman.WarnEmptyValues: 1, postman.WarnUnnamedVariables: 1}, warningCounts(wrapEntry.Environment.Warnings)) {
+		!cmp.Equal(map[string]int{"empty_values": 1, "unnamed_variables": 1}, warningCounts(wrapEntry.Environment.Warnings)) {
 		t.Errorf("wrapped entry = %+v, want Wrapped with 3 variables, one empty and one unnamed", wrapEntry)
 	}
 
@@ -560,7 +568,7 @@ func TestPostmanImportCollectionAndEnvironment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.Contract(t, sc, "VariablesService.List", vars, flowharness.Mask("ownerId", "sortOrder"))
+	app.Contract(t, sc, "VariablesService.List", vars, flowtest.Mask("ownerId", "sortOrder"))
 	got := map[string]model.Variable{}
 	for _, v := range vars {
 		got[v.Name] = v
@@ -580,9 +588,9 @@ func TestPostmanImportCollectionAndEnvironment(t *testing.T) {
 
 // collectionFileItems reads collection files as plain YAML, so tests check files, not projected
 // rows.
-func collectionFileItems(t *testing.T, app *flowharness.App) map[string][]string {
+func collectionFileItems(t *testing.T, app *wireapp.App) map[string][]string {
 	t.Helper()
-	files, err := filepath.Glob(filepath.Join(app.W.ApiFiles.Dir(), "*.collection.yaml"))
+	files, err := filepath.Glob(filepath.Join(app.ConfigDir("api"), "*.collection.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -615,7 +623,7 @@ func collectionFileItems(t *testing.T, app *flowharness.App) map[string][]string
 
 // Each request ends in one file, files stay valid YAML and rows follow.
 func TestMoveSelectionAcrossCollectionFiles(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	cs := app.W.Collections
 	var b strings.Builder
 	b.WriteString("name: Big\nitems:\n")
@@ -708,7 +716,7 @@ func TestMoveSelectionAcrossCollectionFiles(t *testing.T) {
 // Export asks for a path, writes a file that parses back to the same items, and writes nothing on
 // cancel.
 func TestExportCollectionDialogAndReveal(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	col := newCollection(t, app, "Exports")
 	for _, name := range []string{"first", "second"} {
 		req := savedGet()
@@ -750,8 +758,8 @@ func TestExportCollectionDialogAndReveal(t *testing.T) {
 // The same Postman file twice makes a second, suffixed collection and never touches the first's
 // file or local edits.
 func TestReimportKeepsLocalEdits(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	fixture, err := os.ReadFile(filepath.Join("testdata", "collection.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -791,7 +799,7 @@ func TestReimportKeepsLocalEdits(t *testing.T) {
 	if _, err := app.W.Collections.SaveRequest(bridge.CollectionsSaveRequestArgs{ItemID: edited.ID, Name: edited.Name, Request: req}); err != nil {
 		t.Fatal(err)
 	}
-	file := filepath.Join(app.W.ApiFiles.Dir(), firstFile)
+	file := filepath.Join(app.ConfigDir("api"), firstFile)
 	before, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
@@ -827,10 +835,10 @@ func TestReimportKeepsLocalEdits(t *testing.T) {
 }
 
 func TestTreeRowURLStaysATemplate(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	const secret = "sk-copy-url-5b19"
-	col := app.SeedCollection(t, "Copy", flowharness.APIVar{Name: "base", Value: "https://real.example.test"},
-		flowharness.APIVar{Name: "key", Value: secret, Secret: true})
+	col := app.SeedCollection(t, "Copy", wireapp.APIVar{Name: "base", Value: "https://real.example.test"},
+		wireapp.APIVar{Name: "key", Value: secret, Secret: true})
 	req := savedGet()
 	req.URL = "{{base}}/x?key={{key}}"
 	if _, err := app.W.Collections.CreateItem(bridge.CollectionsCreateItemArgs{CollectionID: col.ID, Kind: "request", Name: "templated", Request: &req}); err != nil {
@@ -847,5 +855,5 @@ func TestTreeRowURLStaysATemplate(t *testing.T) {
 	if contains(body, secret) || contains(body, "real.example.test") {
 		t.Errorf("the tree answer resolves a variable: %s", body)
 	}
-	app.Contract(t, "api-copy-url", "CollectionsService.List", tree, flowharness.Mask("id", "collectionId", "createdAt", "updatedAt"))
+	app.Contract(t, "api-copy-url", "CollectionsService.List", tree, flowtest.Mask("id", "collectionId", "createdAt", "updatedAt"))
 }

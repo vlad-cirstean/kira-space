@@ -6,18 +6,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // Contract api-order, read by tests/ui/api-order.spec.ts: collections and environments keep a
 // manual order; items still reorder as file edits.
 func TestApiOrder(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	const sc = "api-order"
 	cs := app.W.Collections
-	paths := flowharness.Replace(app.SpaceHome, "<home>")
+	paths := flowtest.Replace(app.SpaceHome, "<home>")
 
 	app.WriteAPIFile(t, "alpha.collection.yaml", []byte(`name: Zeta
 items:

@@ -6,11 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/environments"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/localauth"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -19,16 +21,16 @@ import (
 // place (comments stay), sealing secret values in the same call, and a send resolves what was
 // written.
 func TestApiVariablesMatrix(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	const sc = "api-variables-matrix"
 	cfg, vs := app.W.ApiConfig, app.W.Variables
-	mask := flowharness.Mask("hash", "baseHash")
-	paths := flowharness.Replace(app.SpaceHome, "<home>")
+	mask := flowtest.Mask("hash", "baseHash")
+	paths := flowtest.Replace(app.SpaceHome, "<home>")
 
 	col := app.SeedCollection(t, "Orders API",
-		flowharness.APIVar{Name: "base_url", Value: "https://orders.example.com"},
-		flowharness.APIVar{Name: "page_size", Value: "50"})
+		wireapp.APIVar{Name: "base_url", Value: "https://orders.example.com"},
+		wireapp.APIVar{Name: "page_size", Value: "50"})
 	app.WriteEnvironmentFile(t, "staging.environment.yaml", []byte("# Staging servers.\n"+
 		"name: Staging # shown in the picker\n"+
 		"color: green\n"+
@@ -307,12 +309,12 @@ func TestApiVariablesMatrix(t *testing.T) {
 		t.Fatal(err)
 	}
 	importArgs := bridge.CollectionsImportArgs{Paths: []string{imp}}
-	app.Contract(t, sc, "args:CollectionsService.Import", importArgs, flowharness.Replace(dir, "<tmp>"))
+	app.Contract(t, sc, "args:CollectionsService.Import", importArgs, flowtest.Replace(dir, "<tmp>"))
 	res, err := app.W.Collections.Import(importArgs)
 	if err != nil || len(res.Files) != 1 || res.Files[0].Environment == nil {
 		t.Fatalf("Import = %+v, %v", res, err)
 	}
-	app.Contract(t, sc, "CollectionsService.Import", res, flowharness.Replace(dir, "<tmp>"))
+	app.Contract(t, sc, "CollectionsService.Import", res, flowtest.Replace(dir, "<tmp>"))
 	if got := strings.Join(res.Files[0].Environment.SecretsUnset, ","); got != "token,client_secret" {
 		t.Errorf("secretsUnset = %q, want token,client_secret", got)
 	}

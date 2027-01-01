@@ -8,24 +8,25 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/windowsvc"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/ids"
-	"github.com/kirathecat/kira-studio/internal/windowsvc"
 )
 
 // Backend half of tests/ui/studio/api-tab-close.spec.ts.
 func TestTabCloseSaveOrDiscard(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	cs := app.W.Collections
 	if _, err := app.W.WindowsSvc.Ensure(windowsvc.EnsureArgs{WindowKey: "A"}); err != nil {
 		t.Fatal(err)
 	}
 	col := newCollection(t, app, "Tab close")
-	file := filepath.Join(app.W.ApiFiles.Dir(), col.File)
+	file := filepath.Join(app.ConfigDir("api"), col.File)
 	const sc = "api-tab-close"
-	mask := flowharness.Mask("itemId", "id", "collectionId", "createdAt", "updatedAt")
+	mask := flowtest.Mask("itemId", "id", "collectionId", "createdAt", "updatedAt")
 
 	newItem := func(name, url string) (model.CollectionItem, model.SavedRequest) {
 		t.Helper()
@@ -131,7 +132,7 @@ func TestTabCloseSaveOrDiscard(t *testing.T) {
 	}
 }
 
-func tabIDs(t *testing.T, app *flowharness.App) []string {
+func tabIDs(t *testing.T, app *wireapp.App) []string {
 	t.Helper()
 	list, err := app.W.Tabs.List(bridge.TabsListArgs{WindowKey: "A"})
 	if err != nil {

@@ -1,23 +1,25 @@
 package apiflow
 
 import (
+	"database/sql"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/httpclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 func TestIncognitoLeavesNoTrace(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
-	gsrv := flowharness.GRPC(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
+	gsrv := rig.GRPC(t)
 
 	// Control: the same sends without incognito leave rows and bytes, so the scan below means
 	// something.
@@ -53,19 +55,21 @@ func TestIncognitoLeavesNoTrace(t *testing.T) {
 	}
 	// The log shows an incognito op live; only the store must never hold it.
 	stored := func() []string {
-		rows, err := app.DB().Query(`SELECT id FROM op_log WHERE category = 'db'`)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer rows.Close()
 		var ids []string
-		for rows.Next() {
-			var id string
-			if err := rows.Scan(&id); err != nil {
+		app.ReadDB(func(db *sql.DB) {
+			rows, err := db.Query(`SELECT id FROM op_log WHERE category = 'db'`)
+			if err != nil {
 				t.Fatal(err)
 			}
-			ids = append(ids, id)
-		}
+			defer rows.Close()
+			for rows.Next() {
+				var id string
+				if err := rows.Scan(&id); err != nil {
+					t.Fatal(err)
+				}
+				ids = append(ids, id)
+			}
+		})
 		return ids
 	}
 	testx.WaitUntil(t, 5*time.Second, func() bool { return len(stored()) >= 2 })
@@ -91,11 +95,11 @@ func TestIncognitoLeavesNoTrace(t *testing.T) {
 // The renderer generates dynamic values ({{$uuid}}, {{$timestamp}}) before a send, so IPC only
 // carries a secret reference; history keeps the given template.
 func TestDynamicValues(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	col := newCollection(t, app, "dyn")
-	app.BindCollection(t, col.ID, environments.BindingActive)
-	env := app.SeedEnvironment(t, "dev", flowharness.APIVar{Name: "sk", Value: "dyn-secret-77", Secret: true})
+	app.BindCollection(t, col.ID, wireapp.BindingActive)
+	env := app.SeedEnvironment(t, "dev", wireapp.APIVar{Name: "sk", Value: "dyn-secret-77", Secret: true})
 
 	args := get(srv.URL + "/echo?id=gen-1&ts=gen-2&k={{sk}}")
 	args.CollectionID, args.EnvironmentID = col.ID, env.ID
@@ -120,10 +124,10 @@ func TestDynamicValues(t *testing.T) {
 }
 
 func TestRestartKeepsApiState(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	col := newCollection(t, app, "persist")
-	app.BindCollection(t, col.ID, environments.BindingActive)
+	app.BindCollection(t, col.ID, wireapp.BindingActive)
 	folder, err := app.W.Collections.CreateItem(bridge.CollectionsCreateItemArgs{CollectionID: col.ID, Kind: "folder", Name: "folder"})
 	if err != nil {
 		t.Fatal(err)
@@ -141,7 +145,7 @@ func TestRestartKeepsApiState(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	env := app.SeedEnvironment(t, "dev", flowharness.APIVar{Name: "tok", Value: "persist-secret-1", Secret: true})
+	env := app.SeedEnvironment(t, "dev", wireapp.APIVar{Name: "tok", Value: "persist-secret-1", Secret: true})
 	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: env.ID}); err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +168,7 @@ func TestRestartKeepsApiState(t *testing.T) {
 	}
 	// Contract api-restart, read by tests/ui/collections.spec.ts "after a restart the tree and the
 	// active environment come back".
-	app.Contract(t, "api-restart", "CollectionsService.List", after, flowharness.Replace(srv.URL, "<http>"))
+	app.Contract(t, "api-restart", "CollectionsService.List", after, flowtest.Replace(srv.URL, "<http>"))
 	envs, err := app.W.Environments.List()
 	if err != nil || len(envs) != 1 || !envs[0].IsActive || envs[0].ID != env.ID {
 		t.Fatalf("environments after restart = %+v (%v), want dev still active", envs, err)

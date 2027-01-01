@@ -9,11 +9,13 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/api"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 	"go.yaml.in/yaml/v3"
 )
@@ -21,7 +23,7 @@ import (
 // A second window saving from a stale read gets a conflict, and only a guard-free resend
 // overwrites; a hand edit counts as a window.
 func TestSavedRequestTwoWindows(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	cs := app.W.Collections
 	col := newCollection(t, app, "Two windows")
 	read := savedGet()
@@ -39,7 +41,7 @@ func TestSavedRequestTwoWindows(t *testing.T) {
 		return r.URL
 	}
 	const sc = "api-request-two-windows"
-	mask := flowharness.Mask("itemId", "id", "collectionId", "createdAt", "updatedAt")
+	mask := flowtest.Mask("itemId", "id", "collectionId", "createdAt", "updatedAt")
 	save := func(url string, expect *model.SavedRequest, tag string) error {
 		req := read
 		req.URL = url
@@ -102,7 +104,7 @@ func TestSavedRequestTwoWindows(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	file := filepath.Join(app.W.ApiFiles.Dir(), col.File)
+	file := filepath.Join(app.ConfigDir("api"), col.File)
 	raw, err := fileservice.Host().ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
@@ -111,7 +113,9 @@ func TestSavedRequestTwoWindows(t *testing.T) {
 	if err := fileservice.Host().WriteFile(file, edited, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	app.W.ApiFiles.Sync()
+	if _, err := app.W.ApiConfig.View(); err != nil {
+		t.Fatal(err)
+	}
 	seen := current
 	seen.URL = "https://x.test/c"
 	if ie := testx.AsIpcErr(t, save("https://x.test/d", &seen, "")); ie.Code != "E_CONFLICT" {
@@ -125,11 +129,11 @@ func TestSavedRequestTwoWindows(t *testing.T) {
 // Two windows edit a collection's and an environment's variables at once; scopes are the
 // collection, the environment and the app-wide selection.
 func TestVariablesTwoWindows(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	cfg := app.W.ApiConfig
-	col := app.SeedCollection(t, "Shared col", flowharness.APIVar{Name: "base", Value: "one"})
-	env := app.SeedEnvironment(t, "Shared env", flowharness.APIVar{Name: "base", Value: "one"})
-	other := app.SeedEnvironment(t, "Other env", flowharness.APIVar{Name: "base", Value: "other"})
+	col := app.SeedCollection(t, "Shared col", wireapp.APIVar{Name: "base", Value: "one"})
+	env := app.SeedEnvironment(t, "Shared env", wireapp.APIVar{Name: "base", Value: "one"})
+	other := app.SeedEnvironment(t, "Other env", wireapp.APIVar{Name: "base", Value: "other"})
 
 	// edit adds one variable on top of whatever the file holds at the window's read.
 	type window struct {
@@ -243,7 +247,7 @@ func variablesOf(t *testing.T, text string) []any {
 	return out
 }
 
-func itemName(t *testing.T, cs *bridge.CollectionsService, id string) string {
+func itemName(t *testing.T, cs *api.CollectionsService, id string) string {
 	t.Helper()
 	tree, err := cs.List()
 	if err != nil {
@@ -261,7 +265,7 @@ func itemName(t *testing.T, cs *bridge.CollectionsService, id string) string {
 // A save from a stale read is refused after another window saved or renamed; only a user-confirmed
 // guard-free resend overwrites.
 func TestSavedGrpcRequestTwoWindows(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	cs := app.W.Collections
 	col := newCollection(t, app, "Two windows")
 	read := model.SavedGrpcRequest{
@@ -281,7 +285,7 @@ func TestSavedGrpcRequestTwoWindows(t *testing.T) {
 		return r.Message
 	}
 	const sc = "api-grpc-two-windows"
-	mask := flowharness.Mask("itemId", "id", "collectionId", "createdAt", "updatedAt")
+	mask := flowtest.Mask("itemId", "id", "collectionId", "createdAt", "updatedAt")
 	save := func(message string, expect *model.SavedGrpcRequest, tag string) error {
 		req := read
 		req.Message = message

@@ -6,20 +6,22 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // Contract api-lifecycle, read by tests/ui/api-lifecycle.spec.ts: tree menu renames, moves and
 // deletes as file edits.
 func TestApiLifecycle(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	const sc = "api-lifecycle"
 	cs, cfg := app.W.Collections, app.W.ApiConfig
-	paths := flowharness.Replace(app.SpaceHome, "<home>")
-	httpURL := flowharness.Replace(srv.URL, "<http>")
+	paths := flowtest.Replace(app.SpaceHome, "<home>")
+	httpURL := flowtest.Replace(srv.URL, "<http>")
 
 	app.WriteAPIFile(t, "orders.collection.yaml", []byte(`# Orders API, owned by the web team.
 name: Orders
@@ -241,7 +243,7 @@ items:
 
 	// Environments: duplicate, then delete the active one.
 	vs := app.W.Variables
-	prod := app.SeedEnvironment(t, "Production", flowharness.APIVar{Name: "base_url", Value: "https://prod.example.com"})
+	prod := app.SeedEnvironment(t, "Production", wireapp.APIVar{Name: "base_url", Value: "https://prod.example.com"})
 	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: prod.ID}); err != nil {
 		t.Fatal(err)
 	}

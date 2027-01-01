@@ -6,19 +6,21 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 func TestEnvironmentFiles(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	vs := app.W.Variables
-	col := app.SeedCollection(t, "scoped", flowharness.APIVar{Name: "who", Value: "collection", Secret: true})
-	dev := app.SeedEnvironment(t, "dev", flowharness.APIVar{Name: "who", Value: "from-dev", Secret: true})
-	prod := app.SeedEnvironment(t, "prod", flowharness.APIVar{Name: "who", Value: "from-prod", Secret: true})
+	col := app.SeedCollection(t, "scoped", wireapp.APIVar{Name: "who", Value: "collection", Secret: true})
+	dev := app.SeedEnvironment(t, "dev", wireapp.APIVar{Name: "who", Value: "from-dev", Secret: true})
+	prod := app.SeedEnvironment(t, "prod", wireapp.APIVar{Name: "who", Value: "from-prod", Secret: true})
 	sendWho := func(envID string) string {
 		t.Helper()
 		args := get(srv.URL + "/echo?who={{who}}")
@@ -85,10 +87,10 @@ func TestEnvironmentFiles(t *testing.T) {
 
 // The renderer substitutes plain variables before sending; the backend only resolves secrets.
 func TestActiveEnvironmentResolvesBase(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	const sc = "api-boot"
-	env := app.SeedEnvironment(t, "Flow", flowharness.APIVar{Name: "base", Value: srv.URL})
+	env := app.SeedEnvironment(t, "Flow", wireapp.APIVar{Name: "base", Value: srv.URL})
 	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: env.ID}); err != nil {
 		t.Fatal(err)
 	}
@@ -101,14 +103,14 @@ func TestActiveEnvironmentResolvesBase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	opts := flowharness.Replace(srv.URL, "<http>")
+	opts := flowtest.Replace(srv.URL, "<http>")
 	app.Contract(t, sc, "VariablesService.List", vars, opts)
 
 	args := get(srv.URL + "/echo?from=ui")
 	args.EnvironmentID = env.ID
-	app.Contract(t, sc, "args:HttpService.Send", args, flowharness.Mask("opId"), opts)
+	app.Contract(t, sc, "args:HttpService.Send", args, flowtest.Mask("opId"), opts)
 	res := send(t, app, args)
-	app.Contract(t, sc, "HttpService.Send", res, opts, flowharness.Mask("elapsedMs", "bodyBytes"), flowharness.Omit("body", "headers", "wire"))
+	app.Contract(t, sc, "HttpService.Send", res, opts, flowtest.Mask("elapsedMs", "bodyBytes"), flowtest.Omit("body", "headers", "wire"))
 	if got := lastRequest(srv); got.Path != "/echo" || got.Query != "from=ui" {
 		t.Errorf("server saw %s?%s, want /echo?from=ui", got.Path, got.Query)
 	}
@@ -117,9 +119,9 @@ func TestActiveEnvironmentResolvesBase(t *testing.T) {
 // J-ENV-010: a plain variable's earlier values are kept as history; reverting writes the old value
 // back, restoring the original bytes.
 func TestVariableHistoryAndRevert(t *testing.T) {
-	app := flowharness.New(t)
-	env := app.SeedEnvironment(t, "Hist", flowharness.APIVar{Name: "base", Value: "https://one.test"})
-	path := filepath.Join(app.W.EnvFiles.Dir(), env.File)
+	app := wireapp.New(t)
+	env := app.SeedEnvironment(t, "Hist", wireapp.APIVar{Name: "base", Value: "https://one.test"})
+	path := filepath.Join(app.ConfigDir("environments"), env.File)
 	before, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)

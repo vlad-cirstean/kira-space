@@ -5,24 +5,23 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // Contract api-variables-form, read by tests/ui/api-variables-form.spec.ts: the variables dialog
 // edits files as node edits.
 func TestApiVariablesForm(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	const sc = "api-variables-form"
 	const typed = "typed-token-5d2e"
 	const envFile = "staging.environment.yaml"
 	cfg := app.W.ApiConfig
-	mask := flowharness.Mask("hash", "baseHash")
-	paths := flowharness.Replace(app.SpaceHome, "<home>")
+	mask := flowtest.Mask("hash", "baseHash")
+	paths := flowtest.Replace(app.SpaceHome, "<home>")
 
 	// A head comment, a line comment and color before name.
 	seed := "# Staging servers for the web team.\n" +
@@ -58,7 +57,7 @@ func TestApiVariablesForm(t *testing.T) {
 	}
 
 	read := call("read", envFile, []configfs.Edit{}, view.Text)
-	f, ok := read.Value.(environments.File)
+	f, ok := formValue[formDoc](read.Value)
 	if read.Problem != nil || read.Text != seed || !ok || f.Name != "Staging" || len(f.Variables) != 2 {
 		t.Fatalf("Form without edits = %+v, want the text unchanged and the file decoded", read)
 	}
@@ -91,7 +90,7 @@ func TestApiVariablesForm(t *testing.T) {
 	if a, b := strings.Index(edited.Text, "name:"), strings.Index(edited.Text, "variables:"); a > b {
 		t.Errorf("key order changed:\n%s", edited.Text)
 	}
-	got, ok := edited.Value.(environments.File)
+	got, ok := formValue[formDoc](edited.Value)
 	if !ok || got.Description != "EU staging" || len(got.Variables) != 2 || got.Variables[1].Secret != "${secret:staging-eu.token}" {
 		t.Fatalf("decoded value = %#v", edited.Value)
 	}
@@ -101,7 +100,7 @@ func TestApiVariablesForm(t *testing.T) {
 
 	yamlSide := strings.Replace(view.Text, "name: Staging", "name: Staging yaml", 1)
 	changed := call("yaml", envFile, []configfs.Edit{}, yamlSide)
-	if got, ok := changed.Value.(environments.File); !ok || got.Name != "Staging yaml" || changed.Text != yamlSide {
+	if got, ok := formValue[formDoc](changed.Value); !ok || got.Name != "Staging yaml" || changed.Text != yamlSide {
 		t.Fatalf("Form of a YAML-side change = %+v", changed)
 	}
 
@@ -120,7 +119,7 @@ func TestApiVariablesForm(t *testing.T) {
 	vars := call("collection", col.File, []configfs.Edit{{Path: []string{"variables"}, Value: []any{
 		map[string]any{"name": "base_url", "value": "https://orders.example.com"},
 	}}}, colView.Text)
-	if cf, ok := vars.Value.(apifiles.CollectionFile); vars.Problem != nil || !ok || cf.Name != "Orders API" || len(cf.Variables) != 1 {
+	if cf, ok := formValue[formDoc](vars.Value); vars.Problem != nil || !ok || cf.Name != "Orders API" || len(cf.Variables) != 1 {
 		t.Fatalf("Form of a collection = %+v", vars)
 	}
 

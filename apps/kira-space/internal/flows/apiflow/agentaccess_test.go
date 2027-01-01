@@ -4,20 +4,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // Contract api-agent-access (tests/ui/api-agent-access.spec.ts): an environment file shares
 // variables via `agent`/`agentHosts`; the overview lists names and hosts only.
 func TestApiAgentAccess(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	const sc = "api-agent-access"
 	const envFile = "staging.environment.yaml"
 	cfg := app.W.ApiConfig
-	mask := flowharness.Mask("hash", "baseHash")
-	paths := flowharness.Replace(app.SpaceHome, "<home>")
+	mask := flowtest.Mask("hash", "baseHash")
+	paths := flowtest.Replace(app.SpaceHome, "<home>")
 
 	seed := "name: Staging\nvariables:\n  - name: base_url\n    value: https://staging.example.com\n  - name: token\n    secret: ${secret:staging.token}\n"
 	app.WriteEnvironmentFile(t, envFile, []byte(seed))

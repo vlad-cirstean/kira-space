@@ -12,13 +12,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/apifiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/httpclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
@@ -59,11 +61,11 @@ items:
 }
 
 func TestApiConfigFiles(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	const sc = "api-files"
 	cs, vs, cfg := app.W.Collections, app.W.Variables, app.W.ApiConfig
-	file := filepath.Join(app.W.ApiFiles.Dir(), "orders-api.collection.yaml")
+	file := filepath.Join(app.ConfigDir("api"), "orders-api.collection.yaml")
 	readFile := func() string {
 		t.Helper()
 		b, err := fileservice.Host().ReadFile(file)
@@ -80,7 +82,7 @@ func TestApiConfigFiles(t *testing.T) {
 		}
 		return tree.Items
 	}
-	paths := flowharness.Replace(app.SpaceHome, "<home>")
+	paths := flowtest.Replace(app.SpaceHome, "<home>")
 
 	col, err := cs.CreateCollection(bridge.CollectionsCreateCollectionArgs{Name: "Orders API"})
 	if err != nil {
@@ -114,7 +116,7 @@ func TestApiConfigFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.Contract(t, sc, "CollectionsService.List", tree, paths, flowharness.Replace(srv.URL, "<http>"))
+	app.Contract(t, sc, "CollectionsService.List", tree, paths, flowtest.Replace(srv.URL, "<http>"))
 
 	// 3. A bad edit keeps last good rows, refuses app writes.
 	bad := strings.Replace(string(ordersFile(srv.URL, "list")), "items:\n", "bogus: true\nitems:\n", 1)
@@ -226,10 +228,10 @@ func problemOf(v bridge.ApiConfigView, file string) *configfs.ViewProblem {
 
 // AGENTS.md documents every top-level option of both file kinds.
 func TestApiAgentsDocCoversSchemas(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	for _, c := range []struct{ name, dir, pkg string }{
-		{"collection", app.W.ApiFiles.Dir(), "apifiles"},
-		{"environment", app.W.EnvFiles.Dir(), "environments"},
+		{"collection", app.ConfigDir("api"), "apifiles"},
+		{"environment", app.ConfigDir("environments"), "environments"},
 	} {
 		name := c.name
 		doc, err := fileservice.Host().ReadFile(filepath.Join(c.dir, "AGENTS.md"))
@@ -265,10 +267,10 @@ func skippedOf(v bridge.ApiConfigView, file string) []apifiles.SkippedView {
 
 // Good items load, the bad one reports its line, app edits are refused, the file stays.
 func TestHandEditedCollectionWithBadEntry(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	const name = "hand.collection.yaml"
-	path := filepath.Join(app.W.ApiFiles.Dir(), name)
+	path := filepath.Join(app.ConfigDir("api"), name)
 	item := func(id, title string) string {
 		return "  - id: " + id + "\n    name: " + title + "\n    http:\n      method: GET\n      url: https://x.test/" + id + "\n"
 	}
@@ -336,7 +338,7 @@ func TestHandEditedCollectionWithBadEntry(t *testing.T) {
 	if got := skippedOf(v, name); !reflect.DeepEqual(got, wantBad) {
 		t.Fatalf("skipped = %+v, want %+v", got, wantBad)
 	}
-	paths := flowharness.Replace(app.SpaceHome, "<home>")
+	paths := flowtest.Replace(app.SpaceHome, "<home>")
 	tree, err := app.W.Collections.List()
 	if err != nil {
 		t.Fatal(err)
