@@ -4588,6 +4588,7 @@ dependencies = [
  "bytes",
  "cbor2",
  "kira-base",
+ "proptest",
  "serde",
  "serde_bytes",
  "serde_json",
