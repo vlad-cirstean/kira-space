@@ -8,23 +8,23 @@ apps/kira-space/internal/mcpauth.TestMintVerifyRoundTrip: P1041 port
 apps/kira-space/internal/mcpauth.TestSaveIsAtomicAndLeavesNoTempFile: P1041 port
 apps/kira-space/internal/mcpauth.TestVerifyRejectsWrongToken: P1041 port
 apps/kira-space/internal/mcpauth.TestZeroExpiresAtNeverExpires: P1041 port
-internal/agentmcp.TestAgentSpawnListing: P1041 port
-internal/agentmcp.TestCreateTaskText: P1041 port
-internal/agentmcp.TestFinishStepServer: P1041 port
-internal/agentmcp.TestFinishStepStatusEnum: P1041 port
-internal/agentmcp.TestGrantScopes: P1041 port
-internal/agentmcp.TestNoProofTool: P1041 port
-internal/agentmcp.TestOnToolCallReportsEveryCall: P1041 port
-internal/agentmcp.TestRegisterRefusesUselessGrants: P1041 port
-internal/agentmcp.TestReleaseCancelsBlockedCall: P1041 port
-internal/agentmcp.TestRunnerGrantRestore: P1041 port
-internal/agentmcp.TestStateInvalidCalls: P1041 port
-internal/agentmcp.TestStateReportsProgress: P1041 port
-internal/agentmcp.TestStepEntries: P1041 port
-internal/agentmcp.TestStepEntriesTooLong: P1041 port
-internal/agentmcp.TestStepGrantOpenActions: P1041 port
-internal/agentmcp.TestStoredGrantWithoutConfirm: P1041 port
-internal/agentmcp.TestToolSchemaBudget: P1041 port
+internal/agentmcp.TestAgentSpawnListing: P1041 ported kira-svc-agentmcp agent_spawn_is_listed_for_who_may_spawn
+internal/agentmcp.TestCreateTaskText: P1041 ported kira-svc-agentmcp create_task_says_it_waits_only_when_it_does
+internal/agentmcp.TestFinishStepServer: P1041 ported kira-svc-agentmcp finish_step_reports_each_run_to_its_own_grant
+internal/agentmcp.TestFinishStepStatusEnum: P1041 ported kira-svc-agentmcp a_run_finishes_with_done_failed_or_needs_input_only
+internal/agentmcp.TestGrantScopes: P1041 ported kira-svc-agentmcp a_grant_lists_and_calls_its_own_tools_only
+internal/agentmcp.TestNoProofTool: P1041 ported kira-svc-agentmcp no_grant_lists_a_proof_tool
+internal/agentmcp.TestOnToolCallReportsEveryCall: P1041 ported kira-svc-agentmcp every_call_and_its_verdict_are_reported
+internal/agentmcp.TestRegisterRefusesUselessGrants: P1041 ported kira-svc-agentmcp a_grant_that_allows_nothing_is_refused
+internal/agentmcp.TestReleaseCancelsBlockedCall: P1041 ported kira-svc-agentmcp a_release_ends_its_own_waiting_call_only
+internal/agentmcp.TestRunnerGrantRestore: P1041 ported kira-svc-agentmcp a_stored_grant_outlives_its_server
+internal/agentmcp.TestStateInvalidCalls: P1041 ported kira-svc-agentmcp a_badly_shaped_call_is_an_invalid_item_with_a_fix
+internal/agentmcp.TestStateReportsProgress: P1041 ported kira-svc-agentmcp progress_arrives_in_order_before_the_result
+internal/agentmcp.TestStepEntries: P1041 ported kira-svc-agentmcp a_step_list_is_checked_to_its_depth
+internal/agentmcp.TestStepEntriesTooLong: P1041 ported kira-svc-agentmcp a_step_list_is_checked_to_its_depth
+internal/agentmcp.TestStepGrantOpenActions: P1041 ported kira-svc-agentmcp a_step_session_keeps_the_orchestrators_actions_shut
+internal/agentmcp.TestStoredGrantWithoutConfirm: P1041 ported kira-svc-agentmcp the_stored_grant_is_in_the_go_shape
+internal/agentmcp.TestToolSchemaBudget: P1041 ported kira-svc-agentmcp each_grant_lists_within_its_token_budget
 internal/agentport.TestClassify: P1049 port
 internal/agentsandbox.TestAttributeVanishedProcess: P1041 ported kira-svc-sandbox attribute_vanished_process
 internal/agentsandbox.TestEnforceGitPointers: P1041 ported kira-svc-sandbox enforce_git_pointers
