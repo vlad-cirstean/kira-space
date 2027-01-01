@@ -355,6 +355,10 @@ mod cases {
         while backend.events().recv_blocking().is_ok() {}
         let made: Vec<String> = host.calls().into_iter().map(|call| call.method).collect();
         assert_eq!(made, ["app.exit"]);
+        // The stop released the handle, and takes none from now on.
+        assert_eq!(Arc::strong_count(&host), 1);
+        backend.serve_host(host.clone());
+        assert_eq!(Arc::strong_count(&host), 1);
     }
 
     /// Starts a task, then fails or never finishes its start.
@@ -485,18 +489,6 @@ mod cases {
         }
         shut.join().unwrap();
         assert!(over.load(Ordering::Relaxed), "the program was left behind");
-    }
-
-    #[test]
-    fn a_stop_releases_the_apps_handle() {
-        let backend = probe();
-        let host = Arc::new(FakeHost::default());
-        backend.serve_host(host.clone());
-        echo(&backend).wait_blocking().unwrap();
-        backend.shutdown();
-        assert_eq!(Arc::strong_count(&host), 1);
-        backend.serve_host(host.clone());
-        assert_eq!(Arc::strong_count(&host), 1);
     }
 
     struct Reader {

@@ -83,9 +83,13 @@ process. A method with no Rust service goes to the Go program (the data services
 `E_NOT_PORTED`. Door names are unknown to the app, are never relayed and cannot be registered. The app still
 starts the Go backend.
 
+A stop has 30 s. The Go program stops beside the services and is killed up to 1 s ahead of that end. A service whose
+`start` did not succeed gets no `stop`; its context is cancelled.
+
 `serve` puts any `Backend` on pipes. One thread reads, one writes, one waits for all calls, and each stream has one
 thread per direction, so the reader never waits for a consumer. A stream that holds 128 MiB the backend has not taken
-is closed. The same queues as the client's order what goes out, with one addition: an event of any size stays in the
+is closed. A cancelled call is still answered once: with what the backend returned, else `E_CANCELLED`. A host call
+of `serve` ends with its caller (`HostCancel`), which sends `cancel`. The same queues as the client's order what goes out, with one addition: an event of any size stays in the
 first-in queue, so it is not passed by a result sent after it. Every answer first moves the events the backend had
 queued (`Pump`, `Call::after`). `kira-headless` is the program around it, for tests only.
 

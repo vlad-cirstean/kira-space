@@ -43,6 +43,17 @@ describe('Rust backend families', () => {
     expect(found(service, 'fn go() {\n    ctx.spawn("x", f);\n}')).toEqual([]);
   });
 
+  test('a crate built on the base starts no thread or task by its plain name', () => {
+    const base = 'apps/kira-space-gpui/crates/kira-service/src/stream.rs';
+    for (const call of ['thread::spawn(f)', 'task::spawn(f)', 'JoinSet::new()']) {
+      const src = `fn go() {\n    ${call};\n}`;
+      expect(found(base, src)).toEqual(['backend-thread:go']);
+      expect(found(service, src)).toEqual(['backend-thread:go']);
+      expect(found(runtime, src)).toEqual([]);
+      expect(found('apps/kira-space-gpui/crates/kira-app/src/host.rs', src)).toEqual([]);
+    }
+  });
+
   test('a service builds no wire error and no event', () => {
     const error = 'fn go() {\n    send(WireError {\n        code,\n    });\n}';
     const event = 'fn go() {\n    send(Event {\n        channel,\n    });\n}';

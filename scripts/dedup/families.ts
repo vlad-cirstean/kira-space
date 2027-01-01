@@ -204,6 +204,15 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // The plain forms `backend-task` cannot see, in the crates built on the service base.
+    id: 'backend-thread',
+    rs: {
+      body: /(?<!tokio::)\b(?:thread|task)::(?:spawn\w*|Builder)\b|\bJoinSet\b/,
+      notIn:
+        /^(?!(?:.*\/)?crates\/kira-(?:assembly|service|svc-[^/]+)\/src\/)|(?:^|\/)crates\/kira-service\/src\/(?:runtime|host|backend)\.rs$/,
+    },
+  },
+  {
     id: 'polling',
     go: { name: n('poll|interval|ticker'), body: /time\.NewTicker\(/ },
     ts: { name: n('poll|interval|ticker'), body: /setInterval\(/ },

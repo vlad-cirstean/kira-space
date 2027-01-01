@@ -14,7 +14,7 @@ use kira_wire::hostcall::{CloseAction, CloseAnswer, Empty, OsEvent, WindowState}
 use tokio::runtime::Runtime;
 use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
-use tokio::time::{Instant, timeout_at};
+use tokio::time::timeout_at;
 use tokio_util::sync::CancellationToken;
 
 use crate::clock::{Clock, SystemClock, deadline};
@@ -417,7 +417,7 @@ impl Core {
         // short ahead of the budget's end: a program left behind holds the lock on the home.
         let program = self.upstream.as_ref().map(|(upstream, _)| {
             let program = upstream.0.clone();
-            let budget = end.saturating_duration_since(Instant::now());
+            let budget = end.saturating_duration_since(deadline(Duration::ZERO));
             let grace = budget.saturating_sub(REAP.min(budget / 4));
             spawner.blocking(move || program.shutdown_within(grace))
         });
@@ -466,7 +466,7 @@ impl Core {
     }
 
     /// Tells the app the quit is done. A closing app needs no telling and could not answer.
-    async fn exit_app(&self, end: Instant) {
+    async fn exit_app(&self, end: tokio::time::Instant) {
         if self.shared.host.borrow().is_none() {
             return;
         }
