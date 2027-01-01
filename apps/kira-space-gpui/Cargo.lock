@@ -5284,6 +5284,31 @@ dependencies = [
 [[package]]
 name = "kira-svc-sandbox"
 version = "0.0.0"
+dependencies = [
+ "backon",
+ "base64 0.22.1",
+ "bytes",
+ "futures-util",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "kira-base",
+ "kira-files",
+ "kira-local-http",
+ "kira-messages",
+ "kira-os",
+ "kira-process",
+ "kira-runner-proto",
+ "kira-svc-agents",
+ "kira-wire",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
 
 [[package]]
 name = "kira-svc-scripts"
