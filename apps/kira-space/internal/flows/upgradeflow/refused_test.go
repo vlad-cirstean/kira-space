@@ -4,42 +4,49 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/oldhome"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// Until the wire harness can expect a refused start, the Go store is opened as the app does it.
 func TestUpgradeRefused(t *testing.T) {
 	for _, version := range []int{999, 139} {
 		t.Run(strconv.Itoa(version), func(t *testing.T) {
-			h := staged(t, wireapp.New(t), "v0.3.40")
-			file := filepath.Join(h.Space, "kira.db")
-			db, err := sqlitex.Open(file)
-			if err != nil {
-				t.Fatal(err)
+			var file string
+			var before []byte
+			var state *oldhome.State
+			app, refusal := wireapp.NewRefused(t, wireapp.WithPreparedHome(func(d *rig.Dirs) {
+				h := oldhome.Unpack(t, "v0.3.40", oldhome.Dirs{
+					Root: d.Root, Space: filepath.Join(d.Root, "old-space"), User: d.Home, Work: d.Work,
+				})
+				db, err := sqlitex.Open(filepath.Join(h.Space, "kira.db"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := db.Exec(`UPDATE schema_version SET version = ?`, version); err != nil {
+					t.Fatal(err)
+				}
+				if err := db.Close(); err != nil {
+					t.Fatal(err)
+				}
+				rig.TakeSnapshot(t, h.Space).Restore(t, d.SpaceHome)
+				state = read(t, d.SpaceHome)
+				file = filepath.Join(d.SpaceHome, "kira.db")
+				if before, err = os.ReadFile(file); err != nil {
+					t.Fatal(err)
+				}
+			}))
+			if refusal.Code == 0 {
+				t.Error("the backend ended with code 0")
 			}
-			if _, err := db.Exec(`UPDATE schema_version SET version = ?`, version); err != nil {
-				t.Fatal(err)
-			}
-			if err := db.Close(); err != nil {
-				t.Fatal(err)
-			}
-			before, err := os.ReadFile(file)
-			if err != nil {
-				t.Fatal(err)
-			}
-			opened, err := storage.OpenAt(h.Space)
-			if err == nil {
-				_ = opened.Close()
-				t.Fatal("the store opened")
-			}
-			if !strings.Contains(err.Error(), "schema_version ("+strconv.Itoa(version)+")") {
-				t.Errorf("the message does not name the version: %v", err)
+			if !strings.Contains(refusal.Stderr, "schema_version ("+strconv.Itoa(version)+")") {
+				t.Errorf("the message does not name the version: %s", refusal.Stderr)
 			}
 			after, err := os.ReadFile(file)
 			if err != nil {
@@ -47,6 +54,9 @@ func TestUpgradeRefused(t *testing.T) {
 			}
 			if !bytes.Equal(uncounted(before), uncounted(after)) {
 				t.Error("the database changed")
+			}
+			if !reflect.DeepEqual(state, read(t, app.SpaceHome)) {
+				t.Error("the home changed")
 			}
 		})
 	}

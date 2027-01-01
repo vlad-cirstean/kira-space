@@ -124,6 +124,9 @@ func newApp(t *testing.T, opts []Opt) *App {
 		runnerBin = rig.BuildRunner(t)
 	}
 	d := rig.NewHome(t, s.home)
+	for _, prepare := range s.prepare {
+		prepare(d)
+	}
 	s.fill(t, d, runnerBin)
 	dirs := []string{s.doc.Sandbox.Dir}
 	if in := s.doc.Runner.StandIn; in != nil {

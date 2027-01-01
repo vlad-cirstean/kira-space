@@ -25,6 +25,7 @@ type settings struct {
 
 	env          map[string]string
 	editDocument func([]byte) []byte
+	prepare      []func(*rig.Dirs)
 }
 
 // fakes are the ones a test hands to New.
@@ -50,6 +51,11 @@ func WithEnv(name, value string) Opt { return func(s *settings) { s.env[name] = 
 // WithDocumentBytes edits the options document as written, for one the backend has to refuse.
 func WithDocumentBytes(edit func([]byte) []byte) Opt {
 	return func(s *settings) { s.editDocument = edit }
+}
+
+// WithPreparedHome runs prepare on the new home's folders before the first start.
+func WithPreparedHome(prepare func(*rig.Dirs)) Opt {
+	return func(s *settings) { s.prepare = append(s.prepare, prepare) }
 }
 
 // WithGitGate puts a git wrapper first on PATH; see rig.HomeOptions.GitGate.
