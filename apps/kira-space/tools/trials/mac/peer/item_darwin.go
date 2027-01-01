@@ -46,6 +46,34 @@ func makeItem() error {
 	return err
 }
 
+// readItem prints the state, code and length of the trial item, never its bytes.
+func readItem() error {
+	query := trialItem()
+	query.SetMatchLimit(keychain.MatchLimitOne)
+	query.SetReturnData(true)
+	results, err := keychain.QueryItem(query)
+	var code keychain.Error
+	if err != nil && !errors.As(err, &code) {
+		return err
+	}
+	state, length := "found", 0
+	switch {
+	case errors.Is(err, keychain.Error(-128)):
+		state = "refused"
+	case errors.Is(err, keychain.Error(-25308)):
+		state = "locked"
+	case err != nil:
+		state = "failed"
+	case len(results) == 0:
+		state = "missing"
+	default:
+		length = len(results[0].Data)
+		clear(results[0].Data)
+	}
+	fmt.Printf("state %s, code %d, length %d\n", state, int(code), length)
+	return nil
+}
+
 func removeItem() error {
 	err := keychain.DeleteItem(trialItem())
 	if errors.Is(err, keychain.ErrorItemNotFound) {

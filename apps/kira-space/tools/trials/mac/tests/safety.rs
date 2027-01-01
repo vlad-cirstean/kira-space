@@ -62,6 +62,8 @@ fn go_writes_only_the_trial_item() {
             !text.contains("Kira Space Secrets"),
             "{path} names the app's item"
         );
+        // It makes a new key when it finds none.
+        assert!(!text.contains("secrets.New("), "{path} calls secrets.New");
         let writes = ["AddItem", "UpdateItem", "DeleteItem"]
             .iter()
             .any(|call| text.contains(call));

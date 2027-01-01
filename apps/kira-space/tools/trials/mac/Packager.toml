@@ -5,7 +5,7 @@ product-name = "Kira Trial"
 version = "0.0.0"
 identifier = "com.kirathecat.kira-trial"
 binaries-dir = "bin"
-binaries = [{ path = "kira-trial", main = true }, { path = "trial-keymaker" }, { path = "trial-shell" }]
+binaries = [{ path = "kira-trial", main = true }, { path = "trial-keymaker" }, { path = "trial-keyreader" }, { path = "trial-shell" }]
 
 [macos]
 info-plist-path = "Info.plist"

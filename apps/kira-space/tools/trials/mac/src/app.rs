@@ -144,6 +144,16 @@ define_class!(
             });
         }
 
+        #[unsafe(method(readThroughGo:))]
+        fn read_through_go(&self, _: Option<&AnyObject>) {
+            // The test item, made by one Go program and read by another.
+            work(|| {
+                if run_sibling("make test item", "trial-keymaker", &["make"]) {
+                    run_sibling("read through Go", "trial-keyreader", &["read"]);
+                }
+            });
+        }
+
         #[unsafe(method(removeTestItem:))]
         fn remove_test_item(&self, _: Option<&AnyObject>) {
             work(|| {
@@ -184,7 +194,7 @@ pub fn run() {
     let window = unsafe {
         NSWindow::initWithContentRect_styleMask_backing_defer(
             NSWindow::alloc(mtm),
-            rect(0.0, 0.0, 760.0, 480.0),
+            rect(0.0, 0.0, 980.0, 480.0),
             style,
             NSBackingStoreType::Buffered,
             false,
@@ -197,8 +207,9 @@ pub fn run() {
 
     // SAFETY: `init` of a plain `NSObject` subclass.
     let actions: Retained<Actions> = unsafe { msg_send![Actions::alloc(mtm), init] };
-    let buttons: [(&str, Sel); 6] = [
+    let buttons: [(&str, Sel); 7] = [
         ("Read key", sel!(readKey:)),
+        ("Read key through Go", sel!(readThroughGo:)),
         ("Choose copy", sel!(chooseCopy:)),
         ("Test item", sel!(testItem:)),
         ("Remove test item", sel!(removeTestItem:)),
@@ -215,13 +226,13 @@ pub fn run() {
                 mtm,
             )
         };
-        button.setFrame(rect(10.0 + 124.0 * i as f64, 440.0, 122.0, 30.0));
+        button.setFrame(rect(10.0 + 138.0 * i as f64, 440.0, 136.0, 30.0));
         content.addSubview(&button);
     }
 
     let scroll =
-        NSScrollView::initWithFrame(NSScrollView::alloc(mtm), rect(10.0, 10.0, 740.0, 420.0));
-    let text = NSTextView::initWithFrame(NSTextView::alloc(mtm), rect(0.0, 0.0, 740.0, 420.0));
+        NSScrollView::initWithFrame(NSScrollView::alloc(mtm), rect(10.0, 10.0, 960.0, 420.0));
+    let text = NSTextView::initWithFrame(NSTextView::alloc(mtm), rect(0.0, 0.0, 960.0, 420.0));
     text.setEditable(false);
     scroll.setDocumentView(Some(&text));
     scroll.setHasVerticalScroller(true);

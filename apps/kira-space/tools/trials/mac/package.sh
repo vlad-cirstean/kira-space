@@ -32,6 +32,14 @@ mkdir -p "$WORK/bin" "$WORK/out"
 cp "$TARGET/kira-trial" "$TARGET/trial-shell" "$WORK/bin/"
 CGO_ENABLED=1 sh scripts/build-gate.sh build go build -trimpath -buildvcs=false \
   -o "$WORK/bin/trial-keymaker" ./apps/kira-space/tools/trials/mac/peer
+# The reader has to be another program than the one that made the item, as the app's data program
+# is. An ad hoc signature names the bytes, so the bytes differ.
+CGO_ENABLED=1 sh scripts/build-gate.sh build go build -trimpath -buildvcs=false \
+  -ldflags '-X main.program=reader' -o "$WORK/bin/trial-keyreader" ./apps/kira-space/tools/trials/mac/peer
+cmp -s "$WORK/bin/trial-keymaker" "$WORK/bin/trial-keyreader" && {
+  echo "package.sh: reader and maker are the same program" >&2
+  exit 1
+}
 cp "$HERE/Packager.toml" "$HERE/Info.plist" "$WORK/"
 
 "$PACKAGER" --config "$WORK/Packager.toml" --out-dir "$WORK/out" --formats app
