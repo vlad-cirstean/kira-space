@@ -173,10 +173,10 @@ fn open_indicator(old: &str, tree: &tree::Tree) -> Option<usize> {
         return None;
     }
     let mut header = old[..last.range().start].trim_end();
-    if let Some(comment) = tree.comments.iter().rfind(|c| c.start < header.len()) {
-        if comment.end >= header.len() {
-            header = old[..comment.start].trim_end();
-        }
+    if let Some(comment) = tree.comments.iter().rfind(|c| c.start < header.len())
+        && comment.end >= header.len()
+    {
+        header = old[..comment.start].trim_end();
     }
     let marked = header.trim_end_matches(|c: char| c.is_ascii_digit());
     marked.ends_with(['|', '>']).then(|| marked.len() - 1)
