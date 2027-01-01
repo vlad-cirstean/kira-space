@@ -26,25 +26,25 @@ internal/agentmcp.TestStepGrantOpenActions: P1041 port
 internal/agentmcp.TestStoredGrantWithoutConfirm: P1041 port
 internal/agentmcp.TestToolSchemaBudget: P1041 port
 internal/agentport.TestClassify: P1049 port
-internal/agentsandbox.TestAttributeVanishedProcess: P1041 port
-internal/agentsandbox.TestEnforceGitPointers: P1041 port
-internal/agentsandbox.TestEnforceNetworkOff: P1041 port
-internal/agentsandbox.TestEnforceReadAccess: P1041 port
-internal/agentsandbox.TestEnforceWatcher: P1041 port
-internal/agentsandbox.TestEnforceWorktreeInTaskFolder: P1041 port
-internal/agentsandbox.TestEnforceWriteAccess: P1041 port
-internal/agentsandbox.TestFlagsReadAccessTaskFolder: P1041 port
-internal/agentsandbox.TestGitLayoutWriteProtected: P1041 port
-internal/agentsandbox.TestLoopResetsFailuresAfterHealthyStream: P1041 port
-internal/agentsandbox.TestLoopRestartsAfterGiveUp: P1041 port
-internal/agentsandbox.TestPathPrefixesSharedHomeDirs: P1041 port
-internal/agentsandbox.TestProfileAllowsMCPConfigs: P1041 port
-internal/agentsandbox.TestProfileCredentialReadsDenied: P1041 port
-internal/agentsandbox.TestProfileGolden: P1041 port
-internal/agentsandbox.TestProfileNetworkOffNarrow: P1041 port
-internal/agentsandbox.TestProxyRefusals: P1041 port
-internal/agentsandbox.TestResolvePolicy: P1041 port
-internal/agentsandbox.TestResolvePolicyRejectsProtectedPaths: P1041 port
+internal/agentsandbox.TestAttributeVanishedProcess: P1041 ported kira-svc-sandbox attribute_vanished_process
+internal/agentsandbox.TestEnforceGitPointers: P1041 ported kira-svc-sandbox enforce_git_pointers
+internal/agentsandbox.TestEnforceNetworkOff: P1041 ported kira-svc-sandbox enforce_network_off
+internal/agentsandbox.TestEnforceReadAccess: P1041 ported kira-svc-sandbox enforce_read_access
+internal/agentsandbox.TestEnforceWatcher: P1041 ported kira-svc-sandbox enforce_watcher
+internal/agentsandbox.TestEnforceWorktreeInTaskFolder: P1041 ported kira-svc-sandbox enforce_worktree_in_task_folder
+internal/agentsandbox.TestEnforceWriteAccess: P1041 ported kira-svc-sandbox enforce_write_access
+internal/agentsandbox.TestFlagsReadAccessTaskFolder: P1041 ported kira-svc-sandbox flags_read_access_task_folder
+internal/agentsandbox.TestGitLayoutWriteProtected: P1041 ported kira-svc-sandbox git_layout_write_protected
+internal/agentsandbox.TestLoopResetsFailuresAfterHealthyStream: P1041 ported kira-svc-sandbox loop_resets_failures_after_healthy_stream
+internal/agentsandbox.TestLoopRestartsAfterGiveUp: P1041 ported kira-svc-sandbox loop_restarts_after_give_up
+internal/agentsandbox.TestPathPrefixesSharedHomeDirs: P1041 ported kira-svc-sandbox path_prefixes_shared_home_dirs
+internal/agentsandbox.TestProfileAllowsMCPConfigs: P1041 ported kira-svc-sandbox profile_allows_mcp_configs
+internal/agentsandbox.TestProfileCredentialReadsDenied: P1041 ported kira-svc-sandbox profile_credential_reads_denied
+internal/agentsandbox.TestProfileGolden: P1041 ported kira-svc-sandbox profile_golden
+internal/agentsandbox.TestProfileNetworkOffNarrow: P1041 ported kira-svc-sandbox profile_network_off_narrow
+internal/agentsandbox.TestProxyRefusals: P1041 ported kira-svc-sandbox proxy_refusals
+internal/agentsandbox.TestResolvePolicy: P1041 ported kira-svc-sandbox resolve_policy
+internal/agentsandbox.TestResolvePolicyRejectsProtectedPaths: P1041 ported kira-svc-sandbox resolve_policy_rejects_protected_paths
 internal/harness.TestEventQueueBackpressure: P1035 port
 internal/harness.TestEventQueueBarrierAllWaitsForEarlier: P1035 port
 internal/harness.TestEventQueueCloseDrains: P1035 port
