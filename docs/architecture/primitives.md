@@ -15,6 +15,7 @@ the phone app (TypeScript, rows marked "(phone)").
 | Go block doors | `apps/kira-space/internal/door` | - | Any call or notice between the Go block and the core: a method on an interface of `door/in` or `door/out`, its message in `door`; secrets as `door.Secret` |
 | Byte-budget LRU cache | `internal/bytelru`, `apps/kira-space-gpui/crates/kira-base/src/byte_lru.rs` | `byte-lru` | Any cache bounded by bytes: Go `bytelru`, Rust `ByteLru`; pick an oversize policy, never a second list |
 | Doors over a pipe | `apps/kira-space/internal/doorwire` | - | The block's program or its test stand-in: `Out` (the `out` side over a `sidecar.Server`), `In` (bound `Door*` services), `doorpeer` (`kiratest`); a new door method is one line in each, never a second client |
+| The Go block's data file | `apps/kira-space/internal/datastore` | - | A table or column of the block: a numbered step in `migrations/`, and until the rows move the same step in `storage`'s (the schema test fails otherwise); `Open(home)` |
 | Byte-budget LRU cache | `internal/bytelru` | `byte-lru` | Any cache bounded by bytes; pick an oversize policy, never a second list |
 | Coalesce in-flight calls | `lib:golang.org/x/sync` | `singleflight` | Concurrent identical calls share one result |
 | Config file edit | `internal/configfs` | `config-edit` | Read-modify-save of one config file: `Folder.Edit` (decode check, one conflict retry) |
