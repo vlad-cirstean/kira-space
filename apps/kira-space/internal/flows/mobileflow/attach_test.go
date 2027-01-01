@@ -32,7 +32,11 @@ func TestPhoneAttachWorktree(t *testing.T) {
 	f.board(t)
 
 	wt := filepath.Join(app.Work, "elsewhere", "api")
-	if out, err := exec.Command("git", "-C", filepath.Join(app.Work, "api"), "worktree", "add", "-q", "-b", "feat/found", wt, "main").CombinedOutput(); err != nil {
+	add := exec.Command("git", "-C", filepath.Join(app.Work, "api"), "worktree", "add", "-q", "-b", "feat/found", wt, "main")
+	for name, value := range app.Dirs.Env() {
+		add.Env = append(add.Env, name+"="+value)
+	}
+	if out, err := add.CombinedOutput(); err != nil {
 		t.Fatalf("worktree add: %v\n%s", err, out)
 	}
 	var un adewire.UnattachedWorktree

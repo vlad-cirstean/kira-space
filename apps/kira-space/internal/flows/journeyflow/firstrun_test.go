@@ -7,21 +7,22 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/windowsvc"
 	"github.com/kirathecat/kira-studio/internal/testx"
-	"github.com/kirathecat/kira-studio/internal/windowsvc"
 )
 
 const window = "w-main"
 
 // graphSubjects pages one graph.stream and returns the commit subjects, newest first.
-func graphSubjects(t *testing.T, gs *flowharness.GitStream, repoID string) []string {
+func graphSubjects(t *testing.T, gs *wirestream.GitStream, repoID string) []string {
 	t.Helper()
 	var out []string
 	for _, c := range gs.Stream("graph.stream", map[string]any{"repoId": repoID}, 1).Drain() {
@@ -36,7 +37,7 @@ func graphSubjects(t *testing.T, gs *flowharness.GitStream, repoID string) []str
 // A new user's first session: import, shell commit, push, a task with named branches, archive,
 // relaunch; all setup reads back the same.
 func TestFirstRunJourney(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 
 	if res, err := app.W.WindowsSvc.Ensure(windowsvc.EnsureArgs{WindowKey: window}); err != nil || res.Mode != "git" {
 		t.Fatalf("first Ensure = %+v, %v, want mode git", res, err)

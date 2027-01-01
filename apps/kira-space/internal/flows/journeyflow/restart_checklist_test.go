@@ -4,16 +4,16 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/windowsvc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/windowsvc"
 )
 
 // J-BC-070: state set through bound services in every module survives a relaunch unchanged.
 func TestRestartChecklist(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 
 	// Windows and tabs: two windows, own modes and tab sets, one active tab each.
 	ws := "ws"
@@ -75,7 +75,7 @@ func TestRestartChecklist(t *testing.T) {
 	}
 
 	// API: the active environment.
-	env := app.SeedEnvironment(t, "staging", flowharness.APIVar{Name: "host", Value: "stg.example"})
+	env := app.SeedEnvironment(t, "staging", wireapp.APIVar{Name: "host", Value: "stg.example"})
 	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: env.ID}); err != nil {
 		t.Fatal(err)
 	}

@@ -1,21 +1,22 @@
 package journeyflow_test
 
 import (
+	"database/sql"
 	"io/fs"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/windowsvc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/windowsvc"
 )
 
 // The crash is a byte snapshot of the home (database, WAL, shm, config) taken between two writes,
 // restored after a quit as after SIGKILL.
 func TestCrashRecovery(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	ws := "ws"
 	const win = "w-crash"
 	if _, err := app.W.WindowsSvc.Ensure(windowsvc.EnsureArgs{WindowKey: win}); err != nil {
@@ -58,9 +59,11 @@ func TestCrashRecovery(t *testing.T) {
 	app.CrashTo(snap)
 
 	var integrity string
-	if err := app.DB().QueryRow("PRAGMA integrity_check").Scan(&integrity); err != nil || integrity != "ok" {
-		t.Fatalf("integrity_check = %q, %v", integrity, err)
-	}
+	app.ReadDB(func(db *sql.DB) {
+		if err := db.QueryRow("PRAGMA integrity_check").Scan(&integrity); err != nil || integrity != "ok" {
+			t.Fatalf("integrity_check = %q, %v", integrity, err)
+		}
+	})
 	layout, err := app.W.Layout.GetAll()
 	if err != nil || layout.Panel.Ade.Width != width || layout.Panel.CellEditor.Height == height {
 		t.Fatalf("layout after crash = %+v, %v, want the snapshot's width and not the later height", layout.Panel, err)

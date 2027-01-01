@@ -2,16 +2,16 @@ package journeyflow_test
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -19,7 +19,7 @@ import (
 // stage.
 func TestADETaskEveryFailure(t *testing.T) {
 	forge := fakehost.New()
-	app := flowharness.New(t, flowharness.WithGitHost(forge), flowharness.WithoutGh(), flowharness.WithTrackerGrace(time.Second))
+	app := wireapp.New(t, wireapp.WithGitHost(forge), wireapp.WithoutGh(), wireapp.WithTrackerGrace(time.Second))
 	apiRepo, apiBare := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	webRepo, webBare := cloneWithMain(app, filepath.Join(app.Work, "web"))
 	api, web := importRepo(t, app, apiRepo.Dir), importRepo(t, app, webRepo.Dir)
@@ -36,8 +36,8 @@ func TestADETaskEveryFailure(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(br.Worktree, file), []byte(file+"\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		gitOut(t, br.Worktree, "add", "-A")
-		gitOut(t, br.Worktree, "commit", "-q", "-m", file)
+		gitOut(t, app, br.Worktree, "add", "-A")
+		gitOut(t, app, br.Worktree, "commit", "-q", "-m", file)
 		return br
 	}
 	named(api.ID, "feat/api-j", "api.txt")
@@ -48,24 +48,24 @@ func TestADETaskEveryFailure(t *testing.T) {
 	apiBr, webBr := branchOf(t, board(t, app), task.ID, api.ID), branchOf(t, board(t, app), task.ID, web.ID)
 	for i, br := range []adewire.Branch{apiBr, webBr} {
 		file := []string{"api.txt", "web.txt"}[i]
-		if !exists(br.Worktree) || gitOut(t, br.Worktree, "log", "-1", "--format=%s") != file {
+		if !exists(br.Worktree) || gitOut(t, app, br.Worktree, "log", "-1", "--format=%s") != file {
 			t.Fatalf("after restart %s: worktree %s, want present with its commit", br.Name, br.Worktree)
 		}
 	}
 
 	// 2. Publish from the terminal first; a branch tracking main refuses a force push.
-	gitOut(t, webBr.Worktree, "push", "-q", "-u", "origin", "feat/web-j")
-	gitOut(t, webBr.Worktree, "commit", "-q", "--amend", "-m", "web amended")
+	gitOut(t, app, webBr.Worktree, "push", "-q", "-u", "origin", "feat/web-j")
+	gitOut(t, app, webBr.Worktree, "commit", "-q", "--amend", "-m", "web amended")
 	mate := filepath.Join(app.Work, "web-mate")
-	gitOut(t, app.Work, "clone", "-q", webBare.Dir, mate)
-	gitOut(t, mate, "checkout", "-q", "feat/web-j")
+	gitOut(t, app, app.Work, "clone", "-q", webBare.Dir, mate)
+	gitOut(t, app, mate, "checkout", "-q", "feat/web-j")
 	if err := os.WriteFile(filepath.Join(mate, "mate.txt"), []byte("mate\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	gitOut(t, mate, "add", "-A")
-	gitOut(t, mate, "commit", "-q", "-m", "mate")
-	gitOut(t, mate, "push", "-q", "origin", "feat/web-j")
-	mateTip := gitOut(t, mate, "rev-parse", "HEAD")
+	gitOut(t, app, mate, "add", "-A")
+	gitOut(t, app, mate, "commit", "-q", "-m", "mate")
+	gitOut(t, app, mate, "push", "-q", "origin", "feat/web-j")
+	mateTip := gitOut(t, app, mate, "rev-parse", "HEAD")
 	res, err := app.W.AdeTask.ForcePush(ctx, adewire.BranchArgs{BranchID: webBr.ID})
 	if err != nil || res.Error == nil {
 		t.Fatalf("ForcePush over a moved remote = %+v, %v, want a refusal", res, err)
@@ -73,23 +73,23 @@ func TestADETaskEveryFailure(t *testing.T) {
 	if got := webBare.Git("rev-parse", "feat/web-j"); got != mateTip {
 		t.Fatalf("remote web branch = %s, want the teammate's %s", got, mateTip)
 	}
-	gitOut(t, webBr.Worktree, "fetch", "-q", "origin")
-	gitOut(t, webBr.Worktree, "rebase", "-q", "origin/feat/web-j")
+	gitOut(t, app, webBr.Worktree, "fetch", "-q", "origin")
+	gitOut(t, app, webBr.Worktree, "rebase", "-q", "origin/feat/web-j")
 	if res, err := app.W.AdeTask.ForcePush(ctx, adewire.BranchArgs{BranchID: webBr.ID}); err != nil || res.Error != nil {
 		t.Fatalf("ForcePush after integrating = %+v %+v, %v", res, res.Error, err)
 	}
-	webTip := gitOut(t, webBr.Worktree, "rev-parse", "HEAD")
+	webTip := gitOut(t, app, webBr.Worktree, "rev-parse", "HEAD")
 	if got := webBare.Git("rev-parse", "feat/web-j"); got != webTip {
 		t.Fatalf("remote web branch = %s, want the pushed %s", got, webTip)
 	}
-	gitOut(t, webBr.Worktree, "push", "-q", "origin", "HEAD:main")
+	gitOut(t, app, webBr.Worktree, "push", "-q", "origin", "HEAD:main")
 
 	// 3. A clashing change on main fails api's rebase; abort restores the tip, a second try
 	// resolves it.
 	apiRepo.Checkout("main")
 	apiRepo.Commit("main api", map[string]string{"api.txt": "from main\n"})
 	apiRepo.Git("push", "-q", "origin", "main")
-	before := gitOut(t, apiBr.Worktree, "rev-parse", "HEAD")
+	before := gitOut(t, app, apiBr.Worktree, "rev-parse", "HEAD")
 	testx.WaitUntil(t, waitFor, func() bool {
 		pv, err := app.W.AdeTask.RebasePreview(ctx, adewire.OntoArgs{BranchID: apiBr.ID})
 		return err == nil && !pv.NoOp
@@ -100,8 +100,7 @@ func TestADETaskEveryFailure(t *testing.T) {
 	}
 	// The orchestrator works the worktree with its own tools: a conflicting rebase, an abort, then
 	// a resolved one.
-	rebase := exec.Command("git", "rebase", "origin/main")
-	rebase.Dir = apiBr.Worktree
+	rebase := gitCmd(app, apiBr.Worktree, "rebase", "origin/main")
 	if out, err := rebase.CombinedOutput(); err == nil {
 		t.Fatalf("rebase onto the clashing main succeeded:\n%s", out)
 	}
@@ -114,18 +113,17 @@ func TestADETaskEveryFailure(t *testing.T) {
 		return false
 	}
 	testx.WaitUntil(t, waitFor, inProgress)
-	abort := exec.Command("git", "rebase", "--abort")
-	abort.Dir = apiBr.Worktree
+	abort := gitCmd(app, apiBr.Worktree, "rebase", "--abort")
 	if out, err := abort.CombinedOutput(); err != nil {
 		t.Fatalf("git rebase --abort: %v\n%s", err, out)
 	}
 	testx.WaitUntil(t, waitFor, func() bool { return !inProgress() })
-	if got := gitOut(t, apiBr.Worktree, "rev-parse", "HEAD"); got != before {
+	if got := gitOut(t, app, apiBr.Worktree, "rev-parse", "HEAD"); got != before {
 		t.Fatalf("api tip after abort = %s, want %s", got, before)
 	}
-	gitOut(t, apiBr.Worktree, "merge", "-q", "-s", "ours", "origin/main", "-m", "resolve")
-	gitOut(t, apiBr.Worktree, "push", "-q", "origin", "HEAD:main")
-	gitOut(t, apiBr.Worktree, "push", "-q", "origin", "HEAD:refs/heads/feat/api-j")
+	gitOut(t, app, apiBr.Worktree, "merge", "-q", "-s", "ours", "origin/main", "-m", "resolve")
+	gitOut(t, app, apiBr.Worktree, "push", "-q", "origin", "HEAD:main")
+	gitOut(t, app, apiBr.Worktree, "push", "-q", "origin", "HEAD:refs/heads/feat/api-j")
 
 	// 4. Rate limited host: change request reads never error, the board stays usable, the request
 	// shows once it lifts.
@@ -145,9 +143,9 @@ func TestADETaskEveryFailure(t *testing.T) {
 	})
 
 	for name, w := range map[string]struct {
-		bare *flowharness.Bare
+		bare *rig.Bare
 		tip  string
-	}{"api": {apiBare, gitOut(t, apiBr.Worktree, "rev-parse", "HEAD")}, "web": {webBare, webTip}} {
+	}{"api": {apiBare, gitOut(t, app, apiBr.Worktree, "rev-parse", "HEAD")}, "web": {webBare, webTip}} {
 		if out := w.bare.Git("merge-base", "--is-ancestor", w.tip, "main"); strings.Contains(out, "fatal") {
 			t.Fatalf("%s: tip %s not on the remote main: %s", name, w.tip, out)
 		}

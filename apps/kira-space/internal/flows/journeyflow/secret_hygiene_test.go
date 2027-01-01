@@ -7,18 +7,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/agentcfg"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentcfg"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/environments"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/httpclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/ids"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/secrets"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -33,9 +34,9 @@ func TestSecretsNeverReachDisk(t *testing.T) {
 		scriptPw = "MARK-script-pw-6b0e"
 	)
 	markers := []string{connPw, apiTok, cfgRef, agentEnv, scriptPw}
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	claude(app, fakeagent.Action{Name: "done"})
-	srv := flowharness.HTTP(t)
+	srv := rig.HTTP(t)
 
 	// 1. Connection password: create, then connect to a closed port so the error path runs.
 	in := connInput(connPw)
@@ -51,8 +52,8 @@ func TestSecretsNeverReachDisk(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.BindCollection(t, col.ID, environments.BindingActive)
-	env := app.SeedEnvironment(t, "dev", flowharness.APIVar{Name: "token", Value: apiTok, Secret: true})
+	app.BindCollection(t, col.ID, string(environments.BindingActive))
+	env := app.SeedEnvironment(t, "dev", wireapp.APIVar{Name: "token", Value: apiTok, Secret: true})
 	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: env.ID}); err != nil {
 		t.Fatal(err)
 	}
@@ -127,8 +128,8 @@ func TestSecretsNeverReachDisk(t *testing.T) {
 	}
 	// The agent store file is obfuscated, so a byte scan proves nothing there; the store API proves
 	// the values are live.
-	if vals, _, err := app.W.AgentSecrets.Store.Open(secrets.ScopeAgentCredential, agentcfg.SecretOwner); err != nil || vals["cfg-ref"] != cfgRef || vals["agent-env"] != agentEnv {
-		t.Fatalf("agent store = %v, %v, want both live values", vals, err)
+	if vals := wiretest.AgentSecrets(t, app); vals["cfg-ref"] != cfgRef || vals["agent-env"] != agentEnv {
+		t.Fatalf("agent store = %v, %v, want both live values", vals, len(vals))
 	}
 	hits := map[string][]string{}
 	scanned := 0
