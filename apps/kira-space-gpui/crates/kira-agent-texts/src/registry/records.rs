@@ -23,15 +23,16 @@ vars! {
         /// Caps is the time cap of each CLI, from the registry.
         caps: String = "Caps", "caps", required;
     }
-    /// SandboxNoteVars fills the sandbox note; Tools is true when the Kira git tools replace blocked shell git.
+    /// SandboxNoteVars fills the sandbox note; Tools is true when the Kira git tools replace
+    /// blocked shell git.
     SandboxNoteVars {
         access: String = "Access", "access";
         worktree: String = "Worktree", "worktree";
-        #[serde(with = "crate::vars::nil_list")]
+        #[serde(deserialize_with = "kira_wire::null_default")]
         read: Vec<String> = "Read", "read";
         network: bool = "Network", "network";
         /// Hosts are the owner's allowlist beside the model API, set when Network is false.
-        #[serde(with = "crate::vars::nil_list")]
+        #[serde(deserialize_with = "kira_wire::null_default")]
         hosts: Vec<String> = "Hosts", "hosts";
         enforced: bool = "Enforced", "enforced";
         tools: bool = "Tools", "tools";
@@ -47,7 +48,7 @@ vars! {
         ok: bool = "OK", "ok";
     }
     StatusVars {
-        #[serde(with = "crate::vars::nil_list")]
+        #[serde(deserialize_with = "kira_wire::null_default")]
         results: Vec<ResultVar> = "Results", "results", required;
     }
     RebaseStackVar {
@@ -65,7 +66,7 @@ vars! {
         review: String = "Review", "review";
         autostash: bool = "Autostash", "autostash";
         push: bool = "Push", "push";
-        #[serde(with = "crate::vars::nil_list")]
+        #[serde(deserialize_with = "kira_wire::null_default")]
         stack: Vec<RebaseStackVar> = "Stack", "stack", required;
     }
     /// MergeVars fills the merge prompt: Branch merges into Target; Push asks for the push.
@@ -101,7 +102,7 @@ vars! {
         draft: String = "Draft", "draft";
         load: String = "Load", "load";
         /// Proofs are the task's proofs, one index line each, at most 5.
-        #[serde(with = "crate::vars::nil_list")]
+        #[serde(deserialize_with = "kira_wire::null_default")]
         proofs: Vec<String> = "Proofs", "proofs";
         /// Playbooks is the playbooks folder, set only for an orchestrator.
         playbooks: String = "Playbooks", "playbooks";
@@ -120,20 +121,22 @@ vars! {
         goal: String = "Goal", "goal";
         /// Phase is the picked playbook's phase of this step, DoneWhen its "Done when:" lines.
         phase: String = "Phase", "phase";
-        #[serde(with = "crate::vars::nil_list")]
+        #[serde(deserialize_with = "kira_wire::null_default")]
         done_when: Vec<String> = "DoneWhen", "doneWhen";
         /// Steps is the step's block of the canonical step text, with its open substeps.
         steps: String = "Steps", "steps";
         /// Draft is the handover draft path.
         draft: String = "Draft", "draft";
     }
-    /// StopSyncVars fills the reminder the orchestrator gets when it stops with Kira state out of sync.
+    /// StopSyncVars fills the reminder the orchestrator gets when it stops with Kira state out of
+    /// sync.
     StopSyncVars {
         /// Undecided names the steps whose delivered finish has no decision.
-        #[serde(with = "crate::vars::nil_list")]
+        #[serde(deserialize_with = "kira_wire::null_default")]
         undecided: Vec<String> = "Undecided", "undecided";
     }
-    /// StepSentBackVars fills the line a step session gets when the orchestrator sends its step back.
+    /// StepSentBackVars fills the line a step session gets when the orchestrator sends its step
+    /// back.
     StepSentBackVars {
         step: String = "Step", "step";
         reason: String = "Reason", "reason", required;
@@ -156,14 +159,16 @@ vars! {
         /// Orchestrator adds the playbooks and agent.spawn line; Playbooks is the playbooks folder.
         orchestrator: bool = "Orchestrator", "orchestrator";
         playbooks: String = "Playbooks", "playbooks";
-        /// Kind is "review" or "parked" when a kind note applies, else empty. Owner: a review's author.
+        /// Kind is "review" or "parked" when a kind note applies, else empty. Owner: a review's
+        /// author.
         kind: String = "Kind", "kind";
         owner: String = "Owner", "owner";
     }
     /// BriefVars fills the session start brief.
     BriefVars {
         title: String = "Title", "title";
-        /// Kind is "review" or "parked" when a kind note applies, else empty. Owner: a review's author.
+        /// Kind is "review" or "parked" when a kind note applies, else empty. Owner: a review's
+        /// author.
         kind: String = "Kind", "kind";
         owner: String = "Owner", "owner";
         /// Name is a spawned agent's name; empty for the orchestrator.
@@ -184,7 +189,8 @@ vars! {
         /// Playbooks is the playbooks folder, set only for an orchestrator.
         playbooks: String = "Playbooks", "playbooks";
     }
-    /// CreateTaskVars fills the create_task description: Confirm when a creation waits for the user.
+    /// CreateTaskVars fills the create_task description: Confirm when a creation waits for the
+    /// user.
     CreateTaskVars {
         confirm: bool = "Confirm", "confirm";
     }
@@ -207,7 +213,8 @@ vars! {
         files: FilesVars = "Files", "files";
         /// Worktrees is the task's worktree folder; empty for a Docker host task.
         worktrees: String = "Worktrees", "worktrees";
-        /// Kind is "review" or "parked" when a kind note applies, else empty. Owner: a review's author.
+        /// Kind is "review" or "parked" when a kind note applies, else empty. Owner: a review's
+        /// author.
         kind: String = "Kind", "kind";
         owner: String = "Owner", "owner";
     }
@@ -235,11 +242,12 @@ vars! {
         body: String = "Body", "body";
         /// Uncommitted marks a comment written against worktree content no commit holds yet.
         uncommitted: bool = "Uncommitted", "uncommitted";
-        /// Stale marks lines no longer found in the code (rebased away or deleted): Lines are where the
+        /// Stale marks lines no longer found in the code (rebased away or deleted): Lines are where
+        /// the
         /// comment was written.
         stale: bool = "Stale", "stale";
         /// Replies are the thread so far, oldest first.
-        #[serde(with = "crate::vars::nil_list")]
+        #[serde(deserialize_with = "kira_wire::null_default")]
         replies: Vec<ReviewReplyVar> = "Replies", "replies";
     }
     /// ReviewReplyVar is one reply of a thread; Author reads from the agent's side: You or User.
@@ -256,7 +264,7 @@ vars! {
         base: String = "Base", "base";
         worktree: String = "Worktree", "worktree";
         round: i64 = "Round", "round";
-        #[serde(with = "crate::vars::nil_list")]
+        #[serde(deserialize_with = "kira_wire::null_default")]
         comments: Vec<ReviewCommentVar> = "Comments", "comments";
         /// ChangeRequestURL is the branch's pull or merge request link, in the round message only.
         change_request_url: String = "ChangeRequestURL", "changeRequestURL";
@@ -268,7 +276,7 @@ vars! {
         diff: String = "Diff", "diff";
     }
     PanelForwardVars {
-        #[serde(with = "crate::vars::nil_list")]
+        #[serde(deserialize_with = "kira_wire::null_default")]
         items: Vec<PanelForwardItemVar> = "Items", "items";
     }
     ResumeVars {
@@ -284,9 +292,10 @@ vars! {
         kind: String = "Kind", "kind";
         text: String = "Text", "text";
     }
-    /// MailboxVars fills ade.mailbox.delivery: the queued messages for one session, oldest first, and the ref its receipt names.
+    /// MailboxVars fills ade.mailbox.delivery: the queued messages for one session, oldest first,
+    /// and the ref its receipt names.
     MailboxVars {
-        #[serde(with = "crate::vars::nil_list")]
+        #[serde(deserialize_with = "kira_wire::null_default")]
         messages: Vec<MailMessage> = "Messages", "messages";
         r#ref: String = "Ref", "ref";
     }

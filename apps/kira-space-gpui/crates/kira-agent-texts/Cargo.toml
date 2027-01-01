@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 gotmpl.workspace = true
+kira-base.workspace = true
 kira-config.workspace = true
 kira-files.workspace = true
 kira-messages.workspace = true

@@ -109,21 +109,3 @@ macro_rules! vars {
 }
 
 pub(crate) use vars;
-
-/// A list that is `null` on the wire when empty, as an absent one reads.
-pub(crate) mod nil_list {
-    use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
-    pub(crate) fn serialize<T: Serialize, S: Serializer>(
-        list: &Vec<T>,
-        to: S,
-    ) -> Result<S::Ok, S::Error> {
-        (!list.is_empty()).then_some(list).serialize(to)
-    }
-
-    pub(crate) fn deserialize<'de, T: Deserialize<'de>, D: Deserializer<'de>>(
-        from: D,
-    ) -> Result<Vec<T>, D::Error> {
-        Option::<Vec<T>>::deserialize(from).map(Option::unwrap_or_default)
-    }
-}

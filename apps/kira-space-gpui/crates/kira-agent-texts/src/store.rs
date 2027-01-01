@@ -3,9 +3,10 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{Mutex, MutexGuard};
+use std::time::SystemTime;
 
+use kira_base::clock::{Clock as _, SystemClock};
 use kira_files::{FileError, Kind, Service, WriteOptions};
 use kira_messages::messages::catalog::backend as messages;
 use kira_wire::llmprompts::{Change, Problem};
@@ -99,9 +100,7 @@ pub struct Store {
 }
 
 fn now_ms() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
+    SystemClock.now().timestamp().as_millisecond()
 }
 
 fn stat(path: &Path) -> Result<Option<(SystemTime, u64)>, FileError> {
@@ -257,7 +256,7 @@ impl Inner {
     }
 
     fn write(&mut self, store: &Store, document: Document) -> Result<(), String> {
-        let bytes = serde_json::to_vec_pretty(&document).map_err(|error| error.to_string())?;
+        let bytes = serde_json::to_vec(&document).map_err(|error| error.to_string())?;
         Service::host_private()
             .write(&store.path, &bytes, &WriteOptions::default())
             .map_err(|error| error.to_string())?;
@@ -292,7 +291,7 @@ impl Store {
 
     /// The state as the file says now.
     fn lock(&self) -> MutexGuard<'_, Inner> {
-        let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut inner = kira_base::sync::lock(&self.inner);
         inner.refresh(self);
         inner
     }

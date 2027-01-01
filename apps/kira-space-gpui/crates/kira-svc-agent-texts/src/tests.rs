@@ -1,10 +1,10 @@
 use std::fs;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use kira_agent_texts::{FILE, FOLDER, hash};
+use kira_base::clock::{Clock as _, SystemClock};
 use kira_service::testkit::{start, wait};
 use kira_service::{Ctx, ServiceError, codes};
 use kira_wire::llmprompts::{Change, PreviewArgs, PromptList, PromptPreview};
@@ -101,9 +101,9 @@ fn until_text(
 fn a_save_without_a_program_answers_at_once_and_tells_the_windows() {
     let rig = rig(Duration::from_secs(60));
     let events = rig.backend.events();
-    let began = Instant::now();
+    let began = SystemClock.instant();
     let list = rig.save(LINE, TEXT).unwrap();
-    assert!(began.elapsed() < Duration::from_secs(30));
+    assert!((SystemClock.instant() - began) < Duration::from_secs(30));
     assert_eq!(list.revision, 1);
     let event = events.recv_blocking().unwrap();
     assert_eq!(event.channel, "kira:llmPrompts:changed");
@@ -115,25 +115,20 @@ fn a_save_waits_until_the_program_has_the_texts() {
     let rig = rig(Duration::from_secs(60));
     let texts = rig.service.texts();
     let reported = Arc::new(AtomicBool::new(false));
-    let program = {
-        let (service, reported) = (rig.service.clone(), reported.clone());
-        let mut texts = texts.clone();
-        thread::spawn(move || {
-            loop {
-                let current = texts.borrow_and_update().clone();
-                if current.value.overrides.contains_key(LINE) {
-                    thread::sleep(Duration::from_millis(100));
-                    reported.store(true, Ordering::SeqCst);
-                    service.sent(current.version);
-                    return;
-                }
-                thread::sleep(Duration::from_millis(5));
-            }
-        })
-    };
+    let (service, done) = (rig.service.clone(), reported.clone());
+    let mut program = texts.clone();
+    rig.ctx.spawn("program", async move {
+        let taken = program
+            .wait_for(|t| t.value.overrides.contains_key(LINE))
+            .await?
+            .version;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        done.store(true, Ordering::SeqCst);
+        service.sent(taken);
+        Ok(())
+    });
     rig.save(LINE, TEXT).unwrap();
     assert!(reported.load(Ordering::SeqCst));
-    program.join().unwrap();
 }
 
 #[test]
@@ -141,25 +136,24 @@ fn a_silent_program_delays_a_save_and_does_not_fail_it() {
     let limit = Duration::from_millis(300);
     let rig = rig(limit);
     let _texts = rig.service.texts();
-    let began = Instant::now();
+    let began = SystemClock.instant();
     assert_eq!(rig.save(LINE, TEXT).unwrap().revision, 1);
-    assert!(began.elapsed() >= limit);
+    assert!((SystemClock.instant() - began) >= limit);
 }
 
 #[test]
 fn a_program_lost_during_a_push_ends_the_wait_and_the_next_starts_with_the_newest() {
     let rig = rig(Duration::from_secs(60));
     let texts = rig.service.texts();
-    let lost = thread::spawn(move || {
-        while !texts.borrow().value.overrides.contains_key(LINE) {
-            thread::sleep(Duration::from_millis(5));
-        }
-        drop(texts);
+    let mut lost = texts;
+    rig.ctx.spawn("program", async move {
+        lost.wait_for(|t| t.value.overrides.contains_key(LINE))
+            .await?;
+        Ok(())
     });
-    let began = Instant::now();
+    let began = SystemClock.instant();
     rig.save(LINE, TEXT).unwrap();
-    assert!(began.elapsed() < Duration::from_secs(30));
-    lost.join().unwrap();
+    assert!((SystemClock.instant() - began) < Duration::from_secs(30));
     let next = rig.service.texts();
     assert_eq!(next.borrow().value.overrides[LINE], TEXT);
 }

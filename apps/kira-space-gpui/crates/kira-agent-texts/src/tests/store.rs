@@ -66,7 +66,8 @@ fn an_outside_rewrite_is_read() {
         .unwrap()
         .replacen("}}!", "}}?", 1);
     fs::write(store.path(), text).unwrap();
-    let later = SystemTime::now() + Duration::from_secs(3600);
+    // Far ahead of any write, whatever the clock says.
+    let later = SystemTime::UNIX_EPOCH + Duration::from_secs(4_000_000_000);
     let handle = fs::File::options().write(true).open(store.path()).unwrap();
     handle.set_modified(later).unwrap();
     assert_eq!(store.resolve(LINE).text, "{{.Step}} {{.Reason}}?");

@@ -74,7 +74,7 @@ impl<T> Clone for Channel<T> {
 impl<T> Copy for Channel<T> {}
 
 /// Go writes a nil slice or map as `null`.
-pub(crate) fn null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+pub fn null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
 where
     D: Deserializer<'de>,
     T: Default + Deserialize<'de>,

@@ -31,7 +31,9 @@ pub(crate) fn parts_of(
         .run(&template::data(entry.vars, &wrapped))
         .ok()
         .and_then(|marked| split(&marked))
-        .filter(|parts| plain_of(parts) == plain);
+        // With its frames removed, the marked render must read as the plain one.
+        .filter(|(_, unmarked)| *unmarked == plain)
+        .map(|(parts, _)| parts);
     Ok(parts.unwrap_or_else(|| literal(plain)))
 }
 
@@ -53,19 +55,6 @@ fn literal(text: String) -> Vec<Part> {
         text,
         ..Part::default()
     }]
-}
-
-fn plain_of(parts: &[Part]) -> String {
-    parts
-        .iter()
-        .map(|part| {
-            if part.var.is_empty() {
-                part.text.as_str()
-            } else {
-                part.value.as_str()
-            }
-        })
-        .collect()
 }
 
 /// A copy of `json` with each non-empty string framed by markers, named by its field path.
@@ -106,13 +95,17 @@ fn wrap(shape: Shape, json: &Json, path: &str) -> Json {
     }
 }
 
-/// Turns a marked render into parts; `None` when a frame is broken.
-fn split(mut text: &str) -> Option<Vec<Part>> {
+/// Turns a marked render into parts and the text without its frames; `None` when a frame is
+/// broken.
+fn split(mut text: &str) -> Option<(Vec<Part>, String)> {
     let mut parts = Vec::new();
+    let mut unmarked = String::new();
     while let Some((before, rest)) = text.split_once(NAME) {
         parts.extend(literal(before.to_owned()));
         let (name, rest) = rest.split_once(VALUE)?;
         let (value, rest) = rest.split_once(END)?;
+        unmarked.push_str(before);
+        unmarked.push_str(value);
         parts.push(Part {
             text: String::new(),
             var: name.to_owned(),
@@ -120,6 +113,7 @@ fn split(mut text: &str) -> Option<Vec<Part>> {
         });
         text = rest;
     }
+    unmarked.push_str(text);
     parts.extend(literal(text.to_owned()));
-    Some(parts)
+    Some((parts, unmarked))
 }

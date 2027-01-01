@@ -69,6 +69,18 @@ struct RecordedVar {
     required: bool,
 }
 
+/// An empty list reads `null` in Go.
+fn nil_lists(value: Json) -> Json {
+    match value {
+        Json::Array(list) if list.is_empty() => Json::Null,
+        Json::Array(list) => list.into_iter().map(nil_lists).collect(),
+        Json::Object(map) => {
+            Json::Object(map.into_iter().map(|(k, v)| (k, nil_lists(v))).collect())
+        }
+        other => other,
+    }
+}
+
 #[test]
 fn registry_is_complete_and_renders_as_go() {
     let recorded: Vec<Recorded> =
@@ -130,7 +142,7 @@ fn registry_is_complete_and_renders_as_go() {
             .map(|v| (v.name.as_str(), v.required))
             .collect();
         assert_eq!(vars, want_vars, "{}", want.id);
-        assert_eq!((entry.example)(), want.example, "{}", want.id);
+        assert_eq!(nil_lists((entry.example)()), want.example, "{}", want.id);
         assert_eq!(
             render_example(entry).as_deref(),
             Some(want.rendered.as_str()),

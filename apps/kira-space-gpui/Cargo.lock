@@ -4221,6 +4221,7 @@ name = "kira-agent-texts"
 version = "0.0.0"
 dependencies = [
  "gotmpl",
+ "kira-base",
  "kira-config",
  "kira-files",
  "kira-messages",
@@ -4905,6 +4906,7 @@ version = "0.0.0"
 dependencies = [
  "kira-agent-texts",
  "kira-backend",
+ "kira-base",
  "kira-config",
  "kira-messages",
  "kira-service",

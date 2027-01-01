@@ -24,7 +24,8 @@ fn json_text(shape: Shape, value: &Json, out: &mut String) {
             }
             out.push('}');
         }
-        Shape::List(of) => match value.as_array() {
+        // An empty list is a nil slice there.
+        Shape::List(of) => match value.as_array().filter(|list| !list.is_empty()) {
             Some(list) => {
                 out.push('[');
                 for (at, item) in list.iter().enumerate() {

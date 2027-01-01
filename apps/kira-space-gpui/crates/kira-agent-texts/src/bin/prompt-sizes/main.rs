@@ -2,6 +2,8 @@
 //! characters, rounded up). With `--compare` it prints what changed since a snapshot and fails on a
 //! lost protected token.
 
+#![forbid(unsafe_code)]
+
 mod textloss;
 
 use std::collections::{BTreeMap, HashSet};
@@ -83,12 +85,13 @@ fn allowed(file: &Path) -> HashSet<(String, String)> {
         .collect()
 }
 
-#[expect(clippy::cast_precision_loss, reason = "a size in characters is small")]
 fn percent(before: usize, after: usize) -> f64 {
+    // A size in characters fits.
+    let size = |n: usize| f64::from(u32::try_from(n).unwrap_or(u32::MAX));
     if before == 0 {
         return 0.0;
     }
-    (after as f64 - before as f64) * 100.0 / before as f64
+    (size(after) - size(before)) * 100.0 / size(before)
 }
 
 fn compare(
@@ -181,7 +184,7 @@ fn run() -> Result<ExitCode, Failed> {
     }
     if let Some(file) = &args.snapshot {
         let sizes: BTreeMap<_, _> = now.iter().map(|(id, (_, size))| (id, size)).collect();
-        let mut json = serde_json::to_vec_pretty(&sizes)?;
+        let mut json = serde_json::to_vec(&sizes)?;
         json.push(b'\n');
         Service::host().write(&std::path::absolute(file)?, &json, &WriteOptions::default())?;
     }
