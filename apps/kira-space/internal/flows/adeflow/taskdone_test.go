@@ -1,24 +1,24 @@
-package adeflow_test
+package adeflow
 
 import (
 	"fmt"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 const tsScenario = "ade-task-status"
 
-var tsMask = flowharness.Mask("id", "taskId", "at", "createdAt", "branchIds", "sessionId", "deliveredAt")
+var tsMask = flowtest.Mask("id", "taskId", "at", "createdAt", "branchIds", "sessionId", "deliveredAt")
 
 // Done is a flag: the orchestrator's last finish sets it, opening a step clears it, and the user
 // marks done or reopens by hand without an event. Contract ade-task-status:
 // tests/ui/ade-v2-task-done.spec.ts and tests/mobile/task-waiting.spec.ts read it.
 func TestTaskDoneFlag(t *testing.T) {
 	f := newTLFixture(t)
-	b := f.app.W.AdeBoard
+	b := tools(t, f.app)
 	done := func() bool { return taskOf(t, board(t, f.app), f.task.ID).Done }
 	step := func(text string, err error) {
 		t.Helper()

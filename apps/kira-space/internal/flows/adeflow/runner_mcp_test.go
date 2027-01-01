@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"context"
@@ -9,17 +9,16 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/runner/daemon"
-	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -33,15 +32,41 @@ func proxyStatus(endpoint, token string) int {
 	return code
 }
 
+// desktopPorts are the ports of the desktop's own agent and database MCP listeners, read from a
+// grant of each.
+func desktopPorts(t *testing.T, app *wireapp.App) (agent, db string) {
+	t.Helper()
+	port := func(g testseam.Grant, err error) string {
+		t.Helper()
+		if err != nil {
+			t.Fatalf("grant: %v", err)
+		}
+		u, err := url.Parse(g.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := app.Test.Release(ctx, testseam.HoldArgs{ID: g.ID}); err != nil {
+			t.Fatalf("release: %v", err)
+		}
+		return u.Port()
+	}
+	g, err := app.Test.AgentGrant(ctx, testseam.AgentGrantArgs{Space: true, TaskID: "port-probe", SessionID: "port-probe"})
+	agent = port(g, err)
+	g, err = app.Test.DbMcpGrant(ctx, testseam.DbMcpGrantArgs{SessionID: "port-probe"})
+	return agent, port(g, err)
+}
+
 // bearerOf is the token in an MCP config entry.
 func bearerOf(e sessionEntry) string {
 	return strings.TrimPrefix(e.Headers["Authorization"], "Bearer ")
 }
 
-func grantRows(t *testing.T, app *flowharness.App) int {
+func grantRows(t *testing.T, app *wireapp.App) int {
 	t.Helper()
 	var n int
-	if err := app.DB().QueryRow(`SELECT COUNT(*) FROM runner_grants`).Scan(&n); err != nil {
+	var err error
+	app.ReadDB(func(db *sql.DB) { err = db.QueryRow(`SELECT COUNT(*) FROM runner_grants`).Scan(&n) })
+	if err != nil {
 		t.Fatal(err)
 	}
 	return n
@@ -52,12 +77,11 @@ func grantRows(t *testing.T, app *flowharness.App) int {
 // grant ends with the session.
 func TestAgentMCPSurvivesRestart(t *testing.T) {
 	flag := holdDir(t)
-	app := flowharness.New(t, flowharness.WithRunner(), flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithRunner(), wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: flag("agent")}, {Name: "done"}}})
 	releaseHolds(t, flag, "agent")
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 	task := createTask(t, app, "Fix login", rec.ID)
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, board(t, app), task.ID, rec.ID).ID, Name: "feat/api-mcp"})
 	if err != nil {
@@ -85,12 +109,13 @@ func TestAgentMCPSurvivesRestart(t *testing.T) {
 		t.Fatalf("no %q server in %s", dbSrvName, raw)
 	}
 	// Both endpoints are the runner's proxy ports, not the desktop's own listeners.
+	own, ownDB := desktopPorts(t, app)
 	for name, e := range map[string]sessionEntry{"agent": agent, "db": db} {
 		u, err := url.Parse(e.URL)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if own := app.W.AdeBoard.MCPPort(); u.Port() == strconv.Itoa(own) || u.Port() == strconv.Itoa(app.W.DbMcpSessions.Port()) {
+		if u.Port() == own || u.Port() == ownDB {
 			t.Fatalf("%s endpoint %s is a desktop listener, want the runner proxy", name, e.URL)
 		}
 		if code := proxyStatus(e.URL, bearerOf(e)); code != http.StatusOK {

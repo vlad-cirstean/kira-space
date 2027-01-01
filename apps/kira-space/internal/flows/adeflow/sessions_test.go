@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -21,7 +21,7 @@ func TestInteractiveSessions(t *testing.T) {
 	flag := func(n string) string { return filepath.Join(dir, n) }
 	f := newTaskFixture(t, []fakeagent.Action{{WaitFile: flag("first")}, {WaitFile: flag("second")}, {Name: "sleep"}})
 	app, task := f.app, f.taskID
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
+	app.SeedWindows(sessionWindow)
 
 	first := f.start(t, "feat/api-work")
 	br := branchOf(t, board(t, app), task, f.repoID)
@@ -44,7 +44,7 @@ func TestInteractiveSessions(t *testing.T) {
 	if err != nil || !focused {
 		t.Fatalf("FocusSession = %v, %v, want the window brought forward", focused, err)
 	}
-	if got := app.WindowMgr.Focused; len(got) == 0 || got[len(got)-1] != sessionWindow {
+	if got := app.WindowMgr.Log().Focused; len(got) == 0 || got[len(got)-1] != sessionWindow {
 		t.Fatalf("window manager focused %v, want %s", got, sessionWindow)
 	}
 	ev := app.Events.WaitAfter(t, mark, adewire.ChannelOpenSession, nil, waitFor)
@@ -92,13 +92,12 @@ func TestInteractiveSessions(t *testing.T) {
 func TestRestartSession(t *testing.T) {
 	flag := holdDir(t)
 	// A minute-long grace proves Stop bypasses Reconcile's wait.
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Minute))
+	app := newApp(t, wireapp.WithTrackerGrace(time.Minute))
 	// Call 1 is the session, call 2 its restart.
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: flag("first")}, {WaitFile: flag("second")}}})
 	releaseHolds(t, flag, "first", "second")
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
 	_, first := app.StartAgent(t, "Fix login", rec.ID, "feat/api-work")
 	old := waitSession(t, app, first.SessionID, "running")
@@ -122,7 +121,7 @@ func TestRestartSession(t *testing.T) {
 		t.Fatalf("reopened session terminal = %q, want %q", got.TerminalID, restarted.TerminalID)
 	}
 	app.Contract(t, "ade-session-restart", "AdeTaskService.RestartSession", restarted,
-		flowharness.Mask("terminalId", "sessionId", "command"))
+		flowtest.Mask("terminalId", "sessionId", "command"))
 
 	if _, err := app.W.AdeTask.RestartSession(ctx, adewire.RestartSessionArgs{SessionID: "missing"}); err == nil {
 		t.Fatal("RestartSession of an unknown session succeeded")
@@ -132,13 +131,12 @@ func TestRestartSession(t *testing.T) {
 func TestCloseSession(t *testing.T) {
 	flag := holdDir(t)
 	// A minute-long grace proves the close bypasses Reconcile's wait.
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Minute))
+	app := newApp(t, wireapp.WithTrackerGrace(time.Minute))
 	// Call 1 is the session, call 2 its resume; both held open.
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: flag("tui")}, {WaitFile: flag("again")}}})
 	releaseHolds(t, flag, "tui", "again")
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
 	_, launch := app.StartAgent(t, "Add search", rec.ID, "feat/api-search")
 	waitSession(t, app, launch.SessionID, "running")
@@ -170,13 +168,12 @@ func TestCloseSession(t *testing.T) {
 // list.
 func TestRunningSessionsList(t *testing.T) {
 	flag := holdDir(t)
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
 	// Call 1 finishes at once; calls 2 and 3 are held open.
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}, {WaitFile: flag("tui")}}})
 	releaseHolds(t, flag, "tui")
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
 	_, finished := app.StartAgent(t, "Fix login", rec.ID, "feat/api-login")
 	waitSession(t, app, finished.SessionID, "stopped")
@@ -202,13 +199,13 @@ func TestRunningSessionsList(t *testing.T) {
 		t.Fatalf("sessions running %v stopped %v, want two tui running and one stopped:\n%+v", running, stopped, res.Sessions)
 	}
 	app.Contract(t, "ade-sessions-running", "AdeTaskService.Sessions#mixed", res,
-		flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "resumes", "cwd", "startedAt", "lastActiveAt"))
+		flowtest.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "resumes", "cwd", "startedAt", "lastActiveAt"))
 }
 
 // A session started on one row of a task belongs to that row only: the Main tab shows its glyph
 // on that row. Contract ade-branch-sessions: tests/ui/ade-v2-branch-sessions.spec.ts and
 // tests/mobile/task-detail.spec.ts read these.
-var branchSessionsMask = flowharness.Mask("worktree", "addedAt", "tip", "base", "setup", "createdAt", "dirtyToken", "agentSessionId", "terminalId", "resumes", "cwd", "startedAt", "lastActiveAt")
+var branchSessionsMask = flowtest.Mask("worktree", "addedAt", "tip", "base", "setup", "createdAt", "dirtyToken", "agentSessionId", "terminalId", "resumes", "cwd", "startedAt", "lastActiveAt")
 
 func TestBranchSessions(t *testing.T) {
 	dir := t.TempDir()

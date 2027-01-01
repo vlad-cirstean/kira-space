@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -7,12 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
-	"github.com/kirathecat/kira-studio/internal/agentsandbox"
-	"github.com/kirathecat/kira-studio/internal/agentsandbox/sandboxtest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentsandbox"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -25,7 +23,7 @@ func TestAgentSpawn(t *testing.T) {
 	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
 	call := f.orch
 	spawn := func(args agentmcp.LaunchAgentArgs) (agentmcp.LaunchAgentResult, error) {
-		return f.app.W.AdeBoard.LaunchAgent(ctx, call, args)
+		return tools(t, f.app).LaunchAgent(ctx, call, args)
 	}
 
 	for name, c := range map[string]struct {
@@ -99,7 +97,7 @@ func TestAgentSpawnDefaultTarget(t *testing.T) {
 	l := f.start(t)
 	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
 	caller := agentmcp.SpaceCall{TaskID: f.task.ID, SessionID: l.SessionID}
-	res, err := f.app.W.AdeBoard.LaunchAgent(ctx, caller, agentmcp.LaunchAgentArgs{Name: "walker", Prompt: "go"})
+	res, err := tools(t, f.app).LaunchAgent(ctx, caller, agentmcp.LaunchAgentArgs{Name: "walker", Prompt: "go"})
 	if err != nil {
 		t.Fatalf("agent.spawn with no target: %v", err)
 	}
@@ -127,14 +125,14 @@ func TestAgentSpawnDeclaresRepo(t *testing.T) {
 	}
 
 	before := f.openedCount()
-	if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "ghost", Repo: "no-such-repo", Prompt: "go"}); err == nil || !strings.Contains(err.Error(), "not on this task") {
+	if _, err := tools(t, f.app).LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "ghost", Repo: "no-such-repo", Prompt: "go"}); err == nil || !strings.Contains(err.Error(), "not on this task") {
 		t.Fatalf("spawn in an unregistered repo = %v, want the task refusal", err)
 	}
 	if n := len(branchesOf(t, f.app, f.task.ID)); n != 1 || f.openedCount() != before {
 		t.Fatalf("refused spawn left %d rows and %d windows", n, f.openedCount()-before)
 	}
 
-	res, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "docs-helper", Repo: "docs", Prompt: "go"})
+	res, err := tools(t, f.app).LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "docs-helper", Repo: "docs", Prompt: "go"})
 	if err != nil {
 		t.Fatalf("agent.spawn in a new repo: %v", err)
 	}
@@ -162,8 +160,8 @@ func TestAgentSpawnDeclaresRepo(t *testing.T) {
 // A spawned agent has no sandbox of its own: it takes the task's, the owner's choice; take over
 // reads the task's setting again.
 func TestAgentSpawnTaskSandbox(t *testing.T) {
-	fake := &sandboxtest.Fake{Dir: t.TempDir()}
-	f := newSupFixture(t, []fakeagent.Action{{WaitFile: t.TempDir() + "/never"}}, flowharness.WithSandbox(fake))
+	f := newSupFixture(t, []fakeagent.Action{{WaitFile: t.TempDir() + "/never"}}, enforcedSandbox())
+	fake := fakeSandbox{t, f.app}
 	f.start(t)
 	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
 	real, err := filepath.EvalSymlinks(wt)
@@ -183,7 +181,7 @@ func TestAgentSpawnTaskSandbox(t *testing.T) {
 	}
 	spawned := func(name string) adewire.Session {
 		t.Helper()
-		if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: name, Worktree: wt, Prompt: "look"}); err != nil {
+		if _, err := tools(t, f.app).LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: name, Worktree: wt, Prompt: "look"}); err != nil {
 			t.Fatalf("agent.spawn %s: %v", name, err)
 		}
 		f.mu.Lock()
@@ -216,7 +214,7 @@ func TestAgentSpawnTaskSandbox(t *testing.T) {
 			pol = p
 		}
 	}
-	if pol.Access != agentsandbox.AccessWrite || !slices.Contains(pol.Write, real) || !pol.NetworkOn() {
+	if pol.Access != agentsandbox.AccessWrite || !slices.Contains(pol.Write, real) || pol.Network != agentsandbox.NetworkOn {
 		t.Fatalf("write policy = %+v, want %s writable, network on", pol, real)
 	}
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -260,7 +258,7 @@ func TestStepAgentSpawnGrant(t *testing.T) {
 			f := newSupFixture(t, []fakeagent.Action{{MCP: []fakeagent.MCPCall{spawn}}, {WaitFile: filepath.Join(t.TempDir(), "never")}})
 			setAgentRules(t, f.app, model.AgentPatch{StepAgentsSpawn: ptr(on)})
 			wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
-			if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "impl", Worktree: wt, Prompt: "go"}); err != nil {
+			if _, err := tools(t, f.app).LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "impl", Worktree: wt, Prompt: "go"}); err != nil {
 				t.Fatalf("agent.spawn impl: %v", err)
 			}
 			reply, errText := stateReply(t, f.app, "mcp-agent.spawn-1.json")
@@ -278,7 +276,7 @@ func TestStepAgentRemovedAction(t *testing.T) {
 	sw := stateCall("branch.switch", map[string]any{"branch": "feat/step-switch", "base": "main"})
 	f := newSupFixture(t, []fakeagent.Action{{MCP: []fakeagent.MCPCall{sw}}, {WaitFile: filepath.Join(t.TempDir(), "never")}})
 	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
-	if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "impl", Worktree: wt, Prompt: "go"}); err != nil {
+	if _, err := tools(t, f.app).LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "impl", Worktree: wt, Prompt: "go"}); err != nil {
 		t.Fatalf("agent.spawn impl: %v", err)
 	}
 	reply, errText := stateReply(t, f.app, "mcp-branch.switch-1.json")
@@ -295,7 +293,7 @@ func TestTaskFileEditWithSeveralAgents(t *testing.T) {
 	f := newSupFixture(t, []fakeagent.Action{{WaitFile: t.TempDir() + "/never"}})
 	f.start(t)
 	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
-	if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt}); err != nil {
+	if _, err := tools(t, f.app).LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt}); err != nil {
 		t.Fatalf("agent.spawn: %v", err)
 	}
 	folder := dfFolder(t, f.app, f.task.ID)

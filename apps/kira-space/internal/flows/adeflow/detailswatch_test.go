@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/harness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/harness"
-	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -251,9 +251,12 @@ func dwTwo(t *testing.T) (f *brFixture, folder, termA, termB string) {
 	sup := newSupFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}})
 	a := sup.start(t)
 	wt := branchOf(t, board(t, sup.app), sup.task.ID, sup.repoID).Worktree
-	if _, err := sup.app.W.AdeBoard.LaunchAgent(ctx, sup.orch, agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt, Prompt: "help"}); err != nil {
+	orch := tools(t, sup.app)
+	if _, err := orch.LaunchAgent(ctx, sup.orch, agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt, Prompt: "help"}); err != nil {
 		t.Fatalf("agent.spawn: %v", err)
 	}
+	// Its grant would be one more agent with no hook signal, which takes an outside save.
+	orch.release()
 	var b adewire.Session
 	testx.WaitUntil(t, waitFor, func() bool {
 		listed, err := sup.app.W.AdeTask.Sessions(ctx)
@@ -272,8 +275,9 @@ func dwTwo(t *testing.T) (f *brFixture, folder, termA, termB string) {
 	return f, dfFolder(t, f.app, f.task.ID), a.TerminalID, b.TerminalID
 }
 
-func dwTool(f *brFixture, terminal, id string, ev harness.EventKind) {
-	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: terminal, Event: ev, ToolName: "Bash", ToolUseID: id})
+func dwTool(t *testing.T, f *brFixture, terminal, id string, ev harness.EventKind) {
+	t.Helper()
+	agentEvent(t, f.app, testseam.AgentEventArgs{TerminalID: terminal, Event: ev, ToolName: "Bash", ToolUseID: id})
 }
 
 func dwWaitNote(t *testing.T, f *brFixture, body string) adewire.Handover {
@@ -294,8 +298,8 @@ func dwWaitNote(t *testing.T, f *brFixture, body string) adewire.Handover {
 // Two open tool windows leave the author unknown; the save still lands.
 func TestDetailsWatchTwoWriters(t *testing.T) {
 	f, folder, a, b := dwTwo(t)
-	dwTool(f, a, "a1", harness.EventToolStart)
-	dwTool(f, b, "b1", harness.EventToolStart)
+	dwTool(t, f, a, "a1", harness.EventToolStart)
+	dwTool(t, f, b, "b1", harness.EventToolStart)
 	dfWrite(t, folder, "notes/20261101T100000-two.md", "Saved while two ran.")
 
 	note := dwWaitNote(t, f, "Saved while two ran.")
@@ -311,8 +315,8 @@ func TestDetailsWatchTwoWriters(t *testing.T) {
 func TestDetailsWatchOutsideSave(t *testing.T) {
 	f, folder, a, b := dwTwo(t)
 	for term, id := range map[string]string{a: "a1", b: "b1"} {
-		dwTool(f, term, id, harness.EventToolStart)
-		dwTool(f, term, id, harness.EventToolEnd)
+		dwTool(t, f, term, id, harness.EventToolStart)
+		dwTool(t, f, term, id, harness.EventToolEnd)
 	}
 	time.Sleep(4 * time.Second) // past the grace a finished call keeps
 	const rel, body = "notes/20261101T100000-out.md", "Saved between calls."
@@ -325,7 +329,7 @@ func TestDetailsWatchOutsideSave(t *testing.T) {
 		t.Fatal("an outside save applied")
 	}
 
-	dwTool(f, a, "a2", harness.EventToolStart)
+	dwTool(t, f, a, "a2", harness.EventToolStart)
 	dfWrite(t, folder, rel, body)
 	if note := dwWaitNote(t, f, body); note.Source != "agent" || note.SessionID == "" {
 		t.Fatalf("note = %+v, want the session with the open call", note)
@@ -342,7 +346,7 @@ func TestDetailsWatchFinishHasDraft(t *testing.T) {
 	folder := dfFolder(t, f.app, f.task.ID)
 	orch := agentmcp.SpaceCall{TaskID: f.task.ID, Role: agentmcp.RoleOrchestrator}
 	step := agentmcp.SpaceCall{TaskID: f.task.ID, Role: agentmcp.RoleStep}
-	board := f.app.W.AdeBoard
+	board := tools(t, f.app)
 	if _, err := board.SetSteps(ctx, orch, []agentmcp.StepEntry{{Name: "Ship"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -442,7 +446,7 @@ func TestDetailsWatchKiraFilesRestored(t *testing.T) {
 			term = s.TerminalID
 		}
 	}
-	dwTool(f, term, "a1", harness.EventToolStart)
+	dwTool(t, f, term, "a1", harness.EventToolStart)
 	tamper()
 	dfWrite(t, folder, "handovers/draft-step.md", "Draft v1.")
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -450,7 +454,7 @@ func TestDetailsWatchKiraFilesRestored(t *testing.T) {
 	})
 	restored()
 
-	dwTool(f, term, "a1", harness.EventToolEnd)
+	dwTool(t, f, term, "a1", harness.EventToolEnd)
 	time.Sleep(4 * time.Second) // past the grace a finished call keeps
 	tamper()
 	restored()
@@ -481,7 +485,6 @@ func TestDetailsWatchLaunchDenies(t *testing.T) {
 
 func launchDenies(t *testing.T) {
 	f := newORFixture(t, nil, nil)
-	f.app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 	f.orch = createTask(t, f.app, "Top", f.api)
 	childID := f.spawnApproved(t, createArgs("Child", "manual", "brief", agentmcp.CreateTaskRepo{Repo: "api"}))
 	launch := f.app.LaunchAgentOn(t, f.orch.ID, f.api, "feat/api-orch")

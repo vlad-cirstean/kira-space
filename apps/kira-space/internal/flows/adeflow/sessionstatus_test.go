@@ -1,36 +1,39 @@
-package adeflow_test
+package adeflow
 
 import (
+	"database/sql"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-func unseenAt(t *testing.T, app *flowharness.App, id string) int64 {
+func unseenAt(t *testing.T, app *wireapp.App, id string) int64 {
 	t.Helper()
 	var at int64
-	if err := app.DB().QueryRow("SELECT unseen_at FROM ade_sessions WHERE id = ?", id).Scan(&at); err != nil {
-		t.Fatal(err)
-	}
+	app.ReadDB(func(db *sql.DB) {
+		if err := db.QueryRow("SELECT unseen_at FROM ade_sessions WHERE id = ?", id).Scan(&at); err != nil {
+			t.Fatal(err)
+		}
+	})
 	return at
 }
 
-var statusMask = flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "stepId", "runId", "resumes", "cwd", "startedAt", "lastActiveAt", "lastMessageAt")
+var statusMask = flowtest.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "stepId", "runId", "resumes", "cwd", "startedAt", "lastActiveAt", "lastMessageAt")
 
 // session status; Contract ade-session-status: tests/ui/ade-v2-session-status.spec.ts reads the
 // list after each Stop and the view.
 func TestSessionStatusBackgroundAndUnseen(t *testing.T) {
 	dir := t.TempDir()
 	flag := func(n string) string { return filepath.Join(dir, n) }
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
 	// Call 1 is the interactive session; call 2 a finishing run; call 3 a run held until stopped.
 	claude(app, map[string][]fakeagent.Action{"*": {
 		{WaitFile: flag("tui")}, {Name: "done"}, {WaitFile: flag("run")},
@@ -42,7 +45,6 @@ func TestSessionStatusBackgroundAndUnseen(t *testing.T) {
 	})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
 	task := createTask(t, app, "Tidy docs", rec.ID)
 	row := branchOf(t, board(t, app), task.ID, rec.ID)
@@ -94,7 +96,7 @@ func TestSessionStatusBackgroundAndUnseen(t *testing.T) {
 		var got struct{ Event string }
 		ev.Decode(t, &got)
 		if got.Event == "Stop" {
-			app.ContractEvent(t, "ade-session-status", ev, flowharness.Mask("terminalId"))
+			app.ContractEvent(t, "ade-session-status", ev, flowtest.Mask("terminalId"))
 		}
 	}
 

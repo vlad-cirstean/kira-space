@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -8,11 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/harness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
 // newFamilyFixture is a parent task with a child per title, and no session open yet.
@@ -21,11 +22,10 @@ func newFamilyFixture(t *testing.T, titles ...string) (*orFixture, *tlFixture, [
 	hold := filepath.Join(t.TempDir(), "hold")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	f := newORFixture(t, []fakeagent.Action{{WaitFile: hold}}, nil)
-	f.app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 	setAgentRules(t, f.app, model.AgentPatch{ConfirmTaskCreate: ptr(false)})
 	ids := make([]string, len(titles))
 	for i, title := range titles {
-		out := f.spawn(createArgs(title, "manual", "the brief"))
+		out := f.spawn(t, createArgs(title, "manual", "the brief"))
 		ids[i] = wantSpawn(t, out).TaskID
 	}
 	return f, &tlFixture{app: f.app, task: f.orch, orch: agentmcp.SpaceCall{TaskID: f.orch.ID, Role: agentmcp.RoleOrchestrator}}, ids
@@ -70,8 +70,8 @@ func finishNotes(t *testing.T, f *tlFixture) []adewire.TimelineEvent {
 func TestChildFinishWakesIdleParent(t *testing.T) {
 	f, parent, ids := newFamilyFixture(t, "Alpha")
 	l := startParent(t, f)
-	prompted(f.app, l.TerminalID)
-	turnEnd(f.app, l.TerminalID)
+	prompted(t, f.app, l.TerminalID)
+	turnEnd(t, f.app, l.TerminalID)
 	seen := map[string]bool{}
 	setDone(t, f, ids[0], true)
 	ref := waitRefs(t, f.app, seen)
@@ -81,7 +81,7 @@ func TestChildFinishWakesIdleParent(t *testing.T) {
 			t.Fatalf("delivery lacks %q:\n%s", want, input)
 		}
 	}
-	prompted(f.app, l.TerminalID, ref)
+	prompted(t, f.app, l.TerminalID, ref)
 	if got := finishNotes(t, parent); len(got) != 1 || got[0].FromTitle != "Alpha" || got[0].MailState != adewire.MailDelivered {
 		t.Fatalf("parent notes = %+v", got)
 	}
@@ -100,16 +100,16 @@ func TestChildFinishWakesIdleParent(t *testing.T) {
 func TestChildFinishWaitsForBusyParent(t *testing.T) {
 	f, parent, ids := newFamilyFixture(t, "Alpha", "Beta")
 	l := startParent(t, f)
-	prompted(f.app, l.TerminalID)
+	prompted(t, f.app, l.TerminalID)
 	setDone(t, f, ids[0], true)
 	setDone(t, f, ids[1], true)
 	time.Sleep(500 * time.Millisecond)
 	if refs := mailRefs(f.app); len(refs) != 0 {
 		t.Fatalf("pasted into a working turn: %v", refs)
 	}
-	turnEnd(f.app, l.TerminalID)
+	turnEnd(t, f.app, l.TerminalID)
 	ref := waitRefs(t, f.app, map[string]bool{})
-	prompted(f.app, l.TerminalID, ref)
+	prompted(t, f.app, l.TerminalID, ref)
 	got := finishNotes(t, parent)
 	if len(got) != 2 || got[0].MailState != adewire.MailDelivered || got[1].MailState != adewire.MailDelivered || len(mailRefs(f.app)) != 1 {
 		t.Fatalf("notes = %+v, refs = %v; want both in one paste", got, mailRefs(f.app))
@@ -128,7 +128,7 @@ func TestChildFinishWaitsForParentLaunch(t *testing.T) {
 	if !strings.Contains(fakeInput(f.app), finished("Alpha", ids[0])) {
 		t.Fatal("the launch message lacks the finish")
 	}
-	prompted(f.app, l.TerminalID, ref)
+	prompted(t, f.app, l.TerminalID, ref)
 	waitMail(t, parent, finishNotes(t, parent)[0].Text, adewire.MailDelivered)
 }
 
@@ -136,8 +136,8 @@ func TestChildFinishWaitsForParentLaunch(t *testing.T) {
 func TestChildAndParentFinishAtOnce(t *testing.T) {
 	f, parent, ids := newFamilyFixture(t, "Alpha", "Beta", "Gamma")
 	l := startParent(t, f)
-	prompted(f.app, l.TerminalID)
-	turnEnd(f.app, l.TerminalID)
+	prompted(t, f.app, l.TerminalID)
+	turnEnd(t, f.app, l.TerminalID)
 	var wg sync.WaitGroup
 	for _, id := range append(ids, f.orch.ID) {
 		wg.Add(1)
@@ -146,7 +146,7 @@ func TestChildAndParentFinishAtOnce(t *testing.T) {
 			setDone(t, f, id, true)
 		}()
 	}
-	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventTurnEnd})
+	agentEvent(t, f.app, testseam.AgentEventArgs{TerminalID: l.TerminalID, Event: harness.EventTurnEnd})
 	wg.Wait()
 	if got := len(finishNotes(t, parent)); got != len(ids) {
 		t.Fatalf("%d notes, want %d", got, len(ids))
@@ -156,7 +156,7 @@ func TestChildAndParentFinishAtOnce(t *testing.T) {
 // Parent and child orchestrators message each other; other tasks and step agents are refused.
 func TestMessagesBetweenParentAndChild(t *testing.T) {
 	f, parent, ids := newFamilyFixture(t, "Alpha", "Beta")
-	b := f.app.W.AdeBoard
+	b := tools(t, f.app)
 	child := agentmcp.SpaceCall{TaskID: ids[0], Role: agentmcp.RoleOrchestrator}
 	childTL := &tlFixture{app: f.app, task: taskByID(t, f.app, ids[0])}
 

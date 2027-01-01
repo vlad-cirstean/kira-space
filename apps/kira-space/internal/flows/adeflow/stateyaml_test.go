@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 // stateChildren is the chain.children list of a parsed state.yaml.
 func stateChildren(doc map[string]any) []map[string]any {

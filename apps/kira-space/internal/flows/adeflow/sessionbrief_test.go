@@ -1,22 +1,22 @@
-package adeflow_test
+package adeflow
 
 import (
-	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentctx"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentctx"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -25,14 +25,14 @@ import (
 
 // briefSession is one opened launch and the hook endpoint its agent reports to.
 type briefSession struct {
-	app    *flowharness.App
+	app    *wireapp.App
 	launch adewire.Launch
 	stem   string
 	sock   string
 	token  string
 }
 
-func fakeEnvStems(app *flowharness.App) []string {
+func fakeEnvStems(app *wireapp.App) []string {
 	files, _ := filepath.Glob(filepath.Join(app.FakeDir, "*.env"))
 	stems := make([]string, len(files))
 	for i, f := range files {
@@ -42,7 +42,7 @@ func fakeEnvStems(app *flowharness.App) []string {
 }
 
 // openBriefed opens launch with open and waits for the agent's recorded hook endpoint.
-func openBriefed(t *testing.T, app *flowharness.App, launch adewire.Launch, open func()) briefSession {
+func openBriefed(t *testing.T, app *wireapp.App, launch adewire.Launch, open func()) briefSession {
 	t.Helper()
 	before := fakeEnvStems(app)
 	open()
@@ -65,7 +65,7 @@ func openBriefed(t *testing.T, app *flowharness.App, launch adewire.Launch, open
 	return s
 }
 
-func openSession(t *testing.T, app *flowharness.App, launch adewire.Launch) briefSession {
+func openSession(t *testing.T, app *wireapp.App, launch adewire.Launch) briefSession {
 	t.Helper()
 	return openBriefed(t, app, launch, func() { openLaunch(t, app, launch) })
 }
@@ -106,20 +106,23 @@ func wantLines(t *testing.T, label, text string, want ...string) {
 
 func TestSessionBrief(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "never")
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
+	var mu sync.Mutex
 	var opened []briefSession
-	app.W.AdeBoard.SetLaunchOpener(func(_ context.Context, l adewire.Launch, _, _ string) error {
-		opened = append(opened, openBriefed(t, app, l, func() {
+	answerLaunches(t, app, func(l adewire.Launch) error {
+		s := openBriefed(t, app, l, func() {
 			app.OpenAgent(t, terminal.OpenArgs{
 				TerminalID: l.TerminalID, Cwd: l.Cwd, Cols: 100, Rows: 30, WindowKey: sessionWindow,
 				Command: l.Command, LaunchKind: terminal.LaunchKindAgent,
 			})
-		}))
+		})
+		mu.Lock()
+		defer mu.Unlock()
+		opened = append(opened, s)
 		return nil
 	})
 	folder := func(taskID string) string { return filepath.Join(app.SpaceHome, "tasks", taskID) }
@@ -152,10 +155,10 @@ func TestSessionBrief(t *testing.T) {
 		t.Errorf("compact = %q, want the reminder", got)
 	}
 	call := agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleOrchestrator}
-	if _, err := app.W.AdeBoard.SetSteps(ctx, call, []agentmcp.StepEntry{{Name: "implement", Goal: "Form validates."}}); err != nil {
+	if _, err := tools(t, app).SetSteps(ctx, call, []agentmcp.StepEntry{{Name: "implement", Goal: "Form validates."}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := app.W.AdeBoard.EnterStep(ctx, call, "implement"); err != nil {
+	if _, err := tools(t, app).EnterStep(ctx, call, "implement"); err != nil {
 		t.Fatal(err)
 	}
 	wantLines(t, "cleared orchestrator", orch.start(t, "clear"), "Step: implement. Goal: Form validates.")
@@ -165,7 +168,7 @@ func TestSessionBrief(t *testing.T) {
 
 	// A spawned agent: named after the step, in the branch's worktree.
 	wt := branch(task.ID, "feat/brief-impl")
-	if _, err := app.W.AdeBoard.LaunchAgent(ctx, call, agentmcp.LaunchAgentArgs{Name: "implement", Worktree: wt.Worktree, Prompt: "go"}); err != nil {
+	if _, err := tools(t, app).LaunchAgent(ctx, call, agentmcp.LaunchAgentArgs{Name: "implement", Worktree: wt.Worktree, Prompt: "go"}); err != nil {
 		t.Fatalf("agent.spawn: %v", err)
 	}
 	spawned := opened[0]
@@ -215,7 +218,7 @@ func TestSessionBrief(t *testing.T) {
 	}
 
 	// A child task's orchestrator is told its parent and the parent's folder.
-	child, err := app.W.AdeBoard.SpawnTask(ctx, call, createArgs("Child work", "", "Do a part."))
+	child, err := tools(t, app).SpawnTask(ctx, call, createArgs("Child work", "", "Do a part."))
 	if err != nil || child.Outcome != agentmcp.TaskCreated {
 		t.Fatalf("create_task = %+v, %v", child, err)
 	}
@@ -228,7 +231,7 @@ func TestSessionBrief(t *testing.T) {
 }
 
 // openCodeInstructions is the instructions list of the launch recorded under stem.
-func openCodeInstructions(t *testing.T, app *flowharness.App, stem string) []string {
+func openCodeInstructions(t *testing.T, app *wireapp.App, stem string) []string {
 	t.Helper()
 	var raw []byte
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -258,10 +261,9 @@ func openCodeInstructions(t *testing.T, app *flowharness.App, stem string) []str
 // written per launch and removed with it.
 func TestSessionBriefOpenCode(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "never")
-	app := flowharness.New(t, flowharness.WithOpenCode(), flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithOpenCode(), wireapp.WithTrackerGrace(time.Second))
 	app.Scenario(fakeagent.Scenario{OpenCode: map[string][]fakeagent.Action{"*": {{WaitFile: hold}}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	cur, err := app.W.AgentContextSvc.Get()

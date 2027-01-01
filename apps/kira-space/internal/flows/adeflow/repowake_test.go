@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -22,7 +22,7 @@ const wakeBranch = "feat/api-sup"
 type wakeFixture struct {
 	*supFixture
 	t    *testing.T
-	row  model.GitHostChangeRequest
+	cr   *forgeCR
 	seen map[string]bool
 }
 
@@ -31,34 +31,24 @@ func newWakeFixture(t *testing.T) *wakeFixture {
 	hold := filepath.Join(t.TempDir(), "hold")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	f := &wakeFixture{t: t, seen: map[string]bool{}}
+	forge := fakehost.New()
 	f.supFixture = newSupFixture(t, []fakeagent.Action{{WaitFile: hold}},
-		flowharness.WithGitHost(fakehost.New()), flowharness.WithoutGh())
-	f.app.W.Windows.Add(sessionWindow, 0, nil, func() {})
-	gitOut(t, filepath.Join(f.app.Work, "api"), "remote", "set-url", "origin", "https://forge.test/acme/api.git")
-	if err := f.app.W.Repos.GitHostChangeRequests.PutSyncState(tuRepoKey,
-		model.GitHostSyncState{BackfillComplete: true, SchemaVersion: model.GitHostSchemaVersion}); err != nil {
-		t.Fatal(err)
-	}
-	f.row = model.GitHostChangeRequest{
+		wireapp.WithGitHost(forge), wireapp.WithoutGh())
+	f.cr = indexForge(t, f.app, forge, filepath.Join(f.app.Work, "api"), githost.ChangeRequest{
 		Number: 7, HeadRef: wakeBranch, HeadOwner: "acme", BaseRef: "main", State: "open", Title: "Fix login",
 		URL: itPR7, UpdatedAt: 1, HeadSha: "a1", ChecksState: "PENDING",
-	}
+	})
 	return f
 }
 
 // pr stores an edit of the pull request and runs a watcher pass.
-func (f *wakeFixture) pr(edit func(*model.GitHostChangeRequest)) {
+func (f *wakeFixture) pr(edit func(*githost.ChangeRequest)) {
 	f.t.Helper()
-	edit(&f.row)
-	f.row.UpdatedAt++
-	if _, err := f.app.W.Repos.GitHostChangeRequests.UpsertChangeRequests(tuRepoKey, []model.GitHostChangeRequest{f.row}); err != nil {
-		f.t.Fatal(err)
-	}
-	refresh(f.t, f.app)
+	f.cr.putCR(f.t, edit)
 }
 
 func (f *wakeFixture) checks(state string) {
-	f.pr(func(r *model.GitHostChangeRequest) { r.ChecksState = state })
+	f.pr(func(r *githost.ChangeRequest) { r.ChecksState = state })
 }
 
 // notices are Kira's messages about the pull request and the base, oldest first.
@@ -83,16 +73,16 @@ func (f *wakeFixture) requests() string {
 // received waits for the next delivery, confirms it and ends the turn.
 func (f *wakeFixture) received(terminalID string) {
 	f.t.Helper()
-	prompted(f.app, terminalID, waitRefs(f.t, f.app, f.seen))
-	turnEnd(f.app, terminalID)
+	prompted(f.t, f.app, terminalID, waitRefs(f.t, f.app, f.seen))
+	turnEnd(f.t, f.app, terminalID)
 }
 
 func TestRepoWake(t *testing.T) {
 	f := newWakeFixture(t)
 	l := f.start(t)
-	f.pr(func(*model.GitHostChangeRequest) {}) // the baseline: seen with checks running
-	prompted(f.app, l.TerminalID)
-	turnEnd(f.app, l.TerminalID)
+	f.pr(func(*githost.ChangeRequest) {}) // the baseline: seen with checks running
+	prompted(t, f.app, l.TerminalID)
+	turnEnd(t, f.app, l.TerminalID)
 
 	f.checks("FAILURE")
 	ref := waitRefs(t, f.app, f.seen)
@@ -101,8 +91,8 @@ func TestRepoWake(t *testing.T) {
 	if pr, _ := repoRow(doc, "api")["pr"].(map[string]any); pr["checks"] != "failed" {
 		t.Fatalf("state.yaml on arrival = %v, want failed checks", pr)
 	}
-	prompted(f.app, l.TerminalID, ref)
-	turnEnd(f.app, l.TerminalID)
+	prompted(t, f.app, l.TerminalID, ref)
+	turnEnd(t, f.app, l.TerminalID)
 	want := "CI failed on api " + wakeBranch + ". See repos[] in state.yaml."
 	if got := f.notices(); len(got) != 1 || got[0].Text != want || got[0].To != "orchestrator" {
 		t.Fatalf("notices = %+v, want one %q", got, want)
@@ -113,12 +103,12 @@ func TestRepoWake(t *testing.T) {
 	}
 
 	// A fix push that fails again, with no pass between seeing it pending.
-	f.pr(func(r *model.GitHostChangeRequest) { r.HeadSha = "a2" })
+	f.pr(func(r *githost.ChangeRequest) { r.HeadSha = "a2" })
 	f.received(l.TerminalID)
 	f.checks("SUCCESS")
-	f.pr(func(r *model.GitHostChangeRequest) { r.ReviewDecision = "CHANGES_REQUESTED" })
+	f.pr(func(r *githost.ChangeRequest) { r.ReviewDecision = "CHANGES_REQUESTED" })
 	f.received(l.TerminalID)
-	f.pr(func(r *model.GitHostChangeRequest) { r.ReviewDecision = "APPROVED" })
+	f.pr(func(r *githost.ChangeRequest) { r.ReviewDecision = "APPROVED" })
 	f.received(l.TerminalID)
 
 	// The branch starts to conflict with its base once the check of the new tips is done.
@@ -195,10 +185,10 @@ func TestRepoWakeOwnAgent(t *testing.T) {
 	f := newWakeFixture(t)
 	f.start(t)
 	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
-	if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt}); err != nil {
+	if _, err := tools(t, f.app).LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt}); err != nil {
 		t.Fatal(err)
 	}
-	f.pr(func(*model.GitHostChangeRequest) {})
+	f.pr(func(*githost.ChangeRequest) {})
 	f.checks("FAILURE")
 	testx.WaitUntil(t, waitFor, func() bool { return len(f.notices()) == 1 })
 	if got := f.notices()[0]; got.To != "helper" {

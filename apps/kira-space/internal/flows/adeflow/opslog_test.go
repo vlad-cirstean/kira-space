@@ -1,16 +1,18 @@
-package adeflow_test
+package adeflow
 
 import (
+	"database/sql"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -20,9 +22,9 @@ import (
 
 const opsScenario = "space-ops-ade"
 
-var opMask = flowharness.Mask("id", "startedAt", "durationMs", "parentId", "taskId", "steps")
+var opMask = flowtest.Mask("id", "startedAt", "durationMs", "parentId", "taskId", "steps")
 
-func opsNow(t *testing.T, app *flowharness.App) []oplog.Record {
+func opsNow(t *testing.T, app *wireapp.App) []oplog.Record {
 	t.Helper()
 	rows, err := app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 500})
 	if err != nil {
@@ -59,10 +61,12 @@ func TestOpsBackgroundDedupe(t *testing.T) {
 	}
 	testx.WaitUntil(t, waitFor, func() bool {
 		var n int
-		_ = f.app.DB().QueryRow(`SELECT COUNT(*) FROM op_log WHERE id = ? AND repeat_count = 3`, failed[0].ID).Scan(&n)
+		f.app.ReadDB(func(db *sql.DB) {
+			_ = db.QueryRow(`SELECT COUNT(*) FROM op_log WHERE id = ? AND repeat_count = 3`, failed[0].ID).Scan(&n)
+		})
 		return n == 1
 	})
-	f.app.Contract(t, opsScenario, "record#repeated", failed[0], opMask, flowharness.Mask("error"), flowharness.Replace(f.repo.Dir, "<repo>"))
+	f.app.Contract(t, opsScenario, "record#repeated", failed[0], opMask, flowtest.Mask("error"), flowtest.Replace(f.repo.Dir, "<repo>"))
 }
 
 func TestOpsCheckRefFormat(t *testing.T) {
@@ -98,7 +102,7 @@ func TestOpsMcpChild(t *testing.T) {
 	docsRepo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "docs"))
 	importRepo(t, f.app, docsRepo.Dir)
 	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
-	if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "impl", Worktree: wt, Prompt: "go"}); err != nil {
+	if _, err := tools(t, f.app).LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "impl", Worktree: wt, Prompt: "go"}); err != nil {
 		t.Fatalf("agent.spawn impl: %v", err)
 	}
 	reply, errText := stateReply(t, f.app, "mcp-agent.spawn-1.json")

@@ -1,11 +1,11 @@
-package adeflow_test
+package adeflow
 
 import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
 )
 
 // A task shows the step its agent is on and one status the orchestrator sets and the owner can
@@ -27,7 +27,7 @@ func (f *tlFixture) expectLine(t *testing.T, step, status string) {
 
 func TestTaskStepCell(t *testing.T) {
 	f := newTLFixture(t)
-	b := f.app.W.AdeBoard
+	b := tools(t, f.app)
 	edit := func(status string) (adewire.Task, error) {
 		return f.app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: f.task.ID, Patch: adewire.TaskPatch{Status: &status}})
 	}
@@ -121,7 +121,7 @@ func TestTaskStepCell(t *testing.T) {
 // Only the orchestrator has a status: a step agent's call sets nothing on the task or its session.
 func TestAgentStatusRefused(t *testing.T) {
 	f, _, stepID := stopGateFixture(t)
-	b := f.app.W.AdeBoard
+	b := tools(t, f.app)
 	if err := b.SetStatus(ctx, f.orch, "question", ""); err != nil {
 		t.Fatal(err)
 	}

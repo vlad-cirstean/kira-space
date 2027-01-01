@@ -1,13 +1,14 @@
-package adeflow_test
+package adeflow
 
 import (
 	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
@@ -16,13 +17,15 @@ import (
 
 const tlScenario = "ade-timeline"
 
-var tlMask = flowharness.Mask("id", "taskId", "at", "deliveredAt", "sentAt", "sessionId")
+var tlMask = flowtest.Mask("id", "taskId", "at", "deliveredAt", "sentAt", "sessionId")
 
 type tlFixture struct {
-	app  *flowharness.App
+	app  *wireapp.App
 	task adewire.Task
 	orch agentmcp.SpaceCall
 	step agentmcp.SpaceCall
+	// worktree is where the fixtures that spawn agents put them.
+	worktree string
 }
 
 func newTLFixture(t *testing.T) *tlFixture { return newTLFixtureWith(t, nil) }
@@ -30,7 +33,7 @@ func newTLFixture(t *testing.T) *tlFixture { return newTLFixtureWith(t, nil) }
 // newTLFixtureWith boots the app with the fake agent's per-key actions.
 func newTLFixtureWith(t *testing.T, actions map[string][]fakeagent.Action) *tlFixture {
 	t.Helper()
-	app := flowharness.New(t)
+	app := newApp(t)
 	if actions != nil {
 		claude(app, actions)
 	}
@@ -72,7 +75,7 @@ func stepRow(t *testing.T, tl adewire.TaskTimeline, name string) adewire.Timelin
 
 func TestTaskTimeline(t *testing.T) {
 	f := newTLFixture(t)
-	b := f.app.W.AdeBoard
+	b := tools(t, f.app)
 	var replies []string
 
 	text, err := b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "plan"}, {Name: "build", OnFail: "plan"}, {Name: "review"}})
@@ -194,7 +197,7 @@ func TestTaskTimeline(t *testing.T) {
 // ade-timeline keys Substeps#*.
 func TestSubsteps(t *testing.T) {
 	f := newTLFixture(t)
-	b := f.app.W.AdeBoard
+	b := tools(t, f.app)
 	var replies, invalid []string
 	reply := func(text string, err error) string {
 		t.Helper()

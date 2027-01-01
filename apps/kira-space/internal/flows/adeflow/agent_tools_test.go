@@ -1,11 +1,11 @@
-package adeflow_test
+package adeflow
 
 import (
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
@@ -64,7 +64,7 @@ func TestStateTextCaps(t *testing.T) {
 	}
 	f := newSupFixture(t, []fakeagent.Action{{MCP: calls}, {WaitFile: filepath.Join(t.TempDir(), "never")}})
 	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
-	if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "impl", Worktree: wt, Prompt: "go"}); err != nil {
+	if _, err := tools(t, f.app).LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "impl", Worktree: wt, Prompt: "go"}); err != nil {
 		t.Fatalf("agent.spawn impl: %v", err)
 	}
 	item := func(name string) map[string]any {

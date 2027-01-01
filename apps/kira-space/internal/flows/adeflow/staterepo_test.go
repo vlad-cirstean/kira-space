@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"fmt"
@@ -9,22 +9,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // settledRev is the rev once the writer had time to render every change made so far.
-func settledRev(t *testing.T, app *flowharness.App, taskID string) int {
+func settledRev(t *testing.T, app *wireapp.App, taskID string) int {
 	t.Helper()
 	time.Sleep(time.Second)
 	return revOf(stateYAML(t, app, taskID, nil))
@@ -57,65 +54,52 @@ func checkedAt(row map[string]any) string {
 
 // The row carries the pull request from the index, and writes only when a shown value changes.
 func TestStatePullRequest(t *testing.T) {
-	f := newTaskFixture(t, []fakeagent.Action{{Name: "sleep"}}, flowharness.WithGitHost(fakehost.New()), flowharness.WithoutGh())
+	forge := fakehost.New()
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "sleep"}}, wireapp.WithGitHost(forge), wireapp.WithoutGh())
 	app := f.app
-	gitOut(t, f.repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
-	store := app.W.Repos.GitHostChangeRequests
-	if err := store.PutSyncState(tuRepoKey, model.GitHostSyncState{BackfillComplete: true, SchemaVersion: model.GitHostSchemaVersion}); err != nil {
-		t.Fatal(err)
-	}
-	row := model.GitHostChangeRequest{
+	pr := indexForge(t, app, forge, f.repo.Dir, githost.ChangeRequest{
 		Number: 7, HeadRef: itBranch, HeadOwner: "acme", BaseRef: "main", State: "open", Title: "Fix login",
-		URL: itPR7, UpdatedAt: 1, SyncedAt: 1_000_000,
-	}
-	putCR := func(edit func(*model.GitHostChangeRequest)) {
-		t.Helper()
-		edit(&row)
-		row.UpdatedAt++
-		if _, err := store.UpsertChangeRequests(tuRepoKey, []model.GitHostChangeRequest{row}); err != nil {
-			t.Fatal(err)
-		}
-		refresh(t, app)
-	}
+		URL: itPR7, UpdatedAt: 1,
+	})
 	f.start(t, itBranch)
 	waitRow(t, app, f.taskID, "api", func(r map[string]any) bool { return r["prepare"] == "ready" && r["pr"] == nil })
 
-	putCR(func(r *model.GitHostChangeRequest) {
+	pr.putCR(t, func(r *githost.ChangeRequest) {
 		r.ChecksState, r.ReviewDecision, r.Mergeable = "FAILURE", "CHANGES_REQUESTED", githost.MergeableYes
 	})
 	open := func(checks, review string, mergeable bool) map[string]any {
 		return map[string]any{"number": 7, "state": "open", "url": itPR7, "checks": checks, "review": review, "mergeable": mergeable}
 	}
 	waitRow(t, app, f.taskID, "api", prIs(open("failed", "changesRequested", true)))
-	putCR(func(r *model.GitHostChangeRequest) { r.ChecksState, r.ReviewDecision = "SUCCESS", "APPROVED" })
+	pr.putCR(t, func(r *githost.ChangeRequest) { r.ChecksState, r.ReviewDecision = "SUCCESS", "APPROVED" })
 	got, _ := waitRow(t, app, f.taskID, "api", prIs(open("passed", "approved", true)))
 	first := checkedAt(got)
 
 	// Nothing shown changes: no write, whatever the sync time, the title or the comment count say.
 	rev := settledRev(t, app, f.taskID)
-	putCR(func(r *model.GitHostChangeRequest) {
+	pr.putCR(t, func(r *githost.ChangeRequest) {
 		n := 3
-		r.Title, r.Comments, r.SyncedAt = "Fix login form", &n, 2_000_000
+		r.Title, r.Comments = "Fix login form", &n
 	})
-	putCR(func(r *model.GitHostChangeRequest) { r.Mergeable = "" }) // the host recomputes it
+	pr.putCR(t, func(r *githost.ChangeRequest) { r.Mergeable = "" }) // the host recomputes it
 	if now := settledRev(t, app, f.taskID); now != rev {
 		t.Fatalf("rev %d after changes that show nothing, was %d", now, rev)
 	}
-	putCR(func(r *model.GitHostChangeRequest) { r.ChecksState = "PENDING" })
+	pr.putCR(t, func(r *githost.ChangeRequest) { r.ChecksState = "PENDING" })
 	got, _ = waitRow(t, app, f.taskID, "api", prIs(open("pending", "approved", true)))
 	if at := checkedAt(got); at == first || at == "<nil>" {
 		t.Fatalf("checkedAt = %q after a change, was %q", at, first)
 	}
-	putCR(func(r *model.GitHostChangeRequest) { r.Mergeable = githost.MergeableConflict })
+	pr.putCR(t, func(r *githost.ChangeRequest) { r.Mergeable = githost.MergeableConflict })
 	waitRow(t, app, f.taskID, "api", prIs(open("pending", "approved", false)))
-	putCR(func(r *model.GitHostChangeRequest) { r.State = "merged" })
+	pr.putCR(t, func(r *githost.ChangeRequest) { r.State = "merged" })
 	waitRow(t, app, f.taskID, "api", prIs(map[string]any{"number": 7, "state": "merged", "url": itPR7}))
 }
 
 // Without an index the watcher pass fills the cache, and that alone reaches the file.
 func TestStatePullRequestWithoutIndex(t *testing.T) {
 	forge := fakehost.New()
-	f := newTaskFixture(t, []fakeagent.Action{{Name: "sleep"}}, flowharness.WithGitHost(forge), flowharness.WithoutGh())
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "sleep"}}, wireapp.WithGitHost(forge), wireapp.WithoutGh())
 	gitOut(t, f.repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
 	f.start(t, itBranch)
 	waitRow(t, f.app, f.taskID, "api", is("prepare", "ready"))
@@ -136,9 +120,9 @@ func TestStateBranchAndDelivery(t *testing.T) {
 	app, repo, task := f.app, f.repo, f.task.ID
 	gitOut(t, repo.Dir, "push", "-q", "origin", "main:develop")
 	shaFile := filepath.Join(t.TempDir(), "sha")
-	setRepoFile(t, app, f.api, func(rf *repocfg.File) {
+	setRepoFile(t, app, f.api, func(rf *repoFile) {
 		rf.IntegrationBranches = []string{"develop"}
-		rf.Environments = []repocfg.Environment{{Name: "staging", DeployedSHAScript: "cat " + shaFile}}
+		rf.Environments = []repoEnv{{Name: "staging", DeployedSHAScript: "cat " + shaFile}}
 	})
 	f.start(t, "feat/state")
 	row, _ := waitRow(t, app, task, "api", is("prepare", "ready"))
@@ -217,7 +201,7 @@ func TestStateBranchAndDelivery(t *testing.T) {
 	waitRow(t, app, task, "api", func(r map[string]any) bool { return r["merged"] == true && r["conflictsIfRebased"] == nil })
 
 	// A create that fails shows in the note, before the prepare text.
-	root := ade.TaskWorktreeRoot(app.Home, task)
+	root := taskWorktreeRoot(app.Home, task)
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -265,7 +249,7 @@ func TestStateServices(t *testing.T) {
 	f := newAutoFixture(t)
 	claude(f.app, map[string][]fakeagent.Action{"*": {{Name: "sleep"}}})
 	db := f.script(t, scripts.CustomScriptFields{Name: "Dev DB", Command: `echo "db up"; read x`})
-	declare := func(rf *repocfg.File) { rf.Services = []model.ScriptRef{{Script: "Dev DB"}} }
+	declare := func(rf *repoFile) { rf.Services = []scriptRef{{Script: "Dev DB"}} }
 	setRepoFile(t, f.app, f.api, declare)
 	setRepoFile(t, f.app, f.web, declare)
 	l, err := f.app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: f.apiBr.ID})

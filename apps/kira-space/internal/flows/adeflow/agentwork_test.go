@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"encoding/json"
@@ -7,9 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
-	"github.com/kirathecat/kira-studio/internal/agentcfg"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentcfg"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -123,7 +122,7 @@ func TestAgentCommitReachesBoard(t *testing.T) {
 	other.Git("checkout", "-q", "-b", "develop", "origin/main")
 	other.Git("merge", "-q", "--no-ff", "-m", "merge feature into develop", "origin/feat/api-work")
 	other.Git("push", "-q", "origin", "develop")
-	setRepoFile(t, app, f.repoID, func(rf *repocfg.File) { rf.IntegrationBranches = []string{"develop"} })
+	setRepoFile(t, app, f.repoID, func(rf *repoFile) { rf.IntegrationBranches = []string{"develop"} })
 	if err := app.W.AdeTask.RecordMerge(ctx, adewire.RecordMergeArgs{BranchID: br.ID, Target: "develop"}); err == nil {
 		t.Fatal("RecordMerge accepted a develop the local repo has not fetched yet")
 	}

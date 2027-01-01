@@ -1,12 +1,13 @@
-package adeflow_test
+package adeflow
 
 import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/harness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -104,7 +105,7 @@ func TestKiraRequestDeliveredOnStart(t *testing.T) {
 	f.ask(t, br, adewire.AskArgs{})
 	l := f.startOrchestrator(t, br)
 	testx.WaitUntil(t, waitFor, func() bool {
-		confirmMail(f.app, l.TerminalID)
+		confirmMail(t, f.app, l.TerminalID)
 		evs := requestEvents(t, f, task.ID)
 		return len(evs) == 1 && evs[0].DeliveredAt != 0
 	})
@@ -120,14 +121,14 @@ func TestKiraRequestDeliveredAtTurnEnd(t *testing.T) {
 	f, task, br := newRbFx(t)
 	f.waitBoardBehind(t, task.ID, 1)
 	l := f.startOrchestrator(t, br)
-	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventPrompt})
+	agentEvent(t, f.app, testseam.AgentEventArgs{TerminalID: l.TerminalID, Event: harness.EventPrompt})
 	f.ask(t, br, adewire.AskArgs{})
 	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].DeliveredAt != 0 {
 		t.Fatalf("request events = %+v, want one waiting for the turn end", evs)
 	}
-	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventTurnEnd})
+	agentEvent(t, f.app, testseam.AgentEventArgs{TerminalID: l.TerminalID, Event: harness.EventTurnEnd})
 	testx.WaitUntil(t, waitFor, func() bool {
-		confirmMail(f.app, l.TerminalID)
+		confirmMail(t, f.app, l.TerminalID)
 		evs := requestEvents(t, f, task.ID)
 		return len(evs) == 1 && evs[0].DeliveredAt != 0
 	})
@@ -173,13 +174,15 @@ func TestKiraRequestStaysQueuedUntilLaunchComposes(t *testing.T) {
 	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].DeliveredAt != 0 {
 		t.Fatalf("prepared launch consumed the request: %+v", evs)
 	}
-	if _, _, err := f.app.W.Tracker.Compose(l.TerminalID, l.Cwd, l.Command); err != nil {
+	if _, err := f.app.Test.TrackerCompose(ctx, testseam.TrackerComposeArgs{TerminalID: l.TerminalID, Cwd: l.Cwd, Command: l.Command}); err != nil {
 		t.Fatal(err)
 	}
 	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].MailState != adewire.MailSent {
 		t.Fatalf("composed launch left the request unsent: %+v", evs)
 	}
-	f.app.W.Tracker.Abort(l.TerminalID)
+	if err := f.app.Test.TrackerAbort(ctx, testseam.TerminalArgs{TerminalID: l.TerminalID}); err != nil {
+		t.Fatal(err)
+	}
 	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].MailState != adewire.MailQueued {
 		t.Fatalf("aborted launch lost the request: %+v", evs)
 	}

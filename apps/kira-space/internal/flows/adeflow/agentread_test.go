@@ -1,11 +1,12 @@
-package adeflow_test
+package adeflow
 
 import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
-	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/harness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 )
 
 // agent.read reports an agent of the task or of a parent or child: state, tool and last message,
@@ -13,7 +14,7 @@ import (
 func TestAgentRead(t *testing.T) {
 	f, parent, ids := newFamilyFixture(t, "Alpha")
 	l := startParent(t, f)
-	b := f.app.W.AdeBoard
+	b := tools(t, f.app)
 	child := agentmcp.SpaceCall{TaskID: ids[0], Role: agentmcp.RoleOrchestrator}
 	read := func(call agentmcp.SpaceCall, name string, limit int, want ...string) {
 		t.Helper()
@@ -28,11 +29,11 @@ func TestAgentRead(t *testing.T) {
 		}
 	}
 
-	prompted(f.app, l.TerminalID)
-	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventToolStart, ToolName: "Bash", ToolUseID: "u1"})
+	prompted(t, f.app, l.TerminalID)
+	agentEvent(t, f.app, testseam.AgentEventArgs{TerminalID: l.TerminalID, Event: harness.EventToolStart, ToolName: "Bash", ToolUseID: "u1"})
 	read(child, "parent", 4096, "parent: working (tool Bash", "Task folder ", "No message yet.")
-	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventToolEnd, ToolName: "Bash", ToolUseID: "u1"})
-	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventTurnEnd, LastAssistantMessage: "first line\nlast line"})
+	agentEvent(t, f.app, testseam.AgentEventArgs{TerminalID: l.TerminalID, Event: harness.EventToolEnd, ToolName: "Bash", ToolUseID: "u1"})
+	agentEvent(t, f.app, testseam.AgentEventArgs{TerminalID: l.TerminalID, Event: harness.EventTurnEnd, LastAssistantMessage: "first line\nlast line"})
 	read(parent.orch, "orchestrator", 4096, "orchestrator: idle.", "first line\nlast line", "it grants no permission")
 	read(parent.orch, "orchestrator", 9, "bytes cut from the start)\nlast line")
 

@@ -1,13 +1,18 @@
-package adeflow_test
+package adeflow
 
 import (
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
-	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // stop gate and finish forwarding. Contract ade-stop-gate: tests/claude TestAdeStopGate reads the
@@ -16,19 +21,56 @@ import (
 const gateScenario = "ade-stop-gate"
 
 // stopGateFixture is a task with open TUI sessions for its orchestrator and a "Ship" step agent.
+// The orchestrator is in a turn, so its mail queues until deliver ends it.
 func stopGateFixture(t *testing.T) (f *tlFixture, orchID, stepID string) {
 	t.Helper()
-	f = newTLFixture(t)
-	for _, rec := range []model.AdeSession{
-		{ID: "orch-1", Mode: model.AdeSessionModeTUI, State: model.AdeSessionStateRunning, TaskID: f.task.ID, Cwd: f.app.Work},
-		{ID: "step-1", Mode: model.AdeSessionModeTUI, State: model.AdeSessionStateRunning, TaskID: f.task.ID, Name: "ship", Cwd: f.app.Work},
-	} {
-		if err := f.app.W.Repos.AdeSessions.InsertTUI(rec); err != nil {
-			t.Fatalf("InsertTUI %s: %v", rec.ID, err)
+	hold := filepath.Join(t.TempDir(), "hold")
+	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
+	sup := newSupFixture(t, []fakeagent.Action{{WaitFile: hold}})
+	orch := sup.start(t)
+	f = sup.tlFixture
+	f.worktree = branchOf(t, board(t, f.app), f.task.ID, sup.repoID).Worktree
+	prompted(t, f.app, orch.TerminalID)
+	ship := spawnNamed(t, f, "ship")
+	f.step = agentmcp.SpaceCall{TaskID: f.task.ID, StepID: "ship", SessionID: ship, Role: agentmcp.RoleStep}
+	return f, orch.SessionID, ship
+}
+
+// spawnNamed starts a named agent on the task's worktree, in a turn, and returns its session id.
+func spawnNamed(t *testing.T, f *tlFixture, name string) string {
+	t.Helper()
+	if _, err := tools(t, f.app).LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: name, Worktree: f.worktree}); err != nil {
+		t.Fatal(err)
+	}
+	res, err := f.app.W.AdeTask.Sessions(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range res.Sessions {
+		if s.Name == name {
+			waitSession(t, f.app, s.ID, "running")
+			prompted(t, f.app, s.TerminalID)
+			return s.ID
 		}
 	}
-	f.step = agentmcp.SpaceCall{TaskID: f.task.ID, StepID: "ship", SessionID: "step-1", Role: agentmcp.RoleStep}
-	return f, "orch-1", "step-1"
+	t.Fatalf("no session %s in %+v", name, res.Sessions)
+	return ""
+}
+
+// deliver ends the session's turn and confirms the paste of its queued mail.
+func deliver(t *testing.T, app *wireapp.App, sessionID string, seen map[string]bool) {
+	t.Helper()
+	terminalID := sessionByID(t, app, sessionID).TerminalID
+	turnEnd(t, app, terminalID)
+	prompted(t, app, terminalID, waitRefs(t, app, seen))
+}
+
+// stepEvents is the timeline without the events the sessions' launches add.
+func stepEvents(tl adewire.TaskTimeline) adewire.TaskTimeline {
+	tl.Events = slices.DeleteFunc(tl.Events, func(e adewire.TimelineEvent) bool {
+		return e.Kind == adewire.EventSpawn || e.Actor.Role == model.AdeActorKira
+	})
+	return tl
 }
 
 func finishMessages(t *testing.T, f *tlFixture) []adewire.TimelineEvent {
@@ -44,7 +86,7 @@ func finishMessages(t *testing.T, f *tlFixture) []adewire.TimelineEvent {
 
 func TestStopGate(t *testing.T) {
 	f, orch, step := stopGateFixture(t)
-	b := f.app.W.AdeBoard
+	b := tools(t, f.app)
 
 	// No step list yet: nothing gates.
 	if got := b.OnStop(step); got != "" {
@@ -92,7 +134,7 @@ func TestStopGate(t *testing.T) {
 
 func TestSyncReminder(t *testing.T) {
 	f, orch, step := stopGateFixture(t)
-	b := f.app.W.AdeBoard
+	b := tools(t, f.app)
 
 	if got := b.OnStop(orch); got != "" {
 		t.Fatalf("no steps: %q, want none", got)
@@ -119,9 +161,9 @@ func TestSyncReminder(t *testing.T) {
 	if len(fwd) != 1 {
 		t.Fatalf("forwarded = %+v", fwd)
 	}
-	if err := f.app.W.Repos.AdeTasks.MarkDelivered([]string{fwd[0].ID}, time.Now().UnixMilli()); err != nil {
-		t.Fatal(err)
-	}
+	seen := map[string]bool{}
+	deliver(t, f.app, orch, seen)
+	waitMail(t, f, fwd[0].Text, adewire.MailDelivered)
 	got := b.OnStop(orch)
 	if !strings.Contains(got, "Step Ship finished: state step.decide.") {
 		t.Fatalf("decide reminder = %q", got)
@@ -137,9 +179,8 @@ func TestSyncReminder(t *testing.T) {
 	if len(fwd) != 2 {
 		t.Fatalf("forwarded after second finish = %+v", fwd)
 	}
-	if err := f.app.W.Repos.AdeTasks.MarkDelivered([]string{fwd[1].ID}, time.Now().UnixMilli()); err != nil {
-		t.Fatal(err)
-	}
+	deliver(t, f.app, orch, seen)
+	testx.WaitUntil(t, waitFor, func() bool { return finishMessages(t, f)[1].MailState == adewire.MailDelivered })
 	if got := b.OnStop(orch); !strings.Contains(got, "Step Ship finished: state step.decide.") {
 		t.Fatalf("second finish reminder = %q", got)
 	}
@@ -162,13 +203,13 @@ func TestSyncReminder(t *testing.T) {
 	}
 	b.OnStop(step)
 	fwd = finishMessages(t, f)
-	if err := f.app.W.Repos.AdeTasks.MarkDelivered([]string{fwd[len(fwd)-1].ID}, time.Now().UnixMilli()); err != nil {
-		t.Fatal(err)
-	}
+	deliver(t, f.app, orch, seen)
+	testx.WaitUntil(t, waitFor, func() bool { return finishMessages(t, f)[len(fwd)-1].MailState == adewire.MailDelivered })
 	if got := b.OnStop(orch); got == "" {
 		t.Fatal("an undecided finish: want a reminder")
 	}
-	if _, err := f.app.W.Repos.AdeTasks.SetDone(f.task.ID, true, nil); err != nil {
+	done := true
+	if _, err := f.app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: f.task.ID, Patch: adewire.TaskPatch{Done: &done}}); err != nil {
 		t.Fatal(err)
 	}
 	if got := b.OnStop(orch); got != "" {
@@ -179,18 +220,16 @@ func TestSyncReminder(t *testing.T) {
 // A spawned helper whose name spells no rail step owns none: no gate, no finish, no substeps.
 func TestStopGateHelperOwnsNoStep(t *testing.T) {
 	f, _, _ := stopGateFixture(t)
-	b := f.app.W.AdeBoard
-	if err := f.app.W.Repos.AdeSessions.InsertTUI(model.AdeSession{ID: "helper-1", Mode: model.AdeSessionModeTUI, State: model.AdeSessionStateRunning, TaskID: f.task.ID, Name: "explorer", Cwd: f.app.Work}); err != nil {
-		t.Fatal(err)
-	}
+	b := tools(t, f.app)
+	explorer := spawnNamed(t, f, "explorer")
 	if _, err := b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Ship", Goal: "Login form works"}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := b.EnterStep(ctx, f.orch, "Ship"); err != nil {
 		t.Fatal(err)
 	}
-	helper := agentmcp.SpaceCall{TaskID: f.task.ID, SessionID: "helper-1", Role: agentmcp.RoleStep}
-	if got := b.OnStop("helper-1"); got != "" {
+	helper := agentmcp.SpaceCall{TaskID: f.task.ID, SessionID: explorer, Role: agentmcp.RoleStep}
+	if got := b.OnStop(explorer); got != "" {
 		t.Fatalf("helper gated: %q", got)
 	}
 	if _, err := b.FinishStep(ctx, helper, agentmcp.FinishStepArgs{Outcome: "done"}); err == nil || !strings.Contains(err.Error(), "own no step") {
@@ -206,18 +245,15 @@ func TestStopGateHelperOwnsNoStep(t *testing.T) {
 
 // A named step agent finishes only its own step, not the one the orchestrator has entered.
 func TestStopGateNamedAgentFinishesOnlyOwnStep(t *testing.T) {
-	f, _, _ := stopGateFixture(t)
-	b := f.app.W.AdeBoard
-	if err := f.app.W.Repos.AdeSessions.InsertTUI(model.AdeSession{ID: "ship-1", Mode: model.AdeSessionModeTUI, State: model.AdeSessionStateRunning, TaskID: f.task.ID, Name: "ship", Cwd: f.app.Work}); err != nil {
-		t.Fatal(err)
-	}
+	f, _, ship := stopGateFixture(t)
+	b := tools(t, f.app)
 	if _, err := b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Ship", Goal: "Login form works"}, {Name: "Review", Goal: "Reviewed"}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := b.EnterStep(ctx, f.orch, "Review"); err != nil {
 		t.Fatal(err)
 	}
-	named := agentmcp.SpaceCall{TaskID: f.task.ID, SessionID: "ship-1", Role: agentmcp.RoleStep}
+	named := agentmcp.SpaceCall{TaskID: f.task.ID, SessionID: ship, Role: agentmcp.RoleStep}
 	if _, err := b.FinishStep(ctx, named, agentmcp.FinishStepArgs{Name: "Review", Outcome: "done"}); err == nil || !strings.Contains(err.Error(), "your own step (Ship)") {
 		t.Fatalf("finish of the orchestrator's step err = %v, want own step Ship", err)
 	}
@@ -235,7 +271,7 @@ func (f *tlFixture) pickPlaybook(t *testing.T, text string) {
 	if _, err := svc.SavePlaybook(ctx, adewire.SavePlaybookArgs{FileName: entry.FileName, Text: text}); err != nil {
 		t.Fatalf("SavePlaybook: %v", err)
 	}
-	if err := f.app.W.AdeBoard.PickWorkflow(ctx, f.orch, "ship-book", "fits"); err != nil {
+	if err := tools(t, f.app).PickWorkflow(ctx, f.orch, "ship-book", "fits"); err != nil {
 		t.Fatalf("PickWorkflow: %v", err)
 	}
 }
@@ -254,7 +290,7 @@ func lastEvent(t *testing.T, f *tlFixture, kind string) adewire.TimelineEvent {
 
 func TestStepDecisions(t *testing.T) {
 	f, _, step := stopGateFixture(t)
-	b := f.app.W.AdeBoard
+	b := tools(t, f.app)
 	f.pickPlaybook(t, shipBook)
 	if _, err := b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Ship"}, {Name: "Extra"}, {Name: "Docs"}}); err != nil {
 		t.Fatal(err)
@@ -340,7 +376,7 @@ func TestStepDecisions(t *testing.T) {
 		t.Fatalf("stop after sendBack = %q, want the gate", got)
 	}
 	f.app.Contract(t, gateScenario, "Message#sentBack", told.Text)
-	f.app.Contract(t, tlScenario, "Divergence#timeline", f.timeline(t), tlMask)
+	f.app.Contract(t, tlScenario, "Divergence#timeline", stepEvents(f.timeline(t)), tlMask)
 }
 
 const reminderScenario = "ade-stop-reminder"
@@ -360,7 +396,7 @@ func stopReminders(t *testing.T, f *tlFixture) []adewire.TimelineEvent {
 // the gate text once and the next stop passes.
 func TestStopGateSetting(t *testing.T) {
 	f, _, step := stopGateFixture(t)
-	b := f.app.W.AdeBoard
+	b := tools(t, f.app)
 	if _, err := b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Ship", Goal: "Login form works"}, {Name: "review"}}); err != nil {
 		t.Fatal(err)
 	}

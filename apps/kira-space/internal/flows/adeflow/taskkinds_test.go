@@ -1,18 +1,20 @@
-package adeflow_test
+package adeflow
 
 import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // foreignBranchRepo imports a repo holding someone else's branch sara/topic and the user's own
 // branch feat/mine.
-func foreignBranchRepo(t *testing.T, app *flowharness.App) (model.CodeRepo, *flowharness.Repo) {
+func foreignBranchRepo(t *testing.T, app *wireapp.App) (model.CodeRepo, *rig.Repo) {
 	t.Helper()
 	repo := app.NewRepo("api")
 	repo.Commit("base", map[string]string{"a.txt": "base\n"})
@@ -25,12 +27,12 @@ func foreignBranchRepo(t *testing.T, app *flowharness.App) (model.CodeRepo, *flo
 	return importRepo(t, app, repo.Dir), repo
 }
 
-func setKind(t *testing.T, app *flowharness.App, id, kind string) (adewire.Task, error) {
+func setKind(t *testing.T, app *wireapp.App, id, kind string) (adewire.Task, error) {
 	t.Helper()
 	return app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: id, Patch: adewire.TaskPatch{Kind: &kind}})
 }
 
-func branchKinds(t *testing.T, app *flowharness.App, id string) map[string]string {
+func branchKinds(t *testing.T, app *wireapp.App, id string) map[string]string {
 	t.Helper()
 	out := map[string]string{}
 	for _, br := range board(t, app).Branches {
@@ -44,7 +46,7 @@ func branchKinds(t *testing.T, app *flowharness.App, id string) map[string]strin
 // A foreign branch added to a parked task stays review, so parked -> task never makes it rebase
 // eligible; the user's own branch parks.
 func TestParkedForeignStaysReview(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	rec, _ := foreignBranchRepo(t, app)
 	task := createTask(t, app, "Park")
 	if _, err := setKind(t, app, task.ID, "parked"); err != nil {
@@ -69,7 +71,7 @@ func TestParkedForeignStaysReview(t *testing.T) {
 // Every kind moves to every other; branch kinds follow the table: mine and parked swap, a review
 // row stays review except on review -> task (Make task).
 func TestTaskKindMoves(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	rec, _ := foreignBranchRepo(t, app)
 	task := createTask(t, app, "Kinds")
 	for _, n := range []string{"sara/topic", "feat/mine"} {
@@ -101,16 +103,15 @@ func TestTaskKindMoves(t *testing.T) {
 	// Contract ade-task-kinds: tests/ui/ade-v2-task-kinds.spec.ts reads these.
 	review, parked := "review", "parked"
 	app.Contract(t, "ade-task-kinds", "args:AdeTaskService.UpdateTask#review",
-		adewire.UpdateTaskArgs{TaskID: task.ID, Patch: adewire.TaskPatch{Kind: &review}}, flowharness.Mask("taskId"))
+		adewire.UpdateTaskArgs{TaskID: task.ID, Patch: adewire.TaskPatch{Kind: &review}}, flowtest.Mask("taskId"))
 	app.Contract(t, "ade-task-kinds", "args:AdeTaskService.UpdateTask#parked",
-		adewire.UpdateTaskArgs{TaskID: task.ID, Patch: adewire.TaskPatch{Kind: &parked}}, flowharness.Mask("taskId"))
+		adewire.UpdateTaskArgs{TaskID: task.ID, Patch: adewire.TaskPatch{Kind: &parked}}, flowtest.Mask("taskId"))
 }
 
 // A review task takes the writes of a normal task: estimate, shelves, plan day, note, repo rows,
 // orchestrator start and child tasks. Its foreign row stays review and refuses a rename.
 func TestReviewTaskLikeTask(t *testing.T) {
-	app := flowharness.New(t)
-	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
+	app := newApp(t)
 	rec, repo := foreignBranchRepo(t, app)
 	res, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: rec.ID, Name: "sara/topic"})
 	if err != nil || res.Task.Kind != "review" {
@@ -167,7 +168,7 @@ func TestReviewTaskLikeTask(t *testing.T) {
 		t.Fatalf("parked -> review: %v", err)
 	}
 	noteOf("Review:")
-	child, err := app.W.AdeBoard.SpawnTask(ctx, agentmcp.SpaceCall{TaskID: id, Role: agentmcp.RoleOrchestrator},
+	child, err := tools(t, app).SpawnTask(ctx, agentmcp.SpaceCall{TaskID: id, Role: agentmcp.RoleOrchestrator},
 		agentmcp.CreateTaskArgs{Title: "Follow up", Brief: "fix the nit"})
 	if err != nil || child.Outcome != "created" {
 		t.Fatalf("create_task under a review task = %+v, %v", child, err)

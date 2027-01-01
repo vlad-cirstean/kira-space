@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -7,11 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/harness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -50,8 +51,8 @@ func TestAgentMailbox(t *testing.T) {
 	name := l.SessionID
 
 	// Busy: the turn is open, so the message queues.
-	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventPrompt})
-	b := f.app.W.AdeBoard
+	agentEvent(t, f.app, testseam.AgentEventArgs{TerminalID: l.TerminalID, Event: harness.EventPrompt})
+	b := tools(t, f.app)
 	for _, text := range []string{"first note", "second note"} {
 		if _, err := b.SendMessage(ctx, f.orch, name, text, ""); err != nil {
 			t.Fatalf("SendMessage: %v", err)
@@ -66,9 +67,9 @@ func TestAgentMailbox(t *testing.T) {
 		}
 	}
 
-	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventTurnEnd})
+	agentEvent(t, f.app, testseam.AgentEventArgs{TerminalID: l.TerminalID, Event: harness.EventTurnEnd})
 	testx.WaitUntil(t, 5*time.Second, func() bool {
-		confirmMail(f.app, l.TerminalID)
+		confirmMail(t, f.app, l.TerminalID)
 		evs := messageEvents(t, f)
 		return len(evs) == 2 && evs[0].DeliveredAt != 0 && evs[1].DeliveredAt != 0
 	})
@@ -78,12 +79,12 @@ func TestAgentMailbox(t *testing.T) {
 	}
 
 	// An idle session takes a message at once.
-	turnEnd(f.app, l.TerminalID)
+	turnEnd(t, f.app, l.TerminalID)
 	if _, err := b.SendMessage(ctx, f.orch, name, "third note", ""); err != nil {
 		t.Fatal(err)
 	}
 	testx.WaitUntil(t, 5*time.Second, func() bool {
-		confirmMail(f.app, l.TerminalID)
+		confirmMail(t, f.app, l.TerminalID)
 		evs := messageEvents(t, f)
 		return len(evs) == 3 && evs[2].DeliveredAt != 0
 	})
@@ -95,14 +96,13 @@ func TestAgentMailbox(t *testing.T) {
 func TestOrchestratorMailFold(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
-	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 	task := createTask(t, app, "Mail fold")
 	f := &tlFixture{app: app, task: task}
 	from := agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleStep}
 	for _, marker := range []string{"MAILFOLD-ONE", "MAILFOLD-TWO"} {
-		res, err := app.W.AdeBoard.SendMessage(ctx, from, "orchestrator", marker+" "+strings.Repeat("x", 30<<10), "")
+		res, err := tools(t, app).SendMessage(ctx, from, "orchestrator", marker+" "+strings.Repeat("x", 30<<10), "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -132,7 +132,7 @@ func TestOrchestratorMailFold(t *testing.T) {
 		t.Fatal("the launch message holds both messages, over agentmcp.MaxLaunchQuotedBytes")
 	}
 	testx.WaitUntil(t, waitFor, func() bool {
-		confirmMail(app, l.TerminalID)
+		confirmMail(t, app, l.TerminalID)
 		evs := messageEvents(t, f)
 		return len(evs) == 2 && evs[0].DeliveredAt != 0
 	})
@@ -140,9 +140,9 @@ func TestOrchestratorMailFold(t *testing.T) {
 		t.Fatalf("the second message is delivered at launch: %+v", evs[1])
 	}
 
-	app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventTurnEnd})
+	agentEvent(t, app, testseam.AgentEventArgs{TerminalID: l.TerminalID, Event: harness.EventTurnEnd})
 	testx.WaitUntil(t, 5*time.Second, func() bool {
-		confirmMail(app, l.TerminalID)
+		confirmMail(t, app, l.TerminalID)
 		return messageEvents(t, f)[1].DeliveredAt != 0
 	})
 }

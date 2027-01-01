@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"context"
@@ -16,13 +16,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/harness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/harness"
-	"github.com/kirathecat/kira-studio/internal/shell"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -65,10 +65,13 @@ func postHook(t *testing.T, sock, token, terminalID, body string) {
 }
 
 // agentEvents counts the hook events the app emitted for a terminal, by kind.
-func agentEvents(app *flowharness.App, terminalID string) []harness.EventKind {
+func agentEvents(t *testing.T, app *wireapp.App, terminalID string) []harness.EventKind {
+	t.Helper()
 	var out []harness.EventKind
 	for _, e := range app.Events.Since(0, bridge.ChannelAgentEvent) {
-		if ev, ok := e.Data.(harness.AgentEvent); ok && ev.TerminalID == terminalID {
+		var ev harness.AgentEvent
+		e.Decode(t, &ev)
+		if ev.TerminalID == terminalID {
 			out = append(out, ev.Event)
 		}
 	}
@@ -79,12 +82,11 @@ func agentEvents(app *flowharness.App, terminalID string) []harness.EventKind {
 // hooks fired while the desktop was down reach it once, and its exit settles the record.
 func TestAgentSurvivesRestart(t *testing.T) {
 	flag := holdDir(t)
-	app := flowharness.New(t, flowharness.WithRunner(), flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithRunner(), wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: flag("agent")}, {Name: "done"}}})
 	releaseHolds(t, flag, "agent")
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 	task := createTask(t, app, "Fix login", rec.ID)
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, board(t, app), task.ID, rec.ID).ID, Name: "feat/api-runner"})
 	if err != nil {
@@ -109,7 +111,7 @@ func TestAgentSurvivesRestart(t *testing.T) {
 		t.Fatalf("hook socket = %q, want the runner's hooks.sock", sock)
 	}
 	postHook(t, sock, token, launch.TerminalID, `{"hook_event_name":"UserPromptSubmit","session_id":"s1"}`)
-	testx.WaitUntil(t, waitFor, func() bool { return len(agentEvents(app, launch.TerminalID)) == 1 })
+	testx.WaitUntil(t, waitFor, func() bool { return len(agentEvents(t, app, launch.TerminalID)) == 1 })
 
 	// Quit: the record stays running and unflagged; a hook fired while the app is down is
 	// journaled.
@@ -130,11 +132,11 @@ func TestAgentSurvivesRestart(t *testing.T) {
 	if s := sessionByID(t, app, launch.SessionID); s.State != "running" || s.TerminalID != launch.TerminalID {
 		t.Fatalf("after restart session = %+v, want running on its terminal", s)
 	}
-	testx.WaitUntil(t, waitFor, func() bool { return len(agentEvents(app, launch.TerminalID)) == 2 })
+	testx.WaitUntil(t, waitFor, func() bool { return len(agentEvents(t, app, launch.TerminalID)) == 2 })
 	postHook(t, sock, token, launch.TerminalID, `{"hook_event_name":"PostToolUse","session_id":"s1","tool_name":"Bash","tool_use_id":"t1"}`)
-	testx.WaitUntil(t, waitFor, func() bool { return len(agentEvents(app, launch.TerminalID)) == 3 })
+	testx.WaitUntil(t, waitFor, func() bool { return len(agentEvents(t, app, launch.TerminalID)) == 3 })
 	time.Sleep(300 * time.Millisecond) // a replayed duplicate would land by now
-	got := agentEvents(app, launch.TerminalID)
+	got := agentEvents(t, app, launch.TerminalID)
 	if want := []harness.EventKind{harness.EventPrompt, harness.EventToolStart, harness.EventToolEnd}; !equalKinds(got, want) {
 		t.Fatalf("agent events = %v, want %v, each once", got, want)
 	}
@@ -149,7 +151,8 @@ func TestAgentSurvivesRestart(t *testing.T) {
 	}
 	typed("held-input")
 	testx.WaitUntil(t, waitFor, func() bool {
-		return strings.Contains(string(app.W.TermRegistry.HeldOutput(launch.TerminalID)), "held-input")
+		state, err := app.Test.Terminal(ctx, testseam.TerminalArgs{TerminalID: launch.TerminalID})
+		return err == nil && strings.Contains(string(state.Held), "held-input")
 	})
 	claimed, err := app.W.Terminal.Claim(terminal.AdoptArgs{TerminalID: launch.TerminalID, WindowKey: sessionWindow})
 	if err != nil {
@@ -164,7 +167,7 @@ func TestAgentSurvivesRestart(t *testing.T) {
 	}
 	typed("claimed-input")
 	testx.WaitUntil(t, waitFor, func() bool {
-		return strings.Contains(terminalOutput(app, sessionWindow, launch.TerminalID), "claimed-input")
+		return strings.Contains(terminalOutput(t, app, sessionWindow, launch.TerminalID), "claimed-input")
 	})
 
 	// The agent finishing settles the record through the reattached session.
@@ -184,14 +187,13 @@ func TestAgentSurvivesUpdate(t *testing.T) {
 	if err := os.WriteFile(marker, []byte("before-update\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	app := flowharness.New(t, flowharness.WithRunner(), flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithRunner(), wireapp.WithTrackerGrace(time.Second))
 	// The WINCH watcher runs in the agent's process group and logs the PTY size on each redraw.
 	watcher := "( trap 'stty size </dev/tty >> " + winch + "' WINCH; while [ ! -e " + flag("agent") + " ]; do sleep 0.1; done ) >/dev/null 2>&1 </dev/null &"
 	claude(app, map[string][]fakeagent.Action{"*": {{Sh: watcher, Emit: marker, WaitFile: flag("agent")}, {Name: "done"}}})
 	releaseHolds(t, flag, "agent")
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 	task := createTask(t, app, "Fix login", rec.ID)
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, board(t, app), task.ID, rec.ID).ID, Name: "feat/api-update"})
 	if err != nil {
@@ -204,7 +206,7 @@ func TestAgentSurvivesUpdate(t *testing.T) {
 	openLaunch(t, app, launch)
 	waitSession(t, app, launch.SessionID, "running")
 	testx.WaitUntil(t, waitFor, func() bool {
-		return strings.Contains(terminalOutput(app, sessionWindow, launch.TerminalID), "before-update")
+		return strings.Contains(terminalOutput(t, app, sessionWindow, launch.TerminalID), "before-update")
 	})
 	resize := func() {
 		t.Helper()
@@ -238,8 +240,12 @@ func TestAgentSurvivesUpdate(t *testing.T) {
 		return err == nil
 	})
 	var ver string
-	if err := app.DB().QueryRow(`SELECT runner_ver FROM runner_sessions WHERE session_id = ?`, launch.TerminalID).Scan(&ver); err != nil || ver != "flow" {
-		t.Fatalf("runner_sessions version = %q (%v), want the old daemon's flow", ver, err)
+	var verErr error
+	app.ReadDB(func(db *sql.DB) {
+		verErr = db.QueryRow(`SELECT runner_ver FROM runner_sessions WHERE session_id = ?`, launch.TerminalID).Scan(&ver)
+	})
+	if verErr != nil || ver != "flow" {
+		t.Fatalf("runner_sessions version = %q (%v), want the old daemon's flow", ver, verErr)
 	}
 	if s := sessionByID(t, app, launch.SessionID); s.State != "running" || s.TerminalID != launch.TerminalID {
 		t.Fatalf("after the update session = %+v, want running on its terminal", s)
@@ -269,9 +275,9 @@ func TestAgentSurvivesUpdate(t *testing.T) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("hook command: %v\n%s", err, out)
 	}
-	testx.WaitUntil(t, waitFor, func() bool { return len(agentEvents(app, launch.TerminalID)) == 1 })
+	testx.WaitUntil(t, waitFor, func() bool { return len(agentEvents(t, app, launch.TerminalID)) == 1 })
 	time.Sleep(300 * time.Millisecond)
-	if got := agentEvents(app, launch.TerminalID); !equalKinds(got, []harness.EventKind{harness.EventToolStart}) {
+	if got := agentEvents(t, app, launch.TerminalID); !equalKinds(got, []harness.EventKind{harness.EventToolStart}) {
 		t.Fatalf("agent events = %v, want the shim's tool start once", got)
 	}
 
@@ -295,7 +301,11 @@ func TestAgentSurvivesUpdate(t *testing.T) {
 	waitSession(t, app, launch.SessionID, "stopped")
 	testx.WaitUntil(t, waitFor, func() bool {
 		var n int
-		return app.DB().QueryRow(`SELECT COUNT(*) FROM runner_sessions WHERE session_id = ?`, launch.TerminalID).Scan(&n) == nil && n == 0
+		var err error
+		app.ReadDB(func(db *sql.DB) {
+			err = db.QueryRow(`SELECT COUNT(*) FROM runner_sessions WHERE session_id = ?`, launch.TerminalID).Scan(&n)
+		})
+		return err == nil && n == 0
 	})
 }
 

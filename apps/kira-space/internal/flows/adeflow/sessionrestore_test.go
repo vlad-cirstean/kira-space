@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -8,28 +8,27 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/sessionrestore"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/ade"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/harness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/sessionrestore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/harness"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/shell"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // Contract session-restore: tests/ui/session-restore.spec.ts reads these.
 
-var restoreMask = flowharness.Mask("hash", "token", "endedAt", "terminalId", "command", "engineId", "context")
+var restoreMask = flowtest.Mask("hash", "token", "endedAt", "terminalId", "command", "engineId", "context")
 
 type restoreFix struct {
-	app    *flowharness.App
+	app    *wireapp.App
 	repoID string
 	script scripts.CustomScript
 	busy   adewire.Launch
@@ -39,20 +38,20 @@ type restoreFix struct {
 
 // newRestoreFix opens a busy and an idle TUI session and a terminal script; later fake claude calls
 // are restored agents.
-func newRestoreFix(t *testing.T, opts ...flowharness.Opt) *restoreFix {
+func newRestoreFix(t *testing.T, opts ...wireapp.Opt) *restoreFix {
 	t.Helper()
-	app := flowharness.New(t, append([]flowharness.Opt{flowharness.WithTrackerGrace(time.Second)}, opts...)...)
+	app := newApp(t, append([]wireapp.Opt{wireapp.WithTrackerGrace(time.Second)}, opts...)...)
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "sleep"}, {Name: "sleep"}, {Name: "sleep"}, {Name: "sleep"}}})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
+	app.SeedWindows(sessionWindow)
 	f := &restoreFix{app: app, repoID: rec.ID}
 
 	f.busy, f.task = f.adHoc(t, "Busy work", "feat/api-busy")
 	f.idle, _ = f.adHoc(t, "Idle work", "feat/api-idle")
-	app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: f.busy.TerminalID, Event: harness.EventPrompt})
-	app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: f.idle.TerminalID, Event: harness.EventPrompt})
-	app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: f.idle.TerminalID, Event: harness.EventTurnEnd})
+	agentEvent(t, app, testseam.AgentEventArgs{TerminalID: f.busy.TerminalID, Event: harness.EventPrompt})
+	agentEvent(t, app, testseam.AgentEventArgs{TerminalID: f.idle.TerminalID, Event: harness.EventPrompt})
+	agentEvent(t, app, testseam.AgentEventArgs{TerminalID: f.idle.TerminalID, Event: harness.EventTurnEnd})
 
 	script, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{Name: "plain", Command: "sleep 60", Color: "blue"}})
 	if err != nil {
@@ -112,11 +111,10 @@ func agentOf(t *testing.T, st sessionrestore.State, sessionID string) ade.AgentI
 
 func (f *restoreFix) restart() {
 	f.app.Restart()
-	f.app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 }
 
 // continueLineArgs counts the fake claude calls whose argv carries the continue line.
-func continueLineArgs(t *testing.T, app *flowharness.App) int {
+func continueLineArgs(t *testing.T, app *wireapp.App) int {
 	t.Helper()
 	files, _ := filepath.Glob(filepath.Join(app.FakeDir, "*.args"))
 	n := 0
@@ -182,7 +180,6 @@ func TestSessionRestoreAfterCrash(t *testing.T) {
 	f := newRestoreFix(t)
 	snap := f.app.Snapshot()
 	f.app.CrashTo(snap)
-	f.app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
 	st := f.state(t)
 	if len(st.Agents) != 2 {
@@ -221,7 +218,7 @@ func TestSessionRestorePartial(t *testing.T) {
 }
 
 func TestSessionRestoreClaimAndClose(t *testing.T) {
-	f := newRestoreFix(t, flowharness.WithSessionRestoreWindow(4*time.Second))
+	f := newRestoreFix(t, wireapp.WithSessionRestoreWindow(4*time.Second))
 	f.restart()
 	if !f.state(t).Open {
 		t.Fatal("State.open = false right after start")
@@ -259,8 +256,8 @@ func TestSessionRestoreClaimAndClose(t *testing.T) {
 
 func TestSessionRestoreServicesGate(t *testing.T) {
 	f := newRestoreFix(t)
-	setRepoFile(t, f.app, f.repoID, func(rf *repocfg.File) {
-		rf.Services = []model.ScriptRef{{Script: "plain"}}
+	setRepoFile(t, f.app, f.repoID, func(rf *repoFile) {
+		rf.Services = []scriptRef{{Script: "plain"}}
 	})
 	f.restart()
 	taskID := f.task

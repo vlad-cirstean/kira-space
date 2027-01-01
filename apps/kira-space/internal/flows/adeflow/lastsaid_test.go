@@ -1,6 +1,7 @@
-package adeflow_test
+package adeflow
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -10,25 +11,24 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-var lastSaidMask = flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "stepId", "runId", "resumes", "cwd", "startedAt", "lastActiveAt", "lastMessageAt")
+var lastSaidMask = flowtest.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "stepId", "runId", "resumes", "cwd", "startedAt", "lastActiveAt", "lastMessageAt")
 
 // Last said; Contract ade-last-said: tests/ui/ade-v2-last-said.spec.ts and
 // tests/mobile/last-said.spec.ts show the stored text.
 func TestSessionLastSaid(t *testing.T) {
 	dir := t.TempDir()
 	hold := filepath.Join(dir, "hold")
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
 	task := createTask(t, app, "Tidy docs", rec.ID)
 	row := branchOf(t, board(t, app), task.ID, rec.ID)
@@ -55,9 +55,11 @@ func TestSessionLastSaid(t *testing.T) {
 		return sessionByID(t, app, launch.SessionID), res, pushed
 	}
 	column := func() (text string) {
-		if err := app.DB().QueryRow("SELECT last_message FROM ade_sessions WHERE id = ?", launch.SessionID).Scan(&text); err != nil {
-			t.Fatal(err)
-		}
+		app.ReadDB(func(db *sql.DB) {
+			if err := db.QueryRow("SELECT last_message FROM ade_sessions WHERE id = ?", launch.SessionID).Scan(&text); err != nil {
+				t.Fatal(err)
+			}
+		})
 		return text
 	}
 
@@ -129,7 +131,7 @@ func TestSessionLastSaid(t *testing.T) {
 	if whole.Text != long || whole.Cut || whole.At != s.LastMessageAt {
 		t.Fatalf("SessionLastMessage = %+v, want the whole reply at %d", whole, s.LastMessageAt)
 	}
-	app.Contract(t, "ade-last-said", "AdeTaskService.SessionLastMessage#long", whole, flowharness.Mask("at"))
+	app.Contract(t, "ade-last-said", "AdeTaskService.SessionLastMessage#long", whole, flowtest.Mask("at"))
 
 	// A reply past the stored bound is cut and says so.
 	huge := strings.Repeat("€ word ", 8000)

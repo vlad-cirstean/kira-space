@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -7,22 +7,23 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 const startScenario = "ade-start-task"
 
-var startMask = flowharness.Mask("sessionId", "terminalId", "command", "cwd")
+var startMask = flowtest.Mask("sessionId", "terminalId", "command", "cwd")
 
 // startFixture is a task whose fake agent holds until the test releases it.
-func startFixture(t *testing.T, repos int) (*flowharness.App, adewire.Task, []adewire.Branch, string) {
+func startFixture(t *testing.T, repos int) (*wireapp.App, adewire.Task, []adewire.Branch, string) {
 	t.Helper()
 	hold := filepath.Join(t.TempDir(), "hold")
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}, {Name: "sleep"}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	var repoIDs []string
@@ -44,7 +45,7 @@ func startFixture(t *testing.T, repos int) (*flowharness.App, adewire.Task, []ad
 	return app, task, rows, first
 }
 
-func orchestratorOf(t *testing.T, app *flowharness.App, taskID string) string {
+func orchestratorOf(t *testing.T, app *wireapp.App, taskID string) string {
 	t.Helper()
 	return taskOf(t, board(t, app), taskID).Orchestrator.State
 }
@@ -54,14 +55,13 @@ func orchestratorOf(t *testing.T, app *flowharness.App, taskID string) string {
 // tests/ui/ade-v2-task-start.spec.ts reads these.
 func TestStartTaskNoBranch(t *testing.T) {
 	app, task, rows, repoDir := startFixture(t, 1)
-	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 
 	bd := board(t, app)
 	if got := orchestratorOf(t, app, task.ID); got != adewire.OrchestratorOff {
 		t.Fatalf("fresh orchestrator = %q, want off", got)
 	}
 	app.Contract(t, startScenario, "Board#fresh", map[string]any{"task": taskOf(t, bd, task.ID), "branches": rows},
-		flowharness.Mask("id", "taskId", "codeRepoId", "createdAt", "updatedAt", "addedAt", "orderRev", "position"))
+		flowtest.Mask("id", "taskId", "codeRepoId", "createdAt", "updatedAt", "addedAt", "orderRev", "position"))
 
 	args := adewire.StartTaskArgs{TaskID: task.ID}
 	app.Contract(t, startScenario, "args:AdeTaskService.StartTask", args)
@@ -114,7 +114,6 @@ func errString(err error) string {
 // With no repo the agent works in the neutral task folder.
 func TestStartTaskRepoless(t *testing.T) {
 	app, task, _, _ := startFixture(t, 0)
-	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 	launch, err := app.W.AdeTask.StartTask(ctx, adewire.StartTaskArgs{TaskID: task.ID})
 	if err != nil {
 		t.Fatal(err)
@@ -135,7 +134,6 @@ func TestStartTaskRepoless(t *testing.T) {
 // A row with a worktree keeps its session bound to the row, as before.
 func TestStartTaskWorktree(t *testing.T) {
 	app, task, rows, _ := startFixture(t, 1)
-	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: rows[0].ID, Name: "feat/api-start"})
 	if err != nil || br.Worktree == "" {
 		t.Fatalf("SetTaskBranch = %+v, %v", br, err)
@@ -156,10 +154,9 @@ func TestStartTaskWorktree(t *testing.T) {
 // Take over of a stopped branchless orchestrator resumes in the recorded folder.
 func TestStartTaskTakeOver(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}, {Name: "sleep"}}})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 	task := createTask(t, app, "Loose end")
 	launch, err := app.W.AdeTask.StartTask(ctx, adewire.StartTaskArgs{TaskID: task.ID})
 	if err != nil {
@@ -182,10 +179,9 @@ func TestStartTaskTakeOver(t *testing.T) {
 // refused.
 func TestStartTaskBesideSpawnedAgent(t *testing.T) {
 	f := newSupFixture(t, []fakeagent.Action{{WaitFile: filepath.Join(t.TempDir(), "never")}})
-	f.app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 	orch := f.start(t)
 	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
-	if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "impl", Worktree: wt, Prompt: "go"}); err != nil {
+	if _, err := tools(t, f.app).LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "impl", Worktree: wt, Prompt: "go"}); err != nil {
 		t.Fatalf("agent.spawn: %v", err)
 	}
 	if err := f.app.W.AdeTask.CloseSession(ctx, adewire.CloseSessionArgs{SessionID: orch.SessionID}); err != nil {

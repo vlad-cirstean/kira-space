@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -6,10 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentsandbox"
-	"github.com/kirathecat/kira-studio/internal/agentsandbox/sandboxtest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -62,8 +59,8 @@ func TestDetailsStateFile(t *testing.T) {
 // state.yaml carries the title, done, the standing sandbox denial and accepted agent saves, each
 // only while there is something to say.
 func TestDetailsStateTaskFields(t *testing.T) {
-	fake := &sandboxtest.Fake{Dir: t.TempDir()}
-	f := newSupFixture(t, []fakeagent.Action{{WaitFile: filepath.Join(t.TempDir(), "never")}}, flowharness.WithSandbox(fake))
+	f := newSupFixture(t, []fakeagent.Action{{WaitFile: filepath.Join(t.TempDir(), "never")}}, enforcedSandbox())
+	fake := fakeSandbox{t, f.app}
 	f.start(t)
 	task := func(d map[string]any) map[string]any {
 		m, _ := d["task"].(map[string]any)
@@ -94,7 +91,7 @@ func TestDetailsStateTaskFields(t *testing.T) {
 	spawnUnderSandbox(t, f, fake, "helper")
 	var run string
 	testx.WaitUntil(t, waitFor, func() bool { run = fake.WatchedRun(); return run != "" })
-	if !fake.Inject(run, agentsandbox.Denial{Op: "network", Target: "evil.test:443"}) {
+	if !fake.Inject(run, "network", "evil.test:443") {
 		t.Fatal("denial not injected")
 	}
 	denied := wait(func(d map[string]any) bool { return task(d)["sandboxDenial"] != nil })

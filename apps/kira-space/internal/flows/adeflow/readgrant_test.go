@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"encoding/json"
@@ -7,11 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/harness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
 // asks posts the permission request Claude raises before tool touches path, and returns the reply:
@@ -34,7 +35,6 @@ func TestParentReadsLaterChild(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "never")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	f := newSupFixture(t, []fakeagent.Action{{WaitFile: hold}})
-	f.app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 	setAgentRules(t, f.app, model.AgentPatch{ConfirmTaskCreate: ptr(false)})
 
 	l, err := f.app.W.AdeTask.StartTask(ctx, adewire.StartTaskArgs{TaskID: f.task.ID})
@@ -42,12 +42,12 @@ func TestParentReadsLaterChild(t *testing.T) {
 		t.Fatal(err)
 	}
 	parent := openSession(t, f.app, l)
-	made, err := f.app.W.AdeBoard.SpawnTask(ctx, f.orch, createArgs("Alpha", "manual", "the brief"))
+	made, err := tools(t, f.app).SpawnTask(ctx, f.orch, createArgs("Alpha", "manual", "the brief"))
 	if err != nil {
 		t.Fatalf("create_task: %v", err)
 	}
-	prompted(f.app, l.TerminalID)
-	turnEnd(f.app, l.TerminalID)
+	prompted(t, f.app, l.TerminalID)
+	turnEnd(t, f.app, l.TerminalID)
 	if _, err := f.app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: made.TaskID, Patch: adewire.TaskPatch{Done: ptr(true)}}); err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestParentReadsLaterChild(t *testing.T) {
 	}
 
 	const allow = `{"hookSpecificOutput":{"decision":{"behavior":"allow"},"hookEventName":"PermissionRequest"}}`
-	mark := len(agentEvents(f.app, l.TerminalID))
+	mark := len(agentEvents(t, f.app, l.TerminalID))
 	for name, got := range map[string]string{
 		"read":   parent.asks(t, "Read", "file_path", handover),
 		"search": parent.asks(t, "Grep", "path", dir),
@@ -92,7 +92,7 @@ func TestParentReadsLaterChild(t *testing.T) {
 			t.Errorf("%s: answer = %q, want none", name, got)
 		}
 	}
-	if seen := agentEvents(f.app, l.TerminalID); len(seen) != mark {
+	if seen := agentEvents(t, f.app, l.TerminalID); len(seen) != mark {
 		t.Fatalf("a permission request reached the listeners: %v", seen[mark:])
 	}
 
@@ -115,12 +115,16 @@ func TestParentReadsLaterChild(t *testing.T) {
 	}
 
 	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
-	if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt}); err != nil {
+	if _, err := tools(t, f.app).LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt}); err != nil {
 		t.Fatal(err)
 	}
 	terminalID := f.opened[len(f.opened)-1]
-	ask := harness.AgentEvent{TerminalID: terminalID, Event: harness.EventReadRequest, ReadPath: handover}
-	if got := f.app.W.Tracker.Answer(ask); got != "" {
+	ask := testseam.AgentEventArgs{TerminalID: terminalID, Event: harness.EventReadRequest, ReadPath: handover}
+	res, err := f.app.Test.AgentAnswer(ctx, ask)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := res.Text; got != "" {
 		t.Fatalf("a spawned agent's read was answered %q", got)
 	}
 }

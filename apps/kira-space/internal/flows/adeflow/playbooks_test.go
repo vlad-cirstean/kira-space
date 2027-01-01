@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -6,15 +6,15 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 )
 
 // Markdown playbooks. Contract ade-playbooks: tests/ui/ade-v2-workflow-playbooks.spec.ts reads
 // these.
 const pbScenario = "ade-playbooks"
 
-func playbookText(t *testing.T, app *flowharness.App, file string) adewire.PlaybookText {
+func playbookText(t *testing.T, app *wireapp.App, file string) adewire.PlaybookText {
 	t.Helper()
 	txt, err := app.W.AdeTask.PlaybookText(ctx, adewire.FileNameArgs{FileName: file})
 	if err != nil {
@@ -24,7 +24,7 @@ func playbookText(t *testing.T, app *flowharness.App, file string) adewire.Playb
 }
 
 func TestPlaybookImportMarkdown(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	svc := app.W.AdeTask
 	src := filepath.Join(t.TempDir(), "Ship Checklist.md")
 	text := "Intro without a title.\n\n```\n## not a phase\n```\n\n## Plan\n\n### a hint\n\n## Ship\n\nDone when: shipped.\n"
@@ -56,7 +56,7 @@ func TestPlaybookImportMarkdown(t *testing.T) {
 }
 
 func TestPlaybookNewEditConflict(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	svc := app.W.AdeTask
 	first, err := svc.NewPlaybook(ctx, adewire.NewPlaybookArgs{Name: "Release check"})
 	if err != nil || first.FileName != "release-check.md" || first.Playbook == nil || first.Playbook.Name != "Release check" {
@@ -94,7 +94,7 @@ func TestPlaybookNewEditConflict(t *testing.T) {
 // The list shows each playbook with its phases, a non-text file with its error, and skips
 // README.md.
 func TestPlaybookListing(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	dir := app.ConfigDir("workflows")
 	files := map[string][]byte{
 		"alpha.md":  []byte("# Alpha\n\n## One\n\n## Two\n"),

@@ -1,7 +1,6 @@
-package adeflow_test
+package adeflow
 
 import (
-	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -10,14 +9,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/harness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeclock"
-	"github.com/kirathecat/kira-studio/internal/harness"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -25,7 +25,7 @@ import (
 // reads these.
 const krScenario = "ade-kira-requests"
 
-var krMask = flowharness.Mask("id", "taskId", "branchId", "sessionId", "at", "deliveredAt", "sentAt", "addedAt", "createdAt",
+var krMask = flowtest.Mask("id", "taskId", "branchId", "sessionId", "at", "deliveredAt", "sentAt", "addedAt", "createdAt",
 	"updatedAt", "startedAt", "finishedAt", "runId", "codeRepoId", "parentId", "branchIds", "fromTaskId")
 
 // crashAgent is a TUI orchestrator that waits for hold, then exits non-zero.
@@ -42,11 +42,12 @@ type supFixture struct {
 	branch adewire.Branch
 	mu     sync.Mutex
 	opened []string
+	answer func(adewire.Launch) error // the window's answer; waitingOpener swaps it
 }
 
-func newSupFixture(t *testing.T, actions []fakeagent.Action, opts ...flowharness.Opt) *supFixture {
+func newSupFixture(t *testing.T, actions []fakeagent.Action, opts ...wireapp.Opt) *supFixture {
 	t.Helper()
-	app := flowharness.New(t, append([]flowharness.Opt{flowharness.WithTrackerGrace(300 * time.Millisecond)}, opts...)...)
+	app := newApp(t, append([]wireapp.Opt{wireapp.WithTrackerGrace(300 * time.Millisecond)}, opts...)...)
 	claude(app, map[string][]fakeagent.Action{"*": actions})
 	f := &supFixture{tlFixture: &tlFixture{app: app}}
 	repo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "api"))
@@ -61,7 +62,7 @@ func newSupFixture(t *testing.T, actions []fakeagent.Action, opts ...flowharness
 		t.Fatal(err)
 	}
 	f.branch = br
-	f.app.W.AdeBoard.SetLaunchOpener(func(_ context.Context, l adewire.Launch, _, _ string) error {
+	f.answer = func(l adewire.Launch) error {
 		f.app.OpenAgent(t, terminal.OpenArgs{
 			TerminalID: l.TerminalID, Cwd: l.Cwd, Cols: 100, Rows: 30, WindowKey: sessionWindow,
 			Command: l.Command, LaunchKind: terminal.LaunchKindAgent,
@@ -70,6 +71,12 @@ func newSupFixture(t *testing.T, actions []fakeagent.Action, opts ...flowharness
 		f.opened = append(f.opened, l.TerminalID)
 		f.mu.Unlock()
 		return nil
+	}
+	answerLaunches(t, f.app, func(l adewire.Launch) error {
+		f.mu.Lock()
+		answer := f.answer
+		f.mu.Unlock()
+		return answer(l)
 	})
 	return f
 }
@@ -145,11 +152,10 @@ func TestOrchestratorRestartCapSinceStart(t *testing.T) {
 		holds[i] = filepath.Join(dir, "hold"+strconv.Itoa(i))
 		actions[i] = crashAgent(holds[i])
 	}
-	clk := fakeclock.New(time.Now())
-	f := newSupFixture(t, actions, flowharness.WithTaskClock(clk.Now))
+	f := newSupFixture(t, actions)
 	f.start(t)
 	for i, hold := range holds {
-		clk.Advance(31 * time.Minute)
+		f.app.Clock(testseam.ClockTasks).Advance(31 * time.Minute)
 		if err := os.WriteFile(hold, nil, 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -211,8 +217,8 @@ func TestOrchestratorCleanTurnKeepsRestarts(t *testing.T) {
 	f.mu.Lock()
 	term := f.opened[0]
 	f.mu.Unlock()
-	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: term, Event: harness.EventPrompt})
-	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: term, Event: harness.EventTurnEnd})
+	agentEvent(t, f.app, testseam.AgentEventArgs{TerminalID: term, Event: harness.EventPrompt})
+	agentEvent(t, f.app, testseam.AgentEventArgs{TerminalID: term, Event: harness.EventTurnEnd})
 	time.Sleep(500 * time.Millisecond) // the turn end is delivered off the hook goroutine
 	if err := os.WriteFile(hold2, nil, 0o644); err != nil {
 		t.Fatal(err)
@@ -238,7 +244,7 @@ func TestOrchestratorTakeOverRefusedBesideRestart(t *testing.T) {
 	f.mu.Lock()
 	term := f.opened[0]
 	f.mu.Unlock()
-	testx.WaitUntil(t, waitFor, func() bool { return f.app.W.Tracker.PendingTaskOf(term) == "" && len(f.restarts(t)) == 1 })
+	testx.WaitUntil(t, waitFor, func() bool { return pendingTask(t, f.app, term) == "" && len(f.restarts(t)) == 1 })
 	if _, err := f.app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: first.SessionID}); err == nil {
 		t.Fatal("Take over of the crashed orchestrator was accepted beside its restart")
 	}
@@ -296,23 +302,33 @@ func (f *supFixture) offeredAfterQuit(t *testing.T, sessionID string) {
 	}
 }
 
-// waitingOpener is a window that never acks: it ends with the caller's context, or with the error
-// the test sends.
-func (f *supFixture) waitingOpener() (waiting chan struct{}, fail chan error, ended chan error) {
-	waiting, fail, ended = make(chan struct{}), make(chan error), make(chan error, 1)
-	f.app.W.AdeBoard.SetLaunchOpener(func(ctx context.Context, _ adewire.Launch, _, _ string) error {
+// pendingTask is the task a launch's terminal still waits to start on.
+func pendingTask(t *testing.T, app *wireapp.App, terminalID string) string {
+	t.Helper()
+	st, err := app.Test.TrackerState(ctx, testseam.TrackerStateArgs{TerminalID: terminalID})
+	if err != nil {
+		t.Fatalf("TrackerState: %v", err)
+	}
+	return st.PendingTaskID
+}
+
+// waitingOpener is a window that never acks: it fails the open only with the error the test sends.
+func (f *supFixture) waitingOpener(t *testing.T) (waiting chan struct{}, fail chan error) {
+	waiting, fail = make(chan struct{}), make(chan error)
+	over := make(chan struct{})
+	t.Cleanup(func() { close(over) })
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.answer = func(adewire.Launch) error {
 		close(waiting)
-		var err error
 		select {
-		case <-ctx.Done():
-			err = ctx.Err()
-		case err = <-fail:
-		case <-time.After(waitFor):
+		case err := <-fail:
+			return err
+		case <-over:
+			return errors.New("the test is over")
 		}
-		ended <- ctx.Err()
-		return err
-	})
-	return waiting, fail, ended
+	}
+	return waiting, fail
 }
 
 // A quit while a restart waits for its window ends the wait and posts no message: the orchestrator
@@ -322,15 +338,12 @@ func TestQuitEndsPendingRestart(t *testing.T) {
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	f := newSupFixture(t, []fakeagent.Action{crashAgent(hold)})
 	first := f.start(t)
-	waiting, _, ended := f.waitingOpener()
+	waiting, _ := f.waitingOpener(t)
 	if err := os.WriteFile(hold, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	receive(t, waiting, "no restart reached the window")
-	f.app.Quit(t)
-	if err := receive(t, ended, "the restart did not return"); err == nil {
-		t.Fatal("quit did not end the wait for the window")
-	}
+	f.app.Quit(t) // returns only if the quit ends the wait for the window
 	f.offeredAfterQuit(t, first.SessionID)
 }
 
@@ -356,7 +369,7 @@ func TestQuitFailedRestartOpenKeepsQuiet(t *testing.T) {
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	f := newSupFixture(t, []fakeagent.Action{crashAgent(hold)})
 	first := f.start(t)
-	waiting, fail, _ := f.waitingOpener()
+	waiting, fail := f.waitingOpener(t)
 	if err := os.WriteFile(hold, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -377,10 +390,12 @@ func TestQuitEndsPendingAgentSpawn(t *testing.T) {
 	t.Cleanup(func() { _ = os.WriteFile(never, nil, 0o644) })
 	f := newSupFixture(t, []fakeagent.Action{{WaitFile: never}})
 	f.start(t)
-	waiting, _, ended := f.waitingOpener()
+	waiting, _ := f.waitingOpener(t)
+	b := tools(t, f.app)
+	b.session(f.orch)
 	spawned := make(chan error, 1)
 	go func() {
-		_, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "walker", Repo: "api", Prompt: "go"})
+		_, err := b.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "walker", Repo: "api", Prompt: "go"})
 		spawned <- err
 	}()
 	select {
@@ -390,10 +405,7 @@ func TestQuitEndsPendingAgentSpawn(t *testing.T) {
 	case <-time.After(waitFor):
 		t.Fatal("agent.spawn did not reach the window")
 	}
-	f.app.Quit(t)
-	if err := receive(t, ended, "the open did not return"); err == nil {
-		t.Fatal("quit did not end the wait for the window")
-	}
+	f.app.Quit(t) // returns only if the quit ends the wait for the window
 	if err := receive(t, spawned, "agent.spawn did not return"); err == nil {
 		t.Fatal("agent.spawn succeeded without a window")
 	}

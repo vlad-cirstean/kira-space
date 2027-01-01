@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"slices"
@@ -6,13 +6,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/harness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -25,12 +28,47 @@ const (
 	itPR7     = "https://forge.test/acme/api/-/merge_requests/7"
 )
 
-var ktMask = flowharness.Mask("id", "taskId", "at", "sessionId", "branchId", "startedAt", "lastActiveAt", "terminalId", "cwd", "agentSessionId",
+var ktMask = flowtest.Mask("id", "taskId", "at", "sessionId", "branchId", "startedAt", "lastActiveAt", "terminalId", "cwd", "agentSessionId",
 	"deliveredAt", "sentAt")
+
+// forgeCR is one merge request on the fake host, indexed by the app's own sync.
+type forgeCR struct {
+	app   *wireapp.App
+	forge *fakehost.Forge
+	dir   string
+	row   githost.ChangeRequest
+}
+
+// indexForge points dir at the fake host and indexes it while it has no merge request.
+func indexForge(t *testing.T, app *wireapp.App, forge *fakehost.Forge, dir string, row githost.ChangeRequest) *forgeCR {
+	t.Helper()
+	gitOut(t, dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
+	c := &forgeCR{app: app, forge: forge, dir: dir, row: row}
+	c.sync(t)
+	return c
+}
+
+func (c *forgeCR) sync(t *testing.T) {
+	t.Helper()
+	focus := true
+	if _, err := c.app.Test.FollowChecks(ctx, testseam.FollowChecksArgs{Dir: c.dir, Focus: &focus}); err != nil {
+		t.Fatalf("FollowChecks: %v", err)
+	}
+}
+
+// putCR stores an edit of the merge request on the host, syncs it in and refreshes the board.
+func (c *forgeCR) putCR(t *testing.T, edit func(*githost.ChangeRequest)) {
+	t.Helper()
+	edit(&c.row)
+	c.row.UpdatedAt++
+	c.forge.SetChangeRequest(c.row)
+	c.sync(t)
+	refresh(t, c.app)
+}
 
 // kiraEvents is the task's timeline events written by Kira, oldest first, once one of kind last
 // landed: the fact queue writes in order, so everything queued before it landed too.
-func kiraEvents(t *testing.T, app *flowharness.App, taskID, last string) []adewire.TimelineEvent {
+func kiraEvents(t *testing.T, app *wireapp.App, taskID, last string) []adewire.TimelineEvent {
 	t.Helper()
 	var out []adewire.TimelineEvent
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -40,7 +78,7 @@ func kiraEvents(t *testing.T, app *flowharness.App, taskID, last string) []adewi
 	return out
 }
 
-func kiraEventsNow(t *testing.T, app *flowharness.App, taskID string) []adewire.TimelineEvent {
+func kiraEventsNow(t *testing.T, app *wireapp.App, taskID string) []adewire.TimelineEvent {
 	t.Helper()
 	tl, err := app.W.AdeTask.Timeline(ctx, adewire.TaskArgs{TaskID: taskID})
 	if err != nil {
@@ -58,59 +96,46 @@ func kiraEventsNow(t *testing.T, app *flowharness.App, taskID string) []adewire.
 func TestKiraTimeline(t *testing.T) {
 	forge := fakehost.New()
 	f := newTaskFixture(t, []fakeagent.Action{{Name: "sleep"}},
-		flowharness.WithGitHost(forge), flowharness.WithoutGh(), flowharness.WithTrackerGrace(time.Second))
+		wireapp.WithGitHost(forge), wireapp.WithoutGh(), wireapp.WithTrackerGrace(time.Second))
 	app := f.app
-	gitOut(t, f.repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
-	store := app.W.Repos.GitHostChangeRequests
-	if err := store.PutSyncState(tuRepoKey, model.GitHostSyncState{BackfillComplete: true, SchemaVersion: model.GitHostSchemaVersion}); err != nil {
-		t.Fatal(err)
-	}
-	row := model.GitHostChangeRequest{
+	pr := indexForge(t, app, forge, f.repo.Dir, githost.ChangeRequest{
 		Number: 7, HeadRef: itBranch, HeadOwner: "acme", BaseRef: "main", State: "open", Title: "Fix login",
 		URL: itPR7, UpdatedAt: 1, HeadSha: "a1",
-	}
-	putCR := func(edit func(*model.GitHostChangeRequest)) {
-		t.Helper()
-		edit(&row)
-		row.UpdatedAt++
-		if _, err := store.UpsertChangeRequests(tuRepoKey, []model.GitHostChangeRequest{row}); err != nil {
-			t.Fatal(err)
-		}
-		refresh(t, app)
-	}
+	})
 
 	l := f.start(t, itBranch)
 	waitSession(t, app, l.SessionID, "running")
-	tr := app.W.Tracker
-	hook := func(ev harness.AgentEvent) {
+	hook := func(ev testseam.AgentEventArgs) {
 		ev.TerminalID = l.TerminalID
-		tr.HandleEvent(ev)
+		agentEvent(t, app, ev)
 	}
 	// The branch has no change request yet: the first observation is the baseline.
 	refresh(t, app)
 
-	hook(harness.AgentEvent{Event: harness.EventPrompt})
-	hook(harness.AgentEvent{Event: harness.EventToolStart, ToolName: "Bash", ToolUseID: "u1"})
-	hook(harness.AgentEvent{Event: harness.EventToolEnd, ToolName: "Bash", ToolUseID: "u1"})
-	hook(harness.AgentEvent{Event: harness.EventNotification, NeedsInput: true})
-	hook(harness.AgentEvent{Event: harness.EventNotification, NeedsInput: true})
-	compact := harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventSessionStart, Source: "compact"}
-	tr.Answer(compact)
-	tr.HandleEvent(compact)
-	hook(harness.AgentEvent{Event: harness.EventPrompt})
-	hook(harness.AgentEvent{Event: harness.EventTurnEnd})
-	hook(harness.AgentEvent{Event: harness.EventPrompt})
-	hook(harness.AgentEvent{Event: harness.EventTurnEnd}) // within the gap: dropped
+	hook(testseam.AgentEventArgs{Event: harness.EventPrompt})
+	hook(testseam.AgentEventArgs{Event: harness.EventToolStart, ToolName: "Bash", ToolUseID: "u1"})
+	hook(testseam.AgentEventArgs{Event: harness.EventToolEnd, ToolName: "Bash", ToolUseID: "u1"})
+	hook(testseam.AgentEventArgs{Event: harness.EventNotification, NeedsInput: true})
+	hook(testseam.AgentEventArgs{Event: harness.EventNotification, NeedsInput: true})
+	compact := testseam.AgentEventArgs{TerminalID: l.TerminalID, Event: harness.EventSessionStart, Source: "compact"}
+	if _, err := app.Test.AgentAnswer(ctx, compact); err != nil {
+		t.Fatal(err)
+	}
+	agentEvent(t, app, compact)
+	hook(testseam.AgentEventArgs{Event: harness.EventPrompt})
+	hook(testseam.AgentEventArgs{Event: harness.EventTurnEnd})
+	hook(testseam.AgentEventArgs{Event: harness.EventPrompt})
+	hook(testseam.AgentEventArgs{Event: harness.EventTurnEnd}) // within the gap: dropped
 
-	putCR(func(*model.GitHostChangeRequest) {})
-	putCR(func(r *model.GitHostChangeRequest) { r.ChecksState = "FAILURE" })
-	putCR(func(r *model.GitHostChangeRequest) { r.HeadSha = "a2" }) // a new head failing again
-	putCR(func(r *model.GitHostChangeRequest) { r.ChecksState = "SUCCESS" })
-	putCR(func(r *model.GitHostChangeRequest) { r.ReviewDecision = "CHANGES_REQUESTED" })
-	putCR(func(r *model.GitHostChangeRequest) { r.ReviewDecision = "APPROVED" })
-	putCR(func(r *model.GitHostChangeRequest) { r.State = "closed" })
-	putCR(func(r *model.GitHostChangeRequest) { r.State = "open" }) // reopening records nothing
-	putCR(func(r *model.GitHostChangeRequest) { r.State = "merged" })
+	pr.putCR(t, func(*githost.ChangeRequest) {})
+	pr.putCR(t, func(r *githost.ChangeRequest) { r.ChecksState = "FAILURE" })
+	pr.putCR(t, func(r *githost.ChangeRequest) { r.HeadSha = "a2" }) // a new head failing again
+	pr.putCR(t, func(r *githost.ChangeRequest) { r.ChecksState = "SUCCESS" })
+	pr.putCR(t, func(r *githost.ChangeRequest) { r.ReviewDecision = "CHANGES_REQUESTED" })
+	pr.putCR(t, func(r *githost.ChangeRequest) { r.ReviewDecision = "APPROVED" })
+	pr.putCR(t, func(r *githost.ChangeRequest) { r.State = "closed" })
+	pr.putCR(t, func(r *githost.ChangeRequest) { r.State = "open" }) // reopening records nothing
+	pr.putCR(t, func(r *githost.ChangeRequest) { r.State = "merged" })
 
 	if err := app.W.AdeTask.CloseSession(ctx, adewire.CloseSessionArgs{SessionID: l.SessionID}); err != nil {
 		t.Fatal(err)
@@ -168,7 +193,7 @@ func TestKiraTimeline(t *testing.T) {
 
 func TestKiraTimelineGateReminder(t *testing.T) {
 	f, _, step := stopGateFixture(t)
-	b := f.app.W.AdeBoard
+	b := tools(t, f.app)
 	if _, err := b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Ship", Goal: "Login form works"}, {Name: "review"}}); err != nil {
 		t.Fatal(err)
 	}

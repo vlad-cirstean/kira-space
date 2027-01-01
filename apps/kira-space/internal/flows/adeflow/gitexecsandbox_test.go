@@ -1,22 +1,19 @@
-package adeflow_test
+package adeflow
 
 import (
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
-	"github.com/kirathecat/kira-studio/internal/agentsandbox/sandboxtest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
 // An agent under the task's sandbox holds one branch of the task: no remote command runs through
 // exec, since exec spawns git outside the sandbox.
 func TestGitExecSandboxedTask(t *testing.T) {
-	fake := &sandboxtest.Fake{Dir: t.TempDir()}
-	sf := newSupFixture(t, []fakeagent.Action{{WaitFile: filepath.Join(t.TempDir(), "never")}}, flowharness.WithSandbox(fake))
+	sf := newSupFixture(t, []fakeagent.Action{{WaitFile: filepath.Join(t.TempDir(), "never")}}, enforcedSandbox())
 	sf.start(t)
 	app := sf.app
 	repoDir := filepath.Join(app.Work, "api")
@@ -28,7 +25,7 @@ func TestGitExecSandboxedTask(t *testing.T) {
 	if _, err := app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: sf.task.ID, Patch: adewire.TaskPatch{Sandbox: &sd}}); err != nil {
 		t.Fatalf("UpdateTask sandbox: %v", err)
 	}
-	if _, err := app.W.AdeBoard.LaunchAgent(ctx, sf.orch, agentmcp.LaunchAgentArgs{Name: "writer", Worktree: wt, Prompt: "look"}); err != nil {
+	if _, err := tools(t, app).LaunchAgent(ctx, sf.orch, agentmcp.LaunchAgentArgs{Name: "writer", Worktree: wt, Prompt: "look"}); err != nil {
 		t.Fatalf("agent.spawn: %v", err)
 	}
 
