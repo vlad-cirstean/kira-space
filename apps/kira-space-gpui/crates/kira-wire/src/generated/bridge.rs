@@ -855,6 +855,10 @@ pub struct ConfigSyncWindowArgs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+pub struct ConnectionConfigChangedEvent {}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 #[serde(default)]
 pub struct ConnectionFileArgs {
     pub file: String,
@@ -1161,10 +1165,6 @@ pub struct PromptRevealEvent {
 pub struct LlmPromptsChangedEvent {
     pub revision: u64,
 }
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-pub struct ConnectionConfigChangedEvent {}
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]

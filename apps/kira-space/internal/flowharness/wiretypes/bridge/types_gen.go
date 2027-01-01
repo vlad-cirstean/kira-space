@@ -487,6 +487,9 @@ type ConfigSyncWindowArgs struct {
 	WindowKey string `json:"windowKey"`
 }
 
+type ConnectionConfigChangedEvent struct {
+}
+
 type ConnectionFileArgs struct {
 	File string `json:"file"`
 }
@@ -662,9 +665,6 @@ type PromptRevealEvent struct {
 
 type LlmPromptsChangedEvent struct {
 	Revision uint64 `json:"revision"`
-}
-
-type ConnectionConfigChangedEvent struct {
 }
 
 type FilesChooseSaveArgs struct {
