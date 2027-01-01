@@ -4,6 +4,7 @@ use std::ffi::OsString;
 
 use kira_process::run::Env;
 
+use crate::lookup::drop_env;
 use crate::mcp::MCP_CALL_TIMEOUT;
 
 /// Each would leak the calling session into the child, which would think it is nested.
@@ -18,9 +19,8 @@ const INHERITED: [&str; 8] = [
     "CLAUDE_CODE_SSE_PORT",
 ];
 
-pub(super) fn scrub(mut environ: Env) -> Env {
-    environ.retain(|(name, _)| !INHERITED.iter().any(|inherited| name == inherited));
-    environ
+pub(super) fn scrub(environ: Env) -> Env {
+    drop_env(environ, &INHERITED)
 }
 
 /// Lifts the CLI's 60 s limit on one MCP tool call: a tool that waits for the user outlasts it.

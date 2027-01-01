@@ -11,38 +11,27 @@ mod servers;
 mod settings;
 mod stream;
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use futures_util::future::BoxFuture;
-use kira_process::run::Env;
-use kira_process::shell;
 use tokio_util::sync::CancellationToken;
 
 use crate::error::AgentError;
 use crate::headless::{
-    Handler, Headless, HeadlessExit, HeadlessSpec, ScriptRun, run_script, stderr_writer,
+    Handler, HeadlessExit, HeadlessSpec, ScriptRun, check_spec, login_argv, run_script,
+    stderr_writer,
 };
-use crate::interactive::{Interactive, InteractiveSpec, Launch};
-use crate::lookup::{self, Lookup};
-use crate::mcp::{
-    Installer, ListCommand, McpHost, McpServer, McpTool, ToolArgs, ToolLoader, ToolPolicy,
-    kira_tool_name, tool_args,
-};
-use crate::provider::{
-    AgentSettings, Catalog, LaunchKind, Locator, NativeConfig, Provider, SettingsHost,
-};
-use crate::sandbox::{
-    ApiHosts, SandboxDenyInput, SandboxNeeds, Sandboxed, Spellings, sandbox_denies,
-};
+use crate::lookup::{self, Cli, Lookup};
+use crate::mcp::{McpHost as _, McpTool, ToolLoader};
+use crate::provider::{AgentSettings, LaunchKind, NativeConfig};
+use crate::roles::cli_roles;
 use crate::spawn::{Streamer, Streams};
 
 pub use facts::{ID, default_system_paths};
 pub use install::ClaudeInstaller;
 
 pub struct Claude {
-    lookup: Arc<Lookup>,
-    system_paths: Vec<PathBuf>,
+    cli: Cli,
     installer: ClaudeInstaller,
 }
 
@@ -50,15 +39,20 @@ impl Claude {
     /// `system_paths` are the places probed outside the user's home; the app passes
     /// [`default_system_paths`].
     pub fn new(lookup: Arc<Lookup>, system_paths: Vec<PathBuf>) -> Self {
+        let cli = Cli::new(lookup, system_paths, facts::cli_spec);
         Self {
-            installer: ClaudeInstaller::new(Arc::clone(&lookup), system_paths.clone()),
-            lookup,
-            system_paths,
+            installer: ClaudeInstaller::new(cli.clone()),
+            cli,
         }
     }
 
-    fn home(&self) -> Option<PathBuf> {
-        lookup::home(&self.lookup.environ())
+    fn render(
+        &self,
+        settings: &AgentSettings,
+        kind: LaunchKind,
+    ) -> Result<NativeConfig, AgentError> {
+        let home = lookup::home(&self.cli.environ());
+        settings::render(settings, kind, home.as_deref())
     }
 
     async fn headless_run(
@@ -67,34 +61,12 @@ impl Claude {
         spec: HeadlessSpec,
         handler: Arc<dyn Handler>,
     ) -> Result<HeadlessExit, AgentError> {
-        let refuse = |why: &str| Err(AgentError::failed(format!("claude: {why}")));
-        if spec.timeout.is_zero() {
-            return refuse("HeadlessSpec.Timeout must be positive");
-        }
-        let app_mcp = spec
-            .app
-            .as_ref()
-            .is_some_and(|app| app.files.contains_key("mcp"));
-        if spec.isolated && app_mcp {
-            return refuse("an isolated run takes no app mcp file");
-        }
-        if spec.hermetic && !spec.user_mcp.is_empty() {
-            return refuse("a hermetic run loads no user MCP servers");
-        }
+        check_spec("claude", &spec)?;
         // Held to the end of the run.
         let _merged = args::write_merged(&spec)?;
-        let bin = spec
-            .bin
-            .as_ref()
-            .map(|bin| bin.to_string_lossy())
-            .unwrap_or_default();
-        self.locate(cancel, &bin).await?;
-        let own = self.lookup.environ();
-        let (shell, login) = shell::resolve(
-            kira_process::env_value(&own, "SHELL"),
-            kira_process::locate::is_executable,
-        );
-        let argv = shell::argv(&shell, login, &args::headless_script(&spec)?);
+        self.cli.require_run(cancel, spec.bin.as_deref()).await?;
+        let own = self.cli.environ();
+        let argv = login_argv(&own, &args::headless_script(&spec)?);
         let mut environ = if spec.env.is_empty() {
             own
         } else {
@@ -116,141 +88,47 @@ impl Claude {
     }
 }
 
-impl Provider for Claude {
-    fn id(&self) -> &'static str {
-        facts::ID
-    }
+cli_roles!(
+    Claude, product: facts::PRODUCT, missing: missing,
+    own: {
+        fn headless_label(&self) -> &'static str {
+            "claude -p"
+        }
 
-    fn label(&self) -> &'static str {
-        facts::LABEL
-    }
+        fn model_label(&self, alias: &str) -> String {
+            facts::model_label(alias)
+        }
 
-    fn command(&self) -> &'static str {
-        facts::COMMAND
-    }
+        fn streamer(&self) -> Option<&dyn Streamer> {
+            Some(self)
+        }
 
-    fn product_label(&self) -> &'static str {
-        facts::PRODUCT
-    }
+        fn tool_loader(&self) -> Option<&dyn ToolLoader> {
+            Some(self)
+        }
 
-    fn headless_label(&self) -> &'static str {
-        "claude -p"
-    }
+        /// The prompt event carries the whole prompt, a pasted and a launch prompt included.
+        fn echoes_prompt(&self) -> bool {
+            true
+        }
 
-    fn model_label(&self, alias: &str) -> String {
-        facts::model_label(alias)
-    }
+        /// The status line carries the 5-hour and weekly windows.
+        fn usage_windows(&self) -> bool {
+            true
+        }
 
-    fn models(&self) -> Catalog {
-        facts::catalog()
-    }
-
-    fn headless(&self) -> Option<&dyn Headless> {
-        Some(self)
-    }
-
-    fn streamer(&self) -> Option<&dyn Streamer> {
-        Some(self)
-    }
-
-    fn settings_host(&self) -> Option<&dyn SettingsHost> {
-        Some(self)
-    }
-
-    fn tool_loader(&self) -> Option<&dyn ToolLoader> {
-        Some(self)
-    }
-
-    /// The prompt event carries the whole prompt, a pasted and a launch prompt included.
-    fn echoes_prompt(&self) -> bool {
-        true
-    }
-
-    fn reports_hooks(&self) -> bool {
-        true
-    }
-
-    /// The status line carries the 5-hour and weekly windows.
-    fn usage_windows(&self) -> bool {
-        true
-    }
-
-    /// The CLI keeps a resumed conversation's recorded prompt until it compacts.
-    fn keeps_context_on_resume(&self) -> bool {
-        true
-    }
-}
-
-impl Locator for Claude {
-    fn locate<'a>(
-        &'a self,
-        cancel: &'a CancellationToken,
-        bin: &'a str,
-    ) -> BoxFuture<'a, Result<PathBuf, AgentError>> {
-        Box::pin(async move {
-            let env = self.lookup.environ();
-            let spec = facts::cli_spec(&env, &self.system_paths);
-            self.lookup.require(cancel, &spec, bin).await
-        })
-    }
-
-    fn available(&self) -> Result<(), AgentError> {
-        let env = self.lookup.environ();
-        let spec = facts::cli_spec(&env, &self.system_paths);
-        match self.lookup.find(&spec).path {
-            Some(_) => Ok(()),
-            None => Err(AgentError::new(
-                crate::error::ErrorKind::NotFound,
-                "Claude Code CLI not found. Install it, then retry.",
-            )),
+        /// The CLI keeps a resumed conversation's recorded prompt until it compacts.
+        fn keeps_context_on_resume(&self) -> bool {
+            true
         }
     }
-}
+);
 
-impl Interactive for Claude {
-    fn interactive_command(&self, spec: &InteractiveSpec) -> Launch {
-        args::interactive(spec)
-    }
-
-    fn with_prompt(&self, command: &str, prompt: &str) -> String {
-        args::with_prompt(command, prompt)
-    }
-}
-
-impl Sandboxed for Claude {
-    fn sandbox_needs(&self, home: &Path, bin: Option<&Path>) -> SandboxNeeds {
-        sandbox::needs(home, bin)
-    }
-
-    fn sandbox_denies(&self, input: &SandboxDenyInput, spellings: Spellings<'_>) -> Vec<String> {
-        sandbox_denies(input, spellings)
-    }
-
-    fn api_hosts(&self, getenv: &dyn Fn(&str) -> Option<String>) -> ApiHosts {
-        sandbox::api_hosts(getenv)
-    }
-}
-
-impl McpHost for Claude {
-    fn mcp_config(&self, servers: &[McpServer]) -> Result<Vec<u8>, AgentError> {
-        servers::mcp_config(servers)
-    }
-
-    fn mcp_tool_name(&self, tool: &McpTool) -> String {
-        kira_tool_name(tool)
-    }
-
-    fn tool_args(&self, policy: &ToolPolicy) -> ToolArgs {
-        tool_args(policy)
-    }
-
-    fn list_command(&self) -> &dyn ListCommand {
-        &servers::ListServers
-    }
-
-    fn installer(&self) -> &dyn Installer {
-        &self.installer
-    }
+fn missing() -> AgentError {
+    AgentError::new(
+        crate::error::ErrorKind::NotFound,
+        "Claude Code CLI not found. Install it, then retry.",
+    )
 }
 
 impl ToolLoader for Claude {
@@ -263,43 +141,6 @@ impl ToolLoader for Claude {
             "Load the tools first: ToolSearch with query \"select:{}\".",
             self.tool_names(tools).join(",")
         )
-    }
-}
-
-impl SettingsHost for Claude {
-    fn settings_schema(&self) -> &'static str {
-        settings::SCHEMA
-    }
-
-    fn render_settings(
-        &self,
-        settings: &AgentSettings,
-        kind: LaunchKind,
-    ) -> Result<NativeConfig, AgentError> {
-        settings::render(settings, kind, self.home().as_deref())
-    }
-
-    fn kira_adds(&self) -> Vec<String> {
-        settings::kira_adds()
-    }
-}
-
-impl Headless for Claude {
-    fn run_headless<'a>(
-        &'a self,
-        cancel: &'a CancellationToken,
-        spec: HeadlessSpec,
-        handler: Arc<dyn Handler>,
-    ) -> BoxFuture<'a, Result<HeadlessExit, AgentError>> {
-        Box::pin(self.headless_run(cancel, spec, handler))
-    }
-
-    fn scrub_env(&self, environ: Env) -> Env {
-        env::scrub(environ)
-    }
-
-    fn resume_lost(&self, line: &str) -> bool {
-        stream::resume_lost(line)
     }
 }
 

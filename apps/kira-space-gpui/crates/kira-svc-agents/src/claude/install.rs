@@ -2,8 +2,7 @@
 //! config files. The server carries the path of Kira's header helper, never a token.
 
 use std::ffi::OsString;
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::path::Path;
 use std::time::Duration;
 
 use futures_util::future::BoxFuture;
@@ -14,11 +13,10 @@ use kira_wire::door::{InstallResult, InstallStatus};
 use serde::Serialize;
 use tokio_util::sync::CancellationToken;
 
-use crate::claude::facts;
-use crate::lookup::Lookup;
+use crate::lookup::Cli;
 use crate::mcp::{
     Installer, JsonInstaller, MCP_CALL_TIMEOUT, OUTCOME_INSTALL_FAILED, OUTCOME_INSTALLED,
-    OUTCOME_NOT_FOUND,
+    OUTCOME_NOT_FOUND, install_status,
 };
 
 const TIMEOUT: Duration = Duration::from_secs(30);
@@ -26,8 +24,7 @@ const TIMEOUT: Duration = Duration::from_secs(30);
 const NOT_REGISTERED: &str = "No MCP server named";
 
 pub struct ClaudeInstaller {
-    lookup: Arc<Lookup>,
-    system_paths: Vec<PathBuf>,
+    cli: Cli,
 }
 
 #[derive(Serialize)]
@@ -60,17 +57,8 @@ fn outcome(outcome: &str, detail: impl Into<String>, probed: Vec<String>) -> Ins
 }
 
 impl ClaudeInstaller {
-    pub fn new(lookup: Arc<Lookup>, system_paths: Vec<PathBuf>) -> Self {
-        Self {
-            lookup,
-            system_paths,
-        }
-    }
-
-    /// Resolved at each call, so a CLI installed after [`Installer::status`] still works.
-    fn find(&self) -> kira_process::locate::Located {
-        let env = self.lookup.environ();
-        self.lookup.find(&facts::cli_spec(&env, &self.system_paths))
+    pub fn new(cli: Cli) -> Self {
+        Self { cli }
     }
 
     async fn run(
@@ -80,7 +68,7 @@ impl ClaudeInstaller {
         args: &[&str],
         extra_env: &[(String, String)],
     ) -> Result<(), (String, bool)> {
-        let mut env = self.lookup.environ();
+        let mut env = self.cli.environ();
         env.extend(
             extra_env
                 .iter()
@@ -114,7 +102,7 @@ impl ClaudeInstaller {
         server: &str,
         extra_env: &[(String, String)],
     ) -> InstallResult {
-        let found = self.find();
+        let found = self.cli.find();
         let Some(claude) = found.path else {
             return outcome(OUTCOME_NOT_FOUND, "", found.probed);
         };
@@ -132,14 +120,7 @@ impl ClaudeInstaller {
 
 impl Installer for ClaudeInstaller {
     fn status(&self) -> InstallStatus {
-        let found = self.find();
-        InstallStatus {
-            path: found
-                .path
-                .map(|path| path.display().to_string())
-                .unwrap_or_default(),
-            probed: found.probed,
-        }
+        install_status(self.cli.find())
     }
 
     fn install<'a>(

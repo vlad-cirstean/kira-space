@@ -69,6 +69,12 @@ pub fn harden_read_files(home: &Path) -> Vec<PathBuf> {
     .to_vec()
 }
 
+/// The `Edit` entry of a path pattern. One leading slash more than the pattern's own makes an
+/// absolute path.
+pub fn edit_entry(pattern: &str) -> String {
+    format!("Edit(/{pattern})")
+}
+
 /// The denials both providers return, in Kira's tool vocabulary.
 pub fn sandbox_denies(input: &SandboxDenyInput, spellings: Spellings<'_>) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -79,7 +85,7 @@ pub fn sandbox_denies(input: &SandboxDenyInput, spellings: Spellings<'_>) -> Vec
             input
                 .read
                 .iter()
-                .map(|root| format!("Edit(/{}/**)", root.display())),
+                .map(|root| edit_entry(&format!("{}/**", root.display()))),
         );
     }
     if !input.network_on {

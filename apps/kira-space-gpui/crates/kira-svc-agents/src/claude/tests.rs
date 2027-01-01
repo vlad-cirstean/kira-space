@@ -1,3 +1,4 @@
+use crate::interactive::{Interactive as _, InteractiveSpec};
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::fs;
@@ -14,8 +15,9 @@ use tokio_util::sync::CancellationToken;
 use super::*;
 use crate::headless::{ConfigScope, RunResult, STREAM_STDOUT, SandboxExec};
 use crate::lookup::{Environ, LoginShell};
-use crate::mcp::{OUTCOME_INSTALL_FAILED, OUTCOME_INSTALLED};
+use crate::mcp::{ListCommand as _, OUTCOME_INSTALL_FAILED, OUTCOME_INSTALLED};
 use crate::provider::AppConfig;
+use crate::sandbox::Sandboxed as _;
 
 fn claude(env: Env) -> Claude {
     let environ: Environ = Arc::new(move || env.clone());

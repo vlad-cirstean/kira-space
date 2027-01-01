@@ -1,18 +1,16 @@
 //! MCP wiring of the CLI: its documents, and the list of the user's own servers.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::LazyLock;
 
 use kira_process::run::Env;
 use kira_wire::harness::UserServer;
 use regex::Regex;
 use serde_json::{Value, json};
-use url::{Position, Url};
 
 use crate::claude::{env, facts};
 use crate::error::AgentError;
-use crate::mcp::{ListCommand, McpServer, status_word};
+use crate::mcp::{ListCommand, McpServer, program_name, status_word, url_host};
 
 /// One server line of `claude mcp list`: name, target, a status mark and the status.
 static LINE: LazyLock<Option<Regex>> =
@@ -82,9 +80,9 @@ fn parse(out: &str) -> Vec<UserServer> {
                 target.strip_suffix(" (HTTP)"),
                 target.strip_suffix(" (SSE)"),
             ) {
-                (Some(url), _) => ("http", host(url)),
-                (_, Some(url)) => ("sse", host(url)),
-                _ => ("stdio", program(target)),
+                (Some(url), _) => ("http", url_host(url)),
+                (_, Some(url)) => ("sse", url_host(url)),
+                _ => ("stdio", program_name(target)),
             };
             UserServer {
                 name: found[1].to_owned(),
@@ -94,19 +92,4 @@ fn parse(out: &str) -> Vec<UserServer> {
             }
         })
         .collect()
-}
-
-/// Host and port of `url`, without user info.
-fn host(url: &str) -> String {
-    Url::parse(url.trim())
-        .map(|url| url[Position::BeforeHost..Position::AfterPort].to_owned())
-        .unwrap_or_default()
-}
-
-fn program(command: &str) -> String {
-    let first = command.split(' ').next().unwrap_or_default();
-    Path::new(first).file_name().map_or_else(
-        || first.to_owned(),
-        |name| name.to_string_lossy().into_owned(),
-    )
 }

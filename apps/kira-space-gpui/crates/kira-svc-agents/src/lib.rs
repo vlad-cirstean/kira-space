@@ -16,6 +16,7 @@ pub mod mcp;
 pub mod opencode;
 pub mod provider;
 pub mod registry;
+mod roles;
 pub mod sandbox;
 pub mod spawn;
 pub mod user_servers;

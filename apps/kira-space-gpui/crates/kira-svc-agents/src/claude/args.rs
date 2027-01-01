@@ -11,7 +11,7 @@ use serde_json::Value;
 use crate::claude::facts::APPEND_SYSTEM_PROMPT_FILE;
 use crate::claude::hermetic;
 use crate::error::AgentError;
-use crate::headless::{ConfigScope, HeadlessSpec};
+use crate::headless::{ConfigScope, HeadlessSpec, RemoveOnDrop};
 use crate::interactive::{InteractiveSpec, Launch};
 
 const SETTINGS_CAP: u64 = 1 << 20;
@@ -78,20 +78,9 @@ fn merged_path(app: &Path) -> PathBuf {
     PathBuf::from(format!("{stem}.isolated.json"))
 }
 
-/// The merged settings file of one run, removed on drop.
-pub(super) struct Merged(PathBuf);
-
-impl Drop for Merged {
-    fn drop(&mut self) {
-        if let Err(error) = Service::host().remove(&self.0) {
-            tracing::warn!(scope = "harness", err = %error, "claude: merged settings left behind");
-        }
-    }
-}
-
 /// An isolated run with app settings and user servers takes one file, since a second `--settings`
 /// is ignored. The user-server keys win.
-pub(super) fn write_merged(spec: &HeadlessSpec) -> Result<Option<Merged>, AgentError> {
+pub(super) fn write_merged(spec: &HeadlessSpec) -> Result<Option<RemoveOnDrop>, AgentError> {
     let files = spec.app.as_ref().map(|app| &app.files);
     let Some(app) = app_file(files, "settings") else {
         return Ok(None);
@@ -111,7 +100,7 @@ pub(super) fn write_merged(spec: &HeadlessSpec) -> Result<Option<Merged>, AgentE
     let data =
         serde_json::to_vec(&document).map_err(|error| failed("app settings", error.to_string()))?;
     let path = merged_path(app);
-    let guard = Merged(path.clone());
+    let guard = RemoveOnDrop(path.clone());
     Service::host_private()
         .write(&path, &data, &WriteOptions::default())
         .map_err(|error| failed("write merged settings", error.to_string()))?;

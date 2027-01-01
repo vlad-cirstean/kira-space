@@ -5,10 +5,12 @@ use std::path::Path;
 use std::time::Duration;
 
 use futures_util::future::BoxFuture;
+use kira_process::locate::Located;
 use kira_process::run::Env;
 use kira_wire::door::{InstallResult, InstallStatus};
 use kira_wire::harness::UserServer;
 use tokio_util::sync::CancellationToken;
+use url::{Position, Url};
 
 use crate::error::AgentError;
 
@@ -116,6 +118,22 @@ pub fn status_word(text: &str) -> &'static str {
     }
 }
 
+/// Host and port of `url`, without user info; empty for text that is no URL.
+pub fn url_host(url: &str) -> String {
+    Url::parse(url.trim())
+        .map(|url| url[Position::BeforeHost..Position::AfterPort].to_owned())
+        .unwrap_or_default()
+}
+
+/// The base name of a command line's program.
+pub fn program_name(command: &str) -> String {
+    let first = command.split(' ').next().unwrap_or_default();
+    Path::new(first).file_name().map_or_else(
+        || first.to_owned(),
+        |name| name.to_string_lossy().into_owned(),
+    )
+}
+
 /// MCP wiring in the provider's formats.
 pub trait McpHost: Send + Sync {
     fn mcp_config(&self, servers: &[McpServer]) -> Result<Vec<u8>, AgentError>;
@@ -158,6 +176,17 @@ pub const OUTCOME_INSTALLED: &str = "installed";
 pub const OUTCOME_NOT_FOUND: &str = "notFound";
 /// The CLI was found and failed, or did not start.
 pub const OUTCOME_INSTALL_FAILED: &str = "installFailed";
+
+/// The state of an install over what the lookup found.
+pub fn install_status(found: Located) -> InstallStatus {
+    InstallStatus {
+        path: found
+            .path
+            .map(|path| path.display().to_string())
+            .unwrap_or_default(),
+        probed: found.probed,
+    }
+}
 
 /// Registers MCP servers with the agent's CLI. An attempt is a value a pane renders, never an
 /// error.

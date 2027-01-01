@@ -35,6 +35,63 @@ pub fn home(env: &Env) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
+/// `env` without the variables named in `names`.
+/// One agent CLI of a provider: where to look for it.
+#[derive(Clone)]
+pub struct Cli {
+    lookup: Arc<Lookup>,
+    system_paths: Vec<PathBuf>,
+    spec: fn(&Env, &[PathBuf]) -> CliSpec<'static>,
+}
+
+impl Cli {
+    pub fn new(
+        lookup: Arc<Lookup>,
+        system_paths: Vec<PathBuf>,
+        spec: fn(&Env, &[PathBuf]) -> CliSpec<'static>,
+    ) -> Self {
+        Self {
+            lookup,
+            system_paths,
+            spec,
+        }
+    }
+
+    pub fn environ(&self) -> Env {
+        self.lookup.environ()
+    }
+
+    /// Without the login shell, resolved at each call.
+    pub fn find(&self) -> Located {
+        self.lookup
+            .find(&(self.spec)(&self.environ(), &self.system_paths))
+    }
+
+    pub async fn require(
+        &self,
+        cancel: &CancellationToken,
+        bin: &str,
+    ) -> Result<PathBuf, AgentError> {
+        let spec = (self.spec)(&self.environ(), &self.system_paths);
+        self.lookup.require(cancel, &spec, bin).await
+    }
+
+    /// [`Cli::require`] for the program a run names.
+    pub async fn require_run(
+        &self,
+        cancel: &CancellationToken,
+        bin: Option<&Path>,
+    ) -> Result<PathBuf, AgentError> {
+        let bin = bin.map(Path::to_string_lossy).unwrap_or_default();
+        self.require(cancel, &bin).await
+    }
+}
+
+pub fn drop_env(mut env: Env, names: &[&str]) -> Env {
+    env.retain(|(name, _)| !names.iter().any(|drop| name == drop));
+    env
+}
+
 pub struct CliSpec<'a> {
     /// The command.
     pub name: &'a str,

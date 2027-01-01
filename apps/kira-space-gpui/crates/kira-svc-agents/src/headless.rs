@@ -1,16 +1,20 @@
 //! An unattended run and what it reports.
 
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::fmt;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use futures_util::future::BoxFuture;
 use kira_base::sync::lock;
+use kira_files::Service;
 use kira_process::lines::LineWriter;
+use kira_process::probe::{Fault, Output, step};
 use kira_process::roots::AGENTS;
 use kira_process::run::Env;
-use kira_process::shell::quote;
+use kira_process::shell::{self, quote};
+use kira_process::tool::{self, ToolError};
 use tokio_util::sync::CancellationToken;
 
 use crate::error::{AgentError, ErrorKind};
@@ -110,18 +114,123 @@ impl SandboxExec {
             .bin
             .as_ref()
             .map_or(DEFAULT_SANDBOX_BIN.into(), |bin| bin.to_string_lossy());
-        let mut words = vec!["/usr/bin/env".to_owned()];
-        for name in &self.unset {
-            words.extend(["-u".to_owned(), quote(name)]);
-        }
-        words.extend(
-            self.env
-                .iter()
-                .map(|(name, value)| quote(&format!("{name}={value}"))),
-        );
+        let mut words = env_words(&self.unset, &self.env);
         words.extend([quote(&bin), "-f".to_owned(), quote(&self.profile)]);
         words
     }
+}
+
+/// The words of an `env` command that removes `unset` and sets `set`.
+/// What no provider runs: `name` prefixes the refusal.
+pub fn check_spec(name: &str, spec: &HeadlessSpec) -> Result<(), AgentError> {
+    let refuse = |why: &str| Err(AgentError::failed(format!("{name}: {why}")));
+    if spec.timeout.is_zero() {
+        return refuse("HeadlessSpec.Timeout must be positive");
+    }
+    let app_mcp = spec
+        .app
+        .as_ref()
+        .is_some_and(|app| app.files.contains_key("mcp"));
+    if spec.isolated && app_mcp {
+        return refuse("an isolated run takes no app mcp file");
+    }
+    if spec.hermetic && !spec.user_mcp.is_empty() {
+        return refuse("a hermetic run loads no user MCP servers");
+    }
+    Ok(())
+}
+
+/// The argument list that runs `script` under the login shell `own` names.
+pub fn login_argv(own: &Env, script: &str) -> Vec<OsString> {
+    let (shell, login) = shell::resolve(
+        kira_process::env_value(own, "SHELL"),
+        kira_process::locate::is_executable,
+    );
+    shell::argv(&shell, login, script)
+}
+
+pub fn env_words(unset: &[String], set: &[(String, String)]) -> Vec<String> {
+    let mut words = vec!["/usr/bin/env".to_owned()];
+    for name in unset {
+        words.extend(["-u".to_owned(), quote(name)]);
+    }
+    words.extend(
+        set.iter()
+            .map(|(name, value)| quote(&format!("{name}={value}"))),
+    );
+    words
+}
+
+/// A file of one run, removed on drop.
+pub struct RemoveOnDrop(pub PathBuf);
+
+impl Drop for RemoveOnDrop {
+    fn drop(&mut self) {
+        if let Err(error) = Service::host().remove(&self.0) {
+            tracing::warn!(scope = "harness", err = %error, "agent: run file left behind");
+        }
+    }
+}
+
+/// Why a captured command gave no output.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CaptureError {
+    TimedOut,
+    Exit(i32),
+    Other(String),
+}
+
+impl fmt::Display for CaptureError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::TimedOut => f.write_str("timed out"),
+            Self::Exit(code) => write!(f, "exit code {code}"),
+            Self::Other(why) => f.write_str(why),
+        }
+    }
+}
+
+/// The stdout of a short command that gets no input.
+pub async fn capture(
+    cancel: &CancellationToken,
+    program: &Path,
+    args: &[OsString],
+    dir: Option<&Path>,
+    env: &Env,
+    limit: Duration,
+) -> Result<String, CaptureError> {
+    let mut stdout = Vec::new();
+    let out = &mut stdout;
+    let (_, fault) = step(cancel, limit, |token| async move {
+        let ran = tool::run_io(&token, program, args, dir, Some(env), &[]).await;
+        *out = ran.stdout;
+        ran.result.map(|()| Output::default())
+    })
+    .await;
+    match fault {
+        None => Ok(String::from_utf8_lossy(&stdout).into_owned()),
+        Some(Fault::Timeout) => Err(CaptureError::TimedOut),
+        Some(Fault::Start(ToolError::Exit { code, .. })) => Err(CaptureError::Exit(code)),
+        Some(Fault::Start(error)) => Err(CaptureError::Other(error.to_string())),
+        Some(Fault::Cancelled) => Err(CaptureError::Other(ToolError::Cancelled.to_string())),
+        Some(Fault::Exit) => Err(CaptureError::Other("exit".to_owned())),
+    }
+}
+
+/// [`capture`] of `script` under the login shell of `env`, as a terminal would run it.
+pub async fn capture_script(
+    cancel: &CancellationToken,
+    script: &str,
+    dir: Option<&Path>,
+    env: &Env,
+    limit: Duration,
+) -> Result<String, CaptureError> {
+    let (shell, login) = shell::resolve(
+        kira_process::env_value(env, "SHELL"),
+        kira_process::locate::is_executable,
+    );
+    let argv = shell::argv(&shell, login, script);
+    capture(cancel, &shell, &argv[1..], dir, env, limit).await
 }
 
 /// `text` in at most [`MAX_RESULT_TEXT`] bytes, a cut one ending with `…`.
