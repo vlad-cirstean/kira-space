@@ -96,6 +96,18 @@ fn unquoted(text: &str) -> &str {
     text.trim_matches(['\'', '"'])
 }
 
+/// The path of a text that starts with a quoted word, and what follows that word.
+fn leading_quoted(text: &str) -> Option<(&str, &str)> {
+    let quote = text.chars().next().filter(|c| matches!(c, '\'' | '"'))?;
+    text[1..].split_once(quote)
+}
+
+/// Whether a quoted word is followed by more words, so the text as a whole names no file.
+fn has_words_after(text: &str) -> bool {
+    leading_quoted(text)
+        .is_some_and(|(_, words)| words.starts_with(|c: char| c.is_ascii_whitespace()))
+}
+
 fn private(real: &Path, home: &Path) -> bool {
     let Ok(inside) = real.strip_prefix(home) else {
         return false;
@@ -177,6 +189,17 @@ impl Shipping<'_> {
             .map(|bytes| self.add(&shipped_name(local), bytes)))
     }
 
+    /// A hook or status line command: a quoted path that may have words after it, which stay.
+    fn command(&mut self, text: &mut String) -> Result<(), Error> {
+        let Some((path, words)) = leading_quoted(text) else {
+            return Ok(());
+        };
+        if let Some(host) = self.take(path)? {
+            *text = format!("sh {}{words}", quote(&host));
+        }
+        Ok(())
+    }
+
     /// Rewrites every string of the settings that is a file's path. Scripts run through `sh`, as
     /// the runner's file writes keep no mode.
     fn settings(&mut self, value: &mut Value) -> Result<(), Error> {
@@ -192,8 +215,13 @@ impl Shipping<'_> {
                 }
             }
             Value::Object(fields) => {
-                for item in fields.values_mut() {
-                    self.settings(item)?;
+                for (key, item) in fields.iter_mut() {
+                    match item {
+                        Value::String(text) if key == "command" && has_words_after(text) => {
+                            self.command(text)?;
+                        }
+                        item => self.settings(item)?,
+                    }
                 }
             }
             _ => {}

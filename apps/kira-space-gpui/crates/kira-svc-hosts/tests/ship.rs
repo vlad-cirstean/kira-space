@@ -120,6 +120,38 @@ fn settings_and_the_scripts_they_name() {
     );
 }
 
+/// The document the hooks write: the shim as each hook's command, and with `statusline` after it
+/// as the status line's.
+#[test]
+fn a_status_line_command_keeps_its_words() {
+    let m = Machine::new().expect("machine");
+    let shim = write(m.temp.join("hook shim.sh"), "#!/bin/sh");
+    let settings = write(
+        m.temp.join("settings.json"),
+        &serde_json::json!({
+            "hooks": {"Stop": [{"hooks": [
+                {"type": "command", "command": format!("'{shim}'"), "timeout": 5}
+            ]}]},
+            "statusLine": {"type": "command", "command": format!("'{shim}' statusline")},
+        })
+        .to_string(),
+    );
+    let got = m
+        .plan(&format!("agent --settings '{settings}'"))
+        .expect("plan");
+    assert_eq!(got.copies.len(), 2);
+    assert_eq!(names(&got)[0], "hook shim.sh");
+    assert_eq!(got.copies[1].name, "settings.json");
+    let host = format!("sh '{DIR}/{}'", got.copies[0].name);
+    let written: serde_json::Value =
+        serde_json::from_slice(&got.copies[1].bytes).expect("settings");
+    assert_eq!(written["hooks"]["Stop"][0]["hooks"][0]["command"], host);
+    assert_eq!(
+        written["statusLine"]["command"],
+        format!("{host} statusline")
+    );
+}
+
 #[test]
 fn nothing_outside_the_folders_leaves() {
     let m = Machine::new().expect("machine");
