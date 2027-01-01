@@ -1,5 +1,6 @@
 //! This CLI's hooks: a plugin it loads from a config folder of Kira's, and what the plugin posts.
 
+use kira_base::json::go_readable;
 use kira_wire::harness::{AgentEvent, EventKind};
 use serde::Deserialize;
 use serde_json::json;
@@ -49,7 +50,8 @@ fn kind(name: &str) -> Option<EventKind> {
 impl HookCodec for OpencodeHooks {
     fn decode_hook(&self, terminal_id: &str, body: &[u8]) -> Result<Option<HookEvent>, AgentError> {
         // The error says where the body broke, never what it held.
-        let request: Request = serde_json::from_slice(body).map_err(|error| {
+        // The plugin is JavaScript: a cut text may end in half of a surrogate pair.
+        let request: Request = serde_json::from_str(&go_readable(body)).map_err(|error| {
             AgentError::failed(format!(
                 "opencode hooks: decode hook: malformed body at line {} column {}",
                 error.line(),
@@ -121,5 +123,21 @@ impl HookHost for OpencodeHooks {
                 (HOOK_CONFIG_DIR_ENV.to_owned(), text(&paths.dir)?),
             ],
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_text_cut_inside_an_emoji_still_decodes() {
+        let body = br#"{"type":"session.idle","message":"done \ud83d"}"#;
+        let event = OpencodeHooks
+            .decode_hook("term-1", body)
+            .ok()
+            .flatten()
+            .expect("a tracked event");
+        assert_eq!(event.data.message, "done \u{fffd}");
     }
 }

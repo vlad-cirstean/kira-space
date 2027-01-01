@@ -3,6 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
+use kira_base::json::go_readable;
 use kira_wire::harness::{AgentEvent, EventKind};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -167,6 +168,9 @@ fn live_background(tasks: &[Task], event: &EventKind, agent_id: &str) -> i64 {
 
 impl HookCodec for ClaudeHooks {
     fn decode_hook(&self, terminal_id: &str, body: &[u8]) -> Result<Option<HookEvent>, AgentError> {
+        // The CLI cuts text by UTF-16 units, so a text may end in half of a pair.
+        let body = go_readable(body);
+        let body = body.as_bytes();
         let request: Request = parse(body)?;
         let name = text("hook_event_name", request.hook_event_name)?;
         if name == EventKind::KIRA_USAGE.0 {

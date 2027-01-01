@@ -71,6 +71,17 @@ fn messages_are_cut_on_a_character_boundary() {
     }
 }
 
+#[test]
+fn a_text_cut_inside_an_emoji_still_decodes() {
+    let body = br#"{"hook_event_name":"Stop","last_assistant_message":"done \ud83d"}"#;
+    let event = ClaudeHooks
+        .decode_hook("term-1", body)
+        .ok()
+        .flatten()
+        .expect("a tracked event");
+    assert_eq!(event.data.last_assistant_message, "done \u{fffd}");
+}
+
 /// The user's hooks, folders and status line stay, with Kira's in front.
 #[test]
 fn hooks_join_the_settings_kira_already_wrote() {
