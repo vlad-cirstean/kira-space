@@ -4505,6 +4505,7 @@ dependencies = [
  "hex",
  "kira-base",
  "kira-wire",
+ "percent-encoding",
  "regex",
  "serde_json",
  "tempfile",

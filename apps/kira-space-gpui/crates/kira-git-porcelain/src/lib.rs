@@ -19,6 +19,7 @@ pub mod records;
 pub mod ref_snapshot;
 pub mod reflog;
 pub mod refs;
+pub mod remote;
 pub mod review;
 pub mod show;
 pub mod stash;

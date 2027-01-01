@@ -642,7 +642,7 @@ apps/kira-space/internal/graphplane.TestPlane_DuplicateLiveIDKeepsFirst: P1038 p
 apps/kira-space/internal/graphplane.TestPlane_FrameCapEndsStream: P1038 port
 apps/kira-space/internal/graphplane.TestPlane_OpenErrorEndsStream: P1038 port
 apps/kira-space/internal/graphplane.TestPlane_StrictRefusalEndsLiveStreamOnce: P1038 port
-internal/gitremote.TestKey: P1028 port
+internal/gitremote.TestKey: P1028 ported kira-git-porcelain key_matches_go
 
 # testdata folders, with the phase that moves them
 apps/kira-space/internal/gitclient/porcelain/testdata: P1028

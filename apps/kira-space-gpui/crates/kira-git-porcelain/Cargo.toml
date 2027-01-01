@@ -10,6 +10,7 @@ flatbuffers.workspace = true
 hex.workspace = true
 kira-base.workspace = true
 kira-wire.workspace = true
+percent-encoding.workspace = true
 regex.workspace = true
 serde_json.workspace = true
 unicode-normalization.workspace = true
