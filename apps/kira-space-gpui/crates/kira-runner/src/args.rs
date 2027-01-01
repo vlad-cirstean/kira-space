@@ -5,6 +5,9 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use kira_runner_client::release;
+use semver::Version;
+
 use crate::USAGE;
 
 const GRACE: Duration = Duration::from_secs(3);
@@ -29,13 +32,22 @@ pub(crate) enum Command {
     Stop {
         home: Option<PathBuf>,
         grace: Duration,
-        keep: Option<String>,
+        /// Stop only the daemons of older releases.
+        below: Option<Below>,
     },
     PackBridge {
         service: String,
         repo: String,
     },
     KiraGit(Vec<String>),
+}
+
+/// `stop --below`.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Below {
+    pub(crate) version: Version,
+    /// Holds `<version>/kira-runner` where programs and state lie apart, as in a host container.
+    pub(crate) programs: Option<PathBuf>,
 }
 
 /// `args` with argument zero, which selects the git helper when it is named `kira-git`.
@@ -101,7 +113,7 @@ fn list(args: Vec<OsString>) -> Option<Command> {
 }
 
 fn stop(args: Vec<OsString>) -> Option<Command> {
-    let mut found = flags(args, &["home", "grace", "keep"])?;
+    let mut found = flags(args, &["home", "grace", "below", "programs"])?;
     if found.rest {
         return None;
     }
@@ -109,14 +121,21 @@ fn stop(args: Vec<OsString>) -> Option<Command> {
         Some(value) => duration(&value)?,
         None => GRACE,
     };
-    let keep = match found.take("keep") {
-        Some(value) => Some(value.into_string().ok()?),
+    let version = match found.take("below") {
+        Some(value) => Some(release(value.to_str()?)?),
+        None => None,
+    };
+    let programs = found.path("programs");
+    let below = match version {
+        Some(version) => Some(Below { version, programs }),
+        // A program folder is read only to check an older daemon's process.
+        None if programs.is_some() => return None,
         None => None,
     };
     Some(Command::Stop {
         home: found.path("home"),
         grace,
-        keep,
+        below,
     })
 }
 
@@ -233,10 +252,16 @@ mod tests {
             state: state(),
             idle,
         };
-        let stop = |home: Option<&str>, millis, keep: Option<&str>| Command::Stop {
+        let stop = |home: Option<&str>, millis, below: Option<Below>| Command::Stop {
             home: home.map(PathBuf::from),
             grace: Duration::from_millis(millis),
-            keep: keep.map(str::to_owned),
+            below,
+        };
+        let below = |programs: Option<&str>| {
+            Some(Below {
+                version: Version::new(0, 4, 10),
+                programs: programs.map(PathBuf::from),
+            })
         };
         let usage = Command::Usage(USAGE);
         let bridge_usage = Command::Usage(BRIDGE_USAGE);
@@ -270,9 +295,16 @@ mod tests {
             ("kira-runner list extra", &usage),
             ("kira-runner stop", &stop(None, 3000, None)),
             (
-                "kira-runner stop -home /h --grace=1s --keep 0.4.10",
-                &stop(Some("/h"), 1000, Some("0.4.10")),
+                "kira-runner stop -home /h --grace=1s --below 0.4.10",
+                &stop(Some("/h"), 1000, below(None)),
             ),
+            (
+                "kira-runner stop --below=v0.4.10 -programs /p",
+                &stop(None, 3000, below(Some("/p"))),
+            ),
+            ("kira-runner stop --below soon", &usage),
+            ("kira-runner stop --programs /p", &usage),
+            ("kira-runner stop --keep 0.4.10", &usage),
             // A value is taken as it is, whatever it starts with.
             (
                 "kira-runner stop --home -home",

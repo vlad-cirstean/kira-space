@@ -23,5 +23,5 @@ pub use git::{LINK_GIT_ENV, PackConn, refuse, run_pack_bridge, serve_pack};
 pub use kira_runner_proto::Driver;
 pub use launcher::{BIN_NAME, Daemon, Launcher, LocalTransport, Version, visit};
 pub use mcp::serve_mcp;
-pub use older::{FIRST_RUST, Older, StopFailure};
+pub use older::{FIRST_RUST, Older, StopFailure, release};
 pub use session::{Handler, Intercept, SeqStore, Session};

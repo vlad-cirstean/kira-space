@@ -51,26 +51,30 @@ pub struct Older {
 }
 
 /// `None` for a name that is no release, such as a development build's.
-fn release(name: &str) -> Option<Version> {
+pub fn release(name: &str) -> Option<Version> {
     release_version(&format!("v{}", name.strip_prefix('v').unwrap_or(name)))
 }
 
 impl Launcher {
     /// Ends every session of every running daemon of a release older than `below`, and the
     /// daemons. One that does not answer is signalled by the pid of its `state.json`, and only
-    /// while it holds its lock and that process runs the version's own program.
+    /// while it holds its lock and that process runs the version's own program:
+    /// `<programs>/<version>/kira-runner`, in the version's state folder without `programs`.
     pub async fn stop_older(
         &self,
         cancel: &CancellationToken,
         below: &Version,
         grace: Duration,
+        programs: Option<&Path>,
     ) -> Result<Vec<Older>, Error> {
         let mut stopped = Vec::new();
         for daemon in self.running()? {
             if release(&daemon.version).is_none_or(|version| version >= *below) {
                 continue;
             }
-            let outcome = self.stop_one(cancel, &daemon, grace).await;
+            let folder = programs.unwrap_or(&self.home).join(&daemon.version);
+            let program = folder.join(BIN_NAME);
+            let outcome = self.stop_one(cancel, &daemon, &program, grace).await;
             tracing::info!(
                 scope = "runner",
                 version = %daemon.version,
@@ -89,6 +93,7 @@ impl Launcher {
         &self,
         cancel: &CancellationToken,
         daemon: &Daemon,
+        program: &Path,
         grace: Duration,
     ) -> Result<Option<usize>, StopFailure> {
         let stop_all = async |conn: Conn| conn.stop_all(grace, true).await;
@@ -107,7 +112,7 @@ impl Launcher {
             if lock_free(&daemon.dir) {
                 return Ok(sessions);
             }
-            if let Err(failure) = send(&daemon.dir, signal) {
+            if let Err(failure) = send(&daemon.dir, program, signal) {
                 // It may have ended between the check above and the signal.
                 return match lock_free(&daemon.dir) {
                     true => Ok(sessions),
@@ -123,8 +128,8 @@ impl Launcher {
 }
 
 /// Signals the daemon of `dir`, after a check that the pid of its `state.json` still runs the
-/// program installed there.
-fn send(dir: &Path, signal: Signal) -> Result<(), StopFailure> {
+/// program at `program`.
+fn send(dir: &Path, program: &Path, signal: Signal) -> Result<(), StopFailure> {
     let system = |error: io::Error| StopFailure::System(error.kind());
     let files = Service::host_private();
     let pid = files
@@ -136,7 +141,7 @@ fn send(dir: &Path, signal: Signal) -> Result<(), StopFailure> {
         .filter(|pid| *pid > 1)
         .ok_or(StopFailure::NoPid)?;
     let program = files
-        .resolve(&dir.join(BIN_NAME))
+        .resolve(program)
         .map_err(|_| StopFailure::OtherProgram)?;
     let runs_it = kira_os::procs::list()
         .map_err(system)?

@@ -23,7 +23,8 @@ use crate::args::Command;
 
 const USAGE: &str = "usage: kira-runner daemon --state <dir> [--idle <duration>] | \
     --stdio [--state <dir>] | idle | list [--home <dir>] | \
-    stop [--home <dir>] [--grace <duration>] [--keep <version>] | version";
+    stop [--home <dir>] [--grace <duration>] \
+    [--below <version> [--programs <dir>]] | version";
 const FAILED: u8 = 1;
 const USAGE_CODE: u8 = 2;
 
@@ -62,7 +63,7 @@ pub fn run(args: impl IntoIterator<Item = OsString>, version: &str) -> ExitCode 
             Command::Stdio { state } => stdio::run(state, version).await,
             Command::Idle => idle::run().await,
             Command::List { home } => list::run(home).await,
-            Command::Stop { home, grace, keep } => stop::run(home, grace, keep).await,
+            Command::Stop { home, grace, below } => stop::run(home, grace, below).await,
             Command::PackBridge { service, repo } => bridge::run(&service, &repo, version).await,
             Command::KiraGit(args) => kira_git::run(args, version).await,
             Command::Daemon { state, idle } => {

@@ -15,6 +15,7 @@ kira-runner-daemon.workspace = true
 kira-runner-proto.workspace = true
 lexopt.workspace = true
 rustix = { workspace = true, features = ["process"] }
+semver.workspace = true
 tokio = { workspace = true, features = ["io-std", "io-util", "macros", "net", "signal", "time"] }
 tokio-util.workspace = true
 

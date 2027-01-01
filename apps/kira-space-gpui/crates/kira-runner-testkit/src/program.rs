@@ -78,16 +78,21 @@ fn on_rust() -> io::Result<bool> {
     }
 }
 
+/// A binary of this package, which cargo built for its tests.
+pub fn built(program: &str) -> io::Result<PathBuf> {
+    let variable = format!("CARGO_BIN_EXE_{program}");
+    std::env::var_os(&variable)
+        .map(PathBuf::from)
+        .ok_or_else(|| io::Error::other(format!("{variable} is not set: no such program")))
+}
+
 /// The program of `kind`. A Go one is built once per test process beside the test binary; a Rust
 /// one is this package's binary, which cargo built for its tests.
 pub async fn runner(kind: Kind) -> io::Result<PathBuf> {
     if let Some(program) = rust_program(kind)
         && on_rust()?
     {
-        let variable = format!("CARGO_BIN_EXE_{program}");
-        return std::env::var_os(&variable)
-            .map(PathBuf::from)
-            .ok_or_else(|| io::Error::other(format!("{variable} is not set: no such program")));
+        return built(program);
     }
     let (name, package, cell) = kind.build();
     cell.get_or_try_init(|| async move {
