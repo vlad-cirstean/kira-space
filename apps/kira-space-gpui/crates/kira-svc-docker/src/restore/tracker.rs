@@ -399,10 +399,7 @@ impl Tracker {
             out.push(seen);
         }
         let listed: HashSet<&str> = out.iter().map(|c| c.id.as_str()).collect();
-        let mut gone = self.inspected.keys(|_| true);
-        gone.retain(|id| !listed.contains(id.as_str()));
-        self.inspected
-            .forget(&gone.iter().map(String::as_str).collect::<Vec<_>>());
+        self.inspected.forget_unless(|id| listed.contains(id));
         out
     }
 

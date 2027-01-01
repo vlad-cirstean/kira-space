@@ -84,6 +84,11 @@ impl<V: Clone> Cache<V> {
         self.lock().clear();
     }
 
+    /// Forgets every key `listed` refuses: what is gone has no value to keep.
+    pub fn forget_unless(&self, listed: impl Fn(&str) -> bool) {
+        self.lock().retain(|key, _| listed(key));
+    }
+
     /// Keys, of any age, whose value passes `keep`.
     pub fn keys(&self, keep: impl Fn(&V) -> bool) -> Vec<String> {
         self.lock()
@@ -340,6 +345,9 @@ mod tests {
         assert_eq!(cache.keys(|ok| *ok), ["ok"]);
         cache.forget(&["ok", "missing"]);
         assert_eq!(cache.peek("ok"), None);
+        cache.forget_unless(|key| key != "bad");
+        assert_eq!(cache.peek("bad"), None);
+        get(&cache, "bad", false, &mut calls).await;
         cache.clear();
         assert_eq!(cache.peek("bad"), None);
     }
