@@ -81,6 +81,11 @@ func TestTerminalFileLinks(t *testing.T) {
 	}
 	windows := func() int { return len(app.WindowMgr.Log().OpenedKeyed) }
 
+	// A starting shell may hold the foreground from another directory, which resolving follows.
+	ready := filepath.Join(app.Work, "ready")
+	writeTerm(": > '" + ready + "'\r")
+	testx.WaitUntil(t, 30*time.Second, func() bool { _, err := os.Stat(ready); return err == nil })
+
 	t.Run("resolve against the start cwd", func(t *testing.T) {
 		args := bridge.OpenedFilesTerminalResolveArgs{
 			TerminalID: term,
