@@ -282,3 +282,37 @@ func TestSchemaMismatch(t *testing.T) {
 	}
 	_ = toClient.Close()
 }
+
+// A cancelled host call still hands over what the shell answers within the drain, and gives up
+// after it.
+func TestCancelledHostCallDrains(t *testing.T) {
+	started := make(chan struct{}, 1)
+	release := make(chan struct{})
+	defer close(release)
+	p := dial(t, client.Options{Host: func(ctx context.Context, _ string, args json.RawMessage) (any, error) {
+		var a hostcall.URLArgs
+		if err := json.Unmarshal(args, &a); err != nil {
+			return nil, err
+		}
+		started <- struct{}{}
+		<-ctx.Done()
+		if a.URL == "hangs" {
+			<-release
+		}
+		return hostcall.PathResult{Path: "printed before the stop"}, nil
+	}}, nil)
+	call := func(url string, drain time.Duration) (string, error) {
+		ctx, cancel := context.WithCancel(context.Background())
+		go func() { <-started; cancel() }()
+		var out hostcall.PathResult
+		err := p.server.CallDrain(ctx, hostcall.BrowserOpenURL, hostcall.URLArgs{URL: url}, &out, drain)
+		return out.Path, err
+	}
+
+	if got, err := call("stops", 20*time.Second); err != nil || got != "printed before the stop" {
+		t.Fatalf("drained answer: %q %v", got, err)
+	}
+	if got, err := call("hangs", 10*time.Millisecond); !errors.Is(err, context.Canceled) || got != "" {
+		t.Fatalf("no answer in the drain: %q %v", got, err)
+	}
+}

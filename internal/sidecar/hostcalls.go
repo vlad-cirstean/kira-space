@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/jsonx"
@@ -17,6 +18,12 @@ func unavailable(method string) error {
 // Call asks the shell to do method and decodes the answer into result, which may be nil. A closed
 // connection fails it; ctx ending tells the shell to stop.
 func (s *Server) Call(ctx context.Context, method string, args, result any) error {
+	return s.CallDrain(ctx, method, args, result, 0)
+}
+
+// CallDrain is Call for a method whose cancelled run still has something to report: after ctx ends
+// it waits up to drain for the shell's answer, and a result that arrives is the call's.
+func (s *Server) CallDrain(ctx context.Context, method string, args, result any, drain time.Duration) error {
 	b, err := json.Marshal(callMessage{T: tCall, Method: method, Args: args})
 	if err != nil {
 		return fmt.Errorf("sidecar: encode %s: %w", method, err)
@@ -41,23 +48,39 @@ func (s *Server) Call(ctx context.Context, method string, args, result any) erro
 	}
 	select {
 	case r := <-reply:
-		if r.err != nil {
-			return r.err
-		}
-		if result == nil {
-			return nil
-		}
-		if err := jsonx.Strict(r.value, result); err != nil {
-			slog.Error("sidecar: bad host call answer", "scope", "sidecar", "method", method, "reason", jsonx.Reason(err))
-			return ipcerr.Internal(method + ": bad answer from the desktop shell")
-		}
-		return nil
+		return r.decode(method, result)
 	case <-s.done:
 		return unavailable(method)
 	case <-ctx.Done():
 		s.sendMain(LaneHost, id, bareMessage{T: tCancel})
-		return ctx.Err()
 	}
+	if drain > 0 {
+		select {
+		case r := <-reply:
+			// An error answer only says the call was cancelled, which ctx says better.
+			if r.err == nil {
+				return r.decode(method, result)
+			}
+		case <-s.done:
+		case <-time.After(drain):
+		}
+	}
+	return ctx.Err()
+}
+
+// decode reads the answer into result, which may be nil.
+func (r hostReply) decode(method string, result any) error {
+	if r.err != nil {
+		return r.err
+	}
+	if result == nil {
+		return nil
+	}
+	if err := jsonx.Strict(r.value, result); err != nil {
+		slog.Error("sidecar: bad host call answer", "scope", "sidecar", "method", method, "reason", jsonx.Reason(err))
+		return ipcerr.Internal(method + ": bad answer from the desktop shell")
+	}
+	return nil
 }
 
 func (s *Server) hostAnswer(id uint64, m inbound, cause error) {

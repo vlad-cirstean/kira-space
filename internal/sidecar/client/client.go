@@ -52,7 +52,8 @@ type Options struct {
 	// Call or wait on an answer.
 	Event func(Event)
 	// Host answers the backend's host calls, each on its own goroutine; ctx ends when the backend
-	// cancels. An *ipcerr.Error is sent as is. Nil answers every call with an error.
+	// cancels, and what Host then returns is still sent. An *ipcerr.Error is sent as is. Nil answers
+	// every call with an error.
 	Host func(ctx context.Context, method string, args json.RawMessage) (any, error)
 	// Tap sees every whole message of both directions, concurrently; nil: none. The message must
 	// not be kept or changed.
@@ -485,7 +486,6 @@ func (c *Conn) host(id uint64, body []byte) error {
 	case sidecar.TypeCancel:
 		c.mu.Lock()
 		cancel := c.hosts[id]
-		delete(c.hosts, id)
 		c.mu.Unlock()
 		if cancel != nil {
 			cancel()
@@ -503,13 +503,11 @@ func (c *Conn) answerHost(ctx context.Context, id uint64, method string, args js
 	} else {
 		value, err = c.opts.Host(ctx, method, args)
 	}
+	// A cancelled call is answered too: the backend drops what it no longer waits for.
 	c.mu.Lock()
-	cancel, live := c.hosts[id]
+	cancel := c.hosts[id]
 	delete(c.hosts, id)
 	c.mu.Unlock()
-	if !live {
-		return // the backend cancelled and waits no more
-	}
 	defer cancel()
 	b, merr := hostAnswer(value, err)
 	if merr != nil {

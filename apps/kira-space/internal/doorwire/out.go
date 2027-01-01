@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/internal/sidecar"
@@ -11,6 +12,9 @@ import (
 
 // oversizeApproval is the reason an approval too large to send is denied.
 const oversizeApproval = "the approval is too large to show"
+
+// gitStopWait bounds the wait for what a stopped git printed.
+const gitStopWait = 3 * time.Second
 
 // wire is the block's end of the out door.
 type wire struct {
@@ -100,8 +104,12 @@ func (s scripts) Stop(ctx context.Context, a door.ScriptRunRef) (door.Empty, err
 func (g git) Plan(ctx context.Context, a door.GitPlanArgs) (door.GitPlan, error) {
 	return call[door.GitPlan](ctx, g.w, "DoorGit.Plan", a)
 }
+
+// Run keeps the outcome of a cancelled run, as the core's adapter returns it in process.
 func (g git) Run(ctx context.Context, a door.GitRunArgs) (door.GitOutcome, error) {
-	return call[door.GitOutcome](ctx, g.w, "DoorGit.Run", a)
+	var result door.GitOutcome
+	err := g.w.server.CallDrain(ctx, "DoorGit.Run", a, &result, gitStopWait)
+	return result, err
 }
 func (g git) ProtectedFiles(ctx context.Context, a door.GitProtectedArgs) (door.GitProtectedFiles, error) {
 	return call[door.GitProtectedFiles](ctx, g.w, "DoorGit.ProtectedFiles", a)
