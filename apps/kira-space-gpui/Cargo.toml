@@ -37,9 +37,7 @@ kira-messages = { path = "crates/kira-messages" }
 kira-ops = { path = "crates/kira-ops" }
 kira-query = { path = "crates/kira-query" }
 kira-review = { path = "crates/kira-review" }
-kira-runner-client = { path = "crates/kira-runner-client" }
 kira-runner-journal = { path = "crates/kira-runner-journal" }
-kira-runner-testkit = { path = "crates/kira-runner-testkit" }
 kira-service = { path = "crates/kira-service" }
 kira-svc-oplog = { path = "crates/kira-svc-oplog" }
 kira-svc-secrets = { path = "crates/kira-svc-secrets" }
