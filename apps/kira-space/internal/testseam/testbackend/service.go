@@ -296,7 +296,12 @@ func (t *Test) ExecuteWithoutOpID(ctx context.Context, a testseam.ExecuteWithout
 
 // wireExec puts the exec tool's limits behind the override, before anything serves.
 func (b *Backend) wireExec(w *appwire.Wired) {
-	b.execScale = w.DbMcp.ExecTimeCapScale
+	w.DbMcp.ExecTimeCapScale = func() float64 {
+		if scale := b.execScale.Load(); scale != nil {
+			return *scale
+		}
+		return 0
+	}
 	env := w.DbMcp.ExecEnv
 	if env == nil {
 		return
@@ -311,11 +316,7 @@ func (b *Backend) wireExec(w *appwire.Wired) {
 }
 
 func (t *Test) SetExec(_ context.Context, a testseam.SetExecArgs) error {
-	scale := t.b.execScale
-	if a.TimeCapScale != nil {
-		scale = *a.TimeCapScale
-	}
-	t.w().DbMcp.ExecTimeCapScale = scale
+	t.b.execScale.Store(a.TimeCapScale)
 	t.b.execPath.Store(a.SearchPath)
 	return nil
 }
