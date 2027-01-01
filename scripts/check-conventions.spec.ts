@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   agentBlockHits,
+  agentCredentialHits,
   brokenCommentHits,
   buttonVariantHits,
   clockReadHits,
@@ -840,6 +841,49 @@ describe('N33 credentials of the Rust Docker client', () => {
     expect(dockerCredentialHits(`${crate}/engine/client.rs`, transport)).toEqual([]);
     const byPath = 'let key = PrivateKeyDer::from_pem_file(key)?;';
     expect(dockerCredentialHits(`${crate}/engine/tls.rs`, byPath)).toEqual([]);
+  });
+});
+
+describe('N34 credentials of an agent CLI', () => {
+  const crates = 'apps/kira-space-gpui/crates';
+  const service = `${crates}/kira-svc-agents/src/claude/servers.rs`;
+
+  test('no credential file, login command or header', () => {
+    for (const line of [
+      'home.join(".claude.json")',
+      'dir.join("auth.json")',
+      'home.join(".local/share/opencode")',
+      'dir.join("opencode.json")',
+      'env.push(("OPENCODE_AUTH_CONTENT", value));',
+      '"exec claude mcp get name"',
+      'let args = ["mcp", "get", name];',
+      '"exec opencode auth list"',
+      'command.arg("providers");',
+      'headers.insert("Authorization", token);',
+    ]) {
+      expect(agentCredentialHits(service, line)).toHaveLength(1);
+    }
+  });
+
+  test('a sandbox names the places and reads nothing', () => {
+    const sandbox = `${crates}/kira-svc-agents/src/claude/sandbox.rs`;
+    expect(agentCredentialHits(sandbox, 'home.join(".claude.json")')).toEqual([]);
+    for (const line of [
+      'use kira_files::Service;',
+      'files.read(&path, 0)?;',
+      'files.open(&path)?;',
+      'std::fs::read(path)?;',
+    ]) {
+      expect(agentCredentialHits(sandbox, line)).toHaveLength(1);
+    }
+  });
+
+  test('only the OpenCode snippet names the header, with its placeholder', () => {
+    const install = `${crates}/kira-svc-agents/src/opencode/install.rs`;
+    const line = '"Authorization": "Bearer <token printed by helper>"';
+    expect(agentCredentialHits(install, line)).toEqual([]);
+    expect(agentCredentialHits(service, line)).toHaveLength(1);
+    expect(agentCredentialHits(install, '"Authorization": token')).toHaveLength(1);
   });
 });
 

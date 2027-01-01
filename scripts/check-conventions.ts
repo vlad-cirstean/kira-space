@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N33. Every hit fails; only N28 has a lower-only baseline.
+ * Code convention guard N1-N34. Every hit fails; only N28 has a lower-only baseline.
  *
  * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
  * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
@@ -88,6 +88,12 @@
  * N33 the Rust Docker client (`kira-svc-docker/src`) reads no credential: no `config.json`
  * literal, no `DockerCredentials`, no `connect_with_` but the custom transport, and no PEM reading
  * outside `engine/tls.rs`, which reads from a path only. The docker CLI owns its credentials.
+ *
+ * N34 the Rust agent crates (`kira-svc-agents/src`, `kira-svc-agentcfg/src`, outside tests) read no
+ * credential of an agent CLI: they name none of its credential or config files, run no command that
+ * prints or manages its logins, and write no `Authorization` header but the placeholder of the
+ * OpenCode install snippet. A file named `sandbox.rs` may name those files, to deny or allow them,
+ * and reads nothing at all. The CLI owns its credentials.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -125,7 +131,8 @@ export type Rule =
   | 'N30'
   | 'N31'
   | 'N32'
-  | 'N33';
+  | 'N33'
+  | 'N34';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -1654,6 +1661,35 @@ export function dockerCredentialHits(path: string, source: string): Hit[] {
   );
 }
 
+const N34_RUST = /^apps\/kira-space-gpui\/crates\/kira-svc-(?:agents|agentcfg)\/src\//;
+const N34_SANDBOX = /\/sandbox\.rs$/;
+const N34_SNIPPET = /\/kira-svc-agents\/src\/opencode\/install\.rs$/;
+const N34_PLACEHOLDER = /<token\b[^"]*>/;
+const N34_FILES = /\.claude\.json|\bauth\.json|\.local\/share\/opencode|\bopencode\.json\b/;
+const N34_COMMANDS =
+  /OPENCODE_AUTH_CONTENT|\bmcp get\b|"mcp",\s*"get"|\bopencode (?:auth|providers)\b|(?:\barg\(|\bargs\b|\bargv\b|\[)[^;\n]*"(?:auth|providers)"/;
+const N34_READS = /\bkira_files\b|\.read\(|\.open\(|\bstd::fs\b/;
+
+export function agentCredentialHits(path: string, source: string): Hit[] {
+  if (!N34_RUST.test(path) || /\/tests(?:\.rs$|\/)/.test(path)) return [];
+  const code = source.split(/^#\[cfg\(test\)\]\s*\nmod \w+ \{/m, 1)[0] ?? '';
+  const sandbox = N34_SANDBOX.test(path);
+  return code.split('\n').flatMap((line, i) => {
+    if (/^\s*\/\//.test(line)) return [];
+    const header =
+      line.includes('Authorization') && !(N34_SNIPPET.test(path) && N34_PLACEHOLDER.test(line));
+    const named = sandbox ? N34_READS.test(line) : N34_FILES.test(line);
+    if (!header && !named && !N34_COMMANDS.test(line)) return [];
+    return [
+      {
+        rule: 'N34',
+        path: `${path}:${i + 1}`,
+        message: 'an agent CLI owns its credentials; name no credential file or command of it',
+      },
+    ];
+  });
+}
+
 export function underTestHits(path: string, source: string): Hit[] {
   const rust = N26_RUST.test(path) && !N26_HOOK_OWNERS.test(path);
   if (!rust && !N26_SPEC.test(path)) return [];
@@ -1703,6 +1739,7 @@ function historyHits(): Hit[] {
     hits.push(...underTestHits(path, source));
     hits.push(...rustFileAccessHits(path, source));
     hits.push(...dockerCredentialHits(path, source));
+    hits.push(...agentCredentialHits(path, source));
     hits.push(...clockReadHits(path, source));
   }
   return hits;
