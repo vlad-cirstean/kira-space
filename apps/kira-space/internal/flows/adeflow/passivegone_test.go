@@ -1,4 +1,4 @@
-package adeflow
+package adeflow_test
 
 import (
 	"errors"
@@ -12,6 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -119,6 +120,8 @@ func TestPassiveGitWorktreeGone(t *testing.T) {
 
 	t.Run("a row with a running session waits", func(t *testing.T) {
 		f := newPassiveFixture(t, fakehost.New())
+		// The default fake agent exits at once; only a live one keeps its session running.
+		f.app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": {{Name: "sleep"}}}})
 		task, l := f.app.StartAgent(t, "Busy", f.rec, "feat/busy")
 		waitSession(t, f.app, l.SessionID, "running")
 		f.open(t)

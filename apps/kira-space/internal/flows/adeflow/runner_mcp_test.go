@@ -1,4 +1,4 @@
-package adeflow
+package adeflow_test
 
 import (
 	"context"
@@ -18,7 +18,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/runner/daemon"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -150,7 +149,7 @@ func TestAgentMCPSurvivesRestart(t *testing.T) {
 	app.RestartAfter(func(*sql.DB) {
 		for _, e := range []sessionEntry{agent, db} {
 			if code := proxyStatus(e.URL, bearerOf(e)); code != http.StatusServiceUnavailable {
-				t.Fatalf("%s while the desktop is down = %d, want 503 (%s)", e.URL, code, daemon.OfflineBody)
+				t.Fatalf("%s while the desktop is down = %d, want 503 (%s)", e.URL, code, `{"error":"Kira desktop offline"}`)
 			}
 		}
 	})

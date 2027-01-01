@@ -1,4 +1,4 @@
-package adeflow
+package adeflow_test
 
 import (
 	"context"
@@ -72,27 +72,6 @@ func replyItem(t *testing.T, reply map[string]any) map[string]any {
 		t.Fatalf("reply %v has no items", reply)
 	}
 	return items[0].(map[string]any)
-}
-
-// stateAction makes one state call with grant and returns its reply item.
-func stateAction(t *testing.T, app *wireapp.App, grant testseam.Grant, action string, args map[string]any) map[string]any {
-	t.Helper()
-	res, err := app.AgentTools(grant).CallTool(ctx, &mcp.CallToolParams{Name: "state", Arguments: map[string]any{"action": action, "args": args}})
-	if err != nil {
-		t.Fatalf("state %s: %v", action, err)
-	}
-	if res.IsError {
-		t.Fatalf("state %s: %s", action, resultText(res))
-	}
-	raw, err := json.Marshal(res.StructuredContent)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var reply map[string]any
-	if err := json.Unmarshal(raw, &reply); err != nil {
-		t.Fatalf("state %s: %v\n%s", action, err, raw)
-	}
-	return replyItem(t, reply)
 }
 
 // spawnTask calls create_task with a new grant and returns the pending answer.

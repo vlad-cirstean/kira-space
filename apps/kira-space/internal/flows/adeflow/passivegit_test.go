@@ -1,4 +1,4 @@
-package adeflow
+package adeflow_test
 
 import (
 	"path/filepath"
@@ -359,12 +359,4 @@ func TestPassiveBranchFollow(t *testing.T) {
 		t.Fatalf("rename made row %s, want the row %s renamed", row.ID, first.ID)
 	}
 	f.app.Contract(t, gitScenario, "AdeTaskService.Board#renamed", []adewire.Branch{row}, adoptMask)
-}
-
-// agentEvent feeds the tracker one hook event.
-func agentEvent(t *testing.T, app *wireapp.App, ev testseam.AgentEventArgs) {
-	t.Helper()
-	if err := app.Test.AgentEvent(ctx, ev); err != nil {
-		t.Fatalf("AgentEvent: %v", err)
-	}
 }

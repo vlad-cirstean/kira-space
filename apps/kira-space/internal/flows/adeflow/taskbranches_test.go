@@ -1,4 +1,4 @@
-package adeflow
+package adeflow_test
 
 import (
 	"os"

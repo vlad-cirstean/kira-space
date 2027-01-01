@@ -1,4 +1,4 @@
-package adeflow
+package adeflow_test
 
 import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
