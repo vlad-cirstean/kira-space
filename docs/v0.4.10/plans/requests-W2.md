@@ -34,3 +34,15 @@ One section per session, append only.
 - `Test.StartOperation({taskId, category, kind, subject, trigger, module})` returning the op id, starting an op on the app's log
   whose cancel finishes it as cancelled. `adeflow/spaceops_test.go` stays on the old harness until then: a fake git can hold
   only `worktree add` and `remove`, and no real held op records kind `fetch`, subject `origin`, trigger `mcp` with no repo.
+
+## Harness seams
+
+- `Test.StartOperation(testseam.StartOperationArgs{TaskID, Category, Kind, Subject, Trigger, Module})` returns
+  `StartOperationResult{OpID}`: a running, cancellable op on the app's log. `adeflow/spaceops_test.go` is on the wire
+  harness.
+- `Test.ExecuteWithoutOpID(testseam.ExecuteWithoutOpIDArgs{ConnectionID, Statements})` runs statements under no op id.
+  The engine stream refuses such a request (`opId is required`), so no raw stream call can do it.
+- `rig.Main` isolates git for the test process: its own global configuration, no system one, and none of the
+  variables `loginshell.ScrubGitEnv` drops. Builds keep the environment from before.
+- The typed `DockerService.Status` returns `(docker.Status, error)` (`addedError` in `cmd/genwire`). Other typed
+  methods whose bound method has no error still panic on a failed call.
