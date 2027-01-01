@@ -1,4 +1,5 @@
-//! The tables that move, read from the data file, and the rows of the shared ones that go with them.
+//! The tables that move, read from the data file, and the rows of the shared ones that go with
+//! them.
 
 use rusqlite::Connection;
 

@@ -355,7 +355,7 @@ mod tests {
         let before = counts(&kira);
 
         let after = |_| {};
-        let mut mover = BlockMove::new(home.path(), jiff::Timestamp::now(), &after);
+        let mut mover = BlockMove::new(home.path(), jiff::Timestamp::UNIX_EPOCH, &after);
         mover.page_cap = Some(1);
         let error = mover.prepare(&kira).unwrap_err();
 
