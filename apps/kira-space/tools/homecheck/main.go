@@ -1,6 +1,8 @@
 // Command homecheck counts the rows of a copy of a Kira Space home before and after the upgrade:
 //
-//	bun run home:check [--details <file>] <folder>
+//	bun run home:check [--details <file>] [--backend <program>] <folder>
+//
+// With --backend, `<program> upgrade --home <copy>` upgrades in place of the Go steps.
 //
 // It upgrades a private copy of the databases and config files and never starts the app, so nothing
 // follows the paths in the data. It prints table names and counts only, so the output is safe to
@@ -18,6 +20,7 @@ import (
 	"log/slog"
 	"maps"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -41,14 +44,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("homecheck", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	details := flags.String("details", "", "write table, column and salted key hash of each unexplained row to this file")
+	backend := flags.String("backend", "", "upgrade with this program in place of the Go steps")
 	if err := flags.Parse(args); err != nil {
 		return 2
 	}
 	if flags.NArg() != 1 {
-		fmt.Fprintln(stderr, "usage: homecheck [--details <file>] <folder>")
+		fmt.Fprintln(stderr, "usage: homecheck [--details <file>] [--backend <program>] <folder>")
 		return 2
 	}
-	unexplained, err := check(flags.Arg(0), *details, stdout)
+	by := upgrade
+	if *backend != "" {
+		by = upgradeBy(*backend)
+	}
+	unexplained, err := check(flags.Arg(0), *details, by, stdout)
 	switch {
 	case err != nil:
 		fmt.Fprintln(stderr, "homecheck:", err)
@@ -177,8 +185,19 @@ func upgrade(home string) error {
 	return errors.Join(sqlitex.Migrate(sqlDB, steps), sqlDB.Close())
 }
 
+// upgradeBy runs a backend's own upgrade command.
+func upgradeBy(program string) func(string) error {
+	return func(home string) error {
+		out, err := exec.Command(program, "upgrade", "--home", home).CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("%w: %s", err, strings.TrimSpace(string(out)))
+		}
+		return nil
+	}
+}
+
 // check returns the number of unexplained differences.
-func check(folder, details string, stdout io.Writer) (n int, err error) {
+func check(folder, details string, upgrade func(string) error, stdout io.Writer) (n int, err error) {
 	if err := refuse(folder); err != nil {
 		return 0, err
 	}

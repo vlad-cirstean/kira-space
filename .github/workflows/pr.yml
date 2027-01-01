@@ -165,6 +165,8 @@ jobs:
           git config --global user.name "CI"
           git config --global user.email "ci@kira-studio.test"
       - run: sh scripts/rust-check.sh
+      - name: Upgrade old homes with kira-headless
+        run: KIRA_TEST_BACKEND=rust go test ./apps/kira-space/internal/flows/upgradeflow -run '^(TestCommand|TestHomesComplete)'
 
   # The UI specs on the GPUI test host, no browser. One job: the suite takes less than the build
   # each shard would repeat.

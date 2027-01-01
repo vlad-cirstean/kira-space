@@ -86,6 +86,8 @@ func check(d *testopts.Document) error {
 	checkDbMcp(c, d.DbMcp)
 	checkSeams(c, d)
 	checkRunner(c, d.Runner)
+	// This program would ignore it, and a test would take that for a kill that did not happen.
+	c.require(d.Upgrade.StopAfter == "", "upgrade.stopAfter", "only kira-headless takes it")
 	return c.err
 }
 

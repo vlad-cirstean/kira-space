@@ -48,6 +48,14 @@ type Document struct {
 	Update         Update         `json:"update"`
 	Wayland        bool           `json:"wayland"`
 	HostSeams      HostSeams      `json:"hostSeams"`
+	Upgrade        Upgrade        `json:"upgrade"`
+}
+
+// Upgrade tunes the upgrade of the home. Only kira-headless takes it.
+type Upgrade struct {
+	// StopAfter kills the program after that point: a step's number, backup-copied, backup or
+	// closed.
+	StopAfter string `json:"stopAfter,omitempty"`
 }
 
 type Phone struct {

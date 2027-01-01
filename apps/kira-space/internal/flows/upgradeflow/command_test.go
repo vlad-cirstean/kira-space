@@ -1,0 +1,396 @@
+package upgradeflow_test
+
+import (
+	"encoding/json"
+	"errors"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strconv"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/oldhome"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
+	"github.com/kirathecat/kira-studio/internal/filelock"
+	"github.com/kirathecat/kira-studio/internal/sqlitex"
+)
+
+// `kira-headless upgrade --home` upgrades a home without starting a backend. The Go program has no
+// such command, so these skip on it.
+
+var headless = &rig.Program{Name: "kira-headless", Crate: "kira-headless"}
+
+func upgrader(t *testing.T) string {
+	t.Helper()
+	switch v := os.Getenv(wireapp.EnvBackend); {
+	case v == "rust":
+		return headless.Path(t)
+	case filepath.IsAbs(v):
+		return v
+	}
+	t.Skip("only kira-headless upgrades a home alone")
+	return ""
+}
+
+// unpacked is the home of tag in a folder of its own.
+func unpacked(t *testing.T, tag string) *oldhome.Home {
+	t.Helper()
+	root := t.TempDir()
+	dirs := oldhome.Dirs{
+		Root: root, Space: filepath.Join(root, "space"), User: filepath.Join(root, "user"),
+		Work: filepath.Join(root, "work"),
+	}
+	return oldhome.Unpack(t, tag, dirs)
+}
+
+// upgradeCommand is `upgrade --home home`, killing itself after stopAfter when that is set.
+func upgradeCommand(t *testing.T, program, home, stopAfter string, shell ...string) *exec.Cmd {
+	t.Helper()
+	args := append(shell, program, "upgrade", "--home", home)
+	cmd := exec.Command(args[0], args[1:]...)
+	cmd.Env = os.Environ()
+	cmd.Env = slices.DeleteFunc(cmd.Env, func(e string) bool { return strings.HasPrefix(e, wireapp.EnvOptions+"=") })
+	if stopAfter != "" {
+		doc, err := json.Marshal(testopts.Document{Version: testopts.Version, Upgrade: testopts.Upgrade{StopAfter: stopAfter}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(t.TempDir(), "options.json")
+		if err := os.WriteFile(path, doc, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cmd.Env = append(cmd.Env, wireapp.EnvOptions+"="+path)
+	}
+	return cmd
+}
+
+type ran struct {
+	code   int // -1 when a signal ended it
+	stderr string
+}
+
+func runUpgrade(t *testing.T, cmd *exec.Cmd) ran {
+	t.Helper()
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+	err := cmd.Run()
+	var exit *exec.ExitError
+	if err != nil && !errors.As(err, &exit) {
+		t.Fatal(err)
+	}
+	return ran{code: cmd.ProcessState.ExitCode(), stderr: stderr.String()}
+}
+
+func upgradeAlone(t *testing.T, program, home string) {
+	t.Helper()
+	if r := runUpgrade(t, upgradeCommand(t, program, home, "")); r.code != 0 {
+		t.Fatalf("exit %d: %s", r.code, r.stderr)
+	}
+}
+
+// backups are the folders below home/backups.
+func backups(t *testing.T, home string) []string {
+	t.Helper()
+	entries, err := os.ReadDir(filepath.Join(home, "backups"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, e := range entries {
+		out = append(out, e.Name())
+	}
+	return out
+}
+
+// sameRows fails unless b holds the databases a held: the versions and every row.
+func sameRows(t *testing.T, a, b *oldhome.State) {
+	t.Helper()
+	if !reflect.DeepEqual(a.Versions, b.Versions) {
+		t.Errorf("versions %v, want %v", b.Versions, a.Versions)
+	}
+	if !reflect.DeepEqual(a.Tables, b.Tables) {
+		t.Errorf("rows differ")
+	}
+}
+
+func pending(s *oldhome.State) bool {
+	for db, newest := range oldhome.Latest() {
+		if v, ok := s.Versions[db]; ok && v < newest {
+			return true
+		}
+	}
+	return false
+}
+
+// checkBackup wants one closed copy holding before, private to the user.
+func checkBackup(t *testing.T, home string, before *oldhome.State) {
+	t.Helper()
+	made := backups(t, home)
+	if !pending(before) {
+		if len(made) != 0 {
+			t.Errorf("nothing was pending, made %v", made)
+		}
+		return
+	}
+	if len(made) != 1 || !strings.HasPrefix(made[0], strconv.Itoa(before.Versions["kira.db"])+"-") {
+		t.Fatalf("backups %v, want one of version %d", made, before.Versions["kira.db"])
+	}
+	dir := filepath.Join(home, "backups", made[0])
+	copied := read(t, dir)
+	sameRows(t, before, copied)
+	if _, err := os.Stat(filepath.Join(dir, "backup.json")); err != nil {
+		t.Error(err)
+	}
+	checkMode(t, filepath.Dir(dir), 0o700)
+	checkMode(t, dir, 0o700)
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		checkMode(t, filepath.Join(dir, e.Name()), 0o600)
+	}
+}
+
+func checkMode(t *testing.T, path string, want fs.FileMode) {
+	t.Helper()
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := info.Mode().Perm(); got != want {
+		t.Errorf("%s has mode %o, want %o", path, got, want)
+	}
+}
+
+func TestCommandUpgradesEveryHome(t *testing.T) {
+	program := upgrader(t)
+	for _, tag := range oldhome.Tags {
+		t.Run(tag, func(t *testing.T) {
+			home := unpacked(t, tag).Space
+			before := read(t, home)
+			upgradeAlone(t, program, home)
+			after := read(t, home)
+			check(t, oldhome.Upgraded(before, after))
+			checkBackup(t, home, before)
+			checkMode(t, home, 0o700)
+			checkMode(t, filepath.Join(home, "kira.db"), 0o600)
+
+			made := backups(t, home)
+			upgradeAlone(t, program, home)
+			sameRows(t, after, read(t, home))
+			if again := backups(t, home); !slices.Equal(again, made) {
+				t.Errorf("a second run changed the backups: %v, then %v", made, again)
+			}
+		})
+	}
+}
+
+// finished runs the upgrade again on a home one was cut short on, and wants the whole result.
+func finished(t *testing.T, program, home string, before *oldhome.State) {
+	t.Helper()
+	upgradeAlone(t, program, home)
+	check(t, oldhome.Upgraded(before, read(t, home)))
+	checkBackup(t, home, before)
+}
+
+func TestCommandKilledAfterEachPoint(t *testing.T) {
+	program := upgrader(t)
+	h := unpacked(t, "v0.3.40")
+	before := read(t, h.Space)
+	var points []string
+	for _, step := range oldhome.SQLSteps {
+		if step.Version > before.Versions[step.DB] {
+			points = append(points, step.ID)
+		}
+	}
+	for _, point := range append(points, "backup-copied", "backup", "closed") {
+		t.Run(point, func(t *testing.T) {
+			h.Snapshot.Restore(t, h.Space)
+			cmd := upgradeCommand(t, program, h.Space, point)
+			r := runUpgrade(t, cmd)
+			status, ok := cmd.ProcessState.Sys().(syscall.WaitStatus)
+			if !ok || status.Signal() != syscall.SIGKILL {
+				t.Fatalf("not killed, exit %d: %s", r.code, r.stderr)
+			}
+			finished(t, program, h.Space, before)
+		})
+	}
+}
+
+func TestCommandKilled(t *testing.T) {
+	program := upgrader(t)
+	for _, tag := range []string{"v0.3.40", "v0.4.6"} {
+		t.Run(tag, func(t *testing.T) {
+			h := unpacked(t, tag)
+			before := read(t, h.Space)
+			began := time.Now()
+			upgradeAlone(t, program, h.Space)
+			took := time.Since(began)
+
+			early := 0
+			for i := 1; i <= kills; i++ {
+				after := took * time.Duration(i) / (kills + 1)
+				h.Snapshot.Restore(t, h.Space)
+				cmd := upgradeCommand(t, program, h.Space, "")
+				if err := cmd.Start(); err != nil {
+					t.Fatal(err)
+				}
+				time.Sleep(after)
+				_ = cmd.Process.Kill()
+				_ = cmd.Wait()
+				left := read(t, h.Space).Versions["kira.db"]
+				if left < oldhome.Latest()["kira.db"] {
+					early++
+				}
+				t.Logf("kill after %v of %v: version %d", after.Round(time.Millisecond), took.Round(time.Millisecond), left)
+				finished(t, program, h.Space, before)
+				if t.Failed() {
+					return
+				}
+			}
+			if early == 0 {
+				t.Errorf("no kill of %d fell before the last step", kills)
+			}
+		})
+	}
+}
+
+// underLimit runs the upgrade where no file can grow past blocks of 512 bytes, which stands in for a
+// full disk. The signal is ignored, so the write fails as it does there.
+func underLimit(t *testing.T, program, home string, blocks int) ran {
+	t.Helper()
+	script := `trap "" XFSZ; ulimit -f ` + strconv.Itoa(blocks) + `; exec "$0" "$@"`
+	r := runUpgrade(t, upgradeCommand(t, program, home, "", "sh", "-c", script))
+	if r.code != 0 && r.code != 1 {
+		t.Fatalf("under %d blocks: exit %d: %s", blocks, r.code, r.stderr)
+	}
+	return r
+}
+
+func TestCommandOnAFullDisk(t *testing.T) {
+	program := upgrader(t)
+	h := unpacked(t, "v0.3.40")
+	before := read(t, h.Space)
+
+	t.Run("at the copy", func(t *testing.T) {
+		failed := 0
+		for blocks := 64; ; blocks += blocks / 4 {
+			h.Snapshot.Restore(t, h.Space)
+			r := underLimit(t, program, h.Space, blocks)
+			if r.code == 0 {
+				break
+			}
+			if strings.Contains(r.stderr, "back up before the upgrade") {
+				failed++
+				if made := backups(t, h.Space); slices.Contains(made, "new") || slices.Contains(made, "open") {
+					t.Errorf("under %d blocks: the copy failed and left %v", blocks, made)
+				}
+				sameRows(t, before, read(t, h.Space))
+			}
+			finished(t, program, h.Space, before)
+			if t.Failed() {
+				t.Fatalf("under %d blocks: %s", blocks, r.stderr)
+			}
+		}
+		if failed == 0 {
+			t.Error("no limit stopped the copy")
+		}
+	})
+
+	// The steps write less than the copy holds, so the disk fills after a first run left the copy.
+	t.Run("at a step", func(t *testing.T) {
+		h.Snapshot.Restore(t, h.Space)
+		runUpgrade(t, upgradeCommand(t, program, h.Space, "141"))
+		if r := underLimit(t, program, h.Space, 16); r.code != 1 {
+			t.Fatalf("no step failed: %s", r.stderr)
+		}
+		finished(t, program, h.Space, before)
+	})
+}
+
+func setVersion(t *testing.T, home string, version int) {
+	t.Helper()
+	change(t, home, `UPDATE schema_version SET version = `+strconv.Itoa(version))
+}
+
+func change(t *testing.T, home string, statements ...string) {
+	t.Helper()
+	db, err := sqlitex.Open(filepath.Join(home, "kira.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := db.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}()
+	for _, s := range statements {
+		if _, err := db.Exec(s); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// refused wants exit 1 saying each of texts, with no copy made and no row changed.
+func refused(t *testing.T, program, home string, texts ...string) {
+	t.Helper()
+	before := read(t, home)
+	r := runUpgrade(t, upgradeCommand(t, program, home, ""))
+	if r.code != 1 {
+		t.Errorf("exit %d, want 1: %s", r.code, r.stderr)
+	}
+	for _, want := range texts {
+		if !strings.Contains(r.stderr, want) {
+			t.Errorf("stderr does not say %q: %s", want, r.stderr)
+		}
+	}
+	if made := backups(t, home); len(made) != 0 {
+		t.Errorf("made backups %v", made)
+	}
+	sameRows(t, before, read(t, home))
+}
+
+func TestCommandRefused(t *testing.T) {
+	program := upgrader(t)
+	for _, version := range []int{999, 139} {
+		t.Run(strconv.Itoa(version), func(t *testing.T) {
+			home := unpacked(t, "v0.3.40").Space
+			setVersion(t, home, version)
+			refused(t, program, home, "schema_version ("+strconv.Itoa(version)+")")
+		})
+	}
+	t.Run("held", func(t *testing.T) {
+		home := unpacked(t, "v0.3.40").Space
+		lock, ok, err := filelock.TryLock(filepath.Join(home, "app.lock"))
+		if err != nil || !ok {
+			t.Fatal(ok, err)
+		}
+		defer func() { _ = lock.Close() }()
+		refused(t, program, home, "another instance")
+	})
+}
+
+// The old app may have run between a copy and the first step: the copy is made again.
+func TestCommandCopiesAgainAnUnstartedUpgrade(t *testing.T) {
+	program := upgrader(t)
+	home := unpacked(t, "v0.3.40").Space
+	runUpgrade(t, upgradeCommand(t, program, home, "backup"))
+	if made := backups(t, home); !slices.Equal(made, []string{"open"}) {
+		t.Fatalf("backups %v, want open", made)
+	}
+	change(t, home, `CREATE TABLE since_the_copy (id INTEGER PRIMARY KEY) STRICT`, `INSERT INTO since_the_copy VALUES (1)`)
+	before := read(t, home)
+	finished(t, program, home, before)
+}
