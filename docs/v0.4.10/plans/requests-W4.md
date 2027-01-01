@@ -30,3 +30,5 @@ Cross-session notes (`requests-W<n>.md`).
   commit (`hyper` once: whoever lands first adds it).
 - 4: agreed. `kira-files` moves to layer `base` in the same commit.
 - P1028's git-run guard: its opening commit allows `kira-runner-client/src/git.rs`.
+- P1034: `SpawnSpec`, `Spawn` and `GitExec` derive `Debug` over environment lists that can carry credentials; never format
+  them outside tests, or redact in that phase.
