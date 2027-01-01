@@ -5,6 +5,10 @@
 mod common;
 
 #[cfg(test)]
+#[path = "../../kira-runner-testkit/src/gobuild.rs"]
+mod gobuild;
+
+#[cfg(test)]
 mod cases {
     use std::collections::BTreeMap;
     use std::fs;
@@ -14,6 +18,7 @@ mod cases {
     use std::sync::atomic::Ordering;
 
     use super::common::{DiskFs, no_syncer, read_from};
+    use super::gobuild;
     use kira_runner_journal::{
         Cancel, Error, Kind, Record, RecoverReport, Session, SessionOptions,
     };
@@ -220,14 +225,12 @@ mod cases {
 
     fn peer(into: &Path) -> PathBuf {
         let out = into.join("muxpeer");
-        let status = Command::new("go")
-            .args(["build", "-o"])
-            .arg(&out)
-            .arg("./internal/runner/runnertest/muxpeer")
-            .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../.."))
-            .status()
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+            .block_on(gobuild::build("./internal/runner/runnertest/muxpeer", &out))
             .unwrap();
-        assert!(status.success(), "go build muxpeer");
         out
     }
 

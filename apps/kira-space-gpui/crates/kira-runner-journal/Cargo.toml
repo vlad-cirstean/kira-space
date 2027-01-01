@@ -10,10 +10,13 @@ crc32c.workspace = true
 kira-base.workspace = true
 
 [dev-dependencies]
+kira-process.workspace = true
 proptest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
+tokio = { workspace = true, features = ["rt"] }
+tokio-util.workspace = true
 
 [lints]
 workspace = true

@@ -4752,10 +4752,13 @@ dependencies = [
  "backon",
  "crc32c",
  "kira-base",
+ "kira-process",
  "proptest",
  "serde",
  "serde_json",
  "tempfile",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
