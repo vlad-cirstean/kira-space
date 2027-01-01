@@ -92,6 +92,9 @@
       "async-channel": {
         "reviewed": "2026-12-22"
       },
+      "backon": {
+        "reviewed": "2027-01-01"
+      },
       "base64": {
         "reviewed": "2026-12-22"
       },
@@ -100,6 +103,9 @@
       },
       "core-foundation-sys": {
         "reviewed": "2026-12-27"
+      },
+      "crc32c": {
+        "reviewed": "2027-01-01"
       },
       "fancy-regex": {
         "reviewed": "2026-12-24"
@@ -184,6 +190,9 @@
       },
       "objc2-foundation": {
         "reviewed": "2026-12-26"
+      },
+      "proptest": {
+        "reviewed": "2027-01-01"
       },
       "qrcode": {
         "reviewed": "2026-12-24"
