@@ -16,6 +16,7 @@ pub mod shell;
 pub mod socket;
 pub mod start;
 pub mod stream;
+pub mod text;
 pub mod tool;
 pub mod user_env;
 

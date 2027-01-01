@@ -18,6 +18,7 @@ tempfile.workspace = true
 tokio = { workspace = true, features = ["process", "time"] }
 tokio-util.workspace = true
 tracing.workspace = true
+vte.workspace = true
 which.workspace = true
 
 [lints]

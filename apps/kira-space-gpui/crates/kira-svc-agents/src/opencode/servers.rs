@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use kira_process::run::Env;
+use kira_process::text::sanitize_line;
 use kira_wire::harness::UserServer;
 use regex::Regex;
 use serde_json::{Value, json};
@@ -13,7 +14,6 @@ use crate::error::AgentError;
 use crate::mcp::{ListCommand, McpServer, program_name, status_word, url_host};
 use crate::opencode::{env, facts, settings};
 
-static ANSI: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"\x1b\[[0-9;]*[A-Za-z]").ok());
 static SERVER: LazyLock<Option<Regex>> =
     LazyLock::new(|| Regex::new(r"^[•*]\s+\S\s+([A-Za-z0-9_.-]+)\s+(\S.*)$").ok());
 static DETAIL: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"^\|\s+(\S.*)$").ok());
@@ -76,16 +76,18 @@ impl ListCommand for ListServers {
 
 /// A server line, then an indented line with its URL or command.
 fn parse(out: &str) -> Option<Vec<UserServer>> {
-    let (Some(ansi), Some(server), Some(detail)) =
-        (ANSI.as_ref(), SERVER.as_ref(), DETAIL.as_ref())
-    else {
+    let (Some(server), Some(detail)) = (SERVER.as_ref(), DETAIL.as_ref()) else {
         return None;
     };
-    let out = ansi.replace_all(out, "");
+    let lines: Vec<String> = out
+        .split('\n')
+        .map(|line| sanitize_line(line.as_bytes()))
+        .collect();
+    let out = lines.join("\n");
     let mut servers: Vec<UserServer> = Vec::new();
     let mut open = false;
     for line in out.split('\n') {
-        let line = line.trim_end_matches(['\r', ' ']);
+        let line = line.trim_end_matches(' ');
         if let Some(found) = server.captures(line) {
             servers.push(UserServer {
                 name: found[1].to_owned(),

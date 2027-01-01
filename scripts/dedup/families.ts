@@ -771,6 +771,14 @@ export const FAMILIES: readonly Family[] = [
     lib: { go: /ptyfile\./ },
   },
   {
+    // A pattern that matches escape sequences: output as plain text has one owner.
+    id: 'escape-strip',
+    rs: {
+      body: /"\^?\\(?:x1[bB]|u\{0*1[bB]\})\\\[/,
+      notIn: /(?:^|\/)crates\/kira-process\/src\/text\.rs$/,
+    },
+  },
+  {
     // An agent CLI named as a program: the providers own how one is found and run.
     id: 'agent-cli',
     rs: {
