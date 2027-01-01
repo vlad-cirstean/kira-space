@@ -11,8 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
@@ -25,6 +24,16 @@ import (
 // tell the agent; runGit runs under the repo lock. Kira refuses no git action the owner did not
 // configure: what a gate used to check is a note.
 
+// The git operations the block classifies that the board treats apart.
+const (
+	gitOpRead       = "read"
+	gitOpFetch      = "fetch"
+	gitOpPull       = "pull"
+	gitOpPush       = "push"
+	gitOpPushDelete = "push.rm"
+	gitOpClone      = "clone"
+)
+
 type gitSite int
 
 const (
@@ -34,7 +43,7 @@ const (
 )
 
 type gitPlanned struct {
-	cmd  execcmd.GitCmd
+	cmd  door.GitCommand
 	site gitSite
 	dir  string
 	tc   *taskCtx
@@ -48,63 +57,73 @@ type gitPlanned struct {
 	declare bool
 }
 
+// GitExec is the board's git for exec, over the command the block parsed.
+type GitExec interface {
+	// PlanGit resolves and refuses before anything runs.
+	PlanGit(ctx context.Context, o door.GitOrigin, cmd door.GitCommand) (door.GitPlan, error)
+	// RunGit plans again under the repo lock, runs git, then reconciles the task's rows.
+	RunGit(ctx context.Context, o door.GitOrigin, cmd door.GitCommand) (door.GitOutcome, error)
+	// ProtectedFiles are the task's Kira-owned paths; a redirect must not reach what the sandbox
+	// denies.
+	ProtectedFiles(o door.GitOrigin) []string
+}
+
 // GitExec is the board's git for exec; TaskBoard.RunGit is the sandbox's spawn, so this seam is an
 // adapter.
-func (b *TaskBoard) GitExec() dbmcp.GitExec { return gitExec{b} }
+func (b *TaskBoard) GitExec() GitExec { return gitExec{b} }
 
 type gitExec struct{ b *TaskBoard }
 
-func (g gitExec) PlanGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []string) (dbmcp.GitPlan, error) {
+func (g gitExec) PlanGit(ctx context.Context, o door.GitOrigin, cmd door.GitCommand) (door.GitPlan, error) {
 	b := g.b
 	ctx = gitOrigin(ctx, o)
-	p, err := b.planGit(ctx, o, argv)
+	p, err := b.planGit(ctx, o, cmd)
 	if err != nil {
-		return dbmcp.GitPlan{}, err
+		return door.GitPlan{}, err
 	}
-	return dbmcp.GitPlan{Repo: p.nick, Dir: p.dir}, nil
+	return door.GitPlan{Repo: p.nick, Dir: p.dir}, nil
 }
 
-// ProtectedFiles implements dbmcp.GitExec: the task folder's Kira-owned files, as the sandbox
-// denies.
-func (g gitExec) ProtectedFiles(o dbmcp.ApprovalOrigin) []string {
+// ProtectedFiles implements GitExec: the task folder's Kira-owned files, as the sandbox denies.
+func (g gitExec) ProtectedFiles(o door.GitOrigin) []string {
 	if g.b.deps.FilesDir == "" || o.TaskID == "" {
 		return nil
 	}
 	return taskFolderDenyFiles(filepath.Join(g.b.deps.FilesDir, pathSegment(o.TaskID)))
 }
 
-// RunGit implements dbmcp.GitExec.
-func (g gitExec) RunGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []string) (dbmcp.GitOutcome, error) {
+// RunGit implements GitExec.
+func (g gitExec) RunGit(ctx context.Context, o door.GitOrigin, cmd door.GitCommand) (door.GitOutcome, error) {
 	ctx = gitOrigin(ctx, o)
-	return g.b.runGit(ctx, func() (*gitPlanned, error) { return g.b.planGit(ctx, o, argv) })
+	return g.b.runGit(ctx, func() (*gitPlanned, error) { return g.b.planGit(ctx, o, cmd) })
 }
 
 // runGit runs one planned command. A read runs without the repo lock. Any other command plans
 // again under it, as the first plan may be minutes old; a network command then runs after the lock
 // drops, so a slow remote stalls no other task of the repo. A clone site has no repo to lock.
-func (b *TaskBoard) runGit(ctx context.Context, plan func() (*gitPlanned, error)) (dbmcp.GitOutcome, error) {
+func (b *TaskBoard) runGit(ctx context.Context, plan func() (*gitPlanned, error)) (door.GitOutcome, error) {
 	first, err := plan()
 	if err != nil {
-		return dbmcp.GitOutcome{}, err
+		return door.GitOutcome{}, err
 	}
 	var declared string
 	if first.declare {
 		if _, err := b.DeclareRepos(ctx, first.tc.task.ID, []string{first.rec.ID}); err != nil {
-			return dbmcp.GitOutcome{}, err
+			return door.GitOutcome{}, err
 		}
 		declared = fmt.Sprintf(repoAddedNote, first.nick)
 		if first, err = plan(); err != nil {
-			return dbmcp.GitOutcome{}, err
+			return door.GitOutcome{}, err
 		}
 	}
 	p := first
 	var mu *sync.Mutex
-	if first.cmd.Op != execcmd.GitRead && first.site != siteClone {
+	if first.cmd.Op != gitOpRead && first.site != siteClone {
 		mu = b.repoMutex(first.rec.ID)
 		mu.Lock()
 		if p, err = plan(); err != nil {
 			mu.Unlock()
-			return dbmcp.GitOutcome{}, err
+			return door.GitOutcome{}, err
 		}
 		if onNetwork(p.cmd.Op) {
 			mu.Unlock()
@@ -124,7 +143,7 @@ func (b *TaskBoard) runGit(ctx context.Context, plan func() (*gitPlanned, error)
 		}
 		return out, err
 	}
-	if out.ExitCode == 0 && p.cmd.Op != execcmd.GitRead && p.site != siteClone {
+	if out.ExitCode == 0 && p.cmd.Op != gitOpRead && p.site != siteClone {
 		out.Notes = append(out.Notes, b.afterGit(ctx, p)...)
 	}
 	b.markStateDirty(p.tc.task.ID, true) // a git call is agent activity; its effect shows in state.yaml
@@ -134,17 +153,17 @@ func (b *TaskBoard) runGit(ctx context.Context, plan func() (*gitPlanned, error)
 // onNetwork reports a command that waits on a remote.
 func onNetwork(op string) bool {
 	switch op {
-	case execcmd.GitFetch, execcmd.GitPull, execcmd.GitPush, execcmd.GitPushDelete, execcmd.GitClone:
+	case gitOpFetch, gitOpPull, gitOpPush, gitOpPushDelete, gitOpClone:
 		return true
 	}
 	return false
 }
 
-func gitOrigin(ctx context.Context, o dbmcp.ApprovalOrigin) context.Context {
+func gitOrigin(ctx context.Context, o door.GitOrigin) context.Context {
 	return oplog.WithOrigin(ctx, oplog.Origin{Module: oplog.ModuleADE, Trigger: oplog.TriggerMCP, Label: "MCP exec", TaskID: o.TaskID})
 }
 
-func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOutcome, error) {
+func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (door.GitOutcome, error) {
 	env := []string{"GIT_EDITOR=true", "GIT_MERGE_AUTOEDIT=no"}
 	args := p.cmd.Argv
 	notes := slices.Clone(p.notes)
@@ -152,14 +171,14 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOut
 		// A hook is repo-controlled code a sandboxed agent can write, and exec runs it outside the
 		// sandbox.
 		args = append([]string{"-c", "core.hooksPath=" + hooksOff}, args...)
-		if p.cmd.Op != execcmd.GitRead {
+		if p.cmd.Op != gitOpRead {
 			notes = append(notes, hooksOffNote)
 		}
 	}
 	// A submodule's config and hooks are agent-written, and git would run its fetch or push outside
 	// the sandbox: no config default may recurse.
 	args = append([]string{"-c", "submodule.recurse=false", "-c", "fetch.recurseSubmodules=false", "-c", "push.recurseSubmodules=no"}, args...)
-	if p.cmd.Op == execcmd.GitPush {
+	if p.cmd.Op == gitOpPush {
 		// A bare --force-with-lease after a fetch still refuses a remote commit the agent never
 		// saw.
 		args = append([]string{"-c", "push.useForceIfIncludes=true"}, args...)
@@ -169,20 +188,20 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOut
 	}
 	entry, err := b.openRepo(ctx, p.rec.ID)
 	if err != nil {
-		return dbmcp.GitOutcome{}, err
+		return door.GitOutcome{}, err
 	}
 	kind := gitsession.GitRunWrite
 	switch p.cmd.Op {
-	case execcmd.GitRead:
+	case gitOpRead:
 		kind = gitsession.GitRunRead
-	case execcmd.GitFetch, execcmd.GitPush, execcmd.GitPushDelete:
+	case gitOpFetch, gitOpPush, gitOpPushDelete:
 		kind = gitsession.GitRunRemote
 	}
 	res, err := entry.RunGit(ctx, p.dir, args, env, kind)
 	if err != nil {
-		return dbmcp.GitOutcome{}, err
+		return door.GitOutcome{}, err
 	}
-	return dbmcp.GitOutcome{Stdout: string(res.Stdout), Stderr: string(res.Stderr), ExitCode: res.ExitCode, Truncated: res.StdoutTruncated, Notes: notes}, nil
+	return door.GitOutcome{Stdout: string(res.Stdout), Stderr: string(res.Stderr), ExitCode: res.ExitCode, Truncated: res.StdoutTruncated, Notes: notes}, nil
 }
 
 // hooksOffNote tells the agent a skipped hook is not a passed one.
@@ -200,17 +219,13 @@ func taskHardened(tc *taskCtx) bool {
 	return taskOwner(tc.task).Hardened()
 }
 
-func (b *TaskBoard) planGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []string) (*gitPlanned, error) {
-	cmd, err := execcmd.ParseGit(argv)
-	if err != nil {
-		return nil, err
-	}
+func (b *TaskBoard) planGit(ctx context.Context, o door.GitOrigin, cmd door.GitCommand) (*gitPlanned, error) {
 	tc, err := b.spaceCtx(o.TaskID)
 	if err != nil {
 		return nil, err
 	}
 	call := agentmcp.SpaceCall{TaskID: o.TaskID, RunID: o.RunID, StepID: o.StepID, SessionID: o.SessionID}
-	if cmd.Op == execcmd.GitClone {
+	if cmd.Op == gitOpClone {
 		return b.planClone(ctx, tc, call, cmd)
 	}
 	dir, err := gitFolder(o.Cwd, cmd.Dir)
@@ -438,7 +453,7 @@ func repoNick(tc *taskCtx, rec model.CodeRepo) string {
 // gitPrepare collects the notes; it refuses nothing.
 func (b *TaskBoard) gitPrepare(ctx context.Context, p *gitPlanned) error {
 	c := p.cmd
-	if p.site == siteClone || c.Op == execcmd.GitRead {
+	if p.site == siteClone || c.Op == gitOpRead {
 		return nil
 	}
 	live, err := b.deps.Tasks.BranchesLive()
@@ -490,7 +505,7 @@ func (b *TaskBoard) gitNotes(ctx context.Context, p *gitPlanned, live []model.Ad
 func gitNoteTargets(p *gitPlanned, live []model.AdeTaskBranch, add func(string)) (names []string) {
 	c := p.cmd
 	switch c.Op {
-	case execcmd.GitPush:
+	case gitOpPush:
 		names = []string{c.Branch, c.From}
 		if c.PlusRef {
 			add("note: +refspec force-updates the remote branch")
@@ -498,7 +513,7 @@ func gitNoteTargets(p *gitPlanned, live []model.AdeTaskBranch, add func(string))
 		if c.Lease && p.row != nil && p.row.Name == c.Branch && (p.row.Adopted || countNamed(live, p.rec.ID, c.Branch) != 1) {
 			add(fmt.Sprintf("note: branch %s is on several rows", c.Branch))
 		}
-	case execcmd.GitPushDelete:
+	case gitOpPushDelete:
 		names = []string{c.Branch}
 	}
 	return names
@@ -556,7 +571,7 @@ func (b *TaskBoard) removeClones(taskID string) {
 
 // planClone plans `git clone URL [NAME]` into the task's clones folder; the clone has no repo of
 // Kira's, so it runs outside the repo lock.
-func (b *TaskBoard) planClone(ctx context.Context, tc *taskCtx, call agentmcp.SpaceCall, cmd execcmd.GitCmd) (*gitPlanned, error) {
+func (b *TaskBoard) planClone(ctx context.Context, tc *taskCtx, call agentmcp.SpaceCall, cmd door.GitCommand) (*gitPlanned, error) {
 	root := b.cloneRoot(tc.task.ID)
 	if host, err := b.hostOfTask(tc.task.ID); err != nil {
 		return nil, err
@@ -586,24 +601,24 @@ func (b *TaskBoard) gitBinary(ctx context.Context) (string, error) {
 
 // runLoose runs a command of a clone site: no repo entry, no repo lock, no hooks, and only the
 // transports a clone URL may spell. The env allowlist beats any config in the clone.
-func (b *TaskBoard) runLoose(ctx context.Context, p *gitPlanned, args, env, notes []string) (dbmcp.GitOutcome, error) {
+func (b *TaskBoard) runLoose(ctx context.Context, p *gitPlanned, args, env, notes []string) (door.GitOutcome, error) {
 	git, err := b.gitBinary(ctx)
 	if err != nil {
-		return dbmcp.GitOutcome{}, err
+		return door.GitOutcome{}, err
 	}
 	pre := []string{"-c", "core.hooksPath=" + hooksOff, "-c", "core.sshCommand=ssh"}
 	protocols := "https:ssh"
 	// A clone made over loopback http keeps that remote; fetch and pull read the URL Kira wrote.
-	if p.cmd.Op != execcmd.GitClone || strings.HasPrefix(p.cmd.URL, "http://") {
+	if p.cmd.Op != gitOpClone || strings.HasPrefix(p.cmd.URL, "http://") {
 		protocols += ":http"
 	}
 	// The ceiling stops git discovering a repo above the clones folder, such as the user's home.
 	env = append(slices.Clone(env), "GIT_ALLOW_PROTOCOL="+protocols, "GIT_CEILING_DIRECTORIES="+evalDir(b.cloneRoot(p.tc.task.ID)))
 	res, err := gitclient.Run(ctx, b.deps.Runner, git, gitclient.Spec{
-		Dir: p.dir, Args: append(pre, args...), Env: env, Setsid: true, ReadOnly: p.cmd.Op == execcmd.GitRead, StdoutTail: gitsession.GitStdoutTail,
+		Dir: p.dir, Args: append(pre, args...), Env: env, Setsid: true, ReadOnly: p.cmd.Op == gitOpRead, StdoutTail: gitsession.GitStdoutTail,
 	})
 	if err != nil {
-		return dbmcp.GitOutcome{}, err
+		return door.GitOutcome{}, err
 	}
-	return dbmcp.GitOutcome{Stdout: string(res.Stdout), Stderr: string(res.Stderr), ExitCode: res.ExitCode, Truncated: res.StdoutTruncated, Notes: notes}, nil
+	return door.GitOutcome{Stdout: string(res.Stdout), Stderr: string(res.Stderr), ExitCode: res.ExitCode, Truncated: res.StdoutTruncated, Notes: notes}, nil
 }

@@ -72,7 +72,6 @@ type Old struct {
 	OpLog     *oplog.Log
 	Installer harness.MCPInstaller
 	UserEnv   *loginshell.UserEnv
-	ExecGit   *dbmcp.LateGit
 	// DockerContexts lists the docker contexts exec may name; nil until docker is built.
 	DockerContexts func() ([]docker.ContextInfo, error)
 	// AuditChanged tells the windows that a task's database audit trail changed.
@@ -139,12 +138,6 @@ func (b *Block) Deps() appcore.Deps { return b.oldDeps }
 
 // Router is the block's engine router.
 func (b *Block) Router() *adapterhost.Router { return b.deps.Router }
-
-// BindScripts gives the MCP server the script runs, which are built after the block. Call it before
-// Life.Start.
-func (b *Block) BindScripts(runs dbmcp.ScriptRunControl, scripts dbmcp.ScriptControl) {
-	b.DbMcp.Runs, b.DbMcp.Scripts = runs, scripts
-}
 
 // New builds the block; nothing listens or watches until Life.Start. Only a settings read and a
 // folder's static setup fail.
@@ -316,7 +309,8 @@ func (b *Block) buildAgentTools(o Options, envSecrets *environments.Secrets) {
 	broker.SetObserver(b.audit)
 	svc.API = agentAPI
 	svc.ExecEnv = execcmd.EnvOf(old.UserEnv)
-	svc.ExecGit = old.ExecGit
+	svc.Git = dbmcp.GitOver(o.Out.Git)
+	svc.Scripts, svc.Runs = dbmcp.ScriptsOver(o.Out.Scripts)
 	svc.OpLog = old.OpLog
 	svc.Kept = b.Kept
 	svc.ExecDockerContexts = old.DockerContexts

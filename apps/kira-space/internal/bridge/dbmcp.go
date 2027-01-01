@@ -41,8 +41,8 @@ type DbMcpService struct {
 	ExecTimeCapScale func() float64
 	// OpLog lists exec runs in the Operations panel; nil leaves exec unregistered.
 	OpLog *oplog.Log
-	// ExecGit runs git for task sessions; the board binds it after it is built.
-	ExecGit *dbmcp.LateGit
+	// Git runs git for task sessions; nil leaves git out.
+	Git dbmcp.GitExec
 	// Runs backs the script-run half of the operations tools.
 	Runs dbmcp.ScriptRunControl
 	// Scripts backs the script tools.
@@ -318,9 +318,7 @@ func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
 		Rules:        func() (execrules.Set, error) { return ExecRuleSet(s.Deps.Repos.Settings) },
 		Recorder:     ExecRecorder{Log: s.OpLog},
 	}
-	if s.ExecGit != nil {
-		cfg.Git = s.ExecGit
-	}
+	cfg.Git = s.Git
 	return cfg
 }
 

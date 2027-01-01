@@ -68,7 +68,7 @@ var bridgeFiles = map[string]string{
 	"harness":  "agent agentcontext agentport agentsettings agentusage",
 	"api":      "apiconfig apidata collections environments grpc grpchistory http responsehistory variables",
 	"studio":   "connectionconfig connections console datagrip filters maskreview maskrules queries schema tree studio_events studio_stream",
-	"mcpexec":  "dbmcp dbmcp_api dbmcp_exec dbmcp_scripts dbmcp_tables prepared",
+	"mcpexec":  "dbmcp dbmcp_api dbmcp_exec dbmcp_tables prepared",
 	"agentapi": "keptvars",
 	"approve":  "approvals prompts",
 	"git":      "gitcredential gitgraph gitservice gitservice_graph gitservice_review gitservice_writes gitwindows",

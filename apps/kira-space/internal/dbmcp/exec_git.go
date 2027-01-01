@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"sync"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -27,7 +26,7 @@ type GitOutcome struct {
 	Truncated bool
 }
 
-// GitExec runs git for task sessions; ade.TaskBoard implements it. dbmcp cannot import ade.
+// GitExec runs git for task sessions; GitOver serves it from the core.
 type GitExec interface {
 	// PlanGit resolves and refuses before anything runs.
 	PlanGit(ctx context.Context, o ApprovalOrigin, argv []string) (GitPlan, error)
@@ -36,57 +35,8 @@ type GitExec interface {
 	// ProtectedFiles are the task's Kira-owned paths; a redirect must not reach what the sandbox
 	// denies.
 	ProtectedFiles(o ApprovalOrigin) []string
-}
-
-// LateGit is a GitExec bound after the server exists; the task board is built later.
-type LateGit struct {
-	mu sync.RWMutex
-	g  GitExec
-}
-
-// Bind sets the implementation.
-func (l *LateGit) Bind(g GitExec) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.g = g
-}
-
-var errGitNotReady = errors.New("git is not ready yet")
-
-func (l *LateGit) get() (GitExec, error) {
-	l.mu.RLock()
-	defer l.mu.RUnlock()
-	if l.g == nil {
-		return nil, errGitNotReady
-	}
-	return l.g, nil
-}
-
-// PlanGit implements GitExec.
-func (l *LateGit) PlanGit(ctx context.Context, o ApprovalOrigin, argv []string) (GitPlan, error) {
-	g, err := l.get()
-	if err != nil {
-		return GitPlan{}, err
-	}
-	return g.PlanGit(ctx, o, argv)
-}
-
-// RunGit implements GitExec.
-func (l *LateGit) RunGit(ctx context.Context, o ApprovalOrigin, argv []string) (GitOutcome, error) {
-	g, err := l.get()
-	if err != nil {
-		return GitOutcome{}, err
-	}
-	return g.RunGit(ctx, o, argv)
-}
-
-// ProtectedFiles implements GitExec.
-func (l *LateGit) ProtectedFiles(o ApprovalOrigin) []string {
-	g, err := l.get()
-	if err != nil {
-		return nil
-	}
-	return g.ProtectedFiles(o)
+	// WriteProtected reports a path under root that only git writes.
+	WriteProtected(root, path string) bool
 }
 
 // git plans one classified git command against the task, applies the exec rules, runs and
@@ -154,10 +104,4 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 	}
 	text, cut := capUTF8(out.Stdout, execOutputMax)
 	return jsonResult(execOutput{ExitCode: out.ExitCode, Stdout: text, Stderr: out.Stderr, Truncated: cut || out.Truncated, Kira: out.Notes})
-}
-
-// Ready reports that an implementation is bound.
-func (l *LateGit) Ready() bool {
-	_, err := l.get()
-	return err == nil
 }

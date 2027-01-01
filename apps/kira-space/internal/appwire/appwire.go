@@ -341,7 +341,7 @@ type Wired struct {
 	OnWindowClosing []func(string)
 
 	proofShell *registryShell
-	execGit    *dbmcp.LateGit // bound to the task board once it exists
+	execGit    *lateGit // bound to the task board once it exists
 	block      *block.Block
 	blockIn    block.In
 	// authorizer is the one reveal gate; connections, variables and kept values share its grace

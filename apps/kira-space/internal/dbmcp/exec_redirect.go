@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/internal/agentsandbox"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
@@ -20,18 +19,20 @@ func (s *Server) redirectRefusal(o ApprovalOrigin, c execcmd.Cmd) string {
 	if err != nil {
 		return ""
 	}
-	if g, ok, perr := agentsandbox.ProbeGit(root); perr == nil && ok && g.WriteProtected(target.Path) {
+	e := s.cfg.Exec
+	if e == nil || e.Git == nil {
+		return ""
+	}
+	if e.Git.WriteProtected(root, target.Path) {
 		return fmt.Sprintf("exec refused: redirect %s %q lands in the git dir of this checkout, which only git writes. Redirect to a file outside it. %s", target.Op, target.As, execNothingRan)
 	}
-	if e := s.cfg.Exec; e != nil && e.Git != nil {
-		for _, f := range e.Git.ProtectedFiles(o) {
-			real := f
-			if dir, err := fileservice.Host().Resolve(filepath.Dir(f)); err == nil {
-				real = filepath.Join(dir, filepath.Base(f))
-			}
-			if real == target.Path {
-				return fmt.Sprintf("exec refused: redirect %s %q lands in a file Kira owns (%s). Redirect to another file. %s", target.Op, target.As, filepath.Base(f), execNothingRan)
-			}
+	for _, f := range e.Git.ProtectedFiles(o) {
+		real := f
+		if dir, err := fileservice.Host().Resolve(filepath.Dir(f)); err == nil {
+			real = filepath.Join(dir, filepath.Base(f))
+		}
+		if real == target.Path {
+			return fmt.Sprintf("exec refused: redirect %s %q lands in a file Kira owns (%s). Redirect to another file. %s", target.Op, target.As, filepath.Base(f), execNothingRan)
 		}
 	}
 	return ""

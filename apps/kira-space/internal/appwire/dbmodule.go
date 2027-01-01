@@ -13,7 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
@@ -31,7 +30,7 @@ func (w *Wired) wireBlock(deps *appcore.Deps, opts Options) error {
 	if w.authorizer == nil {
 		w.authorizer = localauth.New(time.Now, localauth.Evaluate, localauth.Available)
 	}
-	w.execGit = &dbmcp.LateGit{}
+	w.execGit = &lateGit{}
 	// Before the block, which sends to it.
 	w.dbSource = w.newDbSource()
 	w.dbSource.Start()
@@ -72,7 +71,7 @@ func (w *Wired) inProcessBlock(deps appcore.Deps, opts Options) func(blockcore.O
 			DB: opts.DB.DB, Cipher: opts.Cipher, Home: config.KiraSpaceHome(), Port: opts.DbMcpPort, Out: out,
 			Old: block.Old{
 				Deps: deps, Approvals: w.Approvals, OpLog: w.Git.opLog,
-				Installer: w.installer(opts), UserEnv: opts.UserEnv, ExecGit: w.execGit, DockerContexts: w.dockerContexts,
+				Installer: w.installer(opts), UserEnv: opts.UserEnv, DockerContexts: w.dockerContexts,
 				AuditChanged: func(taskID string) {
 					w.Emitter.Emit(adewire.ChannelDbAudit, adewire.DbAuditEvent{TaskID: taskID})
 				},
@@ -95,7 +94,6 @@ func (w *Wired) startBlock(opts Options) {
 	w.Docker = &bridge.DockerService{BoundService: docker.NewBoundService(deps.Events, dockerOptions(opts, deps.Repos.DockerRestore)...)}
 	docker.StartRestoreBound(w.Docker.BoundService)
 	// The ops tools read live runs, so the server starts after the run service.
-	w.block.BindScripts(bridge.NewScriptRunControl(w.runs), bridge.NewScriptControl(w.runs))
 	if _, err := w.blockIn.Life.Start(context.Background(), door.LifeStart{Texts: w.promptTexts()}); err != nil {
 		slog.Warn("start the block", "scope", "startup", "err", err)
 	}

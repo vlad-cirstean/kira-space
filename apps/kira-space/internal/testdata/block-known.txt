@@ -30,8 +30,6 @@ bridge/dbmcp_api.go -> storage/model/settings.go#DbMcp: P1015
 bridge/dbmcp_api.go -> storage/repos/settings.go#GetAll: P1015
 bridge/dbmcp_api.go -> storage/repos/settings.go#SettingsRepo: P1015
 bridge/dbmcp_exec.go -> oplog: P1015
-bridge/dbmcp_scripts.go -> internal/scriptruns: P1015
-bridge/dbmcp_scripts.go -> internal/scripts: P1015
 bridge/http.go -> storage/model/dbsettings.go#ApiSettings: P1015
 bridge/http.go -> storage/model/dbsettings.go#DisableCookieJar: P1015
 bridge/http.go -> storage/model/dbsettings.go#FollowRedirects: P1015

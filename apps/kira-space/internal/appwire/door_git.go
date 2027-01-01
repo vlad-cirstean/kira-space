@@ -2,8 +2,9 @@ package appwire
 
 import (
 	"context"
+	"sync"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/internal/agentsandbox"
@@ -14,44 +15,60 @@ type gitDoor struct{ w *Wired }
 
 var errGitNotReady = ipcerr.New(string(ipcerr.CodeUnavailable), "git is not ready yet")
 
-func gitOrigin(o door.GitOrigin) dbmcp.ApprovalOrigin {
-	return dbmcp.ApprovalOrigin{
-		Client: o.Client, Cwd: o.Cwd, SessionID: o.SessionID, TaskID: o.TaskID, StepID: o.StepID,
-		RunID: o.RunID, CallID: o.CallID,
-	}
+// lateGit holds the task board's git, which is built after the block.
+type lateGit struct {
+	mu sync.RWMutex
+	g  ade.GitExec
 }
 
-// Plan and Run parse argv again on the board; the block's parsed command is not needed here.
-func (d gitDoor) Plan(ctx context.Context, a door.GitPlanArgs) (door.GitPlan, error) {
-	if !d.w.execGit.Ready() {
-		return door.GitPlan{}, errGitNotReady
+func (l *lateGit) Bind(g ade.GitExec) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.g = g
+}
+
+func (l *lateGit) get() (ade.GitExec, error) {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	if l.g == nil {
+		return nil, errGitNotReady
 	}
-	p, err := d.w.execGit.PlanGit(ctx, gitOrigin(a.Origin), a.Argv)
+	return l.g, nil
+}
+
+func (d gitDoor) Plan(ctx context.Context, a door.GitPlanArgs) (door.GitPlan, error) {
+	g, err := d.w.execGit.get()
+	if err != nil {
+		return door.GitPlan{}, err
+	}
+	p, err := g.PlanGit(ctx, a.Origin, a.Command)
 	if err != nil {
 		return door.GitPlan{}, ipcerr.BadRequest(err.Error())
 	}
-	return door.GitPlan(p), nil
+	return p, nil
 }
 
 func (d gitDoor) Run(ctx context.Context, a door.GitRunArgs) (door.GitOutcome, error) {
-	if !d.w.execGit.Ready() {
-		return door.GitOutcome{}, errGitNotReady
+	g, err := d.w.execGit.get()
+	if err != nil {
+		return door.GitOutcome{}, err
 	}
 	if op := d.w.blockOps.op(a.OpID); op != nil {
 		ctx = oplog.WithOp(ctx, op)
 	}
-	out, err := d.w.execGit.RunGit(ctx, gitOrigin(a.Origin), a.Argv)
+	out, err := g.RunGit(ctx, a.Origin, a.Command)
 	if err != nil {
 		return door.GitOutcome{}, ipcerr.BadRequest(err.Error())
 	}
-	return door.GitOutcome(out), nil
+	return out, nil
 }
 
 func (d gitDoor) ProtectedFiles(_ context.Context, a door.GitProtectedArgs) (door.GitProtectedFiles, error) {
-	if !d.w.execGit.Ready() {
-		return door.GitProtectedFiles{}, errGitNotReady
+	g, err := d.w.execGit.get()
+	if err != nil {
+		return door.GitProtectedFiles{}, err
 	}
-	return door.GitProtectedFiles{Paths: d.w.execGit.ProtectedFiles(gitOrigin(a.Origin))}, nil
+	return door.GitProtectedFiles{Paths: g.ProtectedFiles(a.Origin)}, nil
 }
 
 func (d gitDoor) WriteProtected(_ context.Context, t door.GitWriteTarget) (door.GitWriteVerdict, error) {
