@@ -18,11 +18,36 @@ pub fn reclaim(conn: &Connection) -> Result<(), rusqlite::Error> {
     if freed <= THRESHOLD {
         return Ok(());
     }
-    conn.execute_batch(sql::INCREMENTAL_VACUUM)?;
+    // SQLite frees one page per step of this statement, so it is stepped to its end.
+    let mut statement = conn.prepare(sql::INCREMENTAL_VACUUM)?;
+    let mut rows = statement.query([])?;
+    while rows.next()?.is_some() {}
     tracing::info!(
         scope = "storage/maintenance",
         freed_bytes = freed,
         "reclaimed freed pages"
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reclaim_returns_every_freed_page() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "PRAGMA auto_vacuum=INCREMENTAL;
+             CREATE TABLE t(b);
+             INSERT INTO t VALUES (zeroblob(20 << 20));
+             DELETE FROM t;",
+        )
+        .unwrap();
+        reclaim(&conn).unwrap();
+        let free: i64 = conn
+            .query_row(sql::FREE_PAGES, [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(free, 0);
+    }
 }
