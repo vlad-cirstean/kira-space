@@ -271,14 +271,7 @@ func TestContexts(t *testing.T) {
 	app, d := boot(t)
 	svc := app.W.Docker
 
-	meta := fmt.Sprintf(`{"Name":"flow-ctx","Metadata":{"Description":"flow"},"Endpoints":{"docker":{"Host":%q,"SkipTLSVerify":false}}}`, d.Host)
-	dir := app.Home + "/.docker/contexts/meta/" + sha256Hex("flow-ctx")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(dir+"/meta.json", []byte(meta), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeContext(t, app.Home, "flow-ctx", d.Host)
 
 	ctxs, err := svc.Contexts()
 	if err != nil {

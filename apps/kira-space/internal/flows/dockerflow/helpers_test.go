@@ -4,6 +4,9 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -22,6 +25,19 @@ func boot(t *testing.T) (*wireapp.App, *rig.Docker) {
 	t.Helper()
 	d := rig.RequireDocker(t)
 	return wireapp.New(t), d
+}
+
+// writeContext adds a docker CLI context to the home, as `docker context create` does.
+func writeContext(t *testing.T, home, name, host string) {
+	t.Helper()
+	dir := filepath.Join(home, ".docker", "contexts", "meta", sha256Hex(name))
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	meta := fmt.Sprintf(`{"Name":%q,"Metadata":{"Description":"flow"},"Endpoints":{"docker":{"Host":%q,"SkipTLSVerify":false}}}`, name, host)
+	if err := os.WriteFile(filepath.Join(dir, "meta.json"), []byte(meta), 0o644); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // sleeper starts a labelled container that prints "ready" and sleeps; stops within a second.
