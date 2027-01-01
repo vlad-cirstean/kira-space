@@ -16,22 +16,24 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/httpclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
-func secretVar(t *testing.T, app *flowharness.App, name, value string) (collectionID, envID string) {
+func secretVar(t *testing.T, app *wireapp.App, name, value string) (collectionID, envID string) {
 	t.Helper()
 	col := app.SeedCollection(t, "c-"+name)
-	env := app.SeedEnvironment(t, "e-"+name, flowharness.APIVar{Name: name, Value: value, Secret: true})
+	env := app.SeedEnvironment(t, "e-"+name, wireapp.APIVar{Name: name, Value: value, Secret: true})
 	return col.ID, env.ID
 }
 
 func TestAuthHeaders(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 
 	if e := get(srv.URL + "/basic"); send(t, app, e).Status != 401 {
 		t.Error("/basic without credentials did not answer 401")
@@ -65,8 +67,8 @@ func TestAuthHeaders(t *testing.T) {
 }
 
 func TestBodies(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	last := func() flowharnessRequest {
 		reqs := srv.Requests()
 		return reqs[len(reqs)-1]
@@ -175,7 +177,7 @@ func TestBodies(t *testing.T) {
 	})
 
 	t.Run("200 MB body under a raised cap", func(t *testing.T) {
-		flowharness.Complete(t)
+		flowtest.Complete(t)
 		args := get(srv.URL + "/bytes?n=209715200")
 		args.Options.MaxResponseMb = new(300)
 		res := send(t, app, args)
@@ -186,8 +188,8 @@ func TestBodies(t *testing.T) {
 }
 
 func TestTimeoutAndCancel(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 
 	to := get(srv.URL + "/slow?ms=10000")
 	to.Options.RequestTimeoutMs = new(200)
@@ -227,7 +229,7 @@ func TestTimeoutAndCancel(t *testing.T) {
 }
 
 func TestTransportErrors(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -264,8 +266,8 @@ func TestTransportErrors(t *testing.T) {
 // J-HTTP-049: a form-data file is read at send time: a second send carries changed bytes, an
 // unreadable path fails before any request.
 func TestFormDataFileChangesBetweenSends(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	path := writeFile(t, "report.csv", []byte("id,qty\n1,3\n"))
 
 	partSHA := func(r flowharnessRequest) string {
@@ -333,8 +335,8 @@ func TestFormDataFileChangesBetweenSends(t *testing.T) {
 // J-HTTP-045: timeout 0 is no timeout, a per-request value beats the global, the response cap is
 // exact at its edge (0 = no cap).
 func TestTimeoutAndSizeSettings(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 
 	t.Run("timeout 0 stays alive until cancel", func(t *testing.T) {
 		a := get(srv.URL + "/slow?ms=90000")
@@ -408,8 +410,8 @@ func TestTimeoutAndSizeSettings(t *testing.T) {
 
 // J-HTTP-045: bodies that are not text come back flagged, never as mangled text.
 func TestOddResponseBodies(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 
 	for _, tc := range []struct {
 		name, hex, ct string

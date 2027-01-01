@@ -11,25 +11,26 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/httpclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 const secretToken = "tok-7f3a9c1e2b"
 
 func TestSendResolvesSecretsOnlyOnTheWire(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 
 	col, err := app.W.Collections.CreateCollection(bridge.CollectionsCreateCollectionArgs{Name: "api"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.BindCollection(t, col.ID, environments.BindingActive)
-	env := app.SeedEnvironment(t, "dev", flowharness.APIVar{Name: "token", Value: secretToken, Secret: true})
+	app.BindCollection(t, col.ID, wireapp.BindingActive)
+	env := app.SeedEnvironment(t, "dev", wireapp.APIVar{Name: "token", Value: secretToken, Secret: true})
 	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: env.ID}); err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +41,7 @@ func TestSendResolvesSecretsOnlyOnTheWire(t *testing.T) {
 	// Contract api-http, read by tests/ui/http-variables.spec.ts "a secret reference stays literal
 	// in the send args and the history list".
 	const sc = "api-http"
-	opts := flowharness.Replace(srv.URL, "<http>")
+	opts := flowtest.Replace(srv.URL, "<http>")
 	envs, err := app.W.Environments.List()
 	if err != nil {
 		t.Fatal(err)
@@ -51,9 +52,9 @@ func TestSendResolvesSecretsOnlyOnTheWire(t *testing.T) {
 		t.Fatal(err)
 	}
 	app.Contract(t, sc, "VariablesService.List", vars)
-	app.Contract(t, sc, "args:HttpService.Send", args, flowharness.Mask("opId", "tabId"), opts)
+	app.Contract(t, sc, "args:HttpService.Send", args, flowtest.Mask("opId", "tabId"), opts)
 	res := send(t, app, args)
-	app.Contract(t, sc, "HttpService.Send", res, opts, flowharness.Mask("elapsedMs", "bodyBytes"), flowharness.Omit("body", "headers", "wire"))
+	app.Contract(t, sc, "HttpService.Send", res, opts, flowtest.Mask("elapsedMs", "bodyBytes"), flowtest.Omit("body", "headers", "wire"))
 
 	reqs := srv.Requests()
 	if len(reqs) != 1 {
@@ -79,7 +80,7 @@ func TestSendResolvesSecretsOnlyOnTheWire(t *testing.T) {
 	if err != nil || len(entries) != 1 {
 		t.Fatalf("history entries = %d, err %v; want 1", len(entries), err)
 	}
-	app.Contract(t, sc, "ResponseHistoryService.List", entries, opts, flowharness.Mask("elapsedMs", "bodyBytes", "storedBytes"))
+	app.Contract(t, sc, "ResponseHistoryService.List", entries, opts, flowtest.Mask("elapsedMs", "bodyBytes", "storedBytes"))
 	snap, err := app.W.ResponseHistory.Get(bridge.ResponseHistoryIDArgs{ID: entries[0].ID})
 	if err != nil {
 		t.Fatal(err)
@@ -115,8 +116,8 @@ const echoSecret = "tok \"q\"/x+y=z 99"
 // Contract api-http-echo, read by tests/ui/studio/http-variables.spec.ts "a server echoing the
 // secret in every spelling shows only the placeholder".
 func TestSendMasksEchoedSecretSpellings(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 
 	j, _ := json.Marshal(echoSecret)
 	spellings := []string{
@@ -135,8 +136,8 @@ func TestSendMasksEchoedSecretSpellings(t *testing.T) {
 	args := get(srv.URL + "/forms?as=headers")
 	args.CollectionID, args.EnvironmentID = col, env
 	args.Headers = []httpclient.Header{{Name: "X-Echo", Value: "{{token}}"}}
-	opts := flowharness.Replace(srv.URL, "<http>")
-	app.Contract(t, "api-http-echo", "args:HttpService.Send", args, flowharness.Mask("opId", "tabId"), opts)
+	opts := flowtest.Replace(srv.URL, "<http>")
+	app.Contract(t, "api-http-echo", "args:HttpService.Send", args, flowtest.Mask("opId", "tabId"), opts)
 	res := send(t, app, args)
 
 	reqs := srv.Requests()
@@ -185,12 +186,12 @@ func TestSendMasksEchoedSecretSpellings(t *testing.T) {
 		mustNotContain(t, "database bytes", db, f)
 	}
 
-	app.Contract(t, "api-http-echo", "HttpService.Send", res, opts, flowharness.Mask("elapsedMs"), flowharness.Omit("wire"))
+	app.Contract(t, "api-http-echo", "HttpService.Send", res, opts, flowtest.Mask("elapsedMs"), flowtest.Omit("wire"))
 }
 
 func TestRedirects(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	payload := "payload-body"
 
 	for _, tc := range []struct {
@@ -297,8 +298,8 @@ func mustAtoi(t *testing.T, s string) int {
 // UI half: tests/ui/studio/http-request.spec.ts "cookie jar is opt-in per request" and "Clear
 // cookie jar asks first and clears".
 func TestCookieJar(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	cookieEcho := func(base string) map[string]string {
 		t.Helper()
 		res := send(t, app, get(base+"/cookie/echo"))
@@ -371,8 +372,8 @@ func TestCookieJar(t *testing.T) {
 }
 
 func TestTLSAndHTTPVersion(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTPS(t)
+	app := wireapp.New(t)
+	srv := rig.HTTPS(t)
 
 	e := sendErr(t, app, get(srv.URL+"/echo"))
 	if e.Code != string(httpclient.CodeTransport) || !strings.Contains(strings.ToLower(e.Message), "certificate") {
@@ -413,8 +414,8 @@ func TestTLSAndHTTPVersion(t *testing.T) {
 }
 
 func TestConcurrentSendsSharedJar(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	setApi(t, app, model.ApiPatch{DisableCookieJar: new(false)})
 
 	const n = 20
@@ -450,8 +451,8 @@ func TestConcurrentSendsSharedJar(t *testing.T) {
 
 // J-BC-070: a send in flight at quit leaves no history entry, and the relaunched app sends again.
 func TestRestartDropsInFlightSend(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	a := get(srv.URL + "/slow?ms=90000")
 	a.Options.RequestTimeoutMs = new(0)
 	sendCtx, exit := context.WithCancel(ctx)

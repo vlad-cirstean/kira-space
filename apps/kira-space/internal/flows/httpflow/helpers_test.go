@@ -4,17 +4,18 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/httpclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
@@ -30,7 +31,7 @@ func get(url string) bridge.HttpSendArgs {
 	return bridge.HttpSendArgs{OpID: newOp(), TabID: "tab-1", Method: "GET", URL: url}
 }
 
-func send(t *testing.T, app *flowharness.App, args bridge.HttpSendArgs) httpclient.Response {
+func send(t *testing.T, app *wireapp.App, args bridge.HttpSendArgs) httpclient.Response {
 	t.Helper()
 	res, err := app.W.Http.Send(ctx, args)
 	if err != nil {
@@ -39,7 +40,7 @@ func send(t *testing.T, app *flowharness.App, args bridge.HttpSendArgs) httpclie
 	return res
 }
 
-func sendErr(t *testing.T, app *flowharness.App, args bridge.HttpSendArgs) *ipcerr.Error {
+func sendErr(t *testing.T, app *wireapp.App, args bridge.HttpSendArgs) *ipcerr.Error {
 	t.Helper()
 	_, err := app.W.Http.Send(ctx, args)
 	if err == nil {
@@ -52,7 +53,7 @@ func sendErr(t *testing.T, app *flowharness.App, args bridge.HttpSendArgs) *ipce
 	return ie
 }
 
-func setApi(t *testing.T, app *flowharness.App, patch model.ApiPatch) {
+func setApi(t *testing.T, app *wireapp.App, patch model.ApiPatch) {
 	t.Helper()
 	if _, err := app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{Api: &patch}}); err != nil {
 		t.Fatalf("Settings.Set: %v", err)
@@ -60,7 +61,7 @@ func setApi(t *testing.T, app *flowharness.App, patch model.ApiPatch) {
 }
 
 // waitOp returns the op-log row of opID once it left "running".
-func waitOp(t *testing.T, app *flowharness.App, opID string) oplog.Record {
+func waitOp(t *testing.T, app *wireapp.App, opID string) oplog.Record {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for {
@@ -81,7 +82,7 @@ func waitOp(t *testing.T, app *flowharness.App, opID string) oplog.Record {
 }
 
 // dbBytes is every byte of the app database, WAL included.
-func dbBytes(t *testing.T, app *flowharness.App) []byte {
+func dbBytes(t *testing.T, app *wireapp.App) []byte {
 	t.Helper()
 	var all []byte
 	err := filepath.WalkDir(app.SpaceHome, func(p string, d os.DirEntry, err error) error {
@@ -122,7 +123,7 @@ func writeFile(t *testing.T, name string, data []byte) string {
 	return p
 }
 
-type flowharnessRequest = flowharness.Request
+type flowharnessRequest = rig.Request
 
 type errBox struct{ err error }
 

@@ -4,23 +4,25 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/httpclient"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // J-HTTP-048 (OQ-API-2): a {{name}} no variable defines blocks the send before any request leaves.
 func TestUnresolvedVariableBlocksSend(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	const sc = "api-http-unresolved"
-	opts := flowharness.Replace(srv.URL, "<http>")
+	opts := flowtest.Replace(srv.URL, "<http>")
 
 	args := get(srv.URL + "/echo/{{missing}}")
 	args.Method = "POST"
 	args.Headers = []httpclient.Header{{Name: "X-A", Value: "{{nope}}"}}
 	args.Body = httpclient.Body{Mode: "raw", Raw: `{"a":"{{gone}}"}`}
-	app.Contract(t, sc, "args:HttpService.Send", args, flowharness.Mask("opId", "tabId"), opts)
+	app.Contract(t, sc, "args:HttpService.Send", args, flowtest.Mask("opId", "tabId"), opts)
 
 	e := sendErr(t, app, args)
 	for _, name := range []string{"missing", "nope", "gone"} {

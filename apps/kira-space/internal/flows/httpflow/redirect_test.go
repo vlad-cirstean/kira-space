@@ -6,21 +6,22 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/httpclient"
 )
 
 // J-HTTP-041: typed headers (secret-looking or not) never follow a redirect that changes origin.
 func TestRedirectOriginChangeStripsTypedHeaders(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
-	tls := flowharness.HTTPS(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
+	tls := rig.HTTPS(t)
 
 	secrets := []httpclient.Header{
 		{Name: "X-Api-Key", Value: "k-secret"}, {Name: "PRIVATE-TOKEN", Value: "p-secret"},
 		{Name: "Authorization", Value: "Bearer a-secret"}, {Name: "Cookie", Value: "sid=c-secret"},
 	}
-	leaked := func(t *testing.T, r flowharness.Request) {
+	leaked := func(t *testing.T, r rig.Request) {
 		t.Helper()
 		for _, h := range secrets {
 			if v := r.Header.Get(h.Name); v != "" {
@@ -55,7 +56,7 @@ func TestRedirectOriginChangeStripsTypedHeaders(t *testing.T) {
 	})
 
 	t.Run("port change strips", func(t *testing.T) {
-		other := flowharness.HTTP(t)
+		other := rig.HTTP(t)
 		args := get(srv.URL + "/redirect?n=0&code=302&to=" + url.QueryEscape(other.URL+"/echo"))
 		args.Headers = secrets
 		send(t, app, args)
@@ -94,8 +95,8 @@ func TestRedirectOriginChangeStripsTypedHeaders(t *testing.T) {
 
 // J-HTTP-044: redirect bound edges; the bound clamps to 0..100.
 func TestRedirectLimits(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 
 	for _, tc := range []struct {
 		name    string

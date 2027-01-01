@@ -10,8 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/httpclient"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // Same scenario as tests/ui/http-curl.spec.ts "an imported curl sends as written, and copy-as-curl
@@ -20,11 +22,11 @@ func TestCurlReplayMatchesSend(t *testing.T) {
 	if _, err := exec.LookPath("curl"); err != nil {
 		t.Skip("curl binary not installed")
 	}
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	const sc = "api-curl"
 	const body = `{"sku":"A-1","qty":3}`
-	opts := flowharness.Replace(srv.URL, "<http>")
+	opts := flowtest.Replace(srv.URL, "<http>")
 
 	imported := fmt.Sprintf(`curl -X POST '%s/echo?src=curl' -H 'Content-Type: application/json' -H 'X-Flow-Probe: p249' -d '%s'`, srv.URL, body)
 	app.Contract(t, sc, "curl:import", imported, opts)
@@ -33,9 +35,9 @@ func TestCurlReplayMatchesSend(t *testing.T) {
 	args.Method = "POST"
 	args.Headers = []httpclient.Header{{Name: "Content-Type", Value: "application/json"}, {Name: "X-Flow-Probe", Value: "p249"}}
 	args.Body = httpclient.Body{Mode: "code", Code: body, CodeLanguage: "json", URLEncoded: []httpclient.Field{}, FormData: []httpclient.FormField{}}
-	app.Contract(t, sc, "args:HttpService.Send", args, flowharness.Mask("opId", "tabId"), opts)
+	app.Contract(t, sc, "args:HttpService.Send", args, flowtest.Mask("opId", "tabId"), opts)
 	res := send(t, app, args)
-	app.Contract(t, sc, "HttpService.Send", res, opts, flowharness.Mask("elapsedMs", "bodyBytes"), flowharness.Omit("body", "headers", "wire"))
+	app.Contract(t, sc, "HttpService.Send", res, opts, flowtest.Mask("elapsedMs", "bodyBytes"), flowtest.Omit("body", "headers", "wire"))
 
 	generated := fmt.Sprintf("curl -L '%s/echo?src=curl' \\\n  -H 'Content-Type: application/json' \\\n  -H 'X-Flow-Probe: p249' \\\n  --data-raw '%s'", srv.URL, body)
 	app.Contract(t, sc, "curl:generated", generated, opts)
@@ -66,11 +68,11 @@ func TestCurlCopyEveryBodyMode(t *testing.T) {
 	if _, err := exec.LookPath("curl"); err != nil {
 		t.Skip("curl binary not installed")
 	}
-	app := flowharness.New(t)
-	srv := flowharness.HTTP(t)
+	app := wireapp.New(t)
+	srv := rig.HTTP(t)
 	csv := writeFile(t, "report.csv", []byte("id,qty\n1,3\n"))
 	bin := writeFile(t, "blob.bin", []byte{0x00, 0x01, 0xfe, 0xff, 'k', 'i', 'r', 'a'})
-	opts := []flowharness.ContractOption{flowharness.Replace(srv.URL, "<http>"), flowharness.Replace(csv, "<csv-file>"), flowharness.Replace(bin, "<blob-file>")}
+	opts := []flowtest.ContractOption{flowtest.Replace(srv.URL, "<http>"), flowtest.Replace(csv, "<csv-file>"), flowtest.Replace(bin, "<blob-file>")}
 
 	hdr := []httpclient.Header{{Name: "X-Mode", Value: ""}}
 	cases := []struct {
@@ -142,9 +144,9 @@ func TestCurlCopyEveryBodyMode(t *testing.T) {
 
 // samePartsOf compares two multipart requests part by part (name, filename, type, bytes);
 // boundaries differ per request.
-func samePartsOf(t *testing.T, a, b flowharness.Request) bool {
+func samePartsOf(t *testing.T, a, b rig.Request) bool {
 	t.Helper()
-	parts := func(r flowharness.Request) []string {
+	parts := func(r rig.Request) []string {
 		_, params, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 		if err != nil {
 			t.Fatalf("Content-Type %q: %v", r.Header.Get("Content-Type"), err)
