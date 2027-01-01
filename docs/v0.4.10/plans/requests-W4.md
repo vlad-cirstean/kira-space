@@ -39,3 +39,14 @@ Cross-session notes (`requests-W<n>.md`).
 
 - Check with the other recorded guard changes: `watchPromptTexts` was renamed `followPromptTexts` so that the `file-watch`
   family would not count a function that only calls `configfs.WatchDir`.
+
+## P1024 opening: `kira-svc-prompts` names
+
+- P1027: implement `Windows` (`registered`, `main`, `focused`, `focus`, `reopen() -> BoxFuture<Option<String>>`); call
+  `Router::reroute` after a window change, outside your own lock. Quit: `Router::open(Opened { kind: Kind::QUIT,
+  reference: "app", .. })`, then `Router::reveal(&Kind::QUIT).await`, each later quit `reveal` again; `close` to
+  withdraw.
+- P1028 stream C: `Pending<T>` for waiting answers, `Router::open` and `close` with `Kind::GIT_CREDENTIAL`. No fallback
+  trait.
+- Wiring: `Notes::new()`, then `Router::new(windows, notes, settings, clock)`, then `PromptsService::new(router)`,
+  registered before any service that shows a note. First consumer adds the `[workspace.dependencies]` line.
