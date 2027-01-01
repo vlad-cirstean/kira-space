@@ -1,34 +1,36 @@
 package githostflow_test
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // syncRig is a plain clone of the fake forge, no ADE task.
 type syncRig struct {
 	t      *testing.T
-	app    *flowharness.App
+	app    *wireapp.App
 	forge  *fakehost.Forge
 	dir    string
-	gs     *flowharness.GitStream
+	gs     *wirestream.GitStream
 	gitID  string
 	events int
 }
 
-func newSyncRig(t *testing.T, forge *fakehost.Forge, opts ...flowharness.Opt) *syncRig {
+func newSyncRig(t *testing.T, forge *fakehost.Forge, opts ...wireapp.Opt) *syncRig {
 	t.Helper()
-	app := flowharness.New(t, append(opts, flowharness.WithGitHost(forge), flowharness.WithoutGh())...)
+	app := newApp(t, append(opts, wireapp.WithGitHost(forge), wireapp.WithoutGh())...)
 	dir := app.Work + "/r"
 	bare := app.NewBare("r-remote")
 	seed := app.NewRepo("r-seed")
@@ -57,14 +59,14 @@ func (r *syncRig) open() {
 
 func (r *syncRig) index() gitrpc.BranchChangeRequestIndexResult {
 	r.t.Helper()
-	return flowharness.GitCall[gitrpc.BranchChangeRequestIndexResult](r.t, r.gs, "branch.changeRequestIndex",
+	return wirestream.GitCall[gitrpc.BranchChangeRequestIndexResult](r.t, r.gs, "branch.changeRequestIndex",
 		gitrpc.BranchChangeRequestIndexParams{RepoID: r.gitID})
 }
 
 // sync runs one sync and waits for it to end.
 func (r *syncRig) sync() {
 	r.t.Helper()
-	flowharness.GitCall[struct{}](r.t, r.gs, "branch.syncChangeRequests", gitrpc.BranchSyncChangeRequestsParams{RepoID: r.gitID, Wait: true})
+	wirestream.GitCall[struct{}](r.t, r.gs, "branch.syncChangeRequests", gitrpc.BranchSyncChangeRequestsParams{RepoID: r.gitID, Wait: true})
 }
 
 // changedEvents counts changeRequestsChanged events pushed since the last open.
@@ -97,6 +99,19 @@ func (r *syncRig) byBranch() map[string][]gitrpc.ChangeRequestRecord {
 	}
 	return out
 }
+
+// followChecks follows or focuses the repository's checks; it returns the awaited args.Numbers.
+func (r *syncRig) followChecks(args testseam.FollowChecksArgs) []int {
+	r.t.Helper()
+	args.Dir = r.dir
+	res, err := r.app.Test.FollowChecks(ctx, args)
+	if err != nil {
+		r.t.Fatalf("FollowChecks: %v", err)
+	}
+	return res.Awaited
+}
+
+func ms(d time.Duration) *int64 { return new(d.Milliseconds()) }
 
 func cr(number int, state, head string, updated int64) githost.ChangeRequest {
 	return githost.ChangeRequest{
@@ -230,17 +245,12 @@ func TestChangeRequestIndexWatchedChecks(t *testing.T) {
 		pending.ChecksState = "PENDING"
 		forge.AddChangeRequest(pending)
 	}
-	r := newSyncRig(t, forge, flowharness.WithChangeRequestSync(gitsession.CRSyncConfig{
-		StartDelay: time.Hour, MinGap: time.Nanosecond, ChecksInterval: 100 * time.Millisecond,
-		FocusedInterval: time.Hour, BlurredInterval: time.Hour, SweepInterval: time.Hour,
+	r := newSyncRig(t, forge, wireapp.WithChangeRequestSync(testopts.CRSync{
+		Enabled: true, StartDelayMs: ms(time.Hour), MinGapMs: ms(time.Millisecond), ChecksIntervalMs: ms(100 * time.Millisecond),
+		FocusedIntervalMs: ms(time.Hour), BlurredIntervalMs: ms(time.Hour), SweepIntervalMs: ms(time.Hour),
 	}))
 	r.sync()
-	entry, release, err := r.app.W.Git.Registry().Acquire(context.Background(), "git", r.dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(release)
-	focus := func(on bool) { entry.SyncChangeRequests(context.Background(), &on, true) }
+	focus := func(on bool) { r.followChecks(testseam.FollowChecksArgs{Focus: &on}) }
 	focus(false)
 	quiet := func(why string) {
 		t.Helper()
@@ -257,7 +267,7 @@ func TestChangeRequestIndexWatchedChecks(t *testing.T) {
 		seen := forge.Count("Checks:2")
 		testx.WaitUntil(t, waitFor, func() bool { return forge.Count("Checks:2") >= seen+want })
 	}
-	entry.FollowChecks(true)
+	r.followChecks(testseam.FollowChecksArgs{Follow: new(true)})
 	reads(2)
 	focus(true)
 	focus(false)
@@ -278,30 +288,26 @@ func TestChangeRequestIndexAwaitsChecksOfNewHead(t *testing.T) {
 	pushed := cr(1, "open", "feat/a", time.Now().UnixMilli()-2000)
 	pushed.ChecksState = "SUCCESS"
 	forge.AddChangeRequest(pushed)
-	r := newSyncRig(t, forge, flowharness.WithChangeRequestSync(gitsession.CRSyncConfig{
-		StartDelay: time.Hour, MinGap: time.Nanosecond, ChecksInterval: 100 * time.Millisecond,
-		FocusedInterval: time.Hour, BlurredInterval: time.Hour, SweepInterval: time.Hour,
+	r := newSyncRig(t, forge, wireapp.WithChangeRequestSync(testopts.CRSync{
+		Enabled: true, StartDelayMs: ms(time.Hour), MinGapMs: ms(time.Millisecond), ChecksIntervalMs: ms(100 * time.Millisecond),
+		FocusedIntervalMs: ms(time.Hour), BlurredIntervalMs: ms(time.Hour), SweepIntervalMs: ms(time.Hour),
 	}))
 	r.sync()
-	entry, release, err := r.app.W.Git.Registry().Acquire(context.Background(), "git", r.dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(release)
-	if entry.ChecksAwaited(1) {
+	awaited := func() bool { return slices.Contains(r.followChecks(testseam.FollowChecksArgs{Numbers: []int{1}}), 1) }
+	if awaited() {
 		t.Fatal("the first ingest awaits checks, want none")
 	}
 
 	pushed.HeadSha, pushed.ChecksState, pushed.UpdatedAt = "def", "", time.Now().UnixMilli()
 	forge.SetChangeRequest(pushed)
 	r.sync()
-	if !entry.ChecksAwaited(1) {
+	if !awaited() {
 		t.Fatal("a new head with no checks is not awaited")
 	}
-	entry.FollowChecks(true)
+	r.followChecks(testseam.FollowChecksArgs{Follow: new(true)})
 	forge.SetChecksState(1, "FAILURE")
 	testx.WaitUntil(t, waitFor, func() bool {
-		return !entry.ChecksAwaited(1) && r.byBranch()["feat/a"][0].ChecksState == "FAILURE"
+		return !awaited() && r.byBranch()["feat/a"][0].ChecksState == "FAILURE"
 	})
 }
 
@@ -361,9 +367,9 @@ func TestChangeRequestIndexDeltaOverflowStopsAtFloor(t *testing.T) {
 	for i := range 150 {
 		forge.AddChangeRequest(cr(i+1, "open", fmt.Sprintf("old/%d", i), now-48*int64(time.Hour/time.Millisecond)-int64(i)*60_000))
 	}
-	r := newSyncRig(t, forge, flowharness.WithChangeRequestSync(gitsession.CRSyncConfig{
-		Disabled: true, MinGap: time.Nanosecond, ChecksInterval: time.Nanosecond, PageCap: 1,
-		BackoffInitial: 20 * time.Millisecond, BackoffMax: 100 * time.Millisecond,
+	r := newSyncRig(t, forge, wireapp.WithChangeRequestSync(testopts.CRSync{
+		MinGapMs: ms(time.Millisecond), ChecksIntervalMs: ms(time.Millisecond), PageCap: new(1),
+		BackoffInitialMs: ms(20 * time.Millisecond), BackoffMaxMs: ms(100 * time.Millisecond),
 	}))
 	r.sync()
 	r.sync()
@@ -394,10 +400,10 @@ func TestChangeRequestIndexTimerContinuesWalk(t *testing.T) {
 	for i := range 250 {
 		forge.AddChangeRequest(cr(i+1, "open", fmt.Sprintf("p/%d", i), now-int64(i)*1000))
 	}
-	r := newSyncRig(t, forge, flowharness.WithChangeRequestSync(gitsession.CRSyncConfig{
-		StartDelay: time.Millisecond, MinGap: 300 * time.Millisecond, ContinueDelay: time.Millisecond,
-		PageCap: 1, FocusedInterval: time.Hour, ChecksInterval: time.Hour,
-		BackoffInitial: 20 * time.Millisecond, BackoffMax: 100 * time.Millisecond,
+	r := newSyncRig(t, forge, wireapp.WithChangeRequestSync(testopts.CRSync{
+		Enabled: true, StartDelayMs: ms(time.Millisecond), MinGapMs: ms(300 * time.Millisecond), ContinueDelayMs: ms(time.Millisecond),
+		PageCap: new(1), FocusedIntervalMs: ms(time.Hour), ChecksIntervalMs: ms(time.Hour),
+		BackoffInitialMs: ms(20 * time.Millisecond), BackoffMaxMs: ms(100 * time.Millisecond),
 	}))
 	deadline := time.Now().Add(5 * time.Second)
 	for !r.index().Complete {

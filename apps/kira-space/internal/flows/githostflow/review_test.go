@@ -5,25 +5,26 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitreview"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 func TestChangeRequestReviewActions(t *testing.T) {
 	forge := fakehost.New()
 	r := newRig(t, forge)
-	sha := flowharness.Replace(r.tip, strings.Repeat("a", 40))
+	sha := flowtest.Replace(r.tip, strings.Repeat("a", 40))
 	const scenario = "ade-review-actions"
 
 	state := func() gitrpc.ChangeRequestReviewStateResult {
-		return flowharness.GitCall[gitrpc.ChangeRequestReviewStateResult](t, r.gs, "changeRequest.reviewState",
+		return wirestream.GitCall[gitrpc.ChangeRequestReviewStateResult](t, r.gs, "changeRequest.reviewState",
 			gitrpc.ChangeRequestReviewStateParams{RepoID: r.gitID, Branch: branch})
 	}
 	approve := func() gitrpc.ChangeRequestPostResult {
-		return flowharness.GitCall[gitrpc.ChangeRequestPostResult](t, r.gs, "changeRequest.submitReview",
+		return wirestream.GitCall[gitrpc.ChangeRequestPostResult](t, r.gs, "changeRequest.submitReview",
 			gitrpc.ChangeRequestSubmitReviewParams{RepoID: r.gitID, Number: 7, Event: githost.ReviewApprove, Body: "LGTM\r\n", HeadSha: r.tip})
 	}
 
@@ -49,7 +50,7 @@ func TestChangeRequestReviewActions(t *testing.T) {
 	}
 	r.app.Contract(t, scenario, "git:changeRequest.submitReview", posted)
 
-	commented := flowharness.GitCall[gitrpc.ChangeRequestPostResult](t, r.gs, "changeRequest.comment",
+	commented := wirestream.GitCall[gitrpc.ChangeRequestPostResult](t, r.gs, "changeRequest.comment",
 		gitrpc.ChangeRequestCommentParams{RepoID: r.gitID, Number: 7, Body: "@alice thanks"})
 	if commented.Kind != "ok" {
 		t.Fatalf("comment = %+v", commented)
@@ -63,7 +64,7 @@ func TestChangeRequestReviewActions(t *testing.T) {
 		RepoID: r.gitID, Number: 7, Path: "a.txt", Range: gitreview.LineRange{Start: 1, End: 2}, HeadSha: r.tip, Body: "tighten this",
 	}
 	r.app.Contract(t, scenario, "args:changeRequest.lineComment", lineParams, sha)
-	lined := flowharness.GitCall[gitrpc.ChangeRequestLineCommentResult](t, r.gs, "changeRequest.lineComment", lineParams)
+	lined := wirestream.GitCall[gitrpc.ChangeRequestLineCommentResult](t, r.gs, "changeRequest.lineComment", lineParams)
 	if lined.Kind != "ok" {
 		t.Fatalf("lineComment = %+v", lined)
 	}
@@ -75,7 +76,7 @@ func TestChangeRequestReviewActions(t *testing.T) {
 
 	pastEnd := lineParams
 	pastEnd.Range.End = 3
-	if err := r.gs.Request("changeRequest.lineComment", pastEnd, nil); flowharness.ErrorCode(err) == "" {
+	if err := r.gs.Request("changeRequest.lineComment", pastEnd, nil); wirestream.ErrorCode(err) == "" {
 		t.Fatalf("lineComment past the end of the file = %v, want a bad request", err)
 	}
 	if n := len(forge.LineComments(7)); n != 1 {
@@ -109,7 +110,7 @@ func TestChangeRequestReviewActions(t *testing.T) {
 	}
 	r.app.Contract(t, scenario, "git:changeRequest.reviewState#stale", stale, sha)
 
-	moved := flowharness.GitCall[gitrpc.ChangeRequestLineCommentResult](t, r.gs, "changeRequest.lineComment", lineParams)
+	moved := wirestream.GitCall[gitrpc.ChangeRequestLineCommentResult](t, r.gs, "changeRequest.lineComment", lineParams)
 	if moved.Kind != "headMoved" || moved.HeadSha != hostHead {
 		t.Fatalf("lineComment on a moved head = %+v, want headMoved at %s", moved, hostHead)
 	}

@@ -9,14 +9,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-func ghTool(t *testing.T, app *flowharness.App) bridge.Tool {
+func ghTool(t *testing.T, app *wireapp.App) bridge.Tool {
 	t.Helper()
 	res, err := app.W.GitHost.Tools(ctx, bridge.ToolsArgs{Refresh: true})
 	if err != nil {
@@ -31,7 +30,7 @@ func ghTool(t *testing.T, app *flowharness.App) bridge.Tool {
 	return bridge.Tool{}
 }
 
-func writeGhFile(t *testing.T, app *flowharness.App, name, body string) string {
+func writeGhFile(t *testing.T, app *wireapp.App, name, body string) string {
 	t.Helper()
 	p := filepath.Join(app.FakeDir, name)
 	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
@@ -70,7 +69,7 @@ func killOnCleanup(t *testing.T, child int) {
 
 // A probe that hits its deadline must not leave a SIGTERM-ignoring group member behind.
 func TestGhProbeTimeoutKillsGroup(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	pids := filepath.Join(app.Work, "version.pids")
 	app.Scenario(fakeagent.Scenario{Gh: []fakeagent.GhRule{
 		{Match: "--version", SpawnChild: true, ChildIgnoresTerm: true, Hang: true, PidFile: pids},
@@ -79,7 +78,7 @@ func TestGhProbeTimeoutKillsGroup(t *testing.T) {
 	own, child := readPids(t, pids)
 	killOnCleanup(t, child)
 	// 5 s is github's unexported versionProbeTimeout.
-	if want := cliprobe.TimeoutReason("gh --version", 5*time.Second); gh.Status.Kind != "notFound" || gh.Status.Reason != want {
+	if want := "gh --version did not respond within 5s"; gh.Status.Kind != "notFound" || gh.Status.Reason != want {
 		t.Fatalf("gh status = %+v, want notFound %q", gh.Status, want)
 	}
 	testx.WaitUntil(t, 8*time.Second, func() bool { return gone(own) && gone(child) && gone(-own) })
@@ -87,7 +86,7 @@ func TestGhProbeTimeoutKillsGroup(t *testing.T) {
 
 // gh exits 0 but a forked process keeps its stdout open: the probe still reads the version.
 func TestGhProbeSurvivesHeldPipe(t *testing.T) {
-	app := flowharness.New(t)
+	app := newApp(t)
 	pids := filepath.Join(app.Work, "version.pids")
 	app.Scenario(fakeagent.Scenario{Gh: []fakeagent.GhRule{
 		{Match: "--version", Emit: writeGhFile(t, app, "gh-version.txt", "gh version 2.42.0 (2024-01-08)\n"), SpawnChild: true, ChildHoldsStdout: true, PidFile: pids},

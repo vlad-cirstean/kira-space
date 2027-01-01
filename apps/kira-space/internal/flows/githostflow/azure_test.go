@@ -4,18 +4,19 @@ import (
 	"reflect"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakeaz"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/azure"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitreview"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // Contract git-host-azure: tests/ui/git-host-azure.spec.ts reads these.
@@ -27,24 +28,13 @@ const (
 
 var azKey = fakeaz.Key("acme", "Web App", "api")
 
-// azClock is the discovery cache's time; tests move it to expire a probe.
-type azClock struct {
-	mu  sync.Mutex
-	now time.Time
-}
-
-func (c *azClock) Now() time.Time { c.mu.Lock(); defer c.mu.Unlock(); return c.now }
-
-func (c *azClock) Advance(d time.Duration) { c.mu.Lock(); c.now = c.now.Add(d); c.mu.Unlock() }
-
 func day(d int) time.Time { return time.Date(2026, 5, d, 10, 0, 0, 0, time.UTC) }
 
 type azRig struct {
 	t      *testing.T
-	app    *flowharness.App
+	app    *wireapp.App
 	az     *fakeaz.Az
-	clock  *azClock
-	gs     *flowharness.GitStream
+	gs     *wirestream.GitStream
 	gitID  string
 	repoID string
 	tip    string
@@ -69,8 +59,7 @@ func newAzRig(t *testing.T) *azRig {
 		Created: day(4), Author: "mallory@example.com", ForkRepo: "api-fork", ForkProject: "Sandbox",
 	})
 
-	clock := &azClock{now: time.Now()}
-	app := flowharness.New(t, flowharness.WithAzure(azure.Options{Locator: az, Runner: az, Clock: clock}), flowharness.WithoutGh())
+	app := newApp(t, wireapp.WithAzure(az), wireapp.WithoutGh())
 	dir := app.Work + "/api"
 	bare := app.NewBare("api-remote")
 	seed := app.NewRepo("api-seed")
@@ -92,22 +81,22 @@ func newAzRig(t *testing.T) *azRig {
 	if opened.Kind != "ok" || opened.Repo == nil {
 		t.Fatalf("repo.open = %+v", opened)
 	}
-	return &azRig{t: t, app: app, az: az, clock: clock, gs: gs, gitID: opened.Repo.RepoID, repoID: rec.ID, tip: tip}
+	return &azRig{t: t, app: app, az: az, gs: gs, gitID: opened.Repo.RepoID, repoID: rec.ID, tip: tip}
 }
 
 func (r *azRig) lookup(branch string) gitrpc.ChangeRequestLookup {
 	r.t.Helper()
-	return flowharness.GitCall[gitrpc.ChangeRequestLookup](r.t, r.gs, "branch.resolveChangeRequest", gitrpc.BranchResolveChangeRequestParams{RepoID: r.gitID, Branch: branch})
+	return wirestream.GitCall[gitrpc.ChangeRequestLookup](r.t, r.gs, "branch.resolveChangeRequest", gitrpc.BranchResolveChangeRequestParams{RepoID: r.gitID, Branch: branch})
 }
 
 func (r *azRig) index() gitrpc.BranchChangeRequestIndexResult {
 	r.t.Helper()
-	return flowharness.GitCall[gitrpc.BranchChangeRequestIndexResult](r.t, r.gs, "branch.changeRequestIndex", gitrpc.BranchChangeRequestIndexParams{RepoID: r.gitID})
+	return wirestream.GitCall[gitrpc.BranchChangeRequestIndexResult](r.t, r.gs, "branch.changeRequestIndex", gitrpc.BranchChangeRequestIndexParams{RepoID: r.gitID})
 }
 
 func (r *azRig) sync() {
 	r.t.Helper()
-	flowharness.GitCall[struct{}](r.t, r.gs, "branch.syncChangeRequests", gitrpc.BranchSyncChangeRequestsParams{RepoID: r.gitID, Wait: true})
+	wirestream.GitCall[struct{}](r.t, r.gs, "branch.syncChangeRequests", gitrpc.BranchSyncChangeRequestsParams{RepoID: r.gitID, Wait: true})
 }
 
 func (r *azRig) row(number int) gitrpc.ChangeRequestRecord {
@@ -132,13 +121,13 @@ func (r *azRig) indexed(number int) bool {
 
 func (r *azRig) reviewState() gitrpc.ChangeRequestReviewStateResult {
 	r.t.Helper()
-	return flowharness.GitCall[gitrpc.ChangeRequestReviewStateResult](r.t, r.gs, "changeRequest.reviewState",
+	return wirestream.GitCall[gitrpc.ChangeRequestReviewStateResult](r.t, r.gs, "changeRequest.reviewState",
 		gitrpc.ChangeRequestReviewStateParams{RepoID: r.gitID, Branch: "feature/login", Number: 12})
 }
 
 func (r *azRig) review(event, body string) gitrpc.ChangeRequestPostResult {
 	r.t.Helper()
-	return flowharness.GitCall[gitrpc.ChangeRequestPostResult](r.t, r.gs, "changeRequest.submitReview",
+	return wirestream.GitCall[gitrpc.ChangeRequestPostResult](r.t, r.gs, "changeRequest.submitReview",
 		gitrpc.ChangeRequestSubmitReviewParams{RepoID: r.gitID, Number: 12, Event: event, Body: body, HeadSha: r.tip})
 }
 
@@ -148,12 +137,12 @@ func TestAzureRepos(t *testing.T) {
 	r := newAzRig(t)
 
 	// 1) The origin resolves to Azure Repos.
-	list := flowharness.GitCall[githost.Providers](t, r.gs, "gitHost.providers", struct{}{})
+	list := wirestream.GitCall[githost.Providers](t, r.gs, "gitHost.providers", struct{}{})
 	if len(list.Providers) != 2 || list.Providers[0].ID != "github" || list.Providers[1].ID != "azure" {
 		t.Fatalf("gitHost.providers = %+v, want github, azure", list)
 	}
 	r.app.Contract(t, azScenario, "git:gitHost.providers", list)
-	info := flowharness.GitCall[gitrpc.GitHostInfoResult](t, r.gs, "gitHost.info", gitrpc.GitHostInfoParams{RepoID: r.gitID})
+	info := wirestream.GitCall[gitrpc.GitHostInfoResult](t, r.gs, "gitHost.info", gitrpc.GitHostInfoParams{RepoID: r.gitID})
 	if info.Host == nil || info.Host.ID != "azure" || info.Host.Label != "Azure Repos" || info.Host.ChangeRequestShort != "PR" {
 		t.Fatalf("gitHost.info = %+v, want azure", info)
 	}
@@ -186,7 +175,7 @@ func TestAzureRepos(t *testing.T) {
 	if r.az.Count("pr-probe:") != probes+1 || r.az.Count("pr-list:"+azKey+":all") != 1 {
 		t.Fatalf("calls = %v, want one more probe and no new full listing (etag unchanged)", r.az.Calls())
 	}
-	r.app.Contract(t, azScenario, "git:branch.changeRequestIndex#pending", r.index(), flowharness.Mask("syncedAt"))
+	r.app.Contract(t, azScenario, "git:branch.changeRequestIndex#pending", r.index(), flowtest.Mask("syncedAt"))
 
 	// A pending open row is re-read each run; one that left active is read by id.
 	r.az.SetPR(azKey, 12, func(p *fakeaz.PR) { p.Status = "abandoned" })
@@ -211,7 +200,7 @@ func TestAzureRepos(t *testing.T) {
 	if p := r.row(16); p.ChecksState != "SUCCESS" {
 		t.Fatalf("PR 16 checks = %q after the build passed, want SUCCESS", p.ChecksState)
 	}
-	r.app.Contract(t, azScenario, "git:branch.changeRequestIndex#success", r.index(), flowharness.Mask("syncedAt"))
+	r.app.Contract(t, azScenario, "git:branch.changeRequestIndex#success", r.index(), flowtest.Mask("syncedAt"))
 
 	state := r.reviewState()
 	if state.Kind != "ok" || state.ChangeRequestReview == nil {
@@ -221,7 +210,7 @@ func TestAzureRepos(t *testing.T) {
 		rv.Viewer != "me@acme.test" || rv.Own || rv.State != "closed" {
 		t.Fatalf("reviewState payload = %+v", rv)
 	}
-	r.app.Contract(t, azScenario, "git:changeRequest.reviewState", state, flowharness.Replace(r.tip, strings.Repeat("c", 40)))
+	r.app.Contract(t, azScenario, "git:changeRequest.reviewState", state, flowtest.Replace(r.tip, strings.Repeat("c", 40)))
 
 	posted := r.review(githost.ReviewApprove, "LGTM")
 	if posted.Kind != "ok" {
@@ -244,7 +233,7 @@ func TestAzureRepos(t *testing.T) {
 		!slices.Equal(r.az.Threads(12), []string{"LGTM", "fix the tests", "just a note"}) {
 		t.Fatalf("comment review = %+v, threads %v", res, r.az.Threads(12))
 	}
-	commented := flowharness.GitCall[gitrpc.ChangeRequestPostResult](t, r.gs, "changeRequest.comment",
+	commented := wirestream.GitCall[gitrpc.ChangeRequestPostResult](t, r.gs, "changeRequest.comment",
 		gitrpc.ChangeRequestCommentParams{RepoID: r.gitID, Number: 12, Body: "@ann thanks"})
 	if commented.Kind != "ok" || !slices.Equal(r.az.Threads(12)[3:], []string{"@ann thanks"}) {
 		t.Fatalf("comment = %+v, threads %v", commented, r.az.Threads(12))
@@ -253,7 +242,7 @@ func TestAzureRepos(t *testing.T) {
 
 	// A line comment is a thread on the file's right side; its named head must be the host's.
 	r.az.SetPR(azKey, 12, func(p *fakeaz.PR) { p.Head = r.tip })
-	lined := flowharness.GitCall[gitrpc.ChangeRequestLineCommentResult](t, r.gs, "changeRequest.lineComment", gitrpc.ChangeRequestLineCommentParams{
+	lined := wirestream.GitCall[gitrpc.ChangeRequestLineCommentResult](t, r.gs, "changeRequest.lineComment", gitrpc.ChangeRequestLineCommentParams{
 		RepoID: r.gitID, Number: 12, Path: "base.txt", Range: gitreview.LineRange{Start: 1, End: 1}, HeadSha: r.tip, Body: "rename?",
 	})
 	wantCtx := []fakeaz.ThreadContext{{FilePath: "/base.txt", StartLine: 1, End: 1, EndOffset: len("base") + 1}}
@@ -306,7 +295,7 @@ func TestAzureRepos(t *testing.T) {
 // arms the breaker.
 func TestAzureReposFailures(t *testing.T) {
 	r := newAzRig(t)
-	expire := func() { r.clock.Advance(6 * time.Minute) }
+	expire := func() { r.app.Clock(testseam.ClockAz).Advance(6 * time.Minute) }
 	unavailable := func(branch string) gitrpc.ChangeRequestLookup {
 		t.Helper()
 		res := r.lookup(branch)

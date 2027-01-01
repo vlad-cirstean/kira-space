@@ -9,14 +9,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/porcelain"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -35,22 +36,34 @@ var forgeCR = githost.ChangeRequest{
 
 type rig struct {
 	t      *testing.T
-	app    *flowharness.App
+	app    *wireapp.App
 	forge  *fakehost.Forge
 	branch adewire.Branch
 	repoID string
 	dir    string
 	tip    string
-	gs     *flowharness.GitStream
+	gs     *wirestream.GitStream
 	gitID  string
+}
+
+// newApp is wireapp.New with the app's environment also set in the test process, so the test's own
+// git commands read the app's git config and not the machine's: commit ids stay those of the
+// contracts.
+func newApp(t *testing.T, opts ...wireapp.Opt) *wireapp.App {
+	t.Helper()
+	app := wireapp.New(t, opts...)
+	for name, value := range app.Env() {
+		t.Setenv(name, value)
+	}
+	return app
 }
 
 // newRig boots an app with forge registered after GitHub and an ADE task branch with merge request
 // 7.
-func newRig(t *testing.T, forge *fakehost.Forge, opts ...flowharness.Opt) *rig {
+func newRig(t *testing.T, forge *fakehost.Forge, opts ...wireapp.Opt) *rig {
 	t.Helper()
 	forge.AddChangeRequest(forgeCR)
-	app := flowharness.New(t, append(opts, flowharness.WithGitHost(forge), flowharness.WithoutGh())...)
+	app := newApp(t, append(opts, wireapp.WithGitHost(forge), wireapp.WithoutGh())...)
 	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{
 		"*": {{Name: "done", Sh: "printf 'a\\nb\\n' > a.txt && git add -A && git commit -q -m add-a"}},
 	}})
@@ -83,13 +96,13 @@ func newRig(t *testing.T, forge *fakehost.Forge, opts ...flowharness.Opt) *rig {
 	}
 	// The agent committed in a worktree; cached refs follow via the async watcher.
 	testx.WaitUntil(t, waitFor, func() bool {
-		refs := flowharness.GitCall[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: opened.Repo.RepoID})
+		refs := wirestream.GitCall[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: opened.Repo.RepoID})
 		return slices.ContainsFunc(refs.Branches, func(b porcelain.RefRow) bool { return b.ShortName == branch && b.ObjectID == tip })
 	})
 	return &rig{t: t, app: app, forge: forge, branch: br, repoID: rec.ID, dir: dir, tip: tip, gs: gs, gitID: opened.Repo.RepoID}
 }
 
-func branchIn(t *testing.T, app *flowharness.App, taskID, repoID string) adewire.Branch {
+func branchIn(t *testing.T, app *wireapp.App, taskID, repoID string) adewire.Branch {
 	t.Helper()
 	b, err := app.W.AdeTask.Board(ctx)
 	if err != nil {
@@ -117,19 +130,19 @@ func git(t *testing.T, dir string, args ...string) string {
 
 func (r *rig) setProvider(value string) {
 	r.t.Helper()
-	flowharness.GitCall[gitrpc.RepoSettingsSnapshot](r.t, r.gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{
+	wirestream.GitCall[gitrpc.RepoSettingsSnapshot](r.t, r.gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{
 		RepoID: r.gitID, Patch: gitrpc.RepoSettingsPatchWire{GitHostProvider: &value},
 	})
 }
 
 func (r *rig) hostInfo() *githost.Info {
 	r.t.Helper()
-	return flowharness.GitCall[gitrpc.GitHostInfoResult](r.t, r.gs, "gitHost.info", gitrpc.GitHostInfoParams{RepoID: r.gitID}).Host
+	return wirestream.GitCall[gitrpc.GitHostInfoResult](r.t, r.gs, "gitHost.info", gitrpc.GitHostInfoParams{RepoID: r.gitID}).Host
 }
 
 func (r *rig) branchLookup() gitrpc.ChangeRequestLookup {
 	r.t.Helper()
-	return flowharness.GitCall[gitrpc.ChangeRequestLookup](r.t, r.gs, "branch.resolveChangeRequest",
+	return wirestream.GitCall[gitrpc.ChangeRequestLookup](r.t, r.gs, "branch.resolveChangeRequest",
 		gitrpc.BranchResolveChangeRequestParams{RepoID: r.gitID, Branch: branch})
 }
 
@@ -138,7 +151,7 @@ func TestSecondGitHostRegistered(t *testing.T) {
 	forge := fakehost.New()
 	r := newRig(t, forge)
 
-	list := flowharness.GitCall[githost.Providers](t, r.gs, "gitHost.providers", struct{}{})
+	list := wirestream.GitCall[githost.Providers](t, r.gs, "gitHost.providers", struct{}{})
 	if len(list.Providers) != 3 || list.Providers[0].ID != "github" || list.Providers[1].ID != "azure" ||
 		list.Providers[2].ID != "forge" || list.Providers[2].ChangeRequestShort != "MR" {
 		t.Fatalf("gitHost.providers = %+v, want github, azure, forge", list)
@@ -156,7 +169,7 @@ func TestSecondGitHostRegistered(t *testing.T) {
 		if lk := r.branchLookup(); lk.Kind != "ok" || len(lk.ChangeRequests) != 1 || lk.ChangeRequests[0].Number != 7 {
 			t.Fatalf("branch.resolveChangeRequest = %+v, want MR 7", lk)
 		}
-		lk := flowharness.GitCall[gitrpc.ChangeRequestLookup](t, r.gs, "commit.resolveChangeRequests", gitrpc.CommitResolveChangeRequestsParams{RepoID: r.gitID, SHA: r.tip})
+		lk := wirestream.GitCall[gitrpc.ChangeRequestLookup](t, r.gs, "commit.resolveChangeRequests", gitrpc.CommitResolveChangeRequestsParams{RepoID: r.gitID, SHA: r.tip})
 		if lk.Kind != "ok" || len(lk.ChangeRequests) != 1 || lk.ChangeRequests[0].Number != 7 {
 			t.Fatalf("commit.resolveChangeRequests = %+v, want MR 7", lk)
 		}
@@ -170,7 +183,7 @@ func TestSecondGitHostRegistered(t *testing.T) {
 
 	// Browser links come from the provider; only its own merge request URLs open.
 	want := "https://forge.test/acme/r/-/merge_requests/7"
-	if u := flowharness.GitCall[gitrpc.ChangeRequestBrowserUrlResult](t, r.gs, "changeRequest.browserUrl", gitrpc.ChangeRequestBrowserUrlParams{RepoID: r.gitID, Number: 7}); u.URL == nil || *u.URL != want {
+	if u := wirestream.GitCall[gitrpc.ChangeRequestBrowserUrlResult](t, r.gs, "changeRequest.browserUrl", gitrpc.ChangeRequestBrowserUrlParams{RepoID: r.gitID, Number: 7}); u.URL == nil || *u.URL != want {
 		t.Fatalf("changeRequest.browserUrl = %v, want %s", u.URL, want)
 	}
 	if err := r.app.W.GitHost.OpenChangeRequestURL(bridge.OpenChangeRequestURLArgs{URL: want}); err != nil {
@@ -245,7 +258,7 @@ func TestSecondGitHostRegistered(t *testing.T) {
 // A repo whose origin is github.com resolves to GitHub even with forge registered.
 func TestOriginPicksTheProvider(t *testing.T) {
 	forge := fakehost.New()
-	app := flowharness.New(t, flowharness.WithGitHost(forge), flowharness.WithoutGh())
+	app := newApp(t, wireapp.WithGitHost(forge), wireapp.WithoutGh())
 	gs := app.OpenGitStream()
 	repo := app.NewRepo("gh")
 	repo.Commit("first", map[string]string{"a.txt": "a\n"})
@@ -255,7 +268,7 @@ func TestOriginPicksTheProvider(t *testing.T) {
 	if opened.Kind != "ok" || opened.Repo == nil {
 		t.Fatalf("repo.open = %+v", opened)
 	}
-	info := flowharness.GitCall[gitrpc.GitHostInfoResult](t, gs, "gitHost.info", gitrpc.GitHostInfoParams{RepoID: opened.Repo.RepoID}).Host
+	info := wirestream.GitCall[gitrpc.GitHostInfoResult](t, gs, "gitHost.info", gitrpc.GitHostInfoParams{RepoID: opened.Repo.RepoID}).Host
 	if info == nil || info.ID != "github" || info.ChangeRequestShort != "PR" {
 		t.Fatalf("gitHost.info = %+v, want github", info)
 	}

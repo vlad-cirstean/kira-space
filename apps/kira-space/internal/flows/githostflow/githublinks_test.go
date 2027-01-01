@@ -6,12 +6,12 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakeaz"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/azure"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
@@ -19,16 +19,17 @@ import (
 // tests/ui/github-links-browser.spec.ts.
 const glScenario = "github-links-browser"
 
-var glMask = flowharness.Mask("id", "createdAt", "updatedAt", "taskId")
+var glMask = flowtest.Mask("id", "createdAt", "updatedAt", "taskId")
 
 func TestGitHubLinksOpenInBrowser(t *testing.T) {
 	az := fakeaz.New()
 	az.SetDefaults("https://dev.azure.com/acme", "Web App")
-	app := flowharness.New(t, flowharness.WithAzure(azure.Options{Locator: az, Runner: az}))
+	app := newApp(t, wireapp.WithAzure(az))
 	app.Scenario(fakeagent.Scenario{Gh: []fakeagent.GhRule{
 		{Match: "--version", Emit: writeFile(t, filepath.Join(app.Work, "version.txt"), "gh version 2.42.0 (2024-01-08)\n")},
 		{Match: "auth status", Emit: writeFile(t, filepath.Join(app.Work, "auth.txt"), "github.com\n  Logged in to github.com account octocat (keyring)\n")},
 	}})
+	atStart := len(app.WindowMgr.Log().Opened)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "GitHub links"})
 	if err != nil {
 		t.Fatal(err)
@@ -104,8 +105,8 @@ func TestGitHubLinksOpenInBrowser(t *testing.T) {
 	if got := app.Browser.Opened(); !slices.Equal(got, urls) {
 		t.Fatalf("browser opened %v, want %v", got, urls)
 	}
-	if len(app.WindowMgr.Opened) != 0 {
-		t.Fatalf("windows opened %+v, want none", app.WindowMgr.Opened)
+	if opened := app.WindowMgr.Log().Opened[atStart:]; len(opened) != 0 {
+		t.Fatalf("windows opened %+v, want none", opened)
 	}
 }
 
