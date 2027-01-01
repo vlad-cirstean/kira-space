@@ -46,6 +46,17 @@ impl Doc {
         self.apply(path, Step::Set(Value::sorted(value)))
     }
 
+    /// [`Self::set`] with the keys of `value` in the order it serializes them, for an entry a person
+    /// reads: a name first.
+    pub fn set_in_order<T: serde::Serialize + ?Sized>(
+        &mut self,
+        path: &[String],
+        value: &T,
+    ) -> Result<(), EditError> {
+        let value = Value::of(value).map_err(|_| EditError::Mismatch)?;
+        self.apply(path, Step::Set(value))
+    }
+
     /// Removes the key at `path` and the parents it leaves empty and uncommented.
     pub fn unset(&mut self, path: &[String]) -> Result<(), EditError> {
         self.apply(path, Step::Unset)
