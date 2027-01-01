@@ -5,12 +5,12 @@ import (
 	"context"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
@@ -133,13 +133,11 @@ func TestWindowlessGitStreamReleasesTheRepo(t *testing.T) {
 }
 
 func TestNormalBuildHasNoTestService(t *testing.T) {
-	bin := filepath.Join(t.TempDir(), "kira-backend")
-	build := exec.Command("go", "build", "-tags", "server", "-o", bin,
-		"github.com/kirathecat/kira-studio/apps/kira-space/cmd/kira-backend")
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, out)
+	normal := &rig.Program{
+		Name: "kira-backend", Package: "github.com/kirathecat/kira-studio/apps/kira-space/cmd/kira-backend",
+		Tags: "server", Reference: os.Getenv(wireapp.EnvBackend) == "reference",
 	}
-	t.Setenv(wireapp.EnvBackend, bin)
+	t.Setenv(wireapp.EnvBackend, normal.Path(t))
 	app := wireapp.New(t)
 	err := app.Test.ClockAdvance(ctx, testseam.ClockAdvanceArgs{Clock: testseam.ClockScheduler, Ms: 1})
 	var ie *ipcerr.Error

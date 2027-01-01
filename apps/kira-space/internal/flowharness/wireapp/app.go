@@ -129,7 +129,7 @@ func newApp(t *testing.T, opts []Opt) *App {
 	}
 	runnerBin := ""
 	if s.runner {
-		runnerBin = rig.BuildRunner(t)
+		runnerBin = rig.BuildRunner(t, os.Getenv(EnvBackend) == backendReference)
 	}
 	d := rig.NewHome(t, s.home)
 	for _, prepare := range s.prepare {

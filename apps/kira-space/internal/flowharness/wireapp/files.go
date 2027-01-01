@@ -57,7 +57,7 @@ type ContractOption = flowtest.ContractOption
 // under KIRA_CONTRACT=write, which only the go and reference backends may.
 func (a *App) Contract(t testing.TB, scenario, key string, got any, opts ...ContractOption) {
 	t.Helper()
-	if os.Getenv(flowtest.EnvContract) == "write" && a.backend.kind != backendGo {
+	if os.Getenv(flowtest.EnvContract) == "write" && a.backend.kind != backendGo && a.backend.kind != backendReference {
 		t.Fatalf("%s=write needs the go or reference backend, not %s", flowtest.EnvContract, a.backend.kind)
 	}
 	repl := append([]ContractOption{

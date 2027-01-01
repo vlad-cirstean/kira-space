@@ -20,6 +20,9 @@ type Program struct {
 	// Crate, when set, is built with cargo from the GPUI workspace in place of a Go package. Name
 	// is the binary it makes.
 	Crate string
+	// Reference builds the Go package from the tree at KIRA_REFERENCE_DIR, the pinned old code, in
+	// place of the current one.
+	Reference bool
 
 	once sync.Once
 	dir  string
@@ -27,12 +30,45 @@ type Program struct {
 	err  error
 }
 
-var runner = &Program{Name: "kira-runner", Package: "github.com/kirathecat/kira-studio/apps/kira-space/cmd/kira-runner", Env: []string{"CGO_ENABLED=0"}}
+// EnvReferenceDir is the path of a worktree of the pinned commit.
+const EnvReferenceDir = "KIRA_REFERENCE_DIR"
 
-// BuildRunner compiles kira-runner. Call it before rewriting HOME, so the build cache holds.
-func BuildRunner(t testing.TB) string {
+const runnerPackage = "github.com/kirathecat/kira-studio/apps/kira-space/cmd/kira-runner"
+
+var (
+	runner          = &Program{Name: "kira-runner", Package: runnerPackage, Env: []string{"CGO_ENABLED=0"}}
+	referenceRunner = &Program{Name: "kira-runner", Package: runnerPackage, Env: []string{"CGO_ENABLED=0"}, Reference: true}
+)
+
+// BuildRunner compiles kira-runner, from the reference tree when reference is set. Call it before
+// rewriting HOME, so the build cache holds.
+func BuildRunner(t testing.TB, reference bool) string {
 	t.Helper()
+	if reference {
+		return referenceRunner.Path(t)
+	}
 	return runner.Path(t)
+}
+
+// referenceDir is the checked value of EnvReferenceDir.
+func referenceDir() (string, error) {
+	dir := os.Getenv(EnvReferenceDir)
+	if dir == "" {
+		return "", fmt.Errorf("%s is unset: set it to a worktree of the pinned reference commit (docs/DEV_ENVIRONMENT.md)", EnvReferenceDir)
+	}
+	if !filepath.IsAbs(dir) {
+		return "", fmt.Errorf("%s=%q: want an absolute path", EnvReferenceDir, dir)
+	}
+	for _, need := range []string{"go.mod", filepath.Join("apps", "kira-space", "cmd", "kira-backend")} {
+		if _, err := os.Stat(filepath.Join(dir, need)); err != nil {
+			return "", fmt.Errorf("%s=%q is not a checkout with the Go backend: %w", EnvReferenceDir, dir, err)
+		}
+	}
+	// The Go backend embeds this untracked folder, and nothing is written here to make it.
+	if _, err := os.Stat(filepath.Join(dir, "apps", "kira-space", "frontend", "dist-mobile")); err != nil {
+		return "", fmt.Errorf("%s=%q has no frontend/dist-mobile, make it once (docs/DEV_ENVIRONMENT.md): %w", EnvReferenceDir, dir, err)
+	}
+	return dir, nil
 }
 
 // Path builds the program and returns where it is.
@@ -80,6 +116,13 @@ func (p *Program) goBuild(out string) error {
 	}
 	cmd := exec.Command("go", append(args, p.Package)...)
 	cmd.Env = p.env()
+	if p.Reference {
+		dir, err := referenceDir()
+		if err != nil {
+			return err
+		}
+		cmd.Dir = dir
+	}
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("%w\n%s", err, output)
 	}
