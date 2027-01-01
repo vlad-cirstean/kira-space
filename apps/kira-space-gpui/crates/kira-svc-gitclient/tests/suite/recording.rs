@@ -1,15 +1,10 @@
-// `allow-expect-in-tests` does not reach a test's helpers.
-#![allow(clippy::expect_used)]
-
-mod support;
-
 use std::path::Path;
 use std::sync::Arc;
 
+use crate::support::{Sandbox, args, world};
 use kira_base::clock::SystemClock;
 use kira_svc_gitclient::{Input, RecordingRunner, Runner, Spec};
 use kira_svc_oplog::{Log, Meta, Origin, status};
-use support::{Sandbox, args, world};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_run_is_a_record_of_its_own_or_a_step() {

@@ -1,20 +1,16 @@
-// `allow-expect-in-tests` does not reach a test's helpers.
-#![allow(clippy::expect_used)]
-
-mod support;
-
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::support::{Fake, Sandbox, Spy, Stdout, World, world};
 use kira_git_porcelain::log::{CommitRecord, WalkSpec};
 use kira_svc_gitclient::Runner;
 use kira_svc_gitclient::logsession::{Deps, LogError, Options, Page, Session};
-use support::{Fake, Sandbox, Spy, Stdout, World, world};
 use tokio::time::{sleep, timeout};
 
 const LONG: Duration = Duration::from_secs(5);
 
+#[cfg(test)]
 fn session(
     world: &World,
     runner: Arc<dyn Runner>,
@@ -37,6 +33,7 @@ fn session(
     Session::new(&world.ctx, deps, options)
 }
 
+#[cfg(test)]
 async fn page(world: &World, log: &Session, into: &mut Vec<CommitRecord>) -> Page {
     log.read_page(&world.call(), &mut |record| into.push(record))
         .await
@@ -50,6 +47,7 @@ struct Fixture {
     runner: Arc<Spy>,
 }
 
+#[cfg(test)]
 fn fixture(commits: u8) -> Fixture {
     let (world, sandbox) = (world(), Sandbox::new());
     let repo = sandbox.init("repo");
@@ -65,6 +63,7 @@ fn fixture(commits: u8) -> Fixture {
     }
 }
 
+#[cfg(test)]
 impl Fixture {
     fn session(&self, page_size: usize, idle: Option<Duration>) -> Session {
         session(
@@ -171,11 +170,7 @@ async fn cancel_mid_page_ends_the_process() {
     let world = world();
     let fake = Fake::with([Stdout::Stall]);
     let log = session(&world, fake.clone(), Path::new("."), 10, None);
-    let (call, cancel) = world.cancellable();
-    tokio::spawn(async move {
-        sleep(Duration::from_millis(30)).await;
-        cancel.cancel();
-    });
+    let call = world.cancelled_after(Duration::from_millis(30));
     let answer = timeout(LONG, log.read_page(&call, &mut |_| {}))
         .await
         .expect("hung");

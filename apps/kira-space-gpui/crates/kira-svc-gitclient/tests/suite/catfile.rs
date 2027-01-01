@@ -1,19 +1,15 @@
-// `allow-expect-in-tests` does not reach a test's helpers.
-#![allow(clippy::expect_used)]
-
-mod support;
-
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::support::{Fake, Sandbox, Spy, Stdout, World, world};
 use kira_svc_gitclient::Runner;
 use kira_svc_gitclient::catfile::{CatError, Session};
-use support::{Fake, Sandbox, Spy, Stdout, World, world};
-use tokio::time::{sleep, timeout};
+use tokio::time::timeout;
 
 const LONG: Duration = Duration::from_secs(20);
 
+#[cfg(test)]
 fn session(world: &World, runner: Arc<dyn Runner>, dir: &Path, max: u64) -> Session {
     Session::new(&world.ctx, runner, "git".into(), dir.to_path_buf(), max)
 }
@@ -25,6 +21,7 @@ struct Fixture {
     runner: Arc<Spy>,
 }
 
+#[cfg(test)]
 /// A repository with `hello.txt`, a file with a space and one with a newline in its name.
 fn fixture() -> Fixture {
     let (world, sandbox) = (world(), Sandbox::new());
@@ -41,6 +38,7 @@ fn fixture() -> Fixture {
     }
 }
 
+#[cfg(test)]
 impl Fixture {
     fn session(&self, max: u64) -> Session {
         session(&self.world, self.runner.clone(), &self.repo, max)
@@ -235,11 +233,7 @@ async fn cancel_ends_a_stalled_reply_and_counts_no_failure() {
     let fake = Fake::with((0..6).map(|_| Stdout::Stall));
     let cat = session(&world, fake.clone(), Path::new("."), 0);
     for _ in 0..6 {
-        let (call, cancel) = world.cancellable();
-        tokio::spawn(async move {
-            sleep(Duration::from_millis(30)).await;
-            cancel.cancel();
-        });
+        let call = world.cancelled_after(Duration::from_millis(30));
         let answer = timeout(LONG, cat.check(&call.ctx, "deadbeef"))
             .await
             .expect("hung");

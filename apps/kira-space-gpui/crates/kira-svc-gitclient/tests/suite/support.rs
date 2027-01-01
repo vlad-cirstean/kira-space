@@ -1,8 +1,5 @@
 //! Real git under a home of its own, and scripted stand-ins for the runner.
 
-// Each suite uses its own part, and `allow-expect-in-tests` does not reach a test's helpers.
-#![allow(dead_code, clippy::expect_used)]
-
 use std::collections::VecDeque;
 use std::ffi::OsString;
 use std::io;
@@ -12,13 +9,14 @@ use std::pin::Pin;
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll};
+use std::time::Duration;
 
 use kira_process::Env;
 use kira_service::{BoxFuture, Ctx, testkit};
 use kira_svc_gitclient::{
     Call, End, Input, Output, Process, Reader, RunError, Runner, Spec, UserRunner, Writer,
 };
-use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
+use tokio::io::{AsyncRead, DuplexStream, ReadBuf};
 use tokio_util::sync::CancellationToken;
 
 /// A context of a running backend; the backend goes with the value.
@@ -38,6 +36,16 @@ pub(crate) fn world() -> World {
 impl World {
     pub(crate) fn call(&self) -> Call {
         Call::new(self.ctx.clone())
+    }
+
+    /// A call cancelled after `wait`.
+    pub(crate) fn cancelled_after(&self, wait: Duration) -> Call {
+        let (call, cancel) = self.cancellable();
+        tokio::spawn(async move {
+            tokio::time::sleep(wait).await;
+            cancel.cancel();
+        });
+        call
     }
 
     /// A call and the way to cancel it.
@@ -256,33 +264,6 @@ impl AsyncRead for Scripted {
     }
 }
 
-/// An input that takes everything, or nothing ever.
-struct Sink {
-    stuck: bool,
-}
-
-impl AsyncWrite for Sink {
-    fn poll_write(
-        self: Pin<&mut Self>,
-        _: &mut Context<'_>,
-        bytes: &[u8],
-    ) -> Poll<io::Result<usize>> {
-        if self.stuck {
-            Poll::Pending
-        } else {
-            Poll::Ready(Ok(bytes.len()))
-        }
-    }
-
-    fn poll_flush(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
-        Poll::Ready(Ok(()))
-    }
-
-    fn poll_shutdown(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
-        Poll::Ready(Ok(()))
-    }
-}
-
 struct Ended {
     closed: Arc<Mutex<usize>>,
 }
@@ -302,6 +283,7 @@ impl End for Ended {
 #[derive(Default)]
 pub(crate) struct Fake {
     processes: Mutex<VecDeque<(Stdout, bool)>>,
+    unread: Mutex<Vec<DuplexStream>>,
     pub(crate) starts: Mutex<usize>,
     pub(crate) closed: Arc<Mutex<usize>>,
 }
@@ -353,7 +335,14 @@ impl Runner for Fake {
                 ));
             };
             let stdout: Reader = Box::new(Scripted { stdout, at: 0 });
-            let stdin: Writer = Box::new(Sink { stuck });
+            let stdin: Writer = if stuck {
+                // A one byte pipe that nobody reads.
+                let (ours, theirs) = tokio::io::duplex(1);
+                self.unread.lock().expect("unread").push(theirs);
+                Box::new(ours)
+            } else {
+                Box::new(tokio::io::sink())
+            };
             let end = Ended {
                 closed: self.closed.clone(),
             };

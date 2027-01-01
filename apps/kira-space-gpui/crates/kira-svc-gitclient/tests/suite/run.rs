@@ -1,18 +1,14 @@
-// `allow-expect-in-tests` does not reach a test's helpers.
-#![allow(clippy::expect_used)]
-
-mod support;
-
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use crate::support::{Sandbox, args, world};
 use kira_svc_gitclient::{Call, ErrorKind, Input, Output, RunError, Runner, Spec};
-use support::{Sandbox, args, world};
 use tokio::time::timeout;
 
 /// Well over the 2 s between SIGTERM and SIGKILL.
 const STOPPED: Duration = Duration::from_secs(4);
 
+#[cfg(test)]
 fn spec(list: &[&str]) -> Spec {
     Spec {
         args: args(list),
@@ -20,6 +16,7 @@ fn spec(list: &[&str]) -> Spec {
     }
 }
 
+#[cfg(test)]
 async fn run(call: &Call, runner: &dyn Runner, git: &Path) -> Result<Output, RunError> {
     runner.run(call, git, spec(&["--version"])).await
 }
@@ -82,6 +79,7 @@ async fn stdout_streams_before_wait_and_close_after_wait_does_nothing() {
     assert_eq!(process.wait().await.expect("same answer").code, 0);
 }
 
+#[cfg(test)]
 /// All of stdout, within the stop window.
 async fn drain(process: &mut kira_svc_gitclient::Process) -> Vec<u8> {
     let mut all = Vec::new();
@@ -104,16 +102,12 @@ async fn cancel_kills_and_unblocks_the_reader() {
     let (world, sandbox) = (world(), Sandbox::new());
     let shim = sandbox.shim("sleep 30\necho done");
     let runner = sandbox.runner();
-    let (call, cancel) = world.cancellable();
+    let call = world.cancelled_after(Duration::from_millis(50));
     let mut process = runner
         .start(&call, &shim, spec(&["--version"]), Input::Closed)
         .await
         .expect("start");
     let started = Instant::now();
-    tokio::spawn(async move {
-        tokio::time::sleep(Duration::from_millis(50)).await;
-        cancel.cancel();
-    });
     drain(&mut process).await;
     assert!(started.elapsed() < STOPPED);
     assert_ne!(process.wait().await.expect("wait").code, 0);
@@ -126,7 +120,6 @@ async fn a_grandchild_does_not_hold_the_pipe_open() {
     let (world, sandbox) = (world(), Sandbox::new());
     let shim = sandbox.shim(GRANDCHILD);
     let runner = sandbox.runner();
-    let (call, cancel) = world.cancellable();
 
     let output = timeout(
         Duration::from_secs(3),
@@ -137,14 +130,11 @@ async fn a_grandchild_does_not_hold_the_pipe_open() {
     .expect("run");
     assert_eq!(output.stdout, b"hello\n");
 
+    let call = world.cancelled_after(Duration::from_millis(100));
     let mut process = runner
         .start(&call, &shim, spec(&[]), Input::Closed)
         .await
         .expect("start");
-    tokio::spawn(async move {
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        cancel.cancel();
-    });
     assert_eq!(drain(&mut process).await, b"hello\n");
 }
 

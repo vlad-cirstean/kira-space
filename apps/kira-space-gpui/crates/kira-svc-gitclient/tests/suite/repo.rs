@@ -1,19 +1,14 @@
-// `allow-expect-in-tests` does not reach a test's helpers.
-#![allow(clippy::expect_used)]
-
-mod support;
-
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
+use crate::support::{Sandbox, World, world};
 use kira_service::BoxFuture;
 use kira_svc_gitclient::{
     Call, ErrorKind, Gate, GateCancelled, Identity, Input, Output, Process, RunError, Runner, Spec,
     identify,
 };
-use support::{Sandbox, World, world};
 use tokio::time::{sleep, timeout};
 
 const LONG: Duration = Duration::from_secs(2);
@@ -25,6 +20,7 @@ struct Counter {
     done: AtomicUsize,
 }
 
+#[cfg(test)]
 impl Counter {
     async fn hold(&self) {
         let now = self.now.fetch_add(1, Ordering::SeqCst) + 1;
@@ -123,6 +119,7 @@ async fn a_cancelled_wait_takes_no_place_and_a_free_gate_admits() {
         .expect("place");
 }
 
+#[cfg(test)]
 async fn open(world: &World, sandbox: &Sandbox, dir: &Path) -> Result<Identity, RunError> {
     identify(&world.call(), &*sandbox.runner(), Path::new("git"), dir).await
 }
@@ -208,6 +205,7 @@ async fn identify_tells_bare_linked_and_no_repository() {
 /// Answers each argument line with its scripted stdout.
 struct Lines(Vec<(&'static str, String)>);
 
+#[cfg(test)]
 impl Runner for Lines {
     fn run<'a>(
         &'a self,
