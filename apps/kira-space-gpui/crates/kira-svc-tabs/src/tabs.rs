@@ -187,6 +187,15 @@ mod tests {
             home
         }
 
+        /// `main` holds `t1` and `t2`, `other` holds `t3`.
+        fn with_two_windows() -> Self {
+            let mut home = Self::new();
+            home.window("other", 1);
+            home.save("main", &[record("t1"), record("t2")]).unwrap();
+            home.save("other", &[record("t3")]).unwrap();
+            home
+        }
+
         fn window(&self, key: &str, order: i64) {
             self.0.execute(SEED_WINDOW, params![key, order]).unwrap();
         }
@@ -263,10 +272,7 @@ mod tests {
 
     #[test]
     fn save_scopes_upsert_and_prune_by_window() {
-        let mut home = Home::new();
-        home.window("other", 1);
-        home.save("main", &[record("t1"), record("t2")]).unwrap();
-        home.save("other", &[record("t3")]).unwrap();
+        let mut home = Home::with_two_windows();
         assert_eq!(home.ids("main"), ["t1", "t2"]);
 
         home.save("main", &[record("t1")]).unwrap();
@@ -316,10 +322,7 @@ mod tests {
 
     #[test]
     fn a_move_keeps_persistent_tabs_at_the_end_of_the_target() {
-        let mut home = Home::new();
-        home.window("other", 1);
-        home.save("main", &[record("t1"), record("t2")]).unwrap();
-        home.save("other", &[record("t3")]).unwrap();
+        let mut home = Home::with_two_windows();
         let tx = home.0.transaction().unwrap();
         let moves = [("t1", true), ("t2", false)].map(|(id, persist)| TabMove {
             record: record(id),
