@@ -405,7 +405,13 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
   starts the app, refuses the live or a held home, and exits 1 on an unexplained row. Its stdout
   holds table names and counts only, so it is safe to send (`bun` and `go` echo the folder path on
   stderr). `--details <file>` writes table, column and salted key hash locally. File steps the app
-  runs at start are not covered.
+  runs at start are not covered. `--backend <kira-headless>` checks the Rust upgrade instead.
+- `kira-headless upgrade --home <folder>` backs up and upgrades a home and exits, no backend
+  started. Exit 0 done, 1 failed (stderr says why), 2 bad usage. `upgrade.stopAfter` in the
+  `KIRA_TEST_OPTIONS` document (a step number, `backup-copied`, `backup` or `closed`) kills it after
+  that point. `--data-home <folder>` gives the Go data program a home of its own.
+- `KIRA_TEST_BACKEND=rust go test ./apps/kira-space/internal/flows/upgradeflow -run '^TestCommand'`
+  drives that command on the old homes; CI's `rust` job runs it.
 
 ## Test ledger
 

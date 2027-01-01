@@ -114,3 +114,18 @@ Cross-plan resolutions for P1018, P1019 and P1020. They win over the plan text.
     edits: `edit_yaml(text: &str, edits: &[kira_wire::configfs::Edit]) -> Result<String, EditError>`.
 16. P1018's opening sets a database file's mode with `std::fs::set_permissions` in `kira-svc-store/src/open.rs`. P1020's
     file guard bars `std::fs` in `kira-svc-*`: its writer lists that file, or gives `kira-files` the call and moves it.
+
+17. P1018 stream A, door seam as built (`kira-service/src/door.rs`), for P1016 and P1022:
+    - A service answers a door method with `Registry::door` and takes a notice with `Registry::door_channel`
+      (`BuildError::Door` for a name that is no door). The program's calls are answered while `DoorLife.Start` is
+      pending. Notices run one at a time in wire order.
+    - A call to the program is `Ctx::door(method, args)`, `E_UNAVAILABLE` with no program. `Doors` is passed as
+      `Options.doors` and `Config.doors`.
+    - Nothing in Rust sends `DoorLife.Start` yet. Its sender (P1022) calls `Ctx::door(DOOR_LIFE_START,
+      door::LifeStart { .. })`, takes `store` from stream C's secret store status, and sends it again after each
+      restart before app calls pass (P1016/P1022, in the relay).
+18. P1018 stream A, left for the join: `kira-svc-store::maintenance::reclaim` has no caller until the op log rows
+    settle (stream C); loading the settings and setting the log level after the open waits for stream B
+    (`OpenError::Settings` is there).
+19. The plan's "limit between copy and step" has no value on the old homes: every step writes less than the copy
+    holds. `TestCommandOnAFullDisk` leaves the copy with `upgrade.stopAfter` and then limits the step.
