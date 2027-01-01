@@ -86,8 +86,8 @@ export const FAMILIES: readonly Family[] = [
     rs: {
       name: n('new_?id|gen_?id|next_?id|nanoid|uuid'),
       body: /Uuid::new_v|getrandom::|rand::/,
-      // Owns the GPUI app's ids.
-      notIn: /(?:^|\/)crates\/kira-core\/src\/ids\.rs$/,
+      // Own the GPUI app's ids and the Rust backend's random bytes.
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/ids|kira-base\/src\/random)\.rs$/,
     },
     lib: { go: /internal\/ids|\bids\.New/, ts: /@shared\/ids/, rs: /\bids::new_uuid/ },
   },
@@ -684,19 +684,21 @@ export const FAMILIES: readonly Family[] = [
         /(?:^|\/)internal\/(?:lenframe|runner\/journal)\/|(?:^|\/)internal\/sidecar\/frame\.go$/,
     },
     rs: {
-      body: /uvarint/i,
-      notIn: /(?:^|\/)crates\/kira-backend\/src\/frame\.rs$/,
+      name: n('uvarint'),
+      // The shift by seven bits of a varint's next byte.
+      body: />>=\s*7\b|<<\s*\(\s*7\s*\*/,
+      notIn: /(?:^|\/)crates\/kira-base\/src\/uvarint\.rs$/,
     },
-    lib: { go: /lenframe\./ },
+    lib: { go: /lenframe\./, rs: /\buvarint::/ },
   },
   {
     id: 'clock',
     rs: {
       body: /Timestamp::now|SystemTime::now|Zoned::now|TimeZone::system/,
-      // Owns the GPUI app's time and zone.
-      notIn: /(?:^|\/)crates\/kira-core\/src\/clock\.rs$/,
+      // Own the time and zone of the GPUI app and of the Rust backend.
+      notIn: /(?:^|\/)crates\/kira-(?:core|base)\/src\/clock\.rs$/,
     },
-    lib: { rs: /\bClock::(?:now|zone|locale)/ },
+    lib: { rs: /\bClock::(?:now|zone|locale)|kira_base::clock|\.clock\(\)\.(?:now|instant)/ },
   },
   {
     id: 'tooltip-body',

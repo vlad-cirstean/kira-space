@@ -4002,8 +4002,18 @@ dependencies = [
  "async-channel",
  "futures-util",
  "kira-backend",
+ "kira-base",
  "kira-wire",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "kira-base"
+version = "0.0.0"
+dependencies = [
+ "getrandom 0.4.4",
+ "jiff 1.1.1",
  "serde_json",
 ]
 
@@ -4228,6 +4238,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-log"
+version = "0.0.0"
+
+[[package]]
 name = "kira-markdown"
 version = "0.0.0"
 dependencies = [
@@ -4243,6 +4257,10 @@ dependencies = [
  "roxmltree",
  "serde_json",
 ]
+
+[[package]]
+name = "kira-messages"
+version = "0.0.0"
 
 [[package]]
 name = "kira-ops"
@@ -4263,6 +4281,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "kira-process"
+version = "0.0.0"
 
 [[package]]
 name = "kira-query"
@@ -4323,6 +4345,7 @@ dependencies = [
  "futures-util",
  "jiff 1.1.1",
  "kira-backend",
+ "kira-base",
  "kira-wire",
  "serde",
  "serde_ignored",

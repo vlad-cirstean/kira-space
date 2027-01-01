@@ -16,6 +16,7 @@ kira-api = { path = "crates/kira-api" }
 kira-app = { path = "crates/kira-app" }
 kira-assembly = { path = "crates/kira-assembly" }
 kira-backend = { path = "crates/kira-backend" }
+kira-base = { path = "crates/kira-base" }
 kira-connect = { path = "crates/kira-connect" }
 kira-core = { path = "crates/kira-core" }
 kira-css = { path = "crates/kira-css" }
@@ -103,6 +104,7 @@ tokio = { version = "1.55", default-features = false, features = ["io-util", "ma
 tokio-util = { version = "0.7.20", default-features = false, features = ["rt"] }
 tracing = { version = "0.1.45", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
+getrandom = "0.4"
 
 [workspace.lints.rust]
 dead_code = "warn"

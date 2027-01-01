@@ -5,16 +5,17 @@
  *
  * Each member declares `[package.metadata.kira] layer`, so a new crate cannot escape the rules.
  * A slice never depends on a slice. Views (`ui`, `widget`, `slice`) depend on `kira-backend` in
- * tests only. A `query` crate never depends on a `ui` crate, the `i18n` crate on no other crate of
- * this repo, the `core` crate on no `widget` or `slice`. Outside a `test` crate, only a
+ * tests only. A `query` crate never depends on a `ui` crate, the `core` crate on no `widget` or
+ * `slice`. Any crate may depend on a `base` crate; a `base` crate depends on `base` crates only,
+ * and the `i18n` crate on no other crate of this repo. Outside a `test` crate, only a
  * dev-dependency turns on a `test-support` feature. Only `kira-backend` names the sidecar, and the
  * app where it starts it.
  *
- * The Rust backend (layers `service` and `assembly`, and the crates `kira-backend` and
+ * The Rust backend (layers `base`, `service` and `assembly`, and the crates `kira-backend` and
  * `kira-wire`) reaches no `gpui` crate and no crate of a layer of the app, through any number of
  * crates. Only `app` and `test` depend on `assembly`; only `assembly`, `service` and `test` on
- * `service`. A `service` or `assembly` crate forbids `unsafe` in each crate root, and no profile
- * aborts on panic.
+ * `service`. A `base`, `service` or `assembly` crate forbids `unsafe` in each crate root, unless
+ * `UNSAFE_ALLOWED` names it, and no profile aborts on panic.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -22,6 +23,7 @@ import { git, ROOT } from '../dedup/config';
 import { type CargoDep, type CargoPackage, cargoMetadata, WORKSPACE_DIR } from './cargo';
 
 export const LAYERS = [
+  'base',
   'wire',
   'backend',
   'query',
@@ -47,13 +49,15 @@ const DEPENDED_ON_BY: Record<string, readonly string[]> = {
   assembly: ['app', 'test'],
   service: ['assembly', 'service', 'test'],
 };
-const BACKEND_SIDE_LAYERS = new Set(['service', 'assembly']);
+const BACKEND_SIDE_LAYERS = new Set(['base', 'service', 'assembly']);
 const BACKEND_SIDE_CRATES = new Set(['kira-backend', 'kira-wire']);
 /** Layers no backend-side crate reaches, however far. */
 const APP_LAYERS = new Set(['query', 'i18n', 'ui', 'core', 'widget', 'slice', 'app']);
 const GPUI = /^gpui($|[_-])/;
-/** `service` and `assembly` crates that may hold `unsafe`, each with its reason. */
-const UNSAFE_ALLOWED: Record<string, string> = {};
+/** Backend-side crates that may hold `unsafe`, each with its reason. */
+const UNSAFE_ALLOWED: Record<string, string> = {
+  'kira-process': "`pre_exec` starts a child in its own session; std's `setsid` is unstable",
+};
 const FORBID_UNSAFE = /^#!\[forbid\(unsafe_code\)\]/m;
 const CRATE_ROOT = /\/src\/(?:lib\.rs|main\.rs|bin\/[^/]+\.rs|bin\/[^/]+\/main\.rs)$/;
 /** The one file outside `kira-backend` that starts the sidecar. */
@@ -85,7 +89,10 @@ function dependencyHits(
   // A dev-dependency stays in tests, which drive a view on the fake backend.
   if (VIEW_LAYERS.has(layer) && d.name === BACKEND && d.kind !== 'dev')
     hits.push(`a ${layer} crate depends on ${BACKEND}; views go through queries`);
-  if (inner && layer === 'i18n') hits.push(`the i18n crate depends on ${d.name}; it stands alone`);
+  if (inner && layer === 'i18n' && theirs !== 'base')
+    hits.push(`the i18n crate depends on ${d.name}; only base crates`);
+  if (inner && layer === 'base' && theirs !== 'base')
+    hits.push(`a base crate depends on ${d.name}; only base crates`);
   if (theirs && BARRED[layer]?.includes(theirs))
     hits.push(`a ${layer} crate depends on the ${theirs} crate ${d.name}`);
   const users = theirs ? DEPENDED_ON_BY[theirs] : undefined;

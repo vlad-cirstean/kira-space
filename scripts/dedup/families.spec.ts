@@ -140,8 +140,9 @@ describe('Rust families', () => {
     ['crates/kira-editor/src/a.rs', 'fn go() {\n    el.on_click(f);\n}', ['gpui-hand-press:go']],
     ['crates/kira-x/src/a.rs', 'fn go() {\n    row.role(Role::TabList);\n}', ['gpui-hand-tabs:go']],
     ['crates/kira-ui/src/panel/a.rs', 'fn go() {\n    row.role(Role::TabList);\n}', []],
-    ['a.rs', 'fn prefix() {\n    let n = read_uvarint();\n}', ['frame-prefix:prefix']],
-    ['crates/kira-backend/src/frame.rs', 'fn prefix() {\n    let n = read_uvarint();\n}', []],
+    ['a.rs', 'fn prefix() {\n    value >>= 7;\n}', ['frame-prefix:prefix']],
+    ['a.rs', 'fn prefix() {\n    let n = uvarint::read(from);\n}', []],
+    ['crates/kira-base/src/uvarint.rs', 'fn prefix() {\n    value >>= 7;\n}', []],
     ['a.go', 'func f() {\n\tbinary.PutUvarint(b, 1)\n}', ['frame-prefix:f']],
     ['internal/lenframe/x.go', 'func f() {\n\tbinary.PutUvarint(b, 1)\n}', []],
   ];

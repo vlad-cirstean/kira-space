@@ -66,7 +66,8 @@
  *
  * N30 app crates of the GPUI app read no system time or zone (`SystemTime`, `Instant`, `Timestamp`,
  * `Zoned` `::now`, `TimeZone::system`): `kira-core/src/clock.rs` owns them for the screens,
- * `kira-service/src/clock.rs` for the Rust backend. The backend crate and the test host are outside.
+ * `kira-base/src/clock.rs` for the Rust backend, whose runtime deadlines are in
+ * `kira-service/src/clock.rs`. The backend crate and the test host are outside.
  *
  * N28 a spec under `tests/ui` names no browser: no `@playwright/test` import, page script, route or
  * raw timeout, XPath, or class or tag selector (`parts.ts` owns those). Phone specs are exempt.
@@ -1722,7 +1723,7 @@ function catalogHits(): Hit[] {
 // N30: wall time and zone come from the app's clock.
 const N30_RUST =
   /^apps\/kira-space-gpui\/crates\/(?!kira-backend\/|kira-testhost\/)[^/]+\/src\/.+\.rs$/;
-const N30_OWNER = /^apps\/kira-space-gpui\/crates\/kira-(?:core|service)\/src\/clock\.rs$/;
+const N30_OWNER = /^apps\/kira-space-gpui\/crates\/kira-(?:base|core|service)\/src\/clock\.rs$/;
 const N30_READ = /\b(?:SystemTime|Instant|Timestamp|Zoned)::now\b|\bTimeZone::system\b/;
 
 export function clockReadHits(path: string, source: string): Hit[] {

@@ -9,6 +9,7 @@ async-channel.workspace = true
 futures-util.workspace = true
 jiff.workspace = true
 kira-backend.workspace = true
+kira-base.workspace = true
 kira-wire.workspace = true
 serde.workspace = true
 serde_ignored.workspace = true

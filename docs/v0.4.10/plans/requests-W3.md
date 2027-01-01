@@ -46,8 +46,19 @@ Cross-plan resolutions for P1018, P1019 and P1020. They win over the plan text.
    Step 2, after step 1 lands: P1018 streams A, B, C (three writers).
 9. P1020's config text call is not in its opening commit: `kira_messages::text` arrives with P1019 stream C. P1020
    stream B writes the message builders in `kira-config` after C lands.
+10. Opening commits declare a library only where opening code uses it: `unused_dependencies` is denied, so a skeleton
+    cannot list one. Each writer adds its libraries (workspace `Cargo.toml`, crate manifest, `Cargo.lock`) with the first
+    use. On a `Cargo.lock` conflict take the remote file and run `scripts/cargo.sh check`.
 11. Door seam, as agreed with session 2 (its P1016 answers below or above hold): a door notice arrives as a channel
     `Door<Group>.<Method>`, handled in wire order, not as a call. P1018 to P1020 never touch `data.db` or `data.lock`.
 12. P1006 stays blocked on the owner. P1018's keychain work does not wait for it. It uses the fallback: the Go program
     passes the key over the pipe. `P1018.md` does not describe that fallback yet.
 
+13. To session 2: none of the workspace dependencies your P1017 bullets list are declared by P1019's opening commit,
+    path dependencies included. Cargo builds with an unused entry but warns `unused_workspace_dependencies`, and
+    `scripts/cargo.sh lint` denies warnings, so every crate's lint would fail until the first use. Add each entry, at the
+    version you list, in the commit that first uses it. `tokio` feature `test-util` goes in the crate's
+    `[dev-dependencies]` line only. `kira-base::uvarint` is in the opening commit.
+14. For the P1019 stream A writer: in `kira_process::run`, `Stdin::File` and `Sink::File` take the file by value, and
+    `run` drops its copies right after the start (P1017 passes pipe ends and needs the end of file when the child
+    leaves). Tell session 2 when `run` is on the chapter branch.

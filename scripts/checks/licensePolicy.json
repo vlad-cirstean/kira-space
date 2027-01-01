@@ -113,6 +113,9 @@
       "global-hotkey": {
         "reviewed": "2026-12-22"
       },
+      "getrandom": {
+        "reviewed": "2027-01-01"
+      },
       "gpui": {
         "reviewed": "2026-12-22"
       },

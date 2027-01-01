@@ -80,11 +80,21 @@ describe('crateHits', () => {
     expect(messages(ui, crate('kira-core', 'core', [dep('kira-ui')]))).toEqual([]);
   });
 
-  test('the i18n crate depends on no workspace crate', () => {
+  test('the i18n crate depends on base crates only', () => {
     const wire = crate('kira-wire', 'wire');
     expect(messages(wire, crate('kira-i18n', 'i18n', [dep('kira-wire')]))).toHaveLength(1);
+    const base = crate('kira-messages', 'base');
     const registry = dep('jiff', { path: undefined });
-    expect(messages(crate('kira-i18n', 'i18n', [registry]))).toEqual([]);
+    const i18n = crate('kira-i18n', 'i18n', [dep('kira-messages'), registry]);
+    expect(messages(base, i18n)).toEqual([]);
+  });
+
+  test('a base crate depends on base crates only, and any crate on a base crate', () => {
+    const base = crate('kira-base', 'base');
+    expect(messages(base, crate('kira-log', 'base', [dep('kira-base')]))).toEqual([]);
+    expect(messages(base, crate('kira-service', 'service', [dep('kira-base')]))).toEqual([]);
+    const wire = crate('kira-wire', 'wire');
+    expect(messages(wire, crate('b', 'base', [dep('kira-wire')]))).toHaveLength(1);
   });
 
   test('a core crate that depends on a widget or a slice fails', () => {

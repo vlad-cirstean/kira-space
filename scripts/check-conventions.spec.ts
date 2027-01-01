@@ -778,7 +778,7 @@ describe('N30 clock reads', () => {
 
   test('the clocks, the backend crate and the test host may', () => {
     const line = 'let at = Timestamp::now();';
-    for (const crate of ['kira-core', 'kira-service']) {
+    for (const crate of ['kira-base', 'kira-core', 'kira-service']) {
       expect(clockReadHits(`apps/kira-space-gpui/crates/${crate}/src/clock.rs`, line)).toEqual([]);
     }
     expect(

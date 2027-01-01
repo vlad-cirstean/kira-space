@@ -198,6 +198,10 @@ mod tests {
         fn now(&self) -> ZonedDateTime {
             self.0.lock().unwrap().clone()
         }
+
+        fn instant(&self) -> std::time::Instant {
+            unreachable!("the log reads no instant")
+        }
     }
 
     #[test]

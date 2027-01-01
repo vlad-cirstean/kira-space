@@ -1,16 +1,16 @@
 //! Frame: uvarint(length), lane byte, uvarint(id), payload. Matches Go's `internal/sidecar`.
 
-use std::fmt;
-use std::io::{self, Read};
+use std::io::Read;
+
+use kira_base::uvarint::{self, PrefixError};
 
 /// The frame protocol version each side sends in its hello.
 pub const PROTOCOL: u32 = 1;
 /// The largest payload of one frame.
 pub const MAX_CHUNK: usize = 64 << 10;
 
-const MAX_UVARINT: usize = 10;
 /// Lane, id and payload.
-const MAX_BODY: u64 = (1 + MAX_UVARINT + MAX_CHUNK) as u64;
+const MAX_BODY: u64 = (1 + uvarint::MAX_LEN + MAX_CHUNK) as u64;
 const MORE: u8 = 0x80;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -45,66 +45,9 @@ pub struct Frame {
     pub payload: Vec<u8>,
 }
 
-#[derive(Debug)]
-pub enum FrameError {
-    TooLarge,
-    Malformed(&'static str),
-    Truncated,
-    Io(io::Error),
-}
-
-impl fmt::Display for FrameError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::TooLarge => f.write_str("frame too large"),
-            Self::Malformed(why) => write!(f, "malformed frame: {why}"),
-            Self::Truncated => f.write_str("frame cut short"),
-            Self::Io(error) => write!(f, "frame read: {error}"),
-        }
-    }
-}
-
-impl std::error::Error for FrameError {}
-
-impl From<io::Error> for FrameError {
-    fn from(error: io::Error) -> Self {
-        match error.kind() {
-            io::ErrorKind::UnexpectedEof => Self::Truncated,
-            _ => Self::Io(error),
-        }
-    }
-}
-
-fn push_uvarint(mut value: u64, to: &mut Vec<u8>) {
-    while value >= 0x80 {
-        to.push(value as u8 | 0x80);
-        value >>= 7;
-    }
-    to.push(value as u8);
-}
-
-/// `None` when the input ends before the first byte.
-fn read_uvarint(from: &mut impl Read) -> Result<Option<u64>, FrameError> {
-    let mut value = 0u64;
-    for index in 0..MAX_UVARINT {
-        let mut byte = [0];
-        if let Err(error) = from.read_exact(&mut byte) {
-            return match error.kind() {
-                io::ErrorKind::UnexpectedEof if index == 0 => Ok(None),
-                _ => Err(error.into()),
-            };
-        }
-        let [byte] = byte;
-        if index == MAX_UVARINT - 1 && byte > 1 {
-            break;
-        }
-        value |= u64::from(byte & 0x7f) << (7 * index);
-        if byte < 0x80 {
-            return Ok(Some(value));
-        }
-    }
-    Err(FrameError::Malformed("uvarint overflow"))
-}
+/// Why a frame could not be read or written: what can go wrong with its length prefix, and with
+/// the lane and id behind it.
+pub type FrameError = PrefixError;
 
 impl Frame {
     /// Appends the wire bytes to `to`.
@@ -113,8 +56,8 @@ impl Frame {
             return Err(FrameError::TooLarge);
         }
         let mut head = vec![self.lane as u8 | if self.more { MORE } else { 0 }];
-        push_uvarint(self.id, &mut head);
-        push_uvarint((head.len() + self.payload.len()) as u64, to);
+        uvarint::push(self.id, &mut head);
+        uvarint::push((head.len() + self.payload.len()) as u64, to);
         to.extend_from_slice(&head);
         to.extend_from_slice(&self.payload);
         Ok(())
@@ -123,26 +66,14 @@ impl Frame {
     /// Reads one frame without reading past it; `None` on a clean end of input. Pass a buffered
     /// reader: the length is read byte by byte.
     pub fn read(from: &mut impl Read) -> Result<Option<Self>, FrameError> {
-        let Some(length) = read_uvarint(from)? else {
+        let Some(body) = uvarint::read_body(from, MAX_BODY)? else {
             return Ok(None);
         };
-        if length > MAX_BODY {
-            return Err(FrameError::TooLarge);
-        }
-        if length == 0 {
-            return Err(FrameError::Malformed("empty frame"));
-        }
-        // Grows with the bytes that arrive, so a lying length header costs nothing.
-        let mut body = Vec::new();
-        from.take(length).read_to_end(&mut body)?;
-        if (body.len() as u64) < length {
-            return Err(FrameError::Truncated);
-        }
         let mut rest = body.as_slice();
         let mut lane = [0];
         rest.read_exact(&mut lane)?;
         let [lane] = lane;
-        let id = match read_uvarint(&mut rest) {
+        let id = match uvarint::read(&mut rest) {
             Ok(Some(id)) => id,
             _ => return Err(FrameError::Malformed("bad frame id")),
         };

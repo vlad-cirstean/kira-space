@@ -12,6 +12,7 @@ fake = []
 arc-swap.workspace = true
 async-channel.workspace = true
 futures-util.workspace = true
+kira-base.workspace = true
 kira-wire.workspace = true
 serde.workspace = true
 serde_json.workspace = true
