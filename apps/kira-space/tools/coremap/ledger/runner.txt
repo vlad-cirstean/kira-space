@@ -35,13 +35,13 @@ apps/kira-space/internal/hosts/hoststore.TestStoreOffline: P1034 port
 apps/kira-space/internal/hosts/hoststore.TestStoreWatchKeepsCache: P1034 port
 apps/kira-space/internal/hosts/hoststore.TestStoreWatchResubscribes: P1034 port
 apps/kira-space/internal/storage/repos.TestRunnerSessionsSeqNeverMovesBack: P1034 port
-internal/runner/client.TestApplyDropsSeenSeqs: P1025 port
-internal/runner/client.TestLauncherInstallStartGC: P1025 port
-internal/runner/client.TestOfflineThenConnected: P1025 port
-internal/runner/client.TestReconnectResumesWithoutGapsOrRepeats: P1025 port
-internal/runner/client.TestSessionControls: P1025 port
-internal/runner/client.TestSupersedeAndForget: P1025 port
-internal/runner/client.TestVersionMismatchFails: P1025 port
+internal/runner/client.TestApplyDropsSeenSeqs: P1025 ported kira-runner-testkit apply_drops_seen_seqs
+internal/runner/client.TestLauncherInstallStartGC: P1025 ported kira-runner-testkit launcher_install_start_gc
+internal/runner/client.TestOfflineThenConnected: P1025 ported kira-runner-testkit offline_then_connected
+internal/runner/client.TestReconnectResumesWithoutGapsOrRepeats: P1025 ported kira-runner-testkit reconnect_resumes_without_gaps_or_repeats
+internal/runner/client.TestSessionControls: P1025 ported kira-runner-testkit session_controls
+internal/runner/client.TestSupersedeAndForget: P1025 ported kira-runner-testkit supersede_and_forget
+internal/runner/client.TestVersionMismatchFails: P1025 ported kira-runner-testkit version_mismatch_fails
 internal/runner/daemon.TestAttachDeliversDurableOnly: P1033 port
 internal/runner/daemon.TestAttachHandoffEqualsReplay: P1033 port
 internal/runner/daemon.TestAttachRetentionGapRepaint: P1033 port
@@ -85,7 +85,7 @@ internal/runner/proto.TestUnknownFieldsIgnored: P1017 ported kira-runner-proto f
 internal/runner/runnertest/muxpeer.TestRefusedFrames: P1017 drop recorder of the frames both multiplexers refuse, the Rust test stays
 internal/runner/runnertest/muxpeer.TestVectors: P1017 drop recorder of the bytes the Rust multiplexer is checked against, the data stays
 internal/runner/transport.TestProcStdioLink: P1017 ported kira-runner-proto a_process_link_carries_bytes_caps_stderr_and_closes
-internal/runner/transport.TestProcStdioLinkFaults: P1025 port
+internal/runner/transport.TestProcStdioLinkFaults: P1025 ported kira-runner-testkit proc_stdio_link_faults
 
 # testdata folders, with the phase that moves them
 internal/runner/journal/testdata: P1017

@@ -85,6 +85,11 @@ pub fn unix(state: &Path) -> UnixSocket {
     }
 }
 
+/// A client of the daemon in `state` with a store of its own.
+pub fn plain(state: &Path) -> (Client, Driver) {
+    client(Arc::new(unix(state)), Arc::new(MemStore::default()), |_| {})
+}
+
 /// A pipe session running `script` under sh.
 pub fn pipe_spec(id: &str, script: &str) -> SpawnSpec {
     SpawnSpec {

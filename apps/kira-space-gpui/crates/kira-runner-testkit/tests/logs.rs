@@ -3,7 +3,6 @@
 #[cfg(test)]
 mod common;
 #[cfg(test)]
-#[path = "common/daemon.rs"]
 mod daemon;
 #[cfg(test)]
 mod harness;
@@ -61,8 +60,9 @@ mod cases {
         }
     }
 
-    /// The client's log at every level and the runner's own log file (at its default level), after a session that carries
-    /// each secret through spawn, input, a hook, a file write, a lost link and a refused call.
+    /// The client's log at every level and the runner's log file (at its default level), after a
+    /// session that carries each secret through spawn, input, a hook, a file write, a lost link
+    /// and a refused call.
     #[test]
     fn logs_hold_no_secret() {
         let capture = Capture::default();

@@ -1,6 +1,7 @@
 //! Keeps everything the desktop applied for one session, across reconnects. Tests assert on it:
 //! order, repeats, hooks, exit.
 
+use crate::scenario::subsequence_miss;
 use std::sync::Mutex;
 
 use futures_util::future::BoxFuture;
@@ -89,6 +90,17 @@ impl Ledger {
     /// Every output byte applied.
     pub fn output(&self) -> Vec<u8> {
         self.texts(Kind::Output).concat()
+    }
+
+    /// Every hook the daemon acknowledged was applied, in order; others may be there too.
+    pub fn acked_applied(&self, acked: &[String]) -> Result<(), String> {
+        let applied = self.texts(Kind::Hook);
+        let acked: Vec<&[u8]> = acked.iter().map(String::as_bytes).collect();
+        let applied: Vec<&[u8]> = applied.iter().map(Vec::as_slice).collect();
+        match subsequence_miss(&acked, &applied) {
+            None => Ok(()),
+            Some(i) => Err(format!("acknowledged hook {i} was never applied")),
+        }
     }
 
     /// Every exit record applied.
