@@ -1,3 +1,4 @@
+apps/kira-space/internal/storage/repos.TestScriptRunsHotPlans: P1048 port
 # Test ledger, area scripts. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
 internal/scriptruns.TestNextFiresDST: P1048 port
 internal/scriptruns.TestSchedulerCloseWhilePending: P1048 port

@@ -122,6 +122,8 @@ apps/kira-space/internal/bridge/adewire.TestFixturesMatchWireTypes: P1053 port
 apps/kira-space/internal/crsnap.TestConflictStarted: P1052 port
 apps/kira-space/internal/crsnap.TestTransitions: P1052 port
 apps/kira-space/internal/storage/repos.TestAdeLogsAppendTrim: P1045 port
+apps/kira-space/internal/storage/repos.TestAdeSessionsHotPlans: P1047 port
+apps/kira-space/internal/storage/repos.TestAdeTaskHotPlans: P1039 port
 apps/kira-space/internal/taskfiles.TestBlobSweepLiveSetAndAge: P1044 port
 apps/kira-space/internal/taskfiles.TestDiffLinks: P1044 port
 apps/kira-space/internal/taskfiles.TestDiffProof: P1044 port

@@ -46,6 +46,7 @@ apps/kira-space/internal/githost/github.TestPullsForCommit_EscapesSpecialCharsIn
 apps/kira-space/internal/githost/github.TestRegistryNormalizeLink: P1031 port
 apps/kira-space/internal/githost/github.TestRepo_Path_EscapesUnexpectedCharacters: P1031 port
 apps/kira-space/internal/githost/github.TestReviewArgv: P1031 port
+apps/kira-space/internal/storage/repos.TestChangeRequestHotPlans: P1031 port
 apps/kira-space/internal/storage/repos.TestGitHostChangeRequestsRepo_PruneIdleKeepsActiveBackfill: P1031 port
 
 # testdata folders, with the phase that moves them

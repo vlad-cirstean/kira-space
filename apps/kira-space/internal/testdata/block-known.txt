@@ -4,7 +4,6 @@ adapterhost -> oplog: P1015
 adapterhost -> storage/model/dbsettings.go#L2BudgetMb: P1015
 adapterhost -> storage/model/settings.go#Cache: P1015
 adapterhost -> storage/model/settings.go#Settings: P1015
-adapterhost -> storage/model/textlen.go#UTF16Len: P1015
 bridge/apiconfig.go -> appcore: P1015
 bridge/apiconfig.go -> localauth: P1015
 bridge/apidata.go -> appcore: P1015
@@ -97,10 +96,6 @@ bridge/variables.go -> storage/repos/repos.go#Environments: P1015
 bridge/variables.go -> storage/repos/repos.go#Variables: P1015
 connections -> internal/prompts: P1015
 connections -> localauth: P1015
-connections -> storage/model/textlen.go#TruncateUTF16: P1015
-connections -> storage/model/textlen.go#UTF16Len: P1015
-connfiles -> storage/model/textlen.go#UTF16Len: P1015
-datagrip -> storage/model/textlen.go#TruncateUTF16: P1015
 dbaudit -> oplog: P1015
 dbmcp -> internal/agentsandbox: P1015
 dbmcp -> internal/approvals: P1015
@@ -111,7 +106,6 @@ environments -> localauth: P1015
 maskreview -> internal/prompts: P1015
 maskrules -> storage/model/validation.go#Invalid: P1015
 prepared -> internal/prompts: P1015
-storage/model/queries.go -> storage/model/textlen.go#UTF16Len: P1015
 storage/repos/collections.go -> storage/repos/helpers.go#Scan: P1015
 storage/repos/collections.go -> storage/repos/helpers.go#rowScanner: P1015
 storage/repos/collections.go -> storage/repos/instant.go#msISO: P1015

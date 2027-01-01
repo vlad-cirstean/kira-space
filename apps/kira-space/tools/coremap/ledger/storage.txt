@@ -12,17 +12,12 @@ apps/kira-space/internal/storage.TestSchemaInvariants: P1018 ported kira-svc-sto
 apps/kira-space/internal/storage.TestSchemaSnapshot: P1018 ported kira-svc-store a_fresh_database_has_the_golden_schema
 # upgradeflow.TestUpgradeKeepsEveryRow covers the rewrite; long text and kept old status words are asserted only here
 apps/kira-space/internal/storage.TestTaskStatusMigration: P1018 ported kira-svc-store the_task_status_step_keeps_the_words
-apps/kira-space/internal/storage/model.TestStrict: P1018 port
-apps/kira-space/internal/storage/model.TestTruncateUTF16: P1018 port
-apps/kira-space/internal/storage/repos.TestAHistorySecretOpensOnlyUnderItsOwnScope: P1018 port
 apps/kira-space/internal/storage/repos.TestAdeTaskRepo_DetachBranch: P1039 port
 apps/kira-space/internal/storage/repos.TestAdeTaskRepo_DetachBranch_missing: P1039 port
 apps/kira-space/internal/storage/repos.TestAdeTaskRepo_RestoreTask: P1039 port
-apps/kira-space/internal/storage/repos.TestGrpcHistory_ByteBudgetSumUsesCoveringIndex: P1018 port
-apps/kira-space/internal/storage/repos.TestHotQueryPlans: P1018 port
+apps/kira-space/internal/storage/repos.TestOpLogHotPlans: P1018 ported kira-svc-oplog the_two_hot_queries_use_their_indexes
 apps/kira-space/internal/storage/repos.TestOpLogRepo_Prune: P1018 ported kira-svc-oplog pruning_keeps_the_newest_of_each_scope
 apps/kira-space/internal/storage/repos.TestPickColorSlotFarthest: P1039 port
-apps/kira-space/internal/storage/repos.TestResponseHistory_ByteBudgetSumUsesCoveringIndex: P1018 port
 apps/kira-space/internal/storage/repos.TestTabsRepoSaveAndListRoundTrip: P1018 port
 apps/kira-space/internal/storage/repos.TestTabsRepoSaveDoesNotDeleteAnUnrelatedTabsRow: P1018 port
 apps/kira-space/internal/storage/repos.TestTabsRepoSaveRejectsInvalidRecords: P1018 port

@@ -88,21 +88,23 @@ var bridgeFiles = map[string]string{
 
 var repoFiles = map[string]string{
 	"ade": "ade_sqlb adeartifact adefacts adehandover adelogs aderepoconfig adereview adesessions adesessionsandbox adetask " +
-		"adetaskevent taskfiles trackeditems instant detailscache",
-	"api":     "collections environments grpc_history history response_history variablerows variables",
-	"studio":  "connections filter_history maskkeys maskreview maskrules metadata_cache saved_queries",
+		"adetaskevent taskfiles trackeditems instant detailscache adesessions_plans adetask_plans",
+	"api": "collections environments grpc_history history response_history variablerows variables " +
+		"history_bytes_index secret_scope",
+	"studio":  "connections filter_history maskkeys maskreview maskrules metadata_cache saved_queries saved_queries_plans",
 	"mcpexec": "dbaudit",
-	"githost": "githostchangerequests",
+	"githost": "githostchangerequests githostchangerequests_plans",
 	"docker":  "docker_restore",
 	"files":   "coderepos filehandlerprevious",
 	"runner":  "hostgitops runnergrants runnersessions",
 	"phone":   "mobiledevices mobiletrustednetwork",
 	"proof":   "proof proofcache proofshotlocation",
+	"scripts": "scriptruns_plans",
 }
 
 var modelFiles = map[string]string{
 	"ade":     "adeartifact adehandover adesession adetask adetaskevent taskfile trackeditem",
-	"studio":  "connection console cursor definition maskrule mutations objectstore queries resolvedconnection schema tree treefilter uriescape",
+	"studio":  "connection console cursor definition maskrule mutations objectstore queries resolvedconnection schema tree treefilter uriescape strict textlen",
 	"api":     "collections grpc responsehistory variables",
 	"mcpexec": "dbaudit",
 	"githost": "githostchangerequest",
