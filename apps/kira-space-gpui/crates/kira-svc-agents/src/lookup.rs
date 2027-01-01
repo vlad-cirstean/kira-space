@@ -124,8 +124,7 @@ impl ShellLookup for LoginShell {
         name: &'a str,
     ) -> BoxFuture<'a, Vec<u8>> {
         Box::pin(async move {
-            let mut argv = shell::argv(shell, true, &format!("command -v {name}"));
-            argv.insert(2, OsString::from("-i"));
+            let argv = shell::interactive_argv(shell, Some(&format!("command -v {name}")));
             let mut out = Vec::new();
             let mut keep = |bytes: &[u8]| {
                 let room = SHELL_MAX_OUT.saturating_sub(out.len());

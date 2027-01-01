@@ -1,7 +1,6 @@
 //! What the sandboxed agent and its tools need from this machine.
 
 use std::collections::HashMap;
-use std::ffi::OsString;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -10,6 +9,7 @@ use kira_base::sync::lock;
 use kira_files::Service;
 use kira_process::run::{Env, env_value};
 use kira_process::tool;
+use kira_process::user_env::probe_shell;
 use kira_svc_agents::provider::Provider;
 use kira_svc_agents::sandbox::{SandboxNeeds, Sandboxed};
 use tokio_util::sync::CancellationToken;
@@ -31,7 +31,6 @@ pub struct Runtime {
 }
 
 const DISCOVER_LIMIT: Duration = Duration::from_secs(20);
-const SHELL_LIMIT: Duration = Duration::from_secs(5);
 const GETCONF_LIMIT: Duration = Duration::from_secs(2);
 const GETCONF: &str = "/usr/bin/getconf";
 
@@ -144,29 +143,21 @@ async fn shell_path_prefixes(
     let Some(shell) = shell.filter(|shell| shell.is_absolute() && !home.is_empty()) else {
         return Some(Vec::new());
     };
-    let args: [OsString; 4] = ["-l", "-i", "-c", r#"printf %s "$PATH""#].map(OsString::from);
-    let limit = cancel.child_token();
-    let run = tool::run_io(&limit, shell, &args, None, Some(environ), &[]);
-    tokio::pin!(run);
-    let output = match tokio::time::timeout(SHELL_LIMIT, &mut run).await {
-        Ok(output) => output,
-        Err(_) => {
-            limit.cancel();
-            run.await
+    match probe_shell(cancel, shell, environ, None, &["PATH"]).await {
+        Ok(found) => {
+            let path = found.get("PATH").map(|path| path.to_string_lossy());
+            Some(path_prefixes(path.as_deref().unwrap_or_default(), home))
         }
-    };
-    if output.result.is_err() {
-        // The error line of a shell may quote the user's profile, so it is not logged.
-        tracing::warn!(
-            scope = "agentsandbox",
-            "sandbox: login shell PATH probe failed"
-        );
-        return None;
+        Err(error) => {
+            // The error holds nothing the shell printed.
+            tracing::warn!(
+                scope = "agentsandbox",
+                err = %error,
+                "sandbox: login shell PATH probe failed"
+            );
+            None
+        }
     }
-    Some(path_prefixes(
-        &String::from_utf8_lossy(&output.stdout),
-        home,
-    ))
 }
 
 /// Home folders that hold user data beside their bin folder (credentials, history, app state), so

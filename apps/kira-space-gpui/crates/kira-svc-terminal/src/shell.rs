@@ -5,7 +5,7 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
 use kira_process::run::{Env, env_value};
-use kira_process::shell::resolve;
+use kira_process::shell::{interactive_argv, resolve};
 
 /// The app as a terminal program names itself.
 #[derive(Clone, Copy, Debug)]
@@ -41,11 +41,7 @@ fn passwd_shell(text: &str, uid: u32) -> Option<&str> {
 
 /// An interactive login shell, running `command` when there is one.
 fn argv(shell: &Path, command: &str) -> Vec<OsString> {
-    let mut argv: Vec<OsString> = vec![shell.into(), "-l".into(), "-i".into()];
-    if !command.is_empty() {
-        argv.extend(["-c".into(), command.into()]);
-    }
-    argv
+    interactive_argv(shell, (!command.is_empty()).then_some(command))
 }
 
 /// `own` is this machine's environment, read only for what it already sets.

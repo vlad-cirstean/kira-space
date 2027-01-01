@@ -52,6 +52,16 @@ pub fn argv(shell: &Path, login: bool, script: &str) -> Vec<OsString> {
         .collect()
 }
 
+/// `shell -l -i`, running `script` when there is one: the shell as the user's own terminal starts
+/// it. Start it in a session of its own, or it takes the caller's terminal.
+pub fn interactive_argv(shell: &Path, script: Option<&str>) -> Vec<OsString> {
+    let mut words: Vec<OsString> = vec![shell.into(), "-l".into(), "-i".into()];
+    if let Some(script) = script {
+        words.extend(["-c".into(), script.into()]);
+    }
+    words
+}
+
 /// `text` as one word that bash, zsh, sh and fish read alike. Inside single quotes fish treats a
 /// backslash as an escape, POSIX shells do not, so each quote and backslash leaves the quoting and
 /// is written escaped.

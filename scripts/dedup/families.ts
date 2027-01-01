@@ -716,6 +716,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { go: /procgroup\.RunSession\(/, rs: /kira_process::/ },
   },
   {
+    // The user's shell as their terminal starts it; a second spelling also probes it its own way.
+    id: 'login-shell',
+    rs: {
+      body: /\[\s*"-l",\s*"-i"|"-l"\.into\(\),\s*"-i"|\.insert\(\s*2,\s*OsString::from\("-i"\)\)/,
+      notIn: /(?:^|\/)crates\/kira-process\/src\//,
+    },
+    lib: { rs: /\binteractive_argv\b|\bprobe_(?:shell|env)\b/ },
+  },
+  {
     // Where things lie in a host's container is spelled once, beside the image that makes them.
     id: 'host-layout',
     rs: {

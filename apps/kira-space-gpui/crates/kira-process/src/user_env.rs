@@ -14,7 +14,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::locate::is_executable;
 use crate::run::{Env, Group, Kill, Options, Sink, Stdin, env_value, own_env, run};
-use crate::shell::{DEFAULT_SHELL, argv, resolve};
+use crate::shell::{DEFAULT_SHELL, interactive_argv, quote, resolve};
 
 const MARKER: &str = "__KIRA_ENV_PROBE__";
 const TIMEOUT: Duration = Duration::from_secs(5);
@@ -89,8 +89,9 @@ fn valid_name(name: &str) -> bool {
         && bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
 }
 
-/// `shell -l -i` in its own session, so that an interactive shell never grabs a terminal.
-async fn probe_shell(
+/// Reads the named variables from `shell -l -i` started with `env`, in a session of its own, so
+/// that an interactive shell never grabs a terminal. `cancel` kills it at once.
+pub async fn probe_shell(
     cancel: &CancellationToken,
     shell: &Path,
     env: &Env,
@@ -112,8 +113,11 @@ async fn probe_shell(
         )
         .ok();
     }
-    let mut command = argv(shell, true, &script);
-    command.insert(2, OsString::from("-i"));
+    // The script is POSIX, which fish does not read; `sh` inherits what fish exports.
+    if shell.file_name().is_some_and(|name| name == "fish") {
+        script = format!("exec /bin/sh -c {}", quote(&script));
+    }
+    let command = interactive_argv(shell, Some(&script));
     let mut out = Vec::new();
     let mut keep = |bytes: &[u8]| {
         let room = MAX_OUT.saturating_sub(out.len());
@@ -428,6 +432,27 @@ mod tests {
         let first = format!("{}:", tools.display());
         assert!(path_of(&user.env().await).starts_with(&first));
         assert!(path_of(&user.current()).starts_with(&first));
+    }
+
+    #[tokio::test]
+    async fn a_fish_login_shell_is_probed_through_sh() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let fish = dir.path().join("fish");
+        // Refuses a script of its own, as fish refuses `${NAME+x}`.
+        script(
+            &fish,
+            "#!/bin/sh\ncase \"$4\" in 'exec /bin/sh -c '*) GOPATH=/from/fish; export GOPATH; \
+             exec /bin/sh -c \"$4\";; *) exit 1;; esac\n",
+        );
+        let cancel = CancellationToken::new();
+        let base = env(&["PATH=/usr/bin:/bin"]);
+        let got = probe_shell(&cancel, &fish, &base, None, &["GOPATH"])
+            .await
+            .expect("probes");
+        assert_eq!(
+            got.get("GOPATH").map(OsString::as_os_str),
+            Some("/from/fish".as_ref())
+        );
     }
 
     /// A login shell whose first start says so on `ready` and then hangs.
