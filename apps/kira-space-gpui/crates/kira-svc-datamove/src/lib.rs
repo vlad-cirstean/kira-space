@@ -88,10 +88,12 @@ impl<'a> BlockMove<'a> {
     }
 
     /// Before the step, outside a transaction. Ends with a complete, compared `data.db` attached
-    /// as `moved`. Does nothing once the rows are `data.db`'s.
+    /// as `moved`. Once the rows are `data.db`'s it only puts the commit that moved them on disk:
+    /// a run killed before [`BlockMove::finish`] left that to the next start.
     pub fn prepare(&mut self, kira: &Connection) -> Result<(), Error> {
         let version = stored_version(&self.home.join("kira.db"))?.unwrap_or(0);
         if version >= BLOCK_VERSION {
+            checkpoint(kira)?;
             if !self.files.exists(&self.path(DATA))? {
                 tracing::warn!(
                     scope = "storage",
@@ -132,12 +134,7 @@ impl<'a> BlockMove<'a> {
         if self.prepared.is_none() {
             return Ok(());
         }
-        // A commit is not synced, so without this a power cut could bring the old version back
-        // after the program changed `data.db`.
-        let busy: i64 = kira.query_row(sql::CHECKPOINT, [], |row| row.get(0))?;
-        if busy != 0 {
-            return Err(Error::Checkpoint);
-        }
+        checkpoint(kira)?;
         kira.execute_batch(sql::DETACH)?;
         self.prepared = None;
         Ok(())
@@ -265,6 +262,16 @@ pub(crate) fn attach(kira: &Connection, path: &Path) -> Result<(), Error> {
 
 pub(crate) fn detach(kira: &Connection) -> Result<(), Error> {
     kira.execute_batch(sql::DETACH)?;
+    Ok(())
+}
+
+/// A commit is not synced, so without this a power cut could bring the old version back after the
+/// program changed `data.db`.
+fn checkpoint(kira: &Connection) -> Result<(), Error> {
+    let busy: i64 = kira.query_row(sql::CHECKPOINT, [], |row| row.get(0))?;
+    if busy != 0 {
+        return Err(Error::Checkpoint);
+    }
     Ok(())
 }
 

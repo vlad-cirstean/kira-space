@@ -5,7 +5,7 @@ mod common;
 use std::os::unix::fs::MetadataExt as _;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use common::{BASELINE, Home, Outcome, upgrade};
+use common::{BASELINE, Home, Outcome, apply_step, upgrade};
 use kira_files::lock;
 use kira_svc_datamove::{BlockMove, Error, Point};
 use kira_svc_store::{connect, migrate, steps::Step};
@@ -113,6 +113,25 @@ fn from_the_step_on_the_data_file_is_left_alone() -> Outcome {
         b"the program's business"
     );
     assert!(home.asides()?.is_empty());
+    Ok(())
+}
+
+/// A run killed after its commit left the checkpoint to the next start.
+#[test]
+fn the_next_start_puts_a_moved_commit_on_disk() -> Outcome {
+    let home = Home::filled()?;
+    let killed = connect(&home.path("kira.db"))?;
+    let after = |_| {};
+    let mut mover = BlockMove::new(home.dir(), jiff::Timestamp::now(), &after);
+    mover.prepare(&killed)?;
+    apply_step(&killed, Some(&mover))?;
+    killed.execute_batch("DETACH DATABASE moved")?;
+    let wal = home.path("kira.db-wal");
+    assert!(std::fs::metadata(&wal)?.len() > 0);
+
+    upgrade(&home, &|_| {})?;
+
+    assert_eq!(std::fs::metadata(&wal)?.len(), 0);
     Ok(())
 }
 

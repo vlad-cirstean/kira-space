@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use kira_files::{RenameOptions, Service};
+use kira_files::Service;
 use kira_svc_store::{Connection, connect, stored_version};
 
 use crate::error::Error;
@@ -11,8 +11,8 @@ use crate::tables::{self, Table};
 use crate::{DATA, DATA_SHM, DATA_WAL, attach, compare, detach, drop_connection, sql};
 
 const TIME: &str = "%Y%m%dT%H%M%S%.3fZ";
-/// The WAL leaves first: a kill in between leaves the database, never a WAL alone.
-const FILES: [&str; 3] = [DATA_WAL, DATA_SHM, DATA];
+/// The database goes first: what a kill then leaves alone is a WAL, which no next start opens.
+const FILES: [&str; 3] = [DATA, DATA_WAL, DATA_SHM];
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Found {
@@ -106,7 +106,8 @@ fn holds_rows(data: &Path) -> Result<bool, Error> {
 }
 
 /// Moves what is there of `data.db` into a folder of its own under `backups/`, which no pruning
-/// touches.
+/// touches. Every file is copied before the first is removed, so a kill leaves the database and
+/// its WAL together in one place: here, or complete in that folder.
 fn aside(files: &Service, home: &Path, now: jiff::Timestamp) -> Result<(), Error> {
     let mut present = Vec::new();
     for name in FILES {
@@ -126,9 +127,11 @@ fn aside(files: &Service, home: &Path, now: jiff::Timestamp) -> Result<(), Error
         folder = backups.join(format!("{stamp}-{taken}"));
     }
     files.mkdir_all(&folder)?;
+    for name in &present {
+        files.copy(&home.join(name), files, &folder.join(name))?;
+    }
     for name in present {
-        let keep = RenameOptions { no_replace: true };
-        files.rename(&home.join(name), &folder.join(name), keep)?;
+        files.remove(&home.join(name))?;
     }
     tracing::warn!(
         scope = "storage",
