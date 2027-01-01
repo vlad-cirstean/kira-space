@@ -17,3 +17,6 @@ pub mod testkit;
 pub mod watcher;
 
 pub use error::SandboxError;
+
+#[cfg(test)]
+mod tests;
