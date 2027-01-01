@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -226,7 +225,7 @@ func planProblem(name string, p ScriptPlan) string {
 // can last two minutes; non-nil stops the call.
 func (s *Server) approveScript(ctx context.Context, es ExposedScript, plan ScriptPlan, reason ApprovalReason, note string) (*mcp.CallToolResult, error) {
 	outcome := s.cfg.Approvals.Request(ctx, ApprovalRequest{
-		Subject: approvals.KindScriptRun, ConnectionID: es.ID, ConnectionName: es.Name, Kind: "script", Class: adapters.ClassUnknown,
+		Subject: kindScriptRun, ConnectionID: es.ID, ConnectionName: es.Name, Kind: "script", Class: adapters.ClassUnknown,
 		Statement: plan.Command, Reason: reason, AgentNote: note, Origin: originFrom(ctx),
 		Script: &ApprovalScript{
 			ScriptID: es.ID, Name: es.Name, Description: es.Description, Command: plan.Command, Cwd: plan.Cwd,

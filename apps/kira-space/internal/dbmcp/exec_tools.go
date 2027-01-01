@@ -16,7 +16,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -360,7 +359,7 @@ func (s *Server) execCap(argv []string) execcmd.Cap {
 }
 
 func (r execRun) request(base ApprovalRequest) ApprovalRequest {
-	base.Subject, base.Class = approvals.KindExecRun, adapters.ClassUnknown
+	base.Subject, base.Class = kindExecRun, adapters.ClassUnknown
 	base.AgentNote, base.Origin = r.intent, r.origin
 	base.Reason = ApprovalReasonPermission
 	return base

@@ -17,7 +17,7 @@ func TestExplainQueryRefusesApprovedReadAfterReadModeDeniedMidWait(t *testing.T)
 		McpReadMode: "prompt", McpWriteMode: "deny", McpDdlMode: "deny",
 	}}
 	qr := &fakeQueryRunner{class: adapters.ClassRead}
-	approvals := NewApprovalBroker(time.Now, nil)
+	approvals := NewApprovalBroker(time.Now, &approvalRecorder{})
 	s := &Server{cfg: Config{
 		Conns: conns, Query: qr, Approvals: approvals, MaskRules: fakeMaskRulesNone{}, ColumnReview: fakeColumnReviewNone{},
 		ExplainThreshold: func() int { return 1000 },
@@ -50,7 +50,7 @@ func TestExplainQueryRefusesApprovedReadAfterReadModeDeniedMidWait(t *testing.T)
 			t.Fatal("explain never raised an approval request")
 		default:
 		}
-		if items := approvals.Queue.List(); len(items) > 0 {
+		if items := listed(approvals); len(items) > 0 {
 			requestID = strings.TrimPrefix(items[0].ID, items[0].Kind+":")
 		} else {
 			time.Sleep(time.Millisecond)

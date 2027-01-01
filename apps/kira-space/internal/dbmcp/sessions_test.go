@@ -17,7 +17,7 @@ type stubReview struct{ ColumnReview }
 
 func newTestPool(t *testing.T) *SessionPool {
 	home := t.TempDir()
-	b := NewApprovalBroker(time.Now, nil)
+	b := NewApprovalBroker(time.Now, &approvalRecorder{})
 	return NewSessionPool(b, func(*SessionTokens) Config {
 		return Config{
 			Home: home, Conns: stubConns{}, Tree: stubTree{}, Query: stubQuery{}, Approvals: b,

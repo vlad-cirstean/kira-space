@@ -2,11 +2,11 @@ package dbmcp
 
 import (
 	"encoding/json"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
-	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
@@ -185,37 +185,37 @@ func valuePayloads(in []ApprovalValue) []valuePayload {
 }
 
 // itemOf keeps statement text in full: an elided middle could hide a clause.
-func itemOf(r ApprovalRequest) approvals.Item {
-	it := approvals.Item{
+func itemOf(r ApprovalRequest) door.Approval {
+	it := door.Approval{
 		ID: r.itemID(), Kind: r.subject(),
 		CreatedAt: r.EnqueuedAt.UnixMilli(), ExpiresAt: r.ExpiresAt.UnixMilli(),
-		Origin: approvals.Origin{
+		Origin: door.ApprovalOrigin{
 			Client: r.Origin.Client, Cwd: r.Origin.Cwd, Session: r.Origin.SessionID,
 			Task: r.Origin.TaskID, TaskID: r.Origin.TaskID, Step: r.Origin.StepID,
 		},
 		Reason: string(r.Reason), AgentNote: r.AgentNote, Title: promptTitle(r),
 	}
 	switch it.Kind {
-	case approvals.KindScriptRun:
+	case kindScriptRun:
 		sc := r.Script
 		if sc == nil {
 			sc = &ApprovalScript{}
 		}
-		it.Target = approvals.Target{Name: sc.Name, Kind: "script", Location: sc.Cwd}
-		it.Operation = approvals.Operation{Class: "run", Tone: "caution"}
+		it.Target = door.ApprovalTarget{Name: sc.Name, Kind: "script", Location: sc.Cwd}
+		it.Operation = door.ApprovalOperation{Class: "run", Tone: "caution"}
 		it.Payload = mustJSON(scriptPayload{
 			ScriptID: sc.ScriptID, Description: sc.Description, Command: sc.Command, Cwd: sc.Cwd,
 			Params: valuePayloads(sc.Params), Env: valuePayloads(sc.Env),
 		})
-	case approvals.KindExecRun:
+	case kindExecRun:
 		it.Target, it.Operation, it.Payload = execItemParts(r)
-	case approvals.KindExecResponse:
+	case kindExecResponse:
 		it.Reason = "preview"
 		it.Target, it.Operation, it.Payload = execResponseParts(r)
-	case approvals.KindDbExemption:
+	case kindDbExemption:
 		it.Target, it.Operation = dbTarget(r)
 		it.Payload = mustJSON(exemptionPayloadOf(r))
-	case approvals.KindDbResponse:
+	case kindDbResponse:
 		it.Reason = "preview"
 		it.Target, it.Operation = dbTarget(r)
 		held := r.Response
@@ -243,7 +243,7 @@ func itemOf(r ApprovalRequest) approvals.Item {
 	return it
 }
 
-func dbTarget(r ApprovalRequest) (approvals.Target, approvals.Operation) {
+func dbTarget(r ApprovalRequest) (door.ApprovalTarget, door.ApprovalOperation) {
 	t := r.Target
 	loc := dbLocationOf(t)
 	parts := make([]string, 0, 2)
@@ -253,10 +253,10 @@ func dbTarget(r ApprovalRequest) (approvals.Target, approvals.Operation) {
 	if loc.Path != "" {
 		parts = append(parts, loc.Path)
 	}
-	return approvals.Target{
+	return door.ApprovalTarget{
 			Name: r.ConnectionName, Kind: r.Kind, Color: t.Color, ReadOnly: t.ReadOnly, Location: strings.Join(parts, " · "),
 		},
-		approvals.Operation{Class: operationClass(r), Tone: toneOf(operationClass(r))}
+		door.ApprovalOperation{Class: operationClass(r), Tone: toneOf(operationClass(r))}
 }
 
 // operationClass is the declared mode, else the detected class; a masked browse is a read.
@@ -291,13 +291,13 @@ func promptTitle(req ApprovalRequest) string {
 	named := req.ConnectionName != ""
 	response := req.Stage == ApprovalStageResponse
 	switch {
-	case req.Subject == approvals.KindExecRun && req.Exec != nil:
+	case req.Subject == kindExecRun && req.Exec != nil:
 		return i18n.T("backend.prompt.dbMcpExec.title", map[string]string{"title": req.Exec.title()})
-	case req.Subject == approvals.KindExecResponse && req.Exec != nil:
+	case req.Subject == kindExecResponse && req.Exec != nil:
 		return i18n.T("backend.prompt.dbMcpExecResponse.title", map[string]string{"title": req.Exec.title()})
-	case req.Subject == approvals.KindScriptRun:
+	case req.Subject == kindScriptRun:
 		return i18n.T("backend.prompt.dbMcpScript.title", map[string]string{"name": req.ConnectionName})
-	case req.Subject == approvals.KindDbExemption:
+	case req.Subject == kindDbExemption:
 		return i18n.T("backend.prompt.dbMcpExemption.title", map[string]string{"name": req.ConnectionName})
 	case response && named:
 		return i18n.T("backend.prompt.dbMcpResponseNamed.title", map[string]string{"name": req.ConnectionName})

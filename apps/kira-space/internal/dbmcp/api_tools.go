@@ -2,6 +2,7 @@ package dbmcp
 
 import (
 	"context"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"slices"
 	"strings"
 	"unicode/utf16"
@@ -9,7 +10,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
-	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
 // APIRequester is dbmcp's consumer-declared view of the agent API service: *agentapi.Service.
@@ -88,7 +88,7 @@ func maskedNames(p *agentapi.Planned) []string {
 }
 
 // apiTargetOp is the host, environment and method an API item shows in its header.
-func apiTargetOp(p *agentapi.Planned) (approvals.Target, approvals.Operation) {
+func apiTargetOp(p *agentapi.Planned) (door.ApprovalTarget, door.ApprovalOperation) {
 	if p == nil {
 		p = &agentapi.Planned{}
 	}
@@ -97,8 +97,8 @@ func apiTargetOp(p *agentapi.Planned) (approvals.Target, approvals.Operation) {
 	if p.Env.ID != "" {
 		location, color = p.Env.Name, p.Env.Color
 	}
-	target := approvals.Target{Name: p.Host, Kind: "http", Color: color, Location: location}
-	return target, approvals.Operation{Class: "request", Tone: methodTone(p.Method)}
+	target := door.ApprovalTarget{Name: p.Host, Kind: "http", Color: color, Location: location}
+	return target, door.ApprovalOperation{Class: "request", Tone: methodTone(p.Method)}
 }
 
 func methodTone(m string) string {

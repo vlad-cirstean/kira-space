@@ -120,7 +120,7 @@ func TestRunQueryMarksColumnCheckStaleAfterFailedWrite(t *testing.T) {
 	review := &staleRecorder{}
 	s := &Server{cfg: Config{
 		Conns: conns, Query: &fakeQueryRunner{class: adapters.ClassDDL, err: errors.New("second statement failed")},
-		Approvals: NewApprovalBroker(time.Now, nil), MaskRules: fakeMaskRulesNone{}, ColumnReview: review,
+		Approvals: NewApprovalBroker(time.Now, &approvalRecorder{}), MaskRules: fakeMaskRulesNone{}, ColumnReview: review,
 		ExplainThreshold: func() int { return 1000 },
 		PreviewResponses: func() bool { return false },
 	}}
@@ -162,7 +162,7 @@ func TestRunQueryRefusesApprovedWriteAfterPermissionRevokedMidWait(t *testing.T)
 		McpReadMode: "deny", McpWriteMode: "prompt", McpDdlMode: "deny",
 	}}
 	qr := &fakeQueryRunner{class: adapters.ClassWrite}
-	approvals := NewApprovalBroker(time.Now, nil)
+	approvals := NewApprovalBroker(time.Now, &approvalRecorder{})
 	s := &Server{cfg: Config{
 		Conns: conns, Query: qr, Approvals: approvals, MaskRules: fakeMaskRulesNone{}, ColumnReview: fakeColumnReviewNone{},
 		ExplainThreshold: func() int { return 1000 },
@@ -196,7 +196,7 @@ func TestRunQueryRefusesApprovedWriteAfterPermissionRevokedMidWait(t *testing.T)
 			t.Fatal("run_query never raised an approval request")
 		default:
 		}
-		if items := approvals.Queue.List(); len(items) > 0 {
+		if items := listed(approvals); len(items) > 0 {
 			requestID = strings.TrimPrefix(items[0].ID, items[0].Kind+":")
 		} else {
 			time.Sleep(time.Millisecond)
@@ -242,7 +242,7 @@ func TestRunQueryModePicksConnection(t *testing.T) {
 		}}
 		qr := &fakeQueryRunner{class: tc.class}
 		s := &Server{cfg: Config{
-			Conns: conns, Query: qr, Approvals: NewApprovalBroker(time.Now, nil), MaskRules: fakeMaskRulesNone{}, ColumnReview: fakeColumnReviewNone{},
+			Conns: conns, Query: qr, Approvals: NewApprovalBroker(time.Now, &approvalRecorder{}), MaskRules: fakeMaskRulesNone{}, ColumnReview: fakeColumnReviewNone{},
 			ExplainThreshold: func() int { return 1000 },
 			PreviewResponses: func() bool { return false },
 		}}

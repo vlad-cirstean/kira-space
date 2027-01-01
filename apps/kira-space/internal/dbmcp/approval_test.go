@@ -1,13 +1,17 @@
 package dbmcp
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
+	"maps"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -22,12 +26,43 @@ func recvApprovalOrTimeout(t *testing.T, ch chan ApprovalOutcome) ApprovalOutcom
 	}
 }
 
-// waitItems blocks until the broker's queue holds n items and returns them, oldest first.
-func waitItems(t *testing.T, b *ApprovalBroker, n int) []approvals.Item {
+// approvalRecorder stands for the core's queue.
+type approvalRecorder struct {
+	mu    sync.Mutex
+	items map[string]door.Approval
+}
+
+func (r *approvalRecorder) Put(a door.Approval) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.items == nil {
+		r.items = map[string]door.Approval{}
+	}
+	r.items[a.ID] = a
+}
+
+func (r *approvalRecorder) Remove(ref door.ApprovalRef) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.items, ref.ID)
+}
+
+// listed is the broker's pending items, oldest first.
+func listed(b *ApprovalBroker) []door.Approval {
+	r := b.out.(*approvalRecorder)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.SortedFunc(maps.Values(r.items), func(x, y door.Approval) int {
+		return cmp.Or(cmp.Compare(x.CreatedAt, y.CreatedAt), cmp.Compare(x.ID, y.ID))
+	})
+}
+
+// waitItems blocks until the broker lists n items and returns them, oldest first.
+func waitItems(t *testing.T, b *ApprovalBroker, n int) []door.Approval {
 	t.Helper()
-	var items []approvals.Item
+	var items []door.Approval
 	testx.WaitUntil(t, 5*time.Second, func() bool {
-		items = b.Queue.List()
+		items = listed(b)
 		return len(items) == n
 	})
 	return items
@@ -39,12 +74,12 @@ func requestAsync(b *ApprovalBroker, ctx context.Context, connectionID string) c
 	return done
 }
 
-func requestID(it approvals.Item) string { return strings.TrimPrefix(it.ID, it.Kind+":") }
+func requestID(it door.Approval) string { return strings.TrimPrefix(it.ID, it.Kind+":") }
 
 // Every pending request is an item at once, and each answer reaches only its own caller.
 func TestApprovalBroker_AnswersEachItemIndependently(t *testing.T) {
 	t.Parallel()
-	b := NewApprovalBroker(time.Now, nil)
+	b := NewApprovalBroker(time.Now, &approvalRecorder{})
 
 	doneA := requestAsync(b, context.Background(), "a")
 	waitItems(t, b, 1)
@@ -53,9 +88,8 @@ func TestApprovalBroker_AnswersEachItemIndependently(t *testing.T) {
 	doneC := requestAsync(b, context.Background(), "c")
 	items := waitItems(t, b, 3)
 
-	res := b.Queue.Answer([]string{items[1].ID}, false, nil)
-	if len(res) != 1 || res[0].Error != "" {
-		t.Fatalf("deny b: %+v", res)
+	if err := b.Answer(requestID(items[1]), false, nil); err != nil {
+		t.Fatalf("deny b: %v", err)
 	}
 	if out := recvApprovalOrTimeout(t, doneB); out != ApprovalDenied {
 		t.Fatalf("b outcome: got %v, want denied", out)
@@ -68,14 +102,14 @@ func TestApprovalBroker_AnswersEachItemIndependently(t *testing.T) {
 		}
 	}
 
-	b.Queue.Answer([]string{items[0].ID}, true, nil)
+	_ = b.Answer(requestID(items[0]), true, nil)
 	if out := recvApprovalOrTimeout(t, doneA); out != ApprovalApproved {
 		t.Fatalf("a outcome: got %v, want approved", out)
 	}
-	if rest := b.Queue.List(); len(rest) != 1 || rest[0].ID != items[2].ID {
+	if rest := listed(b); len(rest) != 1 || rest[0].ID != items[2].ID {
 		t.Fatalf("queue = %+v, want only c", rest)
 	}
-	b.Queue.Answer([]string{items[2].ID}, true, nil)
+	_ = b.Answer(requestID(items[2]), true, nil)
 	if out := recvApprovalOrTimeout(t, doneC); out != ApprovalApproved {
 		t.Fatalf("c outcome: got %v", out)
 	}
@@ -83,7 +117,7 @@ func TestApprovalBroker_AnswersEachItemIndependently(t *testing.T) {
 
 func TestApprovalBroker_DoubleApprove_ReportsAlreadyResolved(t *testing.T) {
 	t.Parallel()
-	b := NewApprovalBroker(time.Now, nil)
+	b := NewApprovalBroker(time.Now, &approvalRecorder{})
 
 	done := requestAsync(b, context.Background(), "a")
 	id := requestID(waitItems(t, b, 1)[0])
@@ -100,7 +134,7 @@ func TestApprovalBroker_DoubleApprove_ReportsAlreadyResolved(t *testing.T) {
 	if got := b.Deny(id); got != ApprovalActionAlreadyResolved {
 		t.Fatalf("deny after approve: got %v, want AlreadyResolved", got)
 	}
-	if left := b.Queue.List(); len(left) != 0 {
+	if left := listed(b); len(left) != 0 {
 		t.Fatalf("queue must stay empty, got %+v", left)
 	}
 }
@@ -108,7 +142,7 @@ func TestApprovalBroker_DoubleApprove_ReportsAlreadyResolved(t *testing.T) {
 // Request selects on the caller's ctx, so a disconnected client's request resolves as abandoned.
 func TestApprovalBroker_CtxCancelLeavesOtherItems(t *testing.T) {
 	t.Parallel()
-	b := NewApprovalBroker(time.Now, nil)
+	b := NewApprovalBroker(time.Now, &approvalRecorder{})
 
 	doneA := requestAsync(b, context.Background(), "a")
 	first := waitItems(t, b, 1)[0]
@@ -121,7 +155,7 @@ func TestApprovalBroker_CtxCancelLeavesOtherItems(t *testing.T) {
 	if out := recvApprovalOrTimeout(t, doneB); out != ApprovalAbandoned {
 		t.Fatalf("b outcome: got %v, want ApprovalAbandoned", out)
 	}
-	if left := b.Queue.List(); len(left) != 1 || left[0].ID != first.ID {
+	if left := listed(b); len(left) != 1 || left[0].ID != first.ID {
 		t.Fatalf("after cancelling b: %+v, want only a", left)
 	}
 
@@ -135,13 +169,13 @@ func TestApprovalBroker_CtxCancelLeavesOtherItems(t *testing.T) {
 func TestApprovalBroker_DeadlineExpiresWithInjectedClock(t *testing.T) {
 	t.Parallel()
 	longAgo := time.Unix(0, 0)
-	b := NewApprovalBroker(func() time.Time { return longAgo }, nil)
+	b := NewApprovalBroker(func() time.Time { return longAgo }, &approvalRecorder{})
 
 	done := requestAsync(b, context.Background(), "a")
 	if out := recvApprovalOrTimeout(t, done); out != ApprovalTimedOut {
 		t.Fatalf("got %v, want ApprovalTimedOut", out)
 	}
-	if left := b.Queue.List(); len(left) != 0 {
+	if left := listed(b); len(left) != 0 {
 		t.Fatalf("after timeout: %+v, want empty", left)
 	}
 }
@@ -149,7 +183,7 @@ func TestApprovalBroker_DeadlineExpiresWithInjectedClock(t *testing.T) {
 // An MCP client can loop run_query, so the broker denies immediately past its cap.
 func TestApprovalBroker_QueueBoundedAgainstUnlimitedEnqueue(t *testing.T) {
 	t.Parallel()
-	b := NewApprovalBroker(time.Now, nil)
+	b := NewApprovalBroker(time.Now, &approvalRecorder{})
 
 	results := make([]chan ApprovalOutcome, 0, maxPendingApprovals)
 	for i := 0; i < maxPendingApprovals; i++ {
@@ -160,7 +194,7 @@ func TestApprovalBroker_QueueBoundedAgainstUnlimitedEnqueue(t *testing.T) {
 	if out := b.Request(context.Background(), ApprovalRequest{ConnectionID: "over-cap"}); out != ApprovalQueueFull {
 		t.Fatalf("over-cap outcome: got %v, want ApprovalQueueFull", out)
 	}
-	if n := len(b.Queue.List()); n != maxPendingApprovals {
+	if n := len(listed(b)); n != maxPendingApprovals {
 		t.Fatalf("queue = %d, want unchanged %d", n, maxPendingApprovals)
 	}
 	for _, done := range results {
@@ -176,7 +210,7 @@ func TestApprovalBroker_QueueBoundedAgainstUnlimitedEnqueue(t *testing.T) {
 // back on.
 func TestApprovalBroker_AbandonAll_ReleasesAndStaysUsable(t *testing.T) {
 	t.Parallel()
-	b := NewApprovalBroker(time.Now, nil)
+	b := NewApprovalBroker(time.Now, &approvalRecorder{})
 
 	doneA := requestAsync(b, context.Background(), "a")
 	waitItems(t, b, 1)
@@ -189,7 +223,7 @@ func TestApprovalBroker_AbandonAll_ReleasesAndStaysUsable(t *testing.T) {
 			t.Fatalf("%s outcome: got %v, want ApprovalAbandoned", name, out)
 		}
 	}
-	if left := b.Queue.List(); len(left) != 0 {
+	if left := listed(b); len(left) != 0 {
 		t.Fatalf("after AbandonAll: %+v, want empty", left)
 	}
 
@@ -231,7 +265,7 @@ func TestApprovalBroker_HeldCaps(t *testing.T) {
 	for name, release := range releases {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			b := newApprovalBrokerCaps(time.Now, nil, per, total)
+			b := newApprovalBrokerCaps(time.Now, &approvalRecorder{}, per, total)
 			if out := b.Request(context.Background(), overPer); out != ApprovalTooLarge {
 				t.Fatalf("over the per-result cap: got %v, want ApprovalTooLarge", out)
 			}
@@ -260,7 +294,7 @@ func TestApprovalBroker_HeldCaps(t *testing.T) {
 	t.Run("timeout", func(t *testing.T) {
 		t.Parallel()
 		soon := func() time.Time { return time.Now().Add(-ApprovalTimeout + 50*time.Millisecond) }
-		b := newApprovalBrokerCaps(soon, nil, per, total)
+		b := newApprovalBrokerCaps(soon, &approvalRecorder{}, per, total)
 		if out := recvApprovalOrTimeout(t, requestHeldAsync(b, context.Background(), per)); out != ApprovalTimedOut {
 			t.Fatalf("got %v, want ApprovalTimedOut", out)
 		}
@@ -274,7 +308,7 @@ func TestApprovalBroker_HeldCaps(t *testing.T) {
 // pending.
 func TestApprovalBroker_ChoiceOnlyWhereOffered(t *testing.T) {
 	t.Parallel()
-	b := NewApprovalBroker(time.Now, nil)
+	b := NewApprovalBroker(time.Now, &approvalRecorder{})
 	offered := make(chan ApprovalChoice, 1)
 	go func() {
 		_, c := b.RequestChoice(context.Background(), ApprovalRequest{ConnectionID: "a", OfferReview: true})
@@ -283,26 +317,26 @@ func TestApprovalBroker_ChoiceOnlyWhereOffered(t *testing.T) {
 	waitItems(t, b, 1)
 	plain := requestAsync(b, context.Background(), "b")
 	items := waitItems(t, b, 2)
-	answer := func(it approvals.Item, options string) []approvals.Result {
-		return b.Queue.Answer([]string{it.ID}, true, map[string]json.RawMessage{it.ID: json.RawMessage(options)})
+	answer := func(it door.Approval, options string) error {
+		return b.Answer(requestID(it), true, json.RawMessage(options))
 	}
 
 	for name, tc := range map[string]struct {
-		item    approvals.Item
+		item    door.Approval
 		options string
 	}{
 		"not offered":   {items[1], `{"reviewResult":true}`},
 		"unknown field": {items[0], `{"reviewResult":true,"extra":1}`},
 	} {
-		if res := answer(tc.item, tc.options); len(res) != 1 || res[0].Error == "" {
-			t.Fatalf("%s: got %+v, want a contract error", name, res)
+		if err := answer(tc.item, tc.options); err == nil {
+			t.Fatalf("%s: got no error, want a contract error", name)
 		}
 	}
-	if n := len(b.Queue.List()); n != 2 {
+	if n := len(listed(b)); n != 2 {
 		t.Fatalf("a refused answer left %d items, want 2", n)
 	}
-	if res := answer(items[0], `{"reviewResult":true}`); len(res) != 1 || res[0].Error != "" {
-		t.Fatalf("offered: %+v", res)
+	if err := answer(items[0], `{"reviewResult":true}`); err != nil {
+		t.Fatalf("offered: %v", err)
 	}
 	if c := <-offered; !c.ReviewResult {
 		t.Fatal("choice lost")

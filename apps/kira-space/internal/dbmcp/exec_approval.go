@@ -2,11 +2,11 @@ package dbmcp
 
 import (
 	"cmp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
-	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
 // ApprovalExec is what an exec.run card shows: plan, declared intent, kube server, and the masked
@@ -97,7 +97,7 @@ type execResponsePayload struct {
 	Response *apiResponsePayload `json:"response"`
 }
 
-func execResponseParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []byte) {
+func execResponseParts(r ApprovalRequest) (door.ApprovalTarget, door.ApprovalOperation, []byte) {
 	e := r.Exec
 	if e == nil {
 		e = &ApprovalExec{}
@@ -126,7 +126,7 @@ func execResponseParts(r ApprovalRequest) (approvals.Target, approvals.Operation
 	return target, op, mustJSON(p)
 }
 
-func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []byte) {
+func execItemParts(r ApprovalRequest) (door.ApprovalTarget, door.ApprovalOperation, []byte) {
 	e := r.Exec
 	if e == nil {
 		e = &ApprovalExec{}
@@ -145,7 +145,7 @@ func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []
 		p.Stage = &sp
 	}
 	repo := strings.TrimPrefix(strings.TrimPrefix(res.Repo, e.Server), "/")
-	target := approvals.Target{Name: "Unclassified command", Kind: "exec", Location: ""}
+	target := door.ApprovalTarget{Name: "Unclassified command", Kind: "exec", Location: ""}
 	switch {
 	case e.Plan.Outside:
 	case res.Curl != nil && e.API != nil:
@@ -157,17 +157,17 @@ func execItemParts(r ApprovalRequest) (approvals.Target, approvals.Operation, []
 		}
 		p.Request = &req
 	case res.Binary == "docker" && res.Context != "":
-		target = approvals.Target{Name: res.Context, Kind: "docker", Location: e.Server}
+		target = door.ApprovalTarget{Name: res.Context, Kind: "docker", Location: e.Server}
 	case res.Binary == "git" && res.Repo != "":
-		target = approvals.Target{Name: res.Repo, Kind: "git", Location: e.Server}
+		target = door.ApprovalTarget{Name: res.Repo, Kind: "git", Location: e.Server}
 	case res.Binary == "gh" && res.Repo != "":
-		target = approvals.Target{Name: cmp.Or(repo, res.Repo), Kind: "github", Location: e.Server}
+		target = door.ApprovalTarget{Name: cmp.Or(repo, res.Repo), Kind: "github", Location: e.Server}
 	case res.Context != "":
-		target = approvals.Target{Name: res.Context, Kind: "kubernetes", Location: e.Server}
+		target = door.ApprovalTarget{Name: res.Context, Kind: "kubernetes", Location: e.Server}
 	case res.Binary == "kubectl":
-		target = approvals.Target{Name: "kubectl", Kind: "kubernetes"}
+		target = door.ApprovalTarget{Name: "kubectl", Kind: "kubernetes"}
 	}
-	return target, approvals.Operation{Class: string(e.Plan.Effect), Tone: execTone(e.Plan.Effect)}, mustJSON(p)
+	return target, door.ApprovalOperation{Class: string(e.Plan.Effect), Tone: execTone(e.Plan.Effect)}, mustJSON(p)
 }
 
 func execTone(e execcmd.Effect) string {

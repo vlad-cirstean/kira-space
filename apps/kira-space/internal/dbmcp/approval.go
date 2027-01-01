@@ -15,16 +15,27 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/notify"
-	"github.com/kirathecat/kira-studio/internal/prompts"
 )
 
-// ApprovalTimeout bounds how long a prompt-mode query waits for a human answer.
-const ApprovalTimeout = prompts.AnswerWait
+// ApprovalTimeout bounds how long a prompt-mode query waits for a human answer; the core's prompts
+// wait as long.
+const ApprovalTimeout = 10 * time.Minute
+
+// The approval kinds the block raises, as out.ApprovalKinds lists them.
+const (
+	kindDbQuery      = "db.query"
+	kindDbResponse   = "db.response"
+	kindDbExemption  = "db.exemption"
+	kindScriptRun    = "script.run"
+	kindExecRun      = "exec.run"
+	kindExecResponse = "exec.response"
+)
 
 func approvalWindow() string {
 	m := int(ApprovalTimeout / time.Minute)
@@ -319,11 +330,11 @@ func (r ApprovalRequest) subject() string {
 	case r.Subject != "":
 		return r.Subject
 	case r.Exec != nil:
-		return approvals.KindExecRun
+		return kindExecRun
 	case r.Stage == ApprovalStageResponse:
-		return approvals.KindDbResponse
+		return kindDbResponse
 	}
-	return approvals.KindDbQuery
+	return kindDbQuery
 }
 
 func (r ApprovalRequest) itemID() string { return r.subject() + ":" + r.RequestID }
@@ -336,8 +347,8 @@ type approvalEntry struct {
 // ApprovalBroker is the queue/deadline/injected-clock state machine for prompt-mode requests.
 type ApprovalBroker struct {
 	now func() time.Time
-	// Queue is the app's approvals queue.
-	Queue *approvals.Queue
+	// out is the core's approval queue.
+	out out.Approvals
 
 	mu    sync.Mutex
 	queue *notify.PendingQueue[*approvalEntry]
@@ -355,43 +366,34 @@ func (b *ApprovalBroker) SetObserver(o ApprovalObserver) { b.observer.Store(&obs
 // SubjectKey is the approvals kind key of the request.
 func (r ApprovalRequest) SubjectKey() string { return r.subject() }
 
-// NewApprovalBroker builds a broker over q and registers it as owner of its kinds; nil q gets a
-// private queue.
-func NewApprovalBroker(now func() time.Time, q *approvals.Queue) *ApprovalBroker {
+// NewApprovalBroker builds a broker that lists its pending items through q.
+func NewApprovalBroker(now func() time.Time, q out.Approvals) *ApprovalBroker {
 	return newApprovalBrokerCaps(now, q, maxHeldResultBytes, maxHeldTotalBytes)
 }
 
 // newApprovalBrokerCaps is NewApprovalBroker with the held result caps injected (tests).
-func newApprovalBrokerCaps(now func() time.Time, q *approvals.Queue, perResult, total int) *ApprovalBroker {
-	if q == nil {
-		q = approvals.New(nil)
-	}
-	b := &ApprovalBroker{now: now, Queue: q, queue: notify.NewPendingQueue[*approvalEntry](), maxResult: perResult, maxTotal: total, timeout: ApprovalTimeout}
-	for _, kind := range []string{approvals.KindDbQuery, approvals.KindDbResponse, approvals.KindDbExemption, approvals.KindScriptRun, approvals.KindExecRun, approvals.KindExecResponse} {
-		q.Register(kind, brokerOwner{b})
-	}
-	return b
+func newApprovalBrokerCaps(now func() time.Time, q out.Approvals, perResult, total int) *ApprovalBroker {
+	return &ApprovalBroker{now: now, out: q, queue: notify.NewPendingQueue[*approvalEntry](), maxResult: perResult, maxTotal: total, timeout: ApprovalTimeout}
 }
 
-type brokerOwner struct{ b *ApprovalBroker }
-
-func (o brokerOwner) Answer(ref string, a approvals.Answer) error {
-	if !a.Approve {
+// Answer resolves the approval ref with the user's choice; NotFound when it already resolved.
+func (b *ApprovalBroker) Answer(ref string, approve bool, options json.RawMessage) error {
+	if !approve {
 		// Typed values on a deny are discarded unread.
-		if o.b.resolve(ref, ApprovalDenied, ApprovalChoice{}) == ApprovalActionAlreadyResolved {
+		if b.resolve(ref, ApprovalDenied, ApprovalChoice{}) == ApprovalActionAlreadyResolved {
 			return ipcerr.NotFoundNamed("approval")
 		}
 		return nil
 	}
 	var opts answerOptions
-	if len(a.Options) > 0 {
-		dec := json.NewDecoder(bytes.NewReader(a.Options))
+	if len(options) > 0 {
+		dec := json.NewDecoder(bytes.NewReader(options))
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&opts); err != nil {
 			return ipcerr.Contract("approval options are not understood")
 		}
 	}
-	res, err := o.b.answer(ref, ApprovalChoice{ReviewResult: opts.ReviewResult}, opts.Inputs)
+	res, err := b.answer(ref, ApprovalChoice{ReviewResult: opts.ReviewResult}, opts.Inputs)
 	if err != nil {
 		return err
 	}
@@ -528,7 +530,7 @@ func (b *ApprovalBroker) requestChoice(ctx context.Context, req ApprovalRequest)
 	entry := &approvalEntry{req: req, result: make(chan approvalResolution, 1)}
 	b.queue.Add(entry.req.RequestID, entry)
 	// Under mu so a fast answer cannot Remove before this Put.
-	b.Queue.Put(itemOf(entry.req))
+	b.out.Put(itemOf(entry.req))
 	b.mu.Unlock()
 	if box := b.observer.Load(); box != nil {
 		box.o.ApprovalRaised(entry.req)
@@ -638,7 +640,7 @@ func (b *ApprovalBroker) resolveWith(requestID string, outcome ApprovalOutcome, 
 	if entry.req.Response != nil {
 		b.heldBytes -= entry.req.Response.Bytes
 	}
-	b.Queue.Remove(entry.req.itemID())
+	b.out.Remove(door.ApprovalRef{ID: entry.req.itemID()})
 	b.mu.Unlock()
 
 	entry.result <- approvalResolution{outcome: outcome, choice: choice, inputs: inputs}
@@ -652,7 +654,7 @@ func (b *ApprovalBroker) AbandonAll() {
 	entries := b.queue.Clear()
 	b.heldBytes = 0
 	for _, entry := range entries {
-		b.Queue.Remove(entry.req.itemID())
+		b.out.Remove(door.ApprovalRef{ID: entry.req.itemID()})
 	}
 	b.mu.Unlock()
 
@@ -689,7 +691,7 @@ func (b *ApprovalBroker) abandonWhere(match func(ApprovalOrigin) bool) {
 		if e.req.Response != nil {
 			b.heldBytes -= e.req.Response.Bytes
 		}
-		b.Queue.Remove(e.req.itemID())
+		b.out.Remove(door.ApprovalRef{ID: e.req.itemID()})
 		entries = append(entries, e)
 	}
 	b.mu.Unlock()
@@ -717,9 +719,4 @@ type ApprovalScript struct {
 	Cwd         string
 	Params      []ApprovalValue
 	Env         []ApprovalValue
-}
-
-// Answer resolves the approval ref with the user's choice; NotFound when it already resolved.
-func (b *ApprovalBroker) Answer(ref string, approve bool, options json.RawMessage) error {
-	return brokerOwner{b}.Answer(ref, approvals.Answer{Approve: approve, Options: options})
 }

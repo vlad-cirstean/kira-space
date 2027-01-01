@@ -43,7 +43,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tree"
-	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/docker"
 	"github.com/kirathecat/kira-studio/internal/harness"
@@ -67,7 +66,6 @@ type Options struct {
 // Old is what packages of the block still take from a core in the same process.
 type Old struct {
 	Deps      appcore.Deps
-	Approvals *approvals.Queue
 	Installer harness.MCPInstaller
 	UserEnv   *loginshell.UserEnv
 	// DockerContexts lists the docker contexts exec may name; nil until docker is built.
@@ -298,8 +296,8 @@ func (b *Block) buildAgentTools(o Options, envSecrets *environments.Secrets) {
 	}
 	b.Environments = &bridge.EnvironmentsService{Deps: b.deps, Files: b.EnvFiles, Agent: agentAPI}
 
-	// The approval broker is built here so its subscription survives a server restart.
-	broker := dbmcp.NewApprovalBroker(time.Now, old.Approvals)
+	// The approval broker is built here so pending items survive a server restart.
+	broker := dbmcp.NewApprovalBroker(time.Now, o.Out.Approvals)
 	svc := bridge.NewDbMcpService(b.oldDeps, old.Installer, broker)
 	svc.Port = o.Port
 	svc.Prepared = b.Prepared

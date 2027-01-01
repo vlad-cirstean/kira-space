@@ -11,7 +11,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/queryplan"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -140,7 +139,7 @@ func (s *Server) awaitExemption(ctx context.Context, args runQueryArgs, rv *quer
 	ctx, stop := s.watchKept(ctx, rv.keptUses())
 	defer stop()
 	outcome, choice := s.cfg.Approvals.RequestChoice(ctx, ApprovalRequest{
-		Subject: approvals.KindDbExemption, ConnectionID: args.ConnectionID, ConnectionName: rv.summary.Name, Kind: rv.summary.Kind,
+		Subject: kindDbExemption, ConnectionID: args.ConnectionID, ConnectionName: rv.summary.Name, Kind: rv.summary.Kind,
 		Class: rv.class, Mode: rv.mode, Enforcement: enforcementFor(rv.summary, rv.mode),
 		Statement: args.SQL, Reason: ApprovalReasonExemption, AgentNote: args.Confirm,
 		Target:    targetOf(rv.summary, args.Path),
