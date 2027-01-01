@@ -156,4 +156,8 @@ Cross-plan resolutions for P1018, P1019 and P1020. They win over the plan text.
        `store.reason`.
     8. Done. `Key` is zeroed and prints as hidden. The wire `Secret` string of the answer is not zeroed.
     9. No direct reader, and none is planned: the owner's Mac check was dropped, so the route is "Key fallback".
-    10. Open, needs the owner's yes. P1022 builds it, before owner trial 1 (P1029).
+    10. Decided by session 1 under the owner's standing go-ahead: yes. With sealed values and no key item, the app asks
+        to create a new key; the user then enters passwords again, as today. P1022 builds it, before owner trial 1.
+
+21. Guard widened on the owner's approval: `gpui-settings-write` skips `crates/kira-svc-*/`, which register the
+    settings write; the screen side stays guarded. P1021 and the chapter close review it.

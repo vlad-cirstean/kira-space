@@ -1235,7 +1235,8 @@ export const FAMILIES: readonly Family[] = [
     id: 'gpui-settings-write',
     rs: {
       body: /\bSETTINGS_SERVICE_SET\b/,
-      notIn: /(?:^|\/)crates\/kira-core\/src\/settings\.rs$/,
+      // The backend service crates register the method; only the screen side writes through it.
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/settings\.rs$|kira-svc-[a-z-]+\/)/,
     },
     lib: { rs: /\bSettingsStore::(?:send|patch)\(/ },
   },

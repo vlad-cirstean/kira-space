@@ -54,6 +54,14 @@ describe('Rust backend families', () => {
     }
   });
 
+  test('only the screen side is held to one settings writer', () => {
+    const src = 'fn go() {\n    call(bridge::SETTINGS_SERVICE_SET);\n}';
+    expect(found(service, src)).toEqual([]);
+    expect(found('apps/kira-space-gpui/crates/kira-app/src/host.rs', src)).toEqual([
+      'gpui-settings-write:go',
+    ]);
+  });
+
   test('a service builds no wire error and no event', () => {
     const error = 'fn go() {\n    send(WireError {\n        code,\n    });\n}';
     const event = 'fn go() {\n    send(Event {\n        channel,\n    });\n}';
