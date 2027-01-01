@@ -4680,9 +4680,16 @@ version = "0.0.0"
 name = "kira-svc-store"
 version = "0.0.0"
 dependencies = [
+ "jiff 1.1.1",
+ "kira-base",
+ "kira-config",
+ "kira-files",
  "kira-service",
  "rusqlite",
+ "serde",
+ "serde_json",
  "tokio",
+ "tracing",
 ]
 
 [[package]]

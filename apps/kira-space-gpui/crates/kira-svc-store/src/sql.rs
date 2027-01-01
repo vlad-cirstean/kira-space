@@ -17,4 +17,13 @@ crate::statements! {
     SEED_VERSION = "INSERT INTO schema_version (version) VALUES (0)";
     SET_VERSION = "UPDATE schema_version SET version = ?";
     FOREIGN_KEY_CHECK = "PRAGMA foreign_key_check";
+    AUTO_VACUUM = "PRAGMA auto_vacuum";
+    FREE_PAGES = "PRAGMA freelist_count";
+    PAGE_SIZE = "PRAGMA page_size";
+    INCREMENTAL_VACUUM = "PRAGMA incremental_vacuum";
+    LAST_VALID_ALL = "SELECT file, value_json FROM config_last_valid WHERE folder = ?1";
+    LAST_VALID_RECORD = "INSERT INTO config_last_valid (folder, file, value_json, recorded_at) \
+        VALUES (?1, ?2, ?3, ?4) ON CONFLICT (folder, file) \
+        DO UPDATE SET value_json = excluded.value_json, recorded_at = excluded.recorded_at";
+    LAST_VALID_FORGET = "DELETE FROM config_last_valid WHERE folder = ?1 AND file = ?2";
 }

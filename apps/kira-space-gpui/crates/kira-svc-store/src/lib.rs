@@ -2,8 +2,12 @@
 
 #![forbid(unsafe_code)]
 
+mod backup;
 mod db;
 mod error;
+mod home;
+mod last_valid;
+mod maintenance;
 mod migrate;
 mod open;
 mod sql;
@@ -12,6 +16,9 @@ pub mod testkit;
 
 pub use db::Db;
 pub use error::{Error, Part};
+pub use home::{OpenError, Request, ensure_layout, open_home};
+pub use last_valid::LastValid;
+pub use maintenance::reclaim;
 pub use migrate::{check_version, migrate};
 pub use open::{connect, stored_version};
 pub use rusqlite::{Connection, Transaction};

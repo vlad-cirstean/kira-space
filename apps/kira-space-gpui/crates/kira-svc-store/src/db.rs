@@ -47,6 +47,12 @@ impl Db {
         })))
     }
 
+    /// [`Db::read`] for a caller that already runs where it may block. Panics on a thread that
+    /// drives the runtime.
+    pub fn blocking_read<T>(&self, work: impl FnOnce(&Connection) -> T) -> T {
+        work(&self.0.blocking_lock().conn)
+    }
+
     /// Runs `work` where it may block. Work that started runs to its end even when the caller is
     /// cancelled.
     pub async fn read<T: Send + 'static>(

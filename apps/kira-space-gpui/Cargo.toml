@@ -23,6 +23,7 @@ kira-core = { path = "crates/kira-core" }
 kira-css = { path = "crates/kira-css" }
 kira-data = { path = "crates/kira-data" }
 kira-editor = { path = "crates/kira-editor" }
+kira-config = { path = "crates/kira-config" }
 kira-files = { path = "crates/kira-files" }
 kira-git = { path = "crates/kira-git" }
 kira-git-state = { path = "crates/kira-git-state" }
