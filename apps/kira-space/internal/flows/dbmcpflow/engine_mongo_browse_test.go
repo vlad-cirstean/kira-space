@@ -15,12 +15,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 const mongoBrowseColl, mongoBrowseView = "p972_people", "p972_people_view"
 
 func mongoPath(collection string) string {
-	return encodePath([]pathSegment{{Kind: "database", Name: testsupport.MongoDatabase}, {Kind: "collection", Name: collection}})
+	return flowtest.NodePath("database", testsupport.MongoDatabase, "collection", collection)
 }
 
 func seedMongoPeople(t *testing.T) {
