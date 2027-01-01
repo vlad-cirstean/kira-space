@@ -18,12 +18,6 @@ import (
 // otherwise.
 func WaitUntil(t *testing.T, timeout time.Duration, cond func() bool) {
 	t.Helper()
-	WaitNamed(t, timeout, "condition", cond)
-}
-
-// WaitNamed is WaitUntil with the awaited thing named in the failure.
-func WaitNamed(t *testing.T, timeout time.Duration, what string, cond func() bool) {
-	t.Helper()
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
 		if cond() {
@@ -32,7 +26,7 @@ func WaitNamed(t *testing.T, timeout time.Duration, what string, cond func() boo
 		time.Sleep(5 * time.Millisecond)
 	}
 	if !cond() {
-		t.Fatalf("%s not met within %s", what, timeout)
+		t.Fatalf("condition not met within %s", timeout)
 	}
 }
 

@@ -73,7 +73,15 @@ func checkTree(root, base string, w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	found, err := compare(old, tree)
+	oldShared, err := baseHelpers(root, base)
+	if err != nil {
+		return err
+	}
+	shared, err := treeHelpers(root)
+	if err != nil {
+		return err
+	}
+	found, err := compare(old, tree, oldShared, shared)
 	if err != nil {
 		return err
 	}

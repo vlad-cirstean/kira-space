@@ -379,7 +379,8 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
   `apps/kira-space/tools/coremap/areas.go`: a new package needs a line there.
 - `bun run flows:compare [base]`: fails when a flow test, assertion, subtest or contract value of
   base is gone, a wait got longer, a skip appeared or a contract file changed. Base is where the
-  chapter branched off `main`. Syntax only, no build. Excuse a change in
+  chapter branched off `main`. Syntax only, no build. A check in a method of
+  `flowharness/wireapp/shared.go`, called as `app.Name`, counts for the calling test. Excuse a change in
   `flows/compare-exempt.txt` (`package.Test: reason`).
 - `bun run flows:compare empty <package>...`: runs the tests with `KIRA_TEST_BACKEND=empty`; each
   pass fails unless `flows/empty-exempt.txt` lists it, and so does a test that did not finish or a

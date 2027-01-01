@@ -17,7 +17,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/httpclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
-	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 const secretToken = "tok-7f3a9c1e2b"
@@ -461,7 +460,7 @@ func TestRestartDropsInFlightSend(t *testing.T) {
 	done := make(chan error, 1)
 	oldHTTP := app.W.Http
 	go func() { _, err := oldHTTP.Send(sendCtx, a); done <- err }()
-	testx.WaitNamed(t, 10*time.Second, "the slow request to arrive", func() bool { return len(srv.Requests()) >= 1 })
+	app.WaitFor(t, "the slow request to arrive", func() bool { return len(srv.Requests()) >= 1 })
 
 	app.Restart()
 	exit()
@@ -474,7 +473,7 @@ func TestRestartDropsInFlightSend(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("the in-flight send never returned after the process exit")
 	}
-	testx.WaitNamed(t, 10*time.Second, "the server to see the disconnect", func() bool {
+	app.WaitFor(t, "the server to see the disconnect", func() bool {
 		r := srv.Requests()
 		return r[len(r)-1].Canceled
 	})

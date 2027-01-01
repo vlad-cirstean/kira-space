@@ -22,7 +22,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/httpclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
-	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 func secretVar(t *testing.T, app *wireapp.App, name, value string) (collectionID, envID string) {
@@ -208,7 +207,7 @@ func TestTimeoutAndCancel(t *testing.T) {
 		_, err := app.W.Http.Send(ctx, cancelled)
 		done <- &errBox{err}
 	}()
-	testx.WaitNamed(t, 10*time.Second, "slow request to reach the server", func() bool { return len(srv.Requests()) >= 2 })
+	app.WaitFor(t, "slow request to reach the server", func() bool { return len(srv.Requests()) >= 2 })
 	if err := app.W.Ops.Cancel(bridge.OpsCancelArgs{OpID: cancelled.OpID}); err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +222,7 @@ func TestTimeoutAndCancel(t *testing.T) {
 	if op := app.WaitOp(t, cancelled.OpID); op.Status != "cancelled" {
 		t.Errorf("cancelled op status = %s, want cancelled", op.Status)
 	}
-	testx.WaitNamed(t, 10*time.Second, "server to see both connections close", func() bool {
+	app.WaitFor(t, "server to see both connections close", func() bool {
 		reqs := srv.Requests()
 		return len(reqs) == 2 && reqs[0].Canceled && reqs[1].Canceled
 	})
@@ -344,7 +343,7 @@ func TestTimeoutAndSizeSettings(t *testing.T) {
 		a.Options.RequestTimeoutMs = new(0)
 		done := make(chan *errBox, 1)
 		go func() { _, err := app.W.Http.Send(ctx, a); done <- &errBox{err} }()
-		testx.WaitNamed(t, 10*time.Second, "the slow request to arrive", func() bool { return len(srv.Requests()) >= 1 })
+		app.WaitFor(t, "the slow request to arrive", func() bool { return len(srv.Requests()) >= 1 })
 		select {
 		case r := <-done:
 			t.Fatalf("send ended before any cancel: %v", r.err)
@@ -361,7 +360,7 @@ func TestTimeoutAndSizeSettings(t *testing.T) {
 		case <-time.After(10 * time.Second):
 			t.Fatal("Send did not return after cancel")
 		}
-		testx.WaitNamed(t, 10*time.Second, "the server to see the disconnect", func() bool {
+		app.WaitFor(t, "the server to see the disconnect", func() bool {
 			r := srv.Requests()
 			return r[len(r)-1].Canceled
 		})

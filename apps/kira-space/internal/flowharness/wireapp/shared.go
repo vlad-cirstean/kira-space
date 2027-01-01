@@ -1,7 +1,11 @@
 package wireapp
 
+// The checking helpers the flow packages share. flows:compare reads this file as part of each
+// package, so a check here counts for the tests that call it.
+
 import (
 	"context"
+	"encoding/base64"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 )
 
 // ImportRepo imports the repository at dir.
@@ -66,6 +71,9 @@ func (a *App) WaitOp(t testing.TB, opID string) oplog.Record {
 			}
 		}
 		if time.Now().After(deadline) {
+			if len(recs) == 0 {
+				t.Fatalf("op %s did not finish", opID)
+			}
 			t.Fatalf("op %s did not finish; rows: %+v", opID, recs)
 		}
 		time.Sleep(20 * time.Millisecond)
@@ -96,4 +104,44 @@ func (a *App) DBBytes(t testing.TB) []byte {
 		t.Fatalf("no kira.db files under %s", a.SpaceHome)
 	}
 	return all
+}
+
+// WaitFor fails the test unless cond holds within 10 s; what names the awaited thing.
+func (a *App) WaitFor(t testing.TB, what string, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for !cond() {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", what)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// TerminalOutput returns the decoded output and exit of one session, recorded on channel since
+// mark for window.
+func (a *App) TerminalOutput(t testing.TB, mark int, channel, window, id string) (text string, exited bool, code int) {
+	t.Helper()
+	var sb strings.Builder
+	for _, ev := range a.Events.Since(mark, channel) {
+		var te terminal.Event
+		ev.Decode(t, &te)
+		if te.TerminalID != id || ev.Window != window {
+			continue
+		}
+		if te.Data != "" {
+			raw, err := base64.StdEncoding.DecodeString(te.Data)
+			if err != nil {
+				t.Fatalf("terminal %s data: %v", id, err)
+			}
+			sb.Write(raw)
+		}
+		if te.Exited {
+			exited = true
+			if te.ExitCode != nil {
+				code = *te.ExitCode
+			}
+		}
+	}
+	return sb.String(), exited, code
 }

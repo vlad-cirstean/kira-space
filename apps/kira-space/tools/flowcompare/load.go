@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"path"
@@ -14,6 +15,8 @@ import (
 const (
 	flowsDir    = "apps/kira-space/internal/flows"
 	contractDir = "apps/kira-space/tests/contract"
+	// sharedHelpers holds the checking helpers that flow packages share.
+	sharedHelpers = "apps/kira-space/internal/flowharness/wireapp/shared.go"
 )
 
 // sources are the flow test files by path below flowsDir, so "package/file_test.go".
@@ -63,6 +66,23 @@ func (s sources) byPackage() map[string]sources {
 		out[pkg][name] = b
 	}
 	return out
+}
+
+// baseHelpers reads the shared helpers of a commit, nil where it has none.
+func baseHelpers(root, base string) ([]byte, error) {
+	found, err := git(root, "ls-tree", "--name-only", base, "--", sharedHelpers)
+	if err != nil || len(found) == 0 {
+		return nil, err
+	}
+	return git(root, "show", base+":"+sharedHelpers)
+}
+
+func treeHelpers(root string) ([]byte, error) {
+	b, err := os.ReadFile(filepath.Join(root, sharedHelpers))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	return b, err
 }
 
 // changedContracts lists the recorded contract files that differ from base, new ones included.

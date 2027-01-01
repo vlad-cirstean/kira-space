@@ -24,20 +24,23 @@ type facts struct {
 // pkgIndex holds the declarations of one test package.
 type pkgIndex struct {
 	funcs, methods map[string][]*ast.FuncDecl
-	consts         map[string]ast.Expr
-	imports        map[string]bool
-	testingNames   map[string]bool
-	constraints    map[*ast.FuncDecl]string
-	tests          []*ast.FuncDecl
-	asserts        map[*ast.FuncDecl]bool
+	// shared are the harness methods tests call as app.Name.
+	shared       map[string]*ast.FuncDecl
+	consts       map[string]ast.Expr
+	imports      map[string]bool
+	testingNames map[string]bool
+	constraints  map[*ast.FuncDecl]string
+	tests        []*ast.FuncDecl
+	asserts      map[*ast.FuncDecl]bool
 }
 
-// testsOf gives the facts of every test of one package, by test name.
-func testsOf(files sources) (map[string]*facts, error) {
+// testsOf gives the facts of every test of one package, by test name. shared is the source of the
+// helpers the packages share, or nil.
+func testsOf(files sources, shared []byte) (map[string]*facts, error) {
 	p := &pkgIndex{
 		funcs: map[string][]*ast.FuncDecl{}, methods: map[string][]*ast.FuncDecl{}, consts: map[string]ast.Expr{},
 		imports: map[string]bool{}, testingNames: map[string]bool{"t": true, "tb": true}, constraints: map[*ast.FuncDecl]string{},
-		asserts: map[*ast.FuncDecl]bool{},
+		asserts: map[*ast.FuncDecl]bool{}, shared: map[string]*ast.FuncDecl{},
 	}
 	names := make([]string, 0, len(files))
 	for name := range files {
@@ -51,6 +54,13 @@ func testsOf(files sources) (map[string]*facts, error) {
 			return nil, err
 		}
 		p.add(f)
+	}
+	if shared != nil {
+		f, err := parser.ParseFile(fset, sharedHelpers, shared, parser.SkipObjectResolution)
+		if err != nil {
+			return nil, err
+		}
+		p.addShared(f)
 	}
 	p.markAsserting()
 	out := map[string]*facts{}
@@ -90,6 +100,22 @@ func (p *pkgIndex) add(f *ast.File) {
 			}
 		}
 	}
+}
+
+// addShared records the methods of the shared helpers; their imports stay out of the package's.
+func (p *pkgIndex) addShared(f *ast.File) {
+	for _, decl := range f.Decls {
+		if d, ok := decl.(*ast.FuncDecl); ok && d.Recv != nil && d.Body != nil {
+			p.shared[d.Name.Name] = d
+			p.addTestingNames(d)
+		}
+	}
+}
+
+// onApp reports a receiver that is the harness app, not one of its service clients.
+func onApp(e ast.Expr) bool {
+	s := types.ExprString(e)
+	return s == "app" || strings.HasSuffix(s, ".app")
 }
 
 func buildConstraint(f *ast.File) string {
@@ -149,6 +175,9 @@ func (p *pkgIndex) helpersAt(e ast.Expr) []*ast.FuncDecl {
 	case *ast.Ident:
 		return p.funcs[x.Name]
 	case *ast.SelectorExpr:
+		if d := p.shared[x.Sel.Name]; d != nil && onApp(x.X) {
+			return []*ast.FuncDecl{d}
+		}
 		if id, ok := x.X.(*ast.Ident); ok && p.imports[id.Name] {
 			return nil
 		}
@@ -184,6 +213,9 @@ func (p *pkgIndex) references(n ast.Node, visit func(helpers []*ast.FuncDecl)) {
 // markAsserting finds the functions that check something, directly or through a helper.
 func (p *pkgIndex) markAsserting() {
 	var all []*ast.FuncDecl
+	for _, d := range p.shared {
+		all = append(all, d)
+	}
 	for _, group := range []map[string][]*ast.FuncDecl{p.funcs, p.methods} {
 		for _, decls := range group {
 			all = append(all, decls...)

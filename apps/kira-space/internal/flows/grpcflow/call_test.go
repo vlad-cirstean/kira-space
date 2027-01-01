@@ -12,7 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/grpcclient"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
-	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 func TestUnaryMetadataAndStatus(t *testing.T) {
@@ -178,7 +177,7 @@ func TestServerStreamAndCancel(t *testing.T) {
 			}
 			return n
 		}
-		testx.WaitNamed(t, 10*time.Second, "3 messages", func() bool { return received() >= 3 })
+		app.WaitFor(t, "3 messages", func() bool { return received() >= 3 })
 		if err := app.W.Ops.Cancel(bridge.OpsCancelArgs{OpID: args.OpID}); err != nil {
 			t.Fatal(err)
 		}
@@ -487,7 +486,7 @@ func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
 	}
 	reached := func(n int) func() {
 		return func() {
-			testx.WaitNamed(t, 10*time.Second, "the call to reach the server", func() bool { return len(srv.Calls()) >= n && srv.InFlight() > 0 })
+			app.WaitFor(t, "the call to reach the server", func() bool { return len(srv.Calls()) >= n && srv.InFlight() > 0 })
 		}
 	}
 
@@ -498,7 +497,7 @@ func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
 		if e := ipcErr(t, err); e.Code != grpcclient.CodeCancelled {
 			t.Errorf("error = %s %q, want %s", e.Code, e.Message, grpcclient.CodeCancelled)
 		}
-		testx.WaitNamed(t, 10*time.Second, "the server to see the call end", func() bool { return srv.InFlight() == 0 })
+		app.WaitFor(t, "the server to see the call end", func() bool { return srv.InFlight() == 0 })
 		if op := app.WaitOp(t, args.OpID); op.Status != "cancelled" {
 			t.Errorf("op status = %s, want cancelled", op.Status)
 		}
@@ -516,7 +515,7 @@ func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
 		if took := time.Since(start); took < 200*time.Millisecond || took > 3*time.Second {
 			t.Errorf("took %s, want about 250ms", took.Round(time.Millisecond))
 		}
-		testx.WaitNamed(t, 10*time.Second, "the server to see the call end", func() bool { return srv.InFlight() == 0 })
+		app.WaitFor(t, "the server to see the call end", func() bool { return srv.InFlight() == 0 })
 		if err := app.W.Ops.Cancel(bridge.OpsCancelArgs{OpID: args.OpID}); err != nil {
 			t.Logf("Cancel after the deadline: %v", err)
 		}
@@ -530,12 +529,12 @@ func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
 		args.TimeoutMs = 0
 		before := len(srv.Calls())
 		err := cancelAfter(args, func() {
-			testx.WaitNamed(t, 10*time.Second, "the call to reach the server", func() bool { return len(srv.Calls()) > before && srv.InFlight() > 0 })
+			app.WaitFor(t, "the call to reach the server", func() bool { return len(srv.Calls()) > before && srv.InFlight() > 0 })
 		})
 		if e := ipcErr(t, err); e.Code != grpcclient.CodeCancelled {
 			t.Errorf("error = %s %q, want %s", e.Code, e.Message, grpcclient.CodeCancelled)
 		}
-		testx.WaitNamed(t, 10*time.Second, "the server to see the call end", func() bool { return srv.InFlight() == 0 })
+		app.WaitFor(t, "the server to see the call end", func() bool { return srv.InFlight() == 0 })
 	})
 
 	t.Run("cancel during the connect wait", func(t *testing.T) {

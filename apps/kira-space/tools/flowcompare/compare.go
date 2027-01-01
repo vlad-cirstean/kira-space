@@ -15,15 +15,15 @@ func (f findings) add(key, format string, args ...any) {
 }
 
 // compare reports what the tree's flow tests no longer check that the base's did.
-func compare(base, tree sources) (findings, error) {
+func compare(base, tree sources, baseShared, treeShared []byte) (findings, error) {
 	out := findings{}
 	now := tree.byPackage()
 	for pkg, files := range base.byPackage() {
-		old, err := testsOf(files)
+		old, err := testsOf(files, baseShared)
 		if err != nil {
 			return nil, fmt.Errorf("base %s: %w", pkg, err)
 		}
-		cur, err := testsOf(now[pkg])
+		cur, err := testsOf(now[pkg], treeShared)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", pkg, err)
 		}
@@ -39,7 +39,7 @@ func compare(base, tree sources) (findings, error) {
 		addNewSkips(out, pkg, old, cur)
 	}
 	for pkg, files := range now {
-		cur, err := testsOf(files)
+		cur, err := testsOf(files, treeShared)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", pkg, err)
 		}

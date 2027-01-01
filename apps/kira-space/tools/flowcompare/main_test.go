@@ -12,7 +12,7 @@ import (
 
 // The fixture pair holds one loss per rule, and TestKept none.
 func TestCompareFindsEveryLoss(t *testing.T) {
-	found, err := compare(fixture(t, "base"), fixture(t, "tree"))
+	found, err := compare(fixture(t, "base"), fixture(t, "tree"), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
