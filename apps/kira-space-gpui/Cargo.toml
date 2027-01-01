@@ -54,6 +54,7 @@ kira-svc-secrets = { path = "crates/kira-svc-secrets" }
 kira-svc-settings = { path = "crates/kira-svc-settings" }
 kira-svc-store = { path = "crates/kira-svc-store" }
 kira-svc-tabs = { path = "crates/kira-svc-tabs" }
+kira-svc-terminal = { path = "crates/kira-svc-terminal" }
 kira-shell = { path = "crates/kira-shell" }
 kira-studio = { path = "crates/kira-studio" }
 kira-terminal = { path = "crates/kira-terminal" }

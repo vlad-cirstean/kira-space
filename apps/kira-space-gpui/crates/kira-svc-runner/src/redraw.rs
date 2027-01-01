@@ -3,14 +3,10 @@
 
 use std::time::Duration;
 
+pub use kira_svc_terminal::backend::Size;
+
 /// How long the session stays one column narrow.
 pub const DELAY: Duration = Duration::from_millis(150);
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Size {
-    pub cols: u16,
-    pub rows: u16,
-}
 
 /// What to do for one asked size.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

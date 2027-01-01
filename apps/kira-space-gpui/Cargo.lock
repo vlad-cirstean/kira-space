@@ -5230,6 +5230,7 @@ dependencies = [
  "kira-runner-journal",
  "kira-runner-proto",
  "kira-svc-agents",
+ "kira-svc-terminal",
  "rustix",
  "tempfile",
  "tokio",
@@ -5315,6 +5316,23 @@ dependencies = [
  "kira-wire",
  "rusqlite",
  "serde_json",
+ "tracing",
+]
+
+[[package]]
+name = "kira-svc-terminal"
+version = "0.0.0"
+dependencies = [
+ "base64 0.22.1",
+ "bytes",
+ "futures-util",
+ "kira-base",
+ "kira-process",
+ "kira-wire",
+ "rustix",
+ "tempfile",
+ "tokio",
+ "tokio-util",
  "tracing",
 ]
 

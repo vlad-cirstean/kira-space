@@ -11,6 +11,7 @@ kira-runner-client.workspace = true
 kira-runner-journal.workspace = true
 kira-runner-proto.workspace = true
 kira-svc-agents.workspace = true
+kira-svc-terminal.workspace = true
 rustix = { workspace = true, features = ["process"] }
 tokio = { workspace = true, features = ["macros", "sync", "time"] }
 tokio-util.workspace = true
