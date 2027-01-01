@@ -56,8 +56,7 @@ impl Proc {
 
     /// The daemon's pid, from `state.json`.
     pub fn pid(&self) -> io::Result<i32> {
-        read_pid(&self.state.join(STATE_FILE))
-            .ok_or_else(|| io::Error::other("state.json has no pid"))
+        daemon_pid(&self.state).ok_or_else(|| io::Error::other("state.json has no pid"))
     }
 
     /// kill -9 of the daemon, then waits until its lock is free.
@@ -72,20 +71,30 @@ impl Proc {
 
 impl Drop for Proc {
     fn drop(&mut self) {
-        let groups = pgids(&self.state);
-        // No daemon ever ran when there is no pid; one that ended by itself cannot be signalled.
-        if let Ok(pid) = self.pid()
-            && !lock_free(&self.state)
-        {
-            signal(pid, Signal::TERM).ok();
-        }
-        let ends_at = deadline(STOP_LIMIT);
-        while !lock_free(&self.state) && deadline(Duration::ZERO) < ends_at {
-            std::thread::sleep(POLL);
-        }
-        for group in groups {
-            kill_group(group);
-        }
+        stop(&self.state);
+    }
+}
+
+/// The daemon's pid, from the `state.json` of `state`.
+pub fn daemon_pid(state: &Path) -> Option<i32> {
+    read_pid(&state.join(STATE_FILE))
+}
+
+/// Ends the daemon of `state` by SIGTERM, then kills every agent group it left. Blocking.
+pub fn stop(state: &Path) {
+    let groups = pgids(state);
+    // No daemon ever ran when there is no pid; one that ended by itself cannot be signalled.
+    if let Some(pid) = daemon_pid(state)
+        && !lock_free(state)
+    {
+        signal(pid, Signal::TERM).ok();
+    }
+    let ends_at = deadline(STOP_LIMIT);
+    while !lock_free(state) && deadline(Duration::ZERO) < ends_at {
+        std::thread::sleep(POLL);
+    }
+    for group in groups {
+        kill_group(group);
     }
 }
 

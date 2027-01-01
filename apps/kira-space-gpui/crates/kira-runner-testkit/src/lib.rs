@@ -11,4 +11,5 @@ pub mod link;
 pub mod messages;
 pub mod proc;
 pub mod program;
+pub mod scenario;
 pub mod seeds;
