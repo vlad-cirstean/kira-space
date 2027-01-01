@@ -95,10 +95,7 @@ const COUNT: u64 = 40;
 
 /// Cuts or flips bytes as `ops` say, four bytes an operation: segment, offset (2), and mode.
 fn damage(files: &[PathBuf], ops: &[u8]) {
-    for op in ops.chunks_exact(4) {
-        let &[file, high, low, mode] = op else {
-            continue;
-        };
+    for &[file, high, low, mode] in ops.as_chunks::<4>().0 {
         let path = &files[usize::from(file) % files.len()];
         let mut bytes = fs::read(path).unwrap();
         let offset = usize::from(high) << 8 | usize::from(low);
