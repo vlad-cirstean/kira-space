@@ -20,6 +20,8 @@ use serde_json::Value;
 use super::connector::Connector;
 use super::endpoint::{Env, Resolved, Target};
 use super::error::EngineError;
+use super::proxy::Kind;
+use super::tls::TlsFiles;
 use super::{proxy, tls};
 
 type BoxError = Box<dyn std::error::Error + Send + Sync>;
@@ -90,6 +92,14 @@ impl Client {
                 ("http://docker".to_owned(), None, None)
             }
         };
+        // As Go's transport: the engine's TLS settings, or the system's roots for a plain one.
+        let proxy_tls = match &proxy {
+            Some(proxy) if proxy.kind == Kind::Https => Some(match &tls {
+                Some(tls) => tls.clone(),
+                None => tls::config(&TlsFiles::default(), false)?,
+            }),
+            _ => None,
+        };
         let proxy_auth = match &target {
             Target::Tcp { .. } => proxy.as_ref().and_then(|proxy| proxy.auth.clone()),
             _ => None,
@@ -104,6 +114,7 @@ impl Client {
             target: Arc::new(target),
             tls,
             proxy,
+            proxy_tls,
         });
         let transport = http.clone();
         let auth = proxy_auth.clone();
