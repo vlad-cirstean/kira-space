@@ -1,9 +1,10 @@
 //! The child process: its exit, and the end of what it wrote to stderr.
 
+use kira_base::sync::unpoisoned;
 use std::collections::VecDeque;
 use std::io::{Read, Write as _};
 use std::process::Child;
-use std::sync::{Condvar, Mutex, PoisonError};
+use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 /// How much of stderr an error carries.
@@ -36,10 +37,7 @@ impl Process for Child {
 pub(super) fn wait_exit(process: &Mutex<Box<dyn Process>>, limit: Duration) -> Option<String> {
     let deadline = Instant::now() + limit;
     loop {
-        let status = process
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .try_exit();
+        let status = unpoisoned(process.lock()).try_exit();
         if status.is_some() || Instant::now() >= deadline {
             return status;
         }
@@ -65,22 +63,20 @@ impl Tail {
             let bytes = &chunk[..read];
             // Losing our own stderr must not stop the drain, or the child blocks.
             std::io::stderr().write_all(bytes).ok();
-            let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut state = unpoisoned(self.state.lock());
             state.0.extend(bytes);
             let over = state.0.len().saturating_sub(TAIL_LIMIT);
             state.0.drain(..over);
         }
-        self.state.lock().unwrap_or_else(PoisonError::into_inner).1 = true;
+        unpoisoned(self.state.lock()).1 = true;
         self.done.notify_all();
     }
 
     /// The tail, after waiting up to `limit` for stderr to close. A grandchild can hold it open.
     pub(super) fn text(&self, limit: Duration) -> String {
-        let state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-        let (mut state, _) = self
-            .done
-            .wait_timeout_while(state, limit, |state| !state.1)
-            .unwrap_or_else(PoisonError::into_inner);
+        let state = unpoisoned(self.state.lock());
+        let (mut state, _) =
+            unpoisoned(self.done.wait_timeout_while(state, limit, |state| !state.1));
         String::from_utf8_lossy(state.0.make_contiguous()).into_owned()
     }
 }

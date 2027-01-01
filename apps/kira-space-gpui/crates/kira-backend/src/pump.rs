@@ -1,9 +1,10 @@
 //! Moves one event queue into another, so that a reply can wait until what was sent before it is
 //! queued ([`Call::after`](crate::Call::after)).
 
+use kira_base::sync::unpoisoned;
 use std::future::{Future, poll_fn};
 use std::pin::Pin;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::task::{Context, Poll, Wake, Waker};
 use std::thread::Thread;
 
@@ -59,7 +60,7 @@ impl Pump {
     }
 
     fn lock(&self) -> MutexGuard<'_, Ends> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        unpoisoned(self.0.lock())
     }
 
     pub(crate) fn hold(&self) -> Held<'_> {

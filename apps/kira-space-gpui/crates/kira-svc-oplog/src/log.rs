@@ -1,7 +1,8 @@
 //! The two lanes of the log: what runs and what ran, and the handles that change them.
 
+use kira_base::sync::lock;
 use std::collections::{HashMap, VecDeque};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 use kira_base::clock::{Clock, deadline};
@@ -57,10 +58,6 @@ struct Kept {
 /// Lock order: the log's state, then an entry.
 type Cell = Arc<Mutex<Kept>>;
 
-fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
 type Cancel = Box<dyn FnMut() -> bool + Send>;
 
 #[derive(Default)]
@@ -92,9 +89,7 @@ impl State {
     }
 
     fn find(&self, lane: &VecDeque<Cell>, id: &str) -> Option<Cell> {
-        lane.iter()
-            .find(|cell| locked(cell).record.id == id)
-            .cloned()
+        lane.iter().find(|cell| lock(cell).record.id == id).cloned()
     }
 
     /// The earlier row a repeated background failure folds into.
@@ -102,7 +97,7 @@ impl State {
         self.dedupe
             .retain(|_, (_, at)| now.saturating_duration_since(*at) <= DEDUPE_WINDOW);
         let key = {
-            let record = &locked(cell).record;
+            let record = &lock(cell).record;
             let error = record.error.as_deref().unwrap_or_default();
             let first = error.split('\n').next().unwrap_or_default();
             format!(
@@ -168,7 +163,7 @@ impl Log {
     }
 
     fn state(&self) -> MutexGuard<'_, State> {
-        locked(&self.0.state)
+        lock(&self.0.state)
     }
 
     fn now(&self) -> String {
@@ -277,7 +272,7 @@ impl Log {
                 return false;
             };
             state.finished_fg += 1;
-            let mut entry = locked(&cell);
+            let mut entry = lock(&cell);
             change(&mut entry.record);
             (entry.record.clone(), !entry.ephemeral)
         };
@@ -298,7 +293,7 @@ impl Log {
         let snapshot = |lane: &VecDeque<Cell>| {
             lane.iter()
                 .take(limit)
-                .map(|cell| locked(cell).record.clone())
+                .map(|cell| lock(cell).record.clone())
                 .collect::<Vec<_>>()
         };
         let mut fg = snapshot(&state.fg).into_iter().peekable();
@@ -321,7 +316,7 @@ impl Log {
         state
             .find(&state.fg, id)
             .or_else(|| state.find(&state.bg, id))
-            .map(|cell| locked(&cell).record.clone())
+            .map(|cell| lock(&cell).record.clone())
     }
 
     /// Runs the registered cancel function under the log's lock, so a cleared one never runs. A
@@ -404,7 +399,7 @@ impl Op {
     pub fn set_command(&self, command: &str) {
         let record = {
             let _state = self.log.state();
-            let mut entry = locked(&self.cell);
+            let mut entry = lock(&self.cell);
             entry.command_fixed = true;
             entry.record.command = Some(truncate_runes(command, MAX_COMMAND_BYTES));
             entry.record.clone()
@@ -416,7 +411,7 @@ impl Op {
     pub fn set_cancel(&self, cancel: impl FnMut() -> bool + Send + 'static) {
         let record = {
             let mut state = self.log.state();
-            let mut entry = locked(&self.cell);
+            let mut entry = lock(&self.cell);
             if entry.record.status != status::RUNNING {
                 return;
             }
@@ -431,7 +426,7 @@ impl Op {
     pub fn clear_cancel(&self) {
         let record = {
             let mut state = self.log.state();
-            let mut entry = locked(&self.cell);
+            let mut entry = lock(&self.cell);
             if !state.clear_cancel(&mut entry.record) {
                 return;
             }
@@ -445,7 +440,7 @@ impl Op {
         let now = self.log.0.clock.instant();
         let mut state = self.log.state();
         {
-            let mut entry = locked(&self.cell);
+            let mut entry = lock(&self.cell);
             let record = &mut entry.record;
             if record.status != status::RUNNING {
                 return;
@@ -477,7 +472,7 @@ impl Op {
         if self.background && outcome == status::ERROR {
             if let Some(earlier) = state.dedupe(&self.cell, now) {
                 let record = {
-                    let mut entry = locked(&earlier);
+                    let mut entry = lock(&earlier);
                     entry.record.repeat += 1;
                     entry.record.clone()
                 };
@@ -492,7 +487,7 @@ impl Op {
             state.finished_fg += 1;
         }
         let prune = !self.background && state.finished_fg.is_multiple_of(PRUNE_EVERY);
-        let record = locked(&self.cell).record.clone();
+        let record = lock(&self.cell).record.clone();
         drop(state);
         self.log.publish(record, !self.background, persist);
         if prune {
@@ -507,7 +502,7 @@ impl Op {
         let mut index = None;
         let record = {
             let _state = self.log.state();
-            let mut entry = locked(&self.cell);
+            let mut entry = lock(&self.cell);
             if entry.record.status != status::RUNNING {
                 return None;
             }
@@ -561,7 +556,7 @@ impl StepRef<'_> {
         let now = op.log.0.clock.instant();
         let record = {
             let _state = op.log.state();
-            let mut entry = locked(&op.cell);
+            let mut entry = lock(&op.cell);
             if let Some(step) = self.index.and_then(|at| entry.record.steps.get_mut(at)) {
                 if step.status != status::RUNNING {
                     return;

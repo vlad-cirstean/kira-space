@@ -1,9 +1,10 @@
 //! The one `tokio` runtime and every way a task starts on it.
 
+use kira_base::sync::unpoisoned;
 use std::collections::BTreeMap;
 use std::future::Future;
 use std::io;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use tokio::runtime::{Builder, Handle, Runtime};
 use tokio::task::JoinHandle;
@@ -78,7 +79,7 @@ pub struct Running(Arc<Mutex<Entries>>);
 
 impl Running {
     fn lock(&self) -> MutexGuard<'_, Entries> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        unpoisoned(self.0.lock())
     }
 
     pub fn names(&self) -> Vec<String> {

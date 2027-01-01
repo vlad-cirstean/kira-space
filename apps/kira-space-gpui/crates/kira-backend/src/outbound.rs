@@ -2,9 +2,10 @@
 //! messages and every event first in first out, then one chunk at a time from each bulk queue in
 //! turn.
 
+use kira_base::sync::unpoisoned;
 use std::collections::VecDeque;
 use std::io::Write;
-use std::sync::{Condvar, Mutex, PoisonError};
+use std::sync::{Condvar, Mutex};
 
 use crate::backend::StreamError;
 use crate::frame::{Frame, Lane, MAX_CHUNK};
@@ -126,7 +127,7 @@ pub(crate) struct Outbound {
 
 impl Outbound {
     fn push(&self, add: impl FnOnce(&mut Queues)) {
-        let mut queues = self.queues.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut queues = unpoisoned(self.queues.lock());
         if !queues.closed {
             add(&mut queues);
             self.ready.notify_one();
@@ -153,16 +154,13 @@ impl Outbound {
 
     pub(crate) fn stream(&self, lane: Lane, id: u64, payload: Vec<u8>) -> Result<(), StreamError> {
         let key = Key::Stream(id);
-        let mut queues = self.queues.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut queues = unpoisoned(self.queues.lock());
         while !queues.closed
             && queues
                 .bulk(key)
                 .is_some_and(|bulk| bulk.queued() >= STREAM_QUEUE_LIMIT)
         {
-            queues = self
-                .room
-                .wait(queues)
-                .unwrap_or_else(PoisonError::into_inner);
+            queues = unpoisoned(self.room.wait(queues));
         }
         if queues.closed {
             return Err(StreamError::Closed);
@@ -196,7 +194,7 @@ impl Outbound {
 
     /// The next frame to write; blocks for one. `None` once closed and the priority queue is empty.
     pub(crate) fn next(&self) -> Option<Frame> {
-        let mut queues = self.queues.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut queues = unpoisoned(self.queues.lock());
         loop {
             if let Some(frame) = queues.take() {
                 self.room.notify_all();
@@ -205,10 +203,7 @@ impl Outbound {
             if queues.closed {
                 return None;
             }
-            queues = self
-                .ready
-                .wait(queues)
-                .unwrap_or_else(PoisonError::into_inner);
+            queues = unpoisoned(self.ready.wait(queues));
         }
     }
 
@@ -229,7 +224,7 @@ impl Outbound {
 
     /// Refuses new messages; what is queued still goes out.
     pub(crate) fn finish(&self) {
-        let mut queues = self.queues.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut queues = unpoisoned(self.queues.lock());
         queues.closed = true;
         self.ready.notify_all();
         self.room.notify_all();
@@ -237,7 +232,7 @@ impl Outbound {
 
     /// Refuses new messages and drops the bulk ones.
     pub(crate) fn close(&self) {
-        let mut queues = self.queues.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut queues = unpoisoned(self.queues.lock());
         queues.closed = true;
         queues.bulk.clear();
         self.ready.notify_all();

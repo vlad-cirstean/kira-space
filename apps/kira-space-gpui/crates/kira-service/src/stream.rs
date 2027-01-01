@@ -1,6 +1,7 @@
 //! The service's end of a stream the app opened.
 
 use kira_backend::{StreamError, StreamSink};
+use kira_base::sync::unpoisoned;
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
@@ -50,11 +51,7 @@ impl StreamSink for Sink {
         if message.len() > self.limit {
             return Err(StreamError::TooLarge);
         }
-        let to = self
-            .received
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone();
+        let to = unpoisoned(self.received.lock()).clone();
         let Some(to) = to else {
             return Err(StreamError::Closed);
         };
@@ -62,11 +59,7 @@ impl StreamSink for Sink {
     }
 
     fn close(&self) {
-        let open = self
-            .received
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .take();
+        let open = unpoisoned(self.received.lock()).take();
         // With messages queued, the handler's `recv` cancels once it has them all.
         if open.is_some_and(|to| to.capacity() == to.max_capacity()) {
             self.closed.cancel();

@@ -1,7 +1,8 @@
 //! The [`Backend`] made of Rust services, with the Go program behind it for what is not ported.
 
+use kira_base::sync::unpoisoned;
 use std::collections::HashMap;
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::Duration;
 
 use kira_backend::message::{Events, StreamName, WireError};
@@ -248,7 +249,7 @@ impl Core {
     }
 
     fn started(&self) -> MutexGuard<'_, Vec<(Arc<dyn Service>, CancellationToken)>> {
-        self.started.lock().unwrap_or_else(PoisonError::into_inner)
+        unpoisoned(self.started.lock())
     }
 
     /// Why `what` cannot be asked for now.
@@ -419,11 +420,7 @@ impl Core {
             }
             !failed
         });
-        *self
-            .done
-            .ended
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner) = true;
+        *unpoisoned(self.done.ended.lock()) = true;
         self.done.changed.notify_all();
     }
 
@@ -768,11 +765,8 @@ impl Backend for RustBackend {
         self.0.shared.closing.cancel();
         self.0.request_stop(false);
         let done = &self.0.done;
-        let ended = done.ended.lock().unwrap_or_else(PoisonError::into_inner);
-        let _ended = done
-            .changed
-            .wait_while(ended, |ended| !*ended)
-            .unwrap_or_else(PoisonError::into_inner);
+        let ended = unpoisoned(done.ended.lock());
+        let _ended = unpoisoned(done.changed.wait_while(ended, |ended| !*ended));
     }
 }
 

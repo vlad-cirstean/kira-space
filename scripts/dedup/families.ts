@@ -212,6 +212,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    id: 'lock-poison',
+    // Taking a poisoned lock's data is one decision, made in one place.
+    rs: {
+      body: /\bPoisonError::into_inner\b/,
+      notIn: /(?:^|\/)crates\/kira-base\/src\/sync\.rs$/,
+    },
+  },
+  {
     // The plain forms `backend-task` cannot see, in the crates built on the service base.
     id: 'backend-thread',
     rs: {

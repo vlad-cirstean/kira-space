@@ -1,11 +1,12 @@
 //! Shared seams of CLI discovery: a result cache, a binary locator, and the classification of one
 //! probe step. It starts nothing itself.
 
+use kira_base::sync::unpoisoned;
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::future::Future;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use kira_base::clock::{Clock, deadline};
@@ -93,7 +94,7 @@ impl<V: Clone> Cache<V> {
     }
 
     fn lock(&self) -> MutexGuard<'_, HashMap<String, (V, Instant)>> {
-        self.entries.lock().unwrap_or_else(PoisonError::into_inner)
+        unpoisoned(self.entries.lock())
     }
 }
 

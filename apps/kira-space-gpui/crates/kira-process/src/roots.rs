@@ -1,8 +1,9 @@
 //! Process trees Kira started, which the metrics sampler follows. A reaped but untracked root's
 //! reused pid can count an outside process for one sample.
 
+use kira_base::sync::unpoisoned;
 use std::collections::HashMap;
-use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
+use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use rustix::process::Pid;
 
@@ -27,7 +28,7 @@ impl Roots {
     }
 
     fn lock(&self) -> MutexGuard<'_, HashMap<Pid, usize>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        unpoisoned(self.0.lock())
     }
 }
 

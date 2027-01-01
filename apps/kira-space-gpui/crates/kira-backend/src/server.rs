@@ -2,11 +2,12 @@
 //! client of [`start`](crate::start) runs. One thread reads, one writes, one waits for all calls,
 //! and each stream has a thread per direction, so nothing slow holds up the reader.
 
+use kira_base::sync::lock;
 use std::collections::HashMap;
 use std::io::{self, Read, Write};
 use std::pin::pin;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
 use futures_util::future::{AbortHandle, Abortable, BoxFuture, Either, select};
@@ -68,10 +69,6 @@ struct Shared {
     jobs: async_channel::Sender<Job>,
     /// Numbers this side's messages: host calls and events.
     ids: AtomicU64,
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 fn wire(error: CallError) -> WireError {

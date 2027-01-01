@@ -1,6 +1,7 @@
 //! `SettingsService` and `LayoutService`, and the settings the other areas read.
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use kira_base::sync::unpoisoned;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use kira_service::{Ctx, Registry, Service, ServiceError, codes, log};
 use kira_svc_store::{Connection, Db};
@@ -119,7 +120,7 @@ impl SettingsService {
     }
 
     fn state(&self) -> MutexGuard<'_, State> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        unpoisoned(self.state.lock())
     }
 
     /// The settings now.

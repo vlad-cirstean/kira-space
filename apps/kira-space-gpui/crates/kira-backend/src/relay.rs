@@ -2,9 +2,10 @@
 //! without being asked to, the relay starts another and the app keeps its handle. Calls in flight
 //! fail as they would without the relay, and nothing is sent twice.
 
+use kira_base::sync::unpoisoned;
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 use arc_swap::ArcSwap;
@@ -134,7 +135,7 @@ struct Shared {
 
 impl Shared {
     fn state(&self) -> MutexGuard<'_, State> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        unpoisoned(self.state.lock())
     }
 
     /// Whether the backend that just ended was meant to.

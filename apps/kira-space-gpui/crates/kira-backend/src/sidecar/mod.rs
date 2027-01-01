@@ -6,6 +6,7 @@ mod served;
 #[cfg(test)]
 mod tests;
 
+use kira_base::sync::unpoisoned;
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::fmt;
@@ -13,7 +14,7 @@ use std::io::{self, Read, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
+use std::sync::{Arc, Mutex, MutexGuard, mpsc};
 use std::time::Duration;
 
 use kira_wire::hostcall::{CloseAnswer, OsEvent, WindowEvent, WindowState};
@@ -156,7 +157,7 @@ struct Shared {
 
 impl Shared {
     fn state(&self) -> MutexGuard<'_, State> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        unpoisoned(self.state.lock())
     }
 
     fn id(&self) -> u64 {
@@ -242,10 +243,7 @@ impl Shared {
     }
 
     fn kill(&self) {
-        self.process
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .kill();
+        unpoisoned(self.process.lock()).kill();
     }
 
     fn settle(&self, id: u64, reply: Reply) {

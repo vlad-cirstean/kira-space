@@ -1,13 +1,14 @@
 //! For the tests of the programs that run the Go data program: a temporary home, and that program
 //! built from this checkout.
 
+use kira_base::sync::unpoisoned;
 use std::error::Error;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, OnceLock, PoisonError, RwLock, RwLockReadGuard};
+use std::sync::{Arc, OnceLock, RwLock, RwLockReadGuard};
 use std::time::{Duration, Instant};
 
 use crate::fake::FakeHost;
@@ -19,7 +20,7 @@ pub type TestResult<T = ()> = Result<T, Box<dyn Error>>;
 pub static MACHINE: RwLock<()> = RwLock::new(());
 
 pub fn shared() -> RwLockReadGuard<'static, ()> {
-    MACHINE.read().unwrap_or_else(PoisonError::into_inner)
+    unpoisoned(MACHINE.read())
 }
 
 pub fn repo_root() -> TestResult<PathBuf> {

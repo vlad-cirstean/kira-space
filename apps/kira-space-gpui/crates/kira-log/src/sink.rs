@@ -1,10 +1,11 @@
+use kira_base::sync::unpoisoned;
 use std::fmt::{self, Write as _};
 use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{self, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU8, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use kira_base::clock::{Clock, SystemClock};
 use tracing::field::{Field, Visit};
@@ -190,7 +191,7 @@ impl Sink {
         if self.stderr {
             io::stderr().write_all(line.as_bytes()).ok();
         }
-        match &mut *self.out.lock().unwrap_or_else(PoisonError::into_inner) {
+        match &mut *unpoisoned(self.out.lock()) {
             Out::Daily(out) => out.write(date, line),
             Out::Rotating(out) => out.write(line),
         }
@@ -283,9 +284,7 @@ mod tests {
     static THRESHOLD_LOCK: Mutex<()> = Mutex::new(());
 
     fn hold() -> std::sync::MutexGuard<'static, ()> {
-        let guard = THRESHOLD_LOCK
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let guard = unpoisoned(THRESHOLD_LOCK.lock());
         set_level("info");
         guard
     }

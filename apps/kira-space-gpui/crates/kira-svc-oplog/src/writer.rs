@@ -1,6 +1,7 @@
 //! Storing runs on one task, in order. A full queue drops the job and never blocks a caller.
 
-use std::sync::{Mutex, PoisonError};
+use kira_base::sync::unpoisoned;
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use kira_base::clock::Clock;
@@ -46,7 +47,7 @@ impl Queue {
     }
 
     fn ends(&self) -> std::sync::MutexGuard<'_, Ends> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        unpoisoned(self.0.lock())
     }
 
     pub(crate) fn submit(&self, job: Job, clock: &dyn Clock) {

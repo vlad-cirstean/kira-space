@@ -1,6 +1,7 @@
 //! What went wrong in the app since the last reply: logged errors and panics.
 
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use kira_base::sync::unpoisoned;
+use std::sync::{Mutex, MutexGuard};
 
 use serde::Serialize;
 
@@ -13,7 +14,7 @@ pub(crate) struct Fault {
 static FAULTS: Mutex<Vec<Fault>> = Mutex::new(Vec::new());
 
 fn faults() -> MutexGuard<'static, Vec<Fault>> {
-    FAULTS.lock().unwrap_or_else(PoisonError::into_inner)
+    unpoisoned(FAULTS.lock())
 }
 
 pub(crate) fn take() -> Vec<Fault> {

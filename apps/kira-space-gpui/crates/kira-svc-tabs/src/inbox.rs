@@ -1,7 +1,8 @@
 //! Tabs moved to a window, until it pulls them.
 
+use kira_base::sync::unpoisoned;
 use std::collections::HashMap;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use kira_wire::bridge::TabInbound;
 
@@ -10,7 +11,7 @@ pub(crate) struct Inbox(Mutex<HashMap<String, Vec<TabInbound>>>);
 
 impl Inbox {
     fn entries(&self) -> MutexGuard<'_, HashMap<String, Vec<TabInbound>>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        unpoisoned(self.0.lock())
     }
 
     pub(crate) fn push(&self, window: &str, tab: TabInbound) {

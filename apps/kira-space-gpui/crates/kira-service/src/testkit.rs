@@ -1,7 +1,8 @@
 //! What a service's tests need: a started backend and its context.
 
+use kira_base::sync::unpoisoned;
 use std::future::Future;
-use std::sync::{Arc, Mutex, PoisonError, mpsc};
+use std::sync::{Arc, Mutex, mpsc};
 
 use futures_util::future::BoxFuture;
 use kira_backend::Backend;
@@ -19,7 +20,7 @@ impl Service for Probe {
     fn register(self: Arc<Self>, _: &mut Registry) {}
 
     fn start(self: Arc<Self>, ctx: Ctx) -> BoxFuture<'static, Result<(), ServiceError>> {
-        if let Some(to) = self.0.lock().unwrap_or_else(PoisonError::into_inner).take() {
+        if let Some(to) = unpoisoned(self.0.lock()).take() {
             // A test that stopped waiting has nothing to get.
             to.send(ctx).ok();
         }

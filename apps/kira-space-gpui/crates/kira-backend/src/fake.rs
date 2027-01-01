@@ -1,9 +1,10 @@
 //! An in-memory [`Backend`] for tests: answers from a table, records what the app did, pushes
 //! events and plays the other end of streams.
 
+use kira_base::sync::{lock, unpoisoned};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use kira_wire::hostcall::{CloseAction, CloseAnswer, OsEvent, WindowState};
 use kira_wire::{Channel, Json, Method};
@@ -106,10 +107,6 @@ pub struct Fake {
 fn next_call() -> u64 {
     static IDS: AtomicU64 = AtomicU64::new(1);
     IDS.fetch_add(1, Ordering::Relaxed)
-}
-
-fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
-    state.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 fn handler<A: DeserializeOwned + 'static, R: Serialize + 'static>(
@@ -413,17 +410,11 @@ impl FakeHost {
         method: Method<A, R>,
         answer: impl Fn(A) -> HostResult<R> + Send + Sync + 'static,
     ) {
-        self.answers
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .insert(method.name(), handler(method, answer));
+        unpoisoned(self.answers.lock()).insert(method.name(), handler(method, answer));
     }
 
     pub fn calls(&self) -> Vec<FakeCall> {
-        self.calls
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
+        unpoisoned(self.calls.lock()).clone()
     }
 
     pub(crate) fn handle<A: Serialize, R: DeserializeOwned + Default>(
@@ -433,19 +424,11 @@ impl FakeHost {
     ) -> HostResult<R> {
         let internal = |error: serde_json::Error| wire_error(codes::INTERNAL, error.to_string());
         let args = serde_json::to_value(args).map_err(internal)?;
-        self.calls
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .push(FakeCall {
-                method: method.name().into(),
-                args: args.clone(),
-            });
-        let answer = self
-            .answers
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .get(method.name())
-            .cloned();
+        unpoisoned(self.calls.lock()).push(FakeCall {
+            method: method.name().into(),
+            args: args.clone(),
+        });
+        let answer = unpoisoned(self.answers.lock()).get(method.name()).cloned();
         match answer {
             Some(answer) => serde_json::from_value(answer(args)?).map_err(internal),
             None => Ok(R::default()),

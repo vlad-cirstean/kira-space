@@ -1,5 +1,6 @@
 //! Values the web keeps in local storage, under the same keys and as the same JSON.
 
+use kira_base::sync::unpoisoned;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::io::Write as _;
@@ -69,9 +70,7 @@ struct FileState {
 type Writer = Arc<Mutex<u64>>;
 
 fn write_generation(writer: &Writer, path: &Path, generation: u64, bytes: &[u8]) {
-    let mut landed = writer
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut landed = unpoisoned(writer.lock());
     if *landed >= generation {
         return;
     }

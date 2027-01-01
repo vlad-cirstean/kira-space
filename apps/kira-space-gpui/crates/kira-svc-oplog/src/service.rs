@@ -1,6 +1,7 @@
 //! The log as a service: its start order, what the app calls and what the Go program tells it.
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use kira_base::sync::lock;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use kira_base::clock::{Clock, deadline};
@@ -40,10 +41,6 @@ pub struct OpLogService {
     stored: Mutex<Option<oneshot::Receiver<()>>>,
 }
 
-fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
 impl OpLogService {
     pub fn new(
         db: Db,
@@ -68,12 +65,12 @@ impl OpLogService {
 
     /// `DoorDbOps.Started`, in wire order.
     pub fn database_started(&self, event: DbOpStarted) {
-        locked(&self.block).database_started(&self.log, event);
+        lock(&self.block).database_started(&self.log, event);
     }
 
     /// `DoorDbOps.Ended`, in wire order.
     pub fn database_ended(&self, event: DbOpEnded) {
-        locked(&self.block).database_ended(&self.log, self.retention.as_ref(), event);
+        lock(&self.block).database_ended(&self.log, self.retention.as_ref(), event);
     }
 
     /// `DoorOps.Start`.
@@ -87,12 +84,12 @@ impl OpLogService {
             });
             true
         };
-        locked(&self.block).opened(&self.log, start, cancel)
+        lock(&self.block).opened(&self.log, start, cancel)
     }
 
     /// `DoorOps.Finish`.
     pub fn closed(&self, finish: OpFinish) -> Result<(), ServiceError> {
-        locked(&self.block).closed(finish)
+        lock(&self.block).closed(finish)
     }
 
     /// `DoorConnections.Removed`.
@@ -220,7 +217,7 @@ impl Service for OpLogService {
             self.settle_rows(&ctx).await;
             if let Some(jobs) = self.log.queue().take() {
                 let (done, stored) = oneshot::channel();
-                *locked(&self.stored) = Some(stored);
+                *lock(&self.stored) = Some(stored);
                 ctx.spawn_essential(
                     "op log writer",
                     writer::run(self.db.clone(), ctx.clone(), jobs, done),
@@ -237,9 +234,9 @@ impl Service for OpLogService {
 
     fn stop(self: Arc<Self>) -> BoxFuture<'static, ()> {
         Box::pin(async move {
-            locked(&self.block).settle_all(&self.log);
+            lock(&self.block).settle_all(&self.log);
             self.log.queue().close();
-            let stored = locked(&self.stored).take();
+            let stored = lock(&self.stored).take();
             if let Some(stored) = stored
                 && tokio::time::timeout_at(deadline(STOP_WAIT), stored)
                     .await

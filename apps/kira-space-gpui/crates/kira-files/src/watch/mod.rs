@@ -16,10 +16,11 @@
 //! the watch is rebuilt for the current tree. Closing is idempotent and joins the watcher's
 //! thread; buffered events stay readable.
 
+use kira_base::sync::unpoisoned;
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Sender};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
@@ -129,7 +130,7 @@ struct Shared {
 
 impl Shared {
     fn sink(&self) -> MutexGuard<'_, Sink> {
-        self.sink.lock().unwrap_or_else(PoisonError::into_inner)
+        unpoisoned(self.sink.lock())
     }
 }
 

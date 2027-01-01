@@ -1,6 +1,7 @@
 //! The journal of one agent session: an output log capped by retention and an events log with
 //! no cap. Both share one run of numbers from 1, without holes.
 
+use kira_base::sync::lock;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -11,7 +12,7 @@ use backon::{BlockingRetryable, ExponentialBuilder};
 
 use crate::log::{DEFAULT_SEGMENT_SIZE, Log, LogOptions};
 use crate::{
-    Cancel, Error, Fs, Gap, GapReason, Kind, OsFs, Reader, Record, RecoverReport, encode_gap, lock,
+    Cancel, Error, Fs, Gap, GapReason, Kind, OsFs, Reader, Record, RecoverReport, encode_gap,
 };
 
 const DEFAULT_OUTPUT_RETAIN: u64 = 8 << 20;

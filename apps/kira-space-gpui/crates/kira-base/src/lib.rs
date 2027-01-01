@@ -9,6 +9,7 @@ pub mod ids;
 pub mod json;
 pub mod palette;
 pub mod random;
+pub mod sync;
 pub mod time;
 pub mod token;
 pub mod uvarint;

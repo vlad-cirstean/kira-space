@@ -1,9 +1,10 @@
 //! The production text system, noting every string it shapes: a string no mark records is text
 //! a spec could never see.
 
+use kira_base::sync::unpoisoned;
 use std::borrow::Cow;
 use std::collections::HashSet;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use gpui::{
     Bounds, DevicePixels, Font, FontId, FontMetrics, FontRun, GlyphId, Hsla, LineLayout,
@@ -27,7 +28,7 @@ pub(crate) type Log = Arc<Mutex<Shaped>>;
 impl Shaped {
     /// New strings `known` does not list. Those it does stay forgotten.
     pub(crate) fn unrecorded(log: &Log, known: impl Fn(&str) -> bool) -> Vec<String> {
-        let mut shaped = log.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut shaped = unpoisoned(log.lock());
         let new = std::mem::take(&mut shaped.new);
         // The wrapper's monospace check also shapes every printable character alone.
         let checking = new.iter().any(|t| t.len() == TABLE_CHARS && zeros(t));
@@ -168,7 +169,7 @@ impl PlatformTextSystem for Recording {
 
     fn layout_line(&self, text: &str, font_size: Pixels, runs: &[FontRun]) -> LineLayout {
         if !text.trim().is_empty() {
-            let mut shaped = self.log.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut shaped = unpoisoned(self.log.lock());
             if shaped.seen.insert(text.to_owned()) {
                 shaped.new.push(text.to_owned());
             }

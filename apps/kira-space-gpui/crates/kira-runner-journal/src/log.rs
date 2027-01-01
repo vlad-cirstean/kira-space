@@ -1,13 +1,14 @@
 //! One segmented append-only log. A segment is `<first>.seg` while it takes appends and
 //! `<first>-<last>.seg` once sealed, so a sealed segment cut at a record boundary shows.
 
+use kira_base::sync::lock;
 use std::ffi::OsStr;
 use std::io::{self, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use crate::record::{self, Decoded};
-use crate::{Error, File, Fs, Kind, MAX_PAYLOAD, Open, Record, lock};
+use crate::{Error, File, Fs, Kind, MAX_PAYLOAD, Open, Record};
 
 pub(crate) const DEFAULT_SEGMENT_SIZE: u64 = 4 << 20;
 

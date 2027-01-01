@@ -4275,6 +4275,7 @@ version = "0.0.0"
 dependencies = [
  "boon",
  "granit-parser 3.1.1",
+ "kira-base",
  "kira-files",
  "kira-messages",
  "kira-wire",
@@ -4383,6 +4384,7 @@ dependencies = [
  "cap-fs-ext",
  "cap-std",
  "glob",
+ "kira-base",
  "notify",
  "rustix",
  "sha2 0.10.9",
@@ -4750,6 +4752,7 @@ dependencies = [
 name = "kira-svc-settings"
 version = "0.0.0"
 dependencies = [
+ "kira-base",
  "kira-service",
  "kira-svc-store",
  "kira-wire",
@@ -4823,6 +4826,7 @@ dependencies = [
  "jiff 1.1.1",
  "kira-app",
  "kira-backend",
+ "kira-base",
  "kira-core",
  "kira-gallery",
  "kira-i18n",

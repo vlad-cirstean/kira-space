@@ -1,10 +1,11 @@
 //! One config folder: files of one extension, one item per file.
 
+use kira_base::sync::lock;
 use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::Mutex;
 
 use kira_files::watch::ServiceWatchError;
 use kira_files::{FileError, FileKind, Kind, Service, WriteOptions};
@@ -72,10 +73,6 @@ impl<'a> LastGood<'a> {
             })
         })
     }
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl<T: Serialize + DeserializeOwned> Folder<T> {

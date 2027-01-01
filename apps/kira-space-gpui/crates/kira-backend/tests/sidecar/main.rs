@@ -11,6 +11,7 @@ mod latency;
 mod relay;
 mod services;
 
+use kira_base::sync::unpoisoned;
 use std::fs;
 use std::io::{Read as _, Write as _};
 use std::net::TcpStream;
@@ -293,10 +294,7 @@ fn host_calls_reach_the_shell_and_windows_close_and_quit() -> TestResult {
     let accelerators = Arc::new(Mutex::new(Vec::new()));
     let registered = accelerators.clone();
     host.on(hostcall::SHORTCUT_REGISTER, move |args| {
-        registered
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .push(args.accelerator);
+        unpoisoned(registered.lock()).push(args.accelerator);
         Ok(hostcall::Empty::default())
     });
     for found in [hostcall::WINDOW_CLOSE, hostcall::WINDOW_RAISE] {
