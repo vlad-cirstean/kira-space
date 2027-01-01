@@ -688,6 +688,14 @@ export const FAMILIES: readonly Family[] = [
     lib: { go: /procgroup\.RunSession\(/, rs: /kira_process::/ },
   },
   {
+    id: 'release-index',
+    rs: {
+      body: /kira-release-index|releases\/(?:latest\/)?download/,
+      notIn: /(?:^|\/)crates\/kira-release\/src\//,
+    },
+    lib: { rs: /kira_release::/ },
+  },
+  {
     id: 'pty-master',
     go: { body: /pty\.Setsize\(/, notIn: /(?:^|\/)internal\/ptyfile\// },
     lib: { go: /ptyfile\./ },

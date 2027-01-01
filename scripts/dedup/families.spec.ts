@@ -123,6 +123,7 @@ describe('Rust families', () => {
     ['a.rs', 'fn get() {\n    let m: Mutex<HashMap<u32, u32>> = seen();\n}', ['cache:get']],
     ['a.rs', 'fn get() {\n    let m: HashMap<u32, u32> = seen();\n}', []],
     ['a.rs', 'fn next_id() -> u64 {\n    0\n}', ['id-gen:next_id']],
+    ['a.rs', 'fn head() {\n    check("# kira-release-index 1");\n}', ['release-index:head']],
     ['a.rs', 'fn identity() -> u64 {\n    0\n}', []],
     ['a.rs', 'fn read_uvarint() {}', ['frame-prefix:read_uvarint']],
     ['a.rs', 'fn hit() {\n    name.to_lowercase().contains(&q);\n}', ['filter-match:hit']],

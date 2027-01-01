@@ -11,8 +11,8 @@ internal/appupdate.TestInstaller_Stage_HandsOffOnStaged: P1027 port
 internal/appupdate.TestInstaller_Stage_PassesTagAndRefusesOtherStaged: P1027 port
 internal/appupdate.TestInstaller_Stage_ReportsScriptFailure: P1027 port
 internal/appupdate.TestInstaller_Stage_WaitPID: P1027 port
-internal/appupdate.TestIsReleaseBuild: P1027 port
-internal/appupdate.TestNormalize: P1027 port
+internal/appupdate.TestIsReleaseBuild: P1027 ported kira-release only_a_tagged_build_is_a_release_build
+internal/appupdate.TestNormalize: P1027 ported kira-release the_v_is_optional_on_a_running_version_and_required_on_a_tag
 internal/keepawake.TestCaffeinateArgvGolden: P1027 port
 internal/keepawake.TestCaffeinateDriverLifecycle: P1027 port
 internal/keepawake.TestCaffeinateDriverReapIgnoresSupersededChild: P1027 port
@@ -41,9 +41,9 @@ internal/metrics.TestDefaultProbe_CPUTimeMatchesGetrusage: P1027 port
 internal/metrics.TestGroupProcesses: P1027 port
 internal/metrics.TestSampler_Sample_FallsBackToProbeWhenNoFreshSample: P1027 port
 internal/metrics.TestSampler_Sample_ReusesFreshProcSamples_NoDoubleProbe: P1027 port
-internal/releaseline.TestFormatIndex: P1027 port
-internal/releaseline.TestNextStep: P1027 port
-internal/releaseline.TestParseIndex: P1027 port
+internal/releaseline.TestFormatIndex: P1027 ported kira-release format_index_filters_sorts_and_refuses
+internal/releaseline.TestNextStep: P1027 ported kira-release next_step_table
+internal/releaseline.TestParseIndex: P1027 ported kira-release parse_index_refuses_any_bad_line
 internal/secrets.TestAnUnknownScopeIsRefusedByBothDirections: P1018 ported kira-svc-secrets an_unknown_scope_name_is_a_caller_bug
 internal/secrets.TestDecryptRefusesAnOlderEnvelopeEvenWithTheRightKey: P1018 ported kira-svc-secrets an_older_envelope_is_refused_even_with_the_right_key
 internal/secrets.TestEncryptUsesAFreshNoncePerCall: P1018 ported kira-svc-secrets every_encryption_uses_a_fresh_nonce

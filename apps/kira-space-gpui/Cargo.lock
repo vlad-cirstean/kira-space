@@ -4585,6 +4585,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-release"
+version = "0.0.0"
+dependencies = [
+ "semver",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "kira-review"
 version = "0.0.0"
 dependencies = [

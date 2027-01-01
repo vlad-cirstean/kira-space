@@ -248,6 +248,9 @@
       "rustix": {
         "reviewed": "2026-12-31"
       },
+      "semver": {
+        "reviewed": "2027-01-01"
+      },
       "serde": {
         "reviewed": "2026-12-22"
       },
