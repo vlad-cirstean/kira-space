@@ -6,9 +6,9 @@ import (
 	"database/sql"
 	"embed"
 	"fmt"
-	"os"
 	"path/filepath"
 
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
@@ -25,7 +25,7 @@ var steps = []sqlitex.MigrationSource{
 // Open creates home and the 0600 database if missing and runs the pending steps. A database of a
 // newer build is refused with a *sqlitex.SchemaTooNewError.
 func Open(home string) (*sql.DB, error) {
-	if err := os.MkdirAll(home, 0o700); err != nil {
+	if err := fileservice.HostPrivate().MkdirAll(home); err != nil {
 		return nil, fmt.Errorf("datastore: %w", err)
 	}
 	migrations, err := sqlitex.LoadMigrations(files, steps)

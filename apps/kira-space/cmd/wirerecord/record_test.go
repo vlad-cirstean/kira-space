@@ -3,9 +3,9 @@
 //
 //	KIRA_WIRE_RECORD=write go test -tags server ./apps/kira-space/cmd/wirerecord -run TestRecord
 //
-// KIRA_WIRE_METHODS=Service.Method,… limits the run to those methods and door calls; "Door" is every
-// door. KIRA_WIRE_RAW=<dir> keeps the
-// reported values there; KIRA_WIRE_RECORD=merge rebuilds the data from them without running flows.
+// KIRA_WIRE_METHODS=Service.Method,… limits the run to those methods and door calls; "Door" is
+// every door. KIRA_WIRE_RAW=<dir> keeps the reported values there; KIRA_WIRE_RECORD=merge rebuilds
+// the data from them without running flows.
 package wirerecord
 
 import (

@@ -273,7 +273,7 @@ func TestKeyOfAWrongLengthIsRefused(t *testing.T) {
 	short := base64.StdEncoding.EncodeToString(testKey[:16])
 	args.Key = door.Secret(short)
 	err := r.startHome(args)
-	if code(err) != string(ipcerr.CodeBadRequest) || strings.Contains(err.Error(), short) || strings.Contains(err.Error(), string(testKey[:16])) {
+	if code(err) != string(ipcerr.CodeContract) || strings.Contains(err.Error(), short) || strings.Contains(err.Error(), string(testKey[:16])) {
 		t.Errorf("a 16 byte key: %v", err)
 	}
 }

@@ -137,11 +137,11 @@ func (p *program) boot(ctx context.Context, args door.LifeStart) (err error) {
 	defer func() {
 		if v := recover(); v != nil {
 			slog.Error("start panicked", "scope", "lifecycle", "type", fmt.Sprintf("%T", v), "stack", string(debug.Stack()))
-			err = ipcerr.Internal("DoorLife.Start: panic")
+			err = errors.New("DoorLife.Start: panic")
 		}
 	}()
 	if !filepath.IsAbs(args.Home) {
-		return ipcerr.BadRequest("DoorLife.Start: home is not an absolute path")
+		return ipcerr.Contract("DoorLife.Start: home is not an absolute path")
 	}
 	logs := config.LogsDirAt(args.Home)
 	if err := logging.InitNamed(logs, logName, config.IsDev()); err != nil {
@@ -190,14 +190,14 @@ func newCipher(args door.LifeStart) (*secrets.Cipher, error) {
 	key, err := base64.StdEncoding.DecodeString(string(args.Key))
 	defer clear(key)
 	if err != nil {
-		return nil, ipcerr.BadRequest("DoorLife.Start: the key is not base64")
+		return nil, ipcerr.Contract("DoorLife.Start: the key is not base64")
 	}
 	s := args.Store
 	cipher, err := secrets.FromKey(secrets.Status{
 		Available: s.Available, Backend: s.Backend, InsecureFallback: s.InsecureFallback, Reason: s.Reason,
 	}, key)
 	if err != nil {
-		return nil, ipcerr.BadRequest("DoorLife.Start: " + err.Error())
+		return nil, ipcerr.Contract("DoorLife.Start: %s", err)
 	}
 	return cipher, nil
 }

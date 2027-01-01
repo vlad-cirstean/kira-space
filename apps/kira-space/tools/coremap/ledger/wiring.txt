@@ -2,8 +2,20 @@
 apps/kira-space/cmd/genwire.TestTestSeamStaysOutOfTheSchema: P1022 keep the generator stays and must keep the test seam out of the schema
 apps/kira-space/cmd/genwire.TestTypeTable: P1022 keep the generator stays for the door types of the Go data program
 apps/kira-space/cmd/genwire.TestUnsupportedTypeNamesItsPath: P1022 keep the generator stays for the door types of the Go data program
+apps/kira-space/cmd/kira-data.TestCallBeforeStartWaits: P1022 keep the Go data program stays and gates its start
+apps/kira-space/cmd/kira-data.TestFailedStartAnswersEveryCallAndQuits: P1022 keep the Go data program stays and gates its start
+apps/kira-space/cmd/kira-data.TestHomeAndLock: P1022 keep the Go data program stays and gates its start
+apps/kira-space/cmd/kira-data.TestKeyIsNeverWritten: P1022 keep the Go data program stays and gates its start
+apps/kira-space/cmd/kira-data.TestKeyOfAWrongLengthIsRefused: P1022 keep the Go data program stays and gates its start
+apps/kira-space/cmd/kira-data.TestStop: P1022 keep the Go data program stays and gates its start
+apps/kira-space/cmd/kira-data.TestWithoutAKeySavingASecretFails: P1022 keep the Go data program stays and gates its start
 apps/kira-space/internal/bridge/channeltypes.TestEveryChannelHasARow: P1022 port
 apps/kira-space/internal/config.TestAcquireLock: P1018 port
+apps/kira-space/internal/doorwire.TestCancelCrossesBothWaysAndALostCoreIsUnavailable: P1022 keep the doors of the Go data program stay
+apps/kira-space/internal/doorwire.TestInBindsEveryRowByName: P1022 keep the doors of the Go data program stay
+apps/kira-space/internal/doorwire.TestNoticesKeepOrderWithPushEvents: P1022 keep the doors of the Go data program stay
+apps/kira-space/internal/doorwire.TestOutSendsEveryRowByName: P1022 keep the doors of the Go data program stay
+apps/kira-space/internal/doorwire.TestOversizeApprovalIsDenied: P1022 keep the doors of the Go data program stay
 internal/appevent.TestCoalescerFinishIsLastAndOnce: P1022 keep the Go data program emits its events through this package
 internal/appevent.TestCoalescerKeepsOrder: P1022 keep the Go data program emits its events through this package
 internal/appevent.TestCoalescerPushDoesNotWaitOnFlush: P1022 keep the Go data program emits its events through this package
