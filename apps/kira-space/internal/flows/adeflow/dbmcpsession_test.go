@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"database/sql"
@@ -13,13 +13,12 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	_ "modernc.org/sqlite"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mcpauth"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -51,7 +50,7 @@ func mcpConfigPath(t *testing.T, command string) string {
 
 func TestDbMcpSession(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithTrackerGrace(time.Second))
 	dbPath := filepath.Join(t.TempDir(), "step.db")
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
@@ -75,7 +74,6 @@ func TestDbMcpSession(t *testing.T) {
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
 	if app.W.DbMcp.Status().Running {
 		t.Fatal("Studio MCP server runs without the switch")
@@ -128,7 +126,7 @@ func TestDbMcpSession(t *testing.T) {
 	// A write parks for approval; the external server going off leaves it, session end abandons it.
 	app.OpenLaunch(t, launch)
 	waitSession(t, app, launch.SessionID, "running")
-	sess := sessionClient(t, e)
+	sess := app.DbTools(e.grant())
 	defer sess.Close()
 	call := make(chan *mcp.CallToolResult, 1)
 	go func() {

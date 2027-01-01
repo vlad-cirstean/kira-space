@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -6,9 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
@@ -20,7 +18,7 @@ func TestGitExecMerge(t *testing.T) {
 	other.Git("checkout", "-q", "-b", "develop", "origin/main")
 	other.Commit("develop work", map[string]string{"dev.txt": "dev\n"})
 	other.Git("push", "-q", "origin", "develop")
-	setRepoFile(t, f.app, f.api, func(rf *repocfg.File) { rf.IntegrationBranches = []string{"develop"} })
+	setRepoFile(t, f.app, f.api, func(rf *repoFile) { rf.IntegrationBranches = []string{"develop"} })
 
 	wt := f.addWorktree(t, "feat/merge", "main")
 	if err := os.WriteFile(filepath.Join(wt, "feat.txt"), []byte("feat\n"), 0o644); err != nil {
@@ -56,7 +54,7 @@ func TestGitExecMerge(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.mustGit(t, "git -C "+f.repo.Dir+" fetch origin")
-	mergeWT := filepath.Join(ade.TaskWorktreeRoot(f.app.Home, f.call().TaskID), "api-develop")
+	mergeWT := filepath.Join(taskWorktreeRoot(f.app.Home, f.call().TaskID), "api-develop")
 	gitIn(t, f.repo.Dir, "worktree", "add", "-q", mergeWT, "develop")
 	settle()
 	if _, ok := f.rows(t)["develop"]; ok {

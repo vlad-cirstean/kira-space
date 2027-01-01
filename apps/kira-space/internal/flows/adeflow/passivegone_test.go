@@ -1,15 +1,17 @@
-package adeflow_test
+package adeflow
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -26,7 +28,7 @@ func (f *passiveFixture) rowGone(t *testing.T, taskID, name string) {
 // row.
 func (f *passiveFixture) adopted(t *testing.T, taskID, seg, branch string) string {
 	t.Helper()
-	wt := filepath.Join(ade.TaskWorktreeRoot(f.app.Home, taskID), seg)
+	wt := filepath.Join(taskWorktreeRoot(f.app.Home, taskID), seg)
 	f.addWorktree(t, wt, branch, "main")
 	commitIn(t, wt, seg+".txt")
 	f.waitRow(t, taskID, branch, func(b adewire.Branch) bool { return b.Worktree == wt })
@@ -133,7 +135,7 @@ func TestPassiveGitWorktreeGone(t *testing.T) {
 	t.Run("a stacked row moves onto the gone row's base", func(t *testing.T) {
 		f := newPassiveFixture(t, fakehost.New())
 		task := createTask(t, f.app, "Gone", f.rec)
-		root := ade.TaskWorktreeRoot(f.app.Home, task.ID)
+		root := taskWorktreeRoot(f.app.Home, task.ID)
 		f.open(t)
 		parent := f.adopted(t, task.ID, "api-p", "feat/p")
 		child := filepath.Join(root, "api-c")
@@ -156,24 +158,36 @@ func TestRowLookupFlush(t *testing.T) {
 	f := newPassiveFixture(t, fakehost.New())
 	task := createTask(t, f.app, "Flush", f.rec)
 	f.open(t)
-	orch := agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleOrchestrator}
+	grant, err := f.app.Test.AgentGrant(ctx, testseam.AgentGrantArgs{TaskID: task.ID, Role: agentmcp.RoleOrchestrator, Space: true})
+	if err != nil {
+		t.Fatalf("AgentGrant: %v", err)
+	}
+	agent := f.app.AgentTools(grant)
+	send := func(branch string) error {
+		t.Helper()
+		res := await(t, callTool(agent, "state", map[string]any{"action": "message.send", "args": map[string]any{"to": "user", "text": "look", "branch": branch}}))
+		if text := resultText(res); res.IsError || strings.Contains(text, "no branch named") {
+			return errors.New(text)
+		}
+		return nil
+	}
 	// A row on the task puts its repo in the lookup's flush set.
-	warm := filepath.Join(ade.TaskWorktreeRoot(f.app.Home, task.ID), "api-warm")
+	warm := filepath.Join(taskWorktreeRoot(f.app.Home, task.ID), "api-warm")
 	f.addWorktree(t, warm, "feat/warm", "main")
 	f.waitRow(t, task.ID, "feat/warm", func(b adewire.Branch) bool { return b.Worktree == warm })
-	wt := filepath.Join(ade.TaskWorktreeRoot(f.app.Home, task.ID), "api-flush")
+	wt := filepath.Join(taskWorktreeRoot(f.app.Home, task.ID), "api-flush")
 	f.addWorktree(t, wt, "feat/flush", "main")
 	// No wait for the debounced pass: the lookup reconciles first.
-	if _, err := f.app.W.AdeBoard.SendMessage(ctx, orch, "user", "look", "feat/flush"); err != nil {
+	if err := send("feat/flush"); err != nil {
 		t.Fatalf("message.send branch: %v", err)
 	}
-	wt2 := filepath.Join(ade.TaskWorktreeRoot(f.app.Home, task.ID), "api-flush2")
+	wt2 := filepath.Join(taskWorktreeRoot(f.app.Home, task.ID), "api-flush2")
 	f.addWorktree(t, wt2, "feat/flush2", "main")
-	if _, err := f.app.W.AdeBoard.SendMessage(ctx, orch, "user", "look", "feat/flush2"); err != nil {
+	if err := send("feat/flush2"); err != nil {
 		t.Fatalf("message.send branch: %v", err)
 	}
 
-	_, err := f.app.W.AdeBoard.SendMessage(ctx, orch, "user", "look", "feat/nowhere")
+	err = send("feat/nowhere")
 	if err == nil || !strings.Contains(err.Error(), "no branch named") {
 		t.Fatalf("message.send on an unknown branch = %v, want the refusal text", err)
 	}

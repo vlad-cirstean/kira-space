@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -6,13 +6,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -25,7 +24,7 @@ func TestGitExecGate(t *testing.T) {
 
 	var wt1 string
 	t.Run("a Bash worktree is adopted unasked and adds no approval item", func(t *testing.T) {
-		root := ade.TaskWorktreeRoot(f.app.Home, f.task.ID)
+		root := taskWorktreeRoot(f.app.Home, f.task.ID)
 		if _, err := os.Stat(root); err != nil {
 			t.Fatalf("task worktree folder after CreateTask: %v", err)
 		}
@@ -127,7 +126,7 @@ func TestGitExecGate(t *testing.T) {
 	})
 
 	t.Run("reserved branches pass through with a note", func(t *testing.T) {
-		setRepoFile(t, f.app, f.api, func(rf *repocfg.File) { rf.IntegrationBranches = []string{"develop"} })
+		setRepoFile(t, f.app, f.api, func(rf *repoFile) { rf.IntegrationBranches = []string{"develop"} })
 		for c, want := range map[string]string{
 			"push origin --delete main":            "main branch",
 			"push origin --delete develop":         "integration branch",
@@ -195,7 +194,7 @@ func TestGitExecApprovalItem(t *testing.T) {
 	}
 	// Contract approvals-space: tests/ui/approvals.spec.ts, network-offline.spec.ts and
 	// toast-placement.spec.ts render the item and answer it.
-	mask := flowharness.Mask("id", "requestId", "expiresAtMs", "createdAt", "expiresAt", "startedAt", "durationMs")
+	mask := flowtest.Mask("id", "requestId", "expiresAtMs", "createdAt", "expiresAt", "startedAt", "durationMs")
 	f.app.Contract(t, "approvals-space", "ApprovalsService.List", []approvals.Item{it}, mask)
 	f.app.Contract(t, "approvals-space", "args:ApprovalsService.Answer", approvals.AnswerArgs{IDs: []string{it.ID}, Approve: true}, mask)
 	answerItem(t, f.app, it, true)

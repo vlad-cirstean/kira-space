@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"path/filepath"
@@ -7,12 +7,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
-	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/harness"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -22,19 +26,19 @@ import (
 
 const passiveScenario = "ade-passive-git"
 
-var passiveMask = flowharness.Mask("id", "taskId", "branchId", "codeRepoId", "worktree", "addedAt", "tip", "remoteTip", "setup", "createdAt", "expiresAt", "session", "at", "seenAt", "lastCommitAt", "mergedAt")
+var passiveMask = flowtest.Mask("id", "taskId", "branchId", "codeRepoId", "worktree", "addedAt", "tip", "remoteTip", "setup", "createdAt", "expiresAt", "session", "at", "seenAt", "lastCommitAt", "mergedAt")
 
 type passiveFixture struct {
-	app  *flowharness.App
-	repo *flowharness.Repo
-	bare *flowharness.Bare
+	app  *wireapp.App
+	repo *rig.Repo
+	bare *rig.Bare
 	rec  string
 }
 
 // newPassiveFixture is an imported clone "api" whose origin reads as a forge and pushes to a bare.
 func newPassiveFixture(t *testing.T, forge *fakehost.Forge) *passiveFixture {
 	t.Helper()
-	app := flowharness.New(t, flowharness.WithGitHost(forge), flowharness.WithoutGh(), flowharness.WithTrackerGrace(time.Second))
+	app := newApp(t, wireapp.WithGitHost(forge), wireapp.WithoutGh(), wireapp.WithTrackerGrace(time.Second))
 	repo, bare := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	gitOut(t, repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
 	gitOut(t, repo.Dir, "remote", "set-url", "--push", "origin", bare.Dir)
@@ -77,7 +81,7 @@ func (f *passiveFixture) addWorktree(t *testing.T, path, branch, from string) {
 	gitWorktreeAdd(t, f.repo.Dir, path, branch, from)
 }
 
-func pushEvents(t *testing.T, app *flowharness.App, taskID string) []adewire.TimelineEvent {
+func pushEvents(t *testing.T, app *wireapp.App, taskID string) []adewire.TimelineEvent {
 	t.Helper()
 	tl, err := app.W.AdeTask.Timeline(ctx, adewire.TaskArgs{TaskID: taskID})
 	if err != nil {
@@ -98,7 +102,7 @@ func TestPassiveGitBranchPushPR(t *testing.T) {
 	forge := fakehost.New()
 	f := newPassiveFixture(t, forge)
 	task := createTask(t, f.app, "Passive git", f.rec)
-	root := ade.TaskWorktreeRoot(f.app.Home, task.ID)
+	root := taskWorktreeRoot(f.app.Home, task.ID)
 	f.open(t)
 
 	wt := filepath.Join(root, "feat-x", "api")
@@ -146,7 +150,7 @@ func TestPassiveGitRemoteCommits(t *testing.T) {
 	task := createTask(t, f.app, "Remote commits", f.rec)
 	f.open(t)
 
-	wt := filepath.Join(ade.TaskWorktreeRoot(f.app.Home, task.ID), "feat-x", "api")
+	wt := filepath.Join(taskWorktreeRoot(f.app.Home, task.ID), "feat-x", "api")
 	f.addWorktree(t, wt, "feat/x", "main")
 	f.waitRow(t, task.ID, "feat/x", func(b adewire.Branch) bool { return b.Worktree == wt })
 	commitIn(t, wt, "a.txt")
@@ -175,7 +179,7 @@ func TestPassiveGitPushInAdoptionWindow(t *testing.T) {
 	forge := fakehost.New()
 	f := newPassiveFixture(t, forge)
 	task := createTask(t, f.app, "Passive git", f.rec)
-	root := ade.TaskWorktreeRoot(f.app.Home, task.ID)
+	root := taskWorktreeRoot(f.app.Home, task.ID)
 	f.open(t)
 	// A first pass seeds the repo, so a later one records.
 	warm := filepath.Join(root, "warm", "api")
@@ -195,7 +199,7 @@ func TestPassiveGitPushInAdoptionWindow(t *testing.T) {
 func TestPassiveGitAdoptedRemoteBranchRecordsNoPush(t *testing.T) {
 	f := newPassiveFixture(t, fakehost.New())
 	task := createTask(t, f.app, "Passive git", f.rec)
-	root := ade.TaskWorktreeRoot(f.app.Home, task.ID)
+	root := taskWorktreeRoot(f.app.Home, task.ID)
 	f.open(t)
 	warm := filepath.Join(root, "warm", "api")
 	f.addWorktree(t, warm, "feat/warm", "main")
@@ -229,12 +233,12 @@ func TestPassiveGitLeftAloneSurvivesLaterAttach(t *testing.T) {
 
 	task, l := f.app.StartAgent(t, "Solo", f.rec, "feat/solo")
 	waitSession(t, f.app, l.SessionID, "running")
-	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventToolStart, ToolName: "Bash", ToolUseID: "u1", Cwd: f.repo.Dir})
-	own := filepath.Join(ade.TaskWorktreeRoot(f.app.Home, task.ID), "second", "api")
+	agentEvent(t, f.app, testseam.AgentEventArgs{TerminalID: l.TerminalID, Event: harness.EventToolStart, ToolName: "Bash", ToolUseID: "u1", Cwd: f.repo.Dir})
+	own := filepath.Join(taskWorktreeRoot(f.app.Home, task.ID), "second", "api")
 	f.addWorktree(t, own, "feat/second", "main")
 	f.waitRow(t, task.ID, "feat/second", func(b adewire.Branch) bool { return b.Worktree == own })
 
-	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventToolEnd, ToolName: "Bash", ToolUseID: "u1", Cwd: f.repo.Dir})
+	agentEvent(t, f.app, testseam.AgentEventArgs{TerminalID: l.TerminalID, Event: harness.EventToolEnd, ToolName: "Bash", ToolUseID: "u1", Cwd: f.repo.Dir})
 	time.Sleep(2 * time.Second)
 	if _, ok := f.rowNamed(t, task.ID, "feat/mine"); ok || len(board(t, f.app).Unattached) != 0 {
 		t.Fatalf("a person's own worktree was taken: unattached %+v", board(t, f.app).Unattached)
@@ -246,7 +250,7 @@ func TestPassiveGitWorktreePlacement(t *testing.T) {
 	t.Run("a worktree stacked on another row infers its base", func(t *testing.T) {
 		f := newPassiveFixture(t, fakehost.New())
 		task := createTask(t, f.app, "Stack", f.rec)
-		root := ade.TaskWorktreeRoot(f.app.Home, task.ID)
+		root := taskWorktreeRoot(f.app.Home, task.ID)
 		f.open(t)
 		parent := filepath.Join(root, "parent", "api")
 		f.addWorktree(t, parent, "feat/parent", "main")
@@ -267,7 +271,7 @@ func TestPassiveGitWorktreePlacement(t *testing.T) {
 		t.Helper()
 		task, l := f.app.StartAgent(t, title, f.rec, branch)
 		waitSession(t, f.app, l.SessionID, "running")
-		f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventToolStart, ToolName: "Bash", ToolUseID: "u1", Cwd: f.repo.Dir})
+		agentEvent(t, f.app, testseam.AgentEventArgs{TerminalID: l.TerminalID, Event: harness.EventToolStart, ToolName: "Bash", ToolUseID: "u1", Cwd: f.repo.Dir})
 		return task
 	}
 
@@ -335,7 +339,7 @@ func TestPassiveGitWorktreePlacement(t *testing.T) {
 func TestPassiveBranchFollow(t *testing.T) {
 	f := newPassiveFixture(t, fakehost.New())
 	task := createTask(t, f.app, "Fix login", f.rec)
-	root := ade.TaskWorktreeRoot(f.app.Home, task.ID)
+	root := taskWorktreeRoot(f.app.Home, task.ID)
 	f.open(t)
 
 	wt := filepath.Join(root, "feat-login", "api")
@@ -355,4 +359,12 @@ func TestPassiveBranchFollow(t *testing.T) {
 		t.Fatalf("rename made row %s, want the row %s renamed", row.ID, first.ID)
 	}
 	f.app.Contract(t, gitScenario, "AdeTaskService.Board#renamed", []adewire.Branch{row}, adoptMask)
+}
+
+// agentEvent feeds the tracker one hook event.
+func agentEvent(t *testing.T, app *wireapp.App, ev testseam.AgentEventArgs) {
+	t.Helper()
+	if err := app.Test.AgentEvent(ctx, ev); err != nil {
+		t.Fatalf("AgentEvent: %v", err)
+	}
 }

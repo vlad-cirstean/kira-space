@@ -1,22 +1,23 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // Network git through exec, local git and worktrees in Bash.
 
-var adoptMask = flowharness.Mask("id", "taskId", "branchId", "codeRepoId", "worktree", "addedAt", "tip", "base", "setup", "createdAt", "expiresAt", "session")
+var adoptMask = flowtest.Mask("id", "taskId", "branchId", "codeRepoId", "worktree", "addedAt", "tip", "base", "setup", "createdAt", "expiresAt", "session")
 
 func newGitFixture(t *testing.T) *gitFixture {
 	t.Helper()
-	app := flowharness.New(t)
+	app := newApp(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	api := importRepo(t, app, repo.Dir)
 	task := createTask(t, app, "Fix login", api.ID)

@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"path/filepath"
@@ -6,12 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -49,7 +48,7 @@ func baseMoves(t *testing.T, f *passiveFixture, branch string) int {
 func twoRows(t *testing.T, f *passiveFixture) (task adewire.Task, parent, child string) {
 	t.Helper()
 	task = createTask(t, f.app, "Stack", f.rec)
-	root := ade.TaskWorktreeRoot(f.app.Home, task.ID)
+	root := taskWorktreeRoot(f.app.Home, task.ID)
 	f.open(t)
 	parent, child = filepath.Join(root, "parent", "api"), filepath.Join(root, "child", "api")
 	f.addWorktree(t, parent, "feat/parent", "main")
@@ -95,7 +94,7 @@ func TestPassiveBase(t *testing.T) {
 	t.Run("a start point outside the task is the base", func(t *testing.T) {
 		f := newPassiveFixture(t, fakehost.New())
 		task := createTask(t, f.app, "Develop", f.rec)
-		root := ade.TaskWorktreeRoot(f.app.Home, task.ID)
+		root := taskWorktreeRoot(f.app.Home, task.ID)
 		f.repo.Git("checkout", "-q", "-b", "develop", "main")
 		f.repo.Commit("develop work", map[string]string{"dev.txt": "dev\n"})
 		f.repo.Checkout("main")
@@ -120,7 +119,7 @@ func TestPassiveBase(t *testing.T) {
 	t.Run("a tie keeps the previous base", func(t *testing.T) {
 		f := newPassiveFixture(t, fakehost.New())
 		task := createTask(t, f.app, "Tie", f.rec)
-		root := ade.TaskWorktreeRoot(f.app.Home, task.ID)
+		root := taskWorktreeRoot(f.app.Home, task.ID)
 		f.open(t)
 		a := filepath.Join(root, "a", "api")
 		f.addWorktree(t, a, "feat/a", "main")
@@ -144,7 +143,7 @@ func TestPassiveBase(t *testing.T) {
 		forge := fakehost.New()
 		f := newPassiveFixture(t, forge)
 		task := createTask(t, f.app, "CR", f.rec)
-		root := ade.TaskWorktreeRoot(f.app.Home, task.ID)
+		root := taskWorktreeRoot(f.app.Home, task.ID)
 		f.repo.Git("branch", "develop", "main")
 		f.open(t)
 		wt := filepath.Join(root, "x", "api")
@@ -190,7 +189,7 @@ func TestPassiveBase(t *testing.T) {
 	t.Run("a draft base set by the owner survives adoption", func(t *testing.T) {
 		f := newPassiveFixture(t, fakehost.New())
 		task := createTask(t, f.app, "Draft", f.rec)
-		root := ade.TaskWorktreeRoot(f.app.Home, task.ID)
+		root := taskWorktreeRoot(f.app.Home, task.ID)
 		f.repo.Git("branch", "develop", "main")
 		f.repo.Git("push", "-q", "origin", "develop")
 		f.open(t)

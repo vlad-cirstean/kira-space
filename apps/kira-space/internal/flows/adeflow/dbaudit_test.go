@@ -1,7 +1,6 @@
-package adeflow_test
+package adeflow
 
 import (
-	"context"
 	"database/sql"
 	"encoding/json"
 	"os"
@@ -11,16 +10,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mcpauth"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -28,22 +30,10 @@ import (
 
 const dbAuditScenario = "ade-db-audit"
 
-var dbAuditMask = flowharness.Mask("id", "sessionId", "startedAt", "durationMs", "raisedAt", "resolvedAt")
-
-// bigLimit trips on a marker in the statement, a stand-in for the EXPLAIN threshold.
-type bigLimit struct{}
-
-func (bigLimit) Name() string { return dbmcp.LimitExpensiveQuery }
-
-func (bigLimit) Check(_ context.Context, c dbmcp.LimitCall) (*dbmcp.LimitHit, error) {
-	if c.Exempt || !strings.Contains(c.SQL, "/* big */") {
-		return nil, nil
-	}
-	return &dbmcp.LimitHit{Limit: dbmcp.LimitExpensiveQuery, Measured: 5000, Max: 1000, Unit: dbmcp.UnitRows}, nil
-}
+var dbAuditMask = flowtest.Mask("id", "sessionId", "startedAt", "durationMs", "raisedAt", "resolvedAt")
 
 // pendingItem waits for one open db.* approval and returns its id.
-func pendingItem(t *testing.T, app *flowharness.App) approvals.Item {
+func pendingItem(t *testing.T, app *wireapp.App) approvals.Item {
 	t.Helper()
 	var it approvals.Item
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -59,7 +49,7 @@ func pendingItem(t *testing.T, app *flowharness.App) approvals.Item {
 	return it
 }
 
-func dbAudit(t *testing.T, app *flowharness.App, taskID string) adewire.DbAuditResult {
+func dbAudit(t *testing.T, app *wireapp.App, taskID string) adewire.DbAuditResult {
 	t.Helper()
 	res, err := app.W.AdeTask.DbAudit(ctx, adewire.DbAuditArgs{TaskID: taskID})
 	if err != nil {
@@ -72,7 +62,7 @@ var errCodeRe = regexp.MustCompile(`^(E_[A-Z_]+): `)
 
 func TestDbAuditTrail(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second), flowharness.WithDbMcpLimits(bigLimit{}))
+	app := newApp(t, wireapp.WithTrackerGrace(time.Second), wireapp.WithDbMcpLimits("big"))
 	dbPath := filepath.Join(t.TempDir(), "audit.db")
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
@@ -100,7 +90,6 @@ func TestDbAuditTrail(t *testing.T) {
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	task := createTask(t, app, "Audit me", rec.ID)
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 	launch := app.LaunchAgentOn(t, task.ID, rec.ID, "feat/audit")
 	cfgRaw, err := os.ReadFile(mcpConfigPath(t, launch.Command))
 	if err != nil {
@@ -112,7 +101,7 @@ func TestDbAuditTrail(t *testing.T) {
 	}
 	openLaunch(t, app, launch)
 	waitSession(t, app, launch.SessionID, "running")
-	sess := sessionClient(t, e)
+	sess := app.DbTools(e.grant())
 	defer sess.Close()
 	args := func(sqlText, mode string, extra map[string]any) map[string]any {
 		a := map[string]any{"connectionId": conn.ID, "sql": sqlText, "path": "", "mode": mode}
@@ -199,8 +188,9 @@ func TestDbAuditTrail(t *testing.T) {
 	if x := got.Entries[0].Approvals[0]; x.Subject != approvals.KindDbExemption || x.Reason != "exemption" || len(x.ExemptionLimits) != 1 || x.ExemptionLimits[0].Name != dbmcp.LimitExpensiveQuery {
 		t.Fatalf("exemption approval = %+v", x)
 	}
-	if got.Entries[4].Error != dbmcp.AuditErrorText(badCode) {
-		t.Fatalf("syntax error row = %q, want %q", got.Entries[4].Error, dbmcp.AuditErrorText(badCode))
+	wantText := badCode + ": failed (message not recorded)"
+	if got.Entries[4].Error != wantText {
+		t.Fatalf("syntax error row = %q, want %q", got.Entries[4].Error, wantText)
 	}
 	if s := got.Entries[5].Statement; s != "SELECT * FROM people WHERE email = '…'" {
 		t.Fatalf("read statement = %q", s)
@@ -233,7 +223,7 @@ func TestDbAuditTrail(t *testing.T) {
 	if url == nil || err != nil || !hok {
 		t.Fatalf("external server: %v %v %v", url, hok, err)
 	}
-	ext := sessionClient(t, sessionEntry{URL: url[1], Headers: map[string]string{"Authorization": "Bearer " + helper}})
+	ext := app.DbTools(testseam.Grant{URL: url[1], Token: helper})
 	defer ext.Close()
 	if res := await(t, callTool(ext, "run_query", args("SELECT 1", "read", nil))); res.IsError {
 		t.Fatalf("external read = %s", resultText(res))
@@ -242,7 +232,7 @@ func TestDbAuditTrail(t *testing.T) {
 		t.Fatalf("entries after an external call = %d, want 7", n)
 	}
 	var rows int
-	if err := app.DB().QueryRow(`SELECT COUNT(*) FROM ade_db_audit WHERE task_id <> ?`, task.ID).Scan(&rows); err != nil || rows != 0 {
+	if err := readDB(app).QueryRow(`SELECT COUNT(*) FROM ade_db_audit WHERE task_id <> ?`, task.ID).Scan(&rows); err != nil || rows != 0 {
 		t.Fatalf("rows of other tasks = %d (%v), want 0", rows, err)
 	}
 
@@ -269,11 +259,13 @@ func TestDbAuditTrail(t *testing.T) {
 	if n := len(dbAudit(t, app, task.ID).Entries); n != before || n == 0 {
 		t.Fatalf("entries after archive = %d, want %d", n, before)
 	}
-	if _, err := app.DB().Exec(`DELETE FROM ade_tasks WHERE id = ?`, task.ID); err != nil {
-		t.Fatal(err)
-	}
+	app.RestartAfter(func(db *sql.DB) {
+		if _, err := db.Exec(`DELETE FROM ade_tasks WHERE id = ?`, task.ID); err != nil {
+			t.Fatal(err)
+		}
+	})
 	var left int
-	if err := app.DB().QueryRow(`SELECT COUNT(*) FROM ade_db_audit WHERE task_id = ?`, task.ID).Scan(&left); err != nil || left != 0 {
+	if err := readDB(app).QueryRow(`SELECT COUNT(*) FROM ade_db_audit WHERE task_id = ?`, task.ID).Scan(&left); err != nil || left != 0 {
 		t.Fatalf("rows after delete = %d (%v), want 0", left, err)
 	}
 }

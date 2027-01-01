@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 )
 
 // A push follows the owner's exec rules (here: git push asks), a plain --force passes through
@@ -56,7 +56,7 @@ func TestExecForcePush(t *testing.T) {
 // exec clones a loopback repo into the task folder, read only; local sources are refused.
 func TestExecGitClone(t *testing.T) {
 	f := newGateFixture(t)
-	url, _ := flowharness.SmartHTTP(t, f.app.Work, "", "")
+	url, _ := rig.SmartHTTP(t, f.app.Work, "", "")
 	f.bare.Git("config", "http.receivepack", "true")
 	src := url + "/" + filepath.Base(f.bare.Dir)
 	out := f.mustGit(t, "git clone "+src+" theirs")
@@ -84,7 +84,7 @@ func TestExecGitClone(t *testing.T) {
 // `ext::` remote.
 func TestExecGitCloneFetchPinsTransports(t *testing.T) {
 	f := newGateFixture(t)
-	url, _ := flowharness.SmartHTTP(t, f.app.Work, "", "")
+	url, _ := rig.SmartHTTP(t, f.app.Work, "", "")
 	f.bare.Git("config", "http.receivepack", "true")
 	out := f.mustGit(t, "git clone "+url+"/"+filepath.Base(f.bare.Dir)+" theirs")
 	dest, _, _ := strings.Cut(strings.SplitN(out, "Cloning into '", 2)[1], "'")
@@ -102,7 +102,7 @@ func TestExecGitCloneFetchPinsTransports(t *testing.T) {
 // so a repo above the root (a dotfiles repo in the user's home) stays out of reach.
 func TestExecGitCloneSiteNeedsClone(t *testing.T) {
 	f := newGateFixture(t)
-	url, _ := flowharness.SmartHTTP(t, f.app.Work, "", "")
+	url, _ := rig.SmartHTTP(t, f.app.Work, "", "")
 	f.bare.Git("config", "http.receivepack", "true")
 	remote := url + "/" + filepath.Base(f.bare.Dir)
 	out := f.mustGit(t, "git clone "+remote+" theirs")

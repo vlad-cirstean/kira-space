@@ -1,4 +1,4 @@
-package adeflow_test
+package adeflow
 
 import (
 	"os"
@@ -6,9 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
 )
 
 // Repo hooks run with the user's login shell environment: a tool only the login PATH holds is
@@ -32,7 +36,7 @@ func TestGitExecHookLoginPath(t *testing.T) {
 	write(fakesh, "#!/bin/sh\nPATH=\""+tools+":$PATH\"; export PATH\nexec /bin/sh -c \"$4\"\n")
 	t.Setenv("SHELL", fakesh)
 
-	app := flowharness.New(t, flowharness.WithLoginShell())
+	app := newApp(t, wireapp.WithLoginShell())
 	if strings.Contains(os.Getenv("PATH"), tools) {
 		t.Fatal("the process PATH already holds the login tools")
 	}
@@ -102,13 +106,19 @@ func TestGitExecHookLoginPath(t *testing.T) {
 		}
 		row.Steps = writes
 		app.Contract(t, "git-exec-hook", "OpsService.Recent#hookFailed", []oplog.Record{*row},
-			flowharness.Mask("id", "startedAt", "durationMs", "repoRoot", "taskId"))
+			flowtest.Mask("id", "startedAt", "durationMs", "repoRoot", "taskId"))
 	})
 
 	t.Run("a hook longer than the old cap completes", func(t *testing.T) {
 		// 1/120 scales the old 2 min cap to 1 s and the 20 min cap to 10 s.
-		app.W.DbMcp.ExecTimeCapScale = 1.0 / 120
-		t.Cleanup(func() { app.W.DbMcp.ExecTimeCapScale = 0 })
+		setTimeCapScale := func(scale float64) {
+			t.Helper()
+			if err := app.Test.SetExec(ctx, testseam.SetExecArgs{TimeCapScale: &scale}); err != nil {
+				t.Fatalf("SetExec: %v", err)
+			}
+		}
+		setTimeCapScale(1.0 / 120)
+		t.Cleanup(func() { setTimeCapScale(0) })
 		write(filepath.Join(hooks, "pre-push"), "#!/usr/bin/env sh\nsleep 3\n")
 		stage("c.txt")
 		out, _ := f.git(t, "git -C "+path+" push origin feat/hook")
