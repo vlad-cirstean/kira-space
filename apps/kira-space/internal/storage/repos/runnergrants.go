@@ -58,21 +58,14 @@ func (r *RunnerGrantsRepo) List(session, kind string) ([]tokenauth.Persisted, er
 	return out, rows.Err()
 }
 
-// Prune drops the grants of every session not in keep.
-func (r *RunnerGrantsRepo) Prune(keep []string) error { return r.prune(keep) }
-
-// PruneKind is Prune for the grants of one kind.
-func (r *RunnerGrantsRepo) PruneKind(kind string, keep []string) error { return r.prune(keep, kind) }
-
-func (r *RunnerGrantsRepo) prune(keep []string, kinds ...string) error {
+// PruneKind drops the grants of kind whose session is not in keep.
+func (r *RunnerGrantsRepo) PruneKind(kind string, keep []string) error {
 	t := kiraschema.RunnerGrants
 	db := r.Dialect.DeleteFrom(t.Table)
 	if len(keep) > 0 {
 		db.Where(db.NotIn(t.SessionID, anyArgs(keep)...))
 	}
-	if len(kinds) > 0 {
-		db.Where(db.In(t.Kind, anyArgs(kinds)...))
-	}
+	db.Where(db.Equal(t.Kind, kind))
 	_, err := sqlb.Exec(r.DB, db)
 	return err
 }

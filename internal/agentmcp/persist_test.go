@@ -55,8 +55,6 @@ func (m *memGrants) List(session, kind string) ([]tokenauth.Persisted, error) {
 	return out, nil
 }
 
-func (m *memGrants) Prune([]string) error { return nil }
-
 // A runner grant survives a new Server: the token the agent holds still verifies, the grant is
 // the same.
 func TestRunnerGrantRestore(t *testing.T) {

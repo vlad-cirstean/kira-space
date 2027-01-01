@@ -24,6 +24,4 @@ type Store interface {
 	Delete(session, kind string, hash []byte) error
 	// List returns the session's grants of one kind.
 	List(session, kind string) ([]Persisted, error)
-	// Prune drops every grant whose session is not in keep.
-	Prune(keep []string) error
 }
