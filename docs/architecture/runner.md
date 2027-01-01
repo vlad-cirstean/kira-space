@@ -24,6 +24,8 @@ Kira runner: static Go daemon that owns agent processes, survives desktop restar
 - Recover (in `OpenLog`): each segment is scanned; records up to the last valid CRC stay. A bad or incomplete record at the end of the active segment is a torn tail: truncated and fsynced silently. A bad record anywhere else, a sealed segment whose last seq disagrees with its name, or an empty segment before the last ends the segment there and reports `Corrupt`; `OpenSession` then appends one `gap{corrupt}` per affected log with a fresh seq. Recover is idempotent.
 - Crash caveat: records not yet fsynced (up to 200 ms of output) can vanish with the machine, and their seqs are reused. Part 3 must not ack output ahead of the daemon's own durable view across a daemon crash.
 - `FS` interface is the fault seam (`journal.OS` default): `OpenFile`, `Remove`, `Rename`, `ReadDir`, `Stat`, `SyncDir`, `MkdirAll`; `File` adds `Sync` and `Truncate`. `IsDiskFull(err)` tests `ENOSPC`.
+- Rust side: crate `apps/kira-space-gpui/crates/kira-runner-journal`, same format and rules; nothing links it yet.
+- Bytes are equal both ways: `TestRustFolders` records folders into the crate's `testdata/` (`-update` rewrites), and Rust reads them and writes the same.
 - Tests: torn tail at every byte, mid-file corruption, retention with events intact across restart, full-disk pause and cancel, `FuzzJournalRecover` (recovered records equal the written ones in order, an exact prefix when no corruption is reported, second recover changes nothing).
 
 ## Sessions, attach, replay (P842 Part 3)

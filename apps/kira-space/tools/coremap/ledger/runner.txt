@@ -69,10 +69,11 @@ internal/runner/daemon.TestRestartKeepsJournaledExit: P1033 port
 internal/runner/daemon.TestSlowJournalKeepsOutputOfExitedChild: P1033 port
 internal/runner/daemon.TestSpawnIdempotentAndConflict: P1033 port
 internal/runner/daemon.TestStdioShimEquivalence: P1033 port
-internal/runner/journal.TestDiskFullPause: P1017 port
-internal/runner/journal.TestRecoverMidCorruption: P1017 port
-internal/runner/journal.TestRecoverTornTail: P1017 port
-internal/runner/journal.TestRetentionKeepsEvents: P1017 port
+internal/runner/journal.TestDiskFullPause: P1017 ported kira-runner-journal a_full_disk_pauses_the_writer
+internal/runner/journal.TestRecoverMidCorruption: P1017 ported kira-runner-journal mid_corruption_ends_one_segment_and_announces_it
+internal/runner/journal.TestRecoverTornTail: P1017 ported kira-runner-journal a_torn_tail_recovers_every_whole_record
+internal/runner/journal.TestRetentionKeepsEvents: P1017 ported kira-runner-journal retention_keeps_events
+internal/runner/journal.TestRustFolders: P1017 drop recorder of the folders the Rust journal reads, the data stays
 internal/runner/proto.TestHandshakeBadMagic: P1017 port
 internal/runner/proto.TestHandshakeNegotiation: P1017 port
 internal/runner/proto.TestHandshakeStallReturns: P1017 port

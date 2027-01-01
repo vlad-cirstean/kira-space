@@ -35,7 +35,8 @@ the phone app (TypeScript, rows marked "(phone)").
 | Agent approval wait | `apps/kira-space/internal/ade/agentrequest.go` | - | An agent tool call that needs the user's yes: `openAgentRequest` (per-kind cap), `waitAgentRequest` (answer, timeout, ctx), abandon on archive; `create_task` and `worktree.prepare` use it; never a second queue |
 | Quote and escape | `lib:strconv` | `quote-escape` | Go string quoting |
 | Real claude test model | `apps/kira-space/tests/claude/helpers_test.go` | - | Any real claude run in a test: `claudeModel`; never a model literal (check-conventions N24) |
-| Retry with backoff | `lib:github.com/cenkalti/backoff/v5` | `retry` | Any retry loop |
+| Retry with backoff | `lib:github.com/cenkalti/backoff/v5` | `retry` | Any retry loop. Rust: library `backon`, never a doubling sleep |
+| Session journal (Rust) | `apps/kira-space-gpui/crates/kira-runner-journal` | - | A runner session's records on disk, same bytes as Go: `Session`, `Reader`; `Fs` is the fault seam |
 | Run git | `apps/kira-space/internal/gitclient` | - | Any git spawn: through `Runner` |
 | Secret echo spellings | `apps/kira-space/internal/keptvars` | - | Masking a secret's echo forms: `Spellings` per value, `SortPairs` to merge replacer pairs longest first; never a local escape list or pair sort |
 | Click on a desktop note | `apps/kira-space/internal/appwire/click.go` | - | Any shell that reports a notification click: `NotificationClick(data)`, `RaiseWindow` when the note is unknown |

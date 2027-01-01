@@ -72,7 +72,11 @@ export const FAMILIES: readonly Family[] = [
     id: 'retry',
     go: { name: n('retry|backoff|attempt'), body: /attempts?\w*\+\+|attempts?\w*\s*<\s*\w+/i },
     ts: { name: n('retry|backoff|attempt'), body: /attempts?\w*\s*(?:\+\+|\+=\s*1)/i },
-    lib: { go: /cenkalti\/backoff/ },
+    // A sleep that doubles its own wait. Names are left out: a retry button is no loop.
+    rs: {
+      body: /^(?=[\s\S]*\bsleep\()(?=[\s\S]*(?:\*=\s*2\b|\.saturating_mul\(2\)|\*\s*2\)\.min\())/,
+    },
+    lib: { go: /cenkalti\/backoff/, rs: /\bbackon::|\.retry\(/ },
   },
   {
     id: 'pagination',
