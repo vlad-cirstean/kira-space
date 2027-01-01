@@ -70,10 +70,16 @@ func (d doorScripts) Run(runID string) (ScriptRun, bool, error) {
 
 func (d doorScripts) Wait(ctx context.Context, runID string) (ScriptRun, error) {
 	res, err := d.s.Wait(ctx, door.ScriptRunRef{RunID: runID})
-	if err != nil {
-		return ScriptRun{}, ipcerr.Plain(err)
+	if err == nil {
+		return ScriptRun(res.Run), nil
 	}
-	return ScriptRun(res.Run), nil
+	// Across a pipe the caller's time limit ends the call itself, so the run is asked for as it is.
+	if ctx.Err() != nil {
+		if run, found, runErr := d.Run(runID); runErr == nil && found {
+			return run, nil
+		}
+	}
+	return ScriptRun{}, ipcerr.Plain(err)
 }
 
 func (d doorScripts) Log(runID string, q ScriptLogQuery) (ScriptLog, error) {

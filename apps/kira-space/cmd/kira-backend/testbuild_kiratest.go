@@ -22,3 +22,4 @@ func (t testBuild) options(o *appwire.Options) error { return t.backend.Options(
 func (t testBuild) wire(w *appwire.Wired)            { t.backend.Wire(w) }
 func (t testBuild) shell(h *appwire.ShellHooks)      { t.backend.Shell(h) }
 func (t testBuild) services(bound []any) []any       { return append(bound, t.backend.Service()) }
+func (t testBuild) forward(b *sidecar.Bindings)      { t.backend.Forward(b) }

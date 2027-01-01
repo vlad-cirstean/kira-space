@@ -15,3 +15,4 @@ func (testBuild) options(*appwire.Options) error { return nil }
 func (testBuild) wire(*appwire.Wired)            {}
 func (testBuild) shell(*appwire.ShellHooks)      {}
 func (testBuild) services(bound []any) []any     { return bound }
+func (testBuild) forward(*sidecar.Bindings)      {}

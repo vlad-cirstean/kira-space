@@ -296,6 +296,9 @@ func (a *App) end() {
 	rig.KillDaemon(filepath.Join(a.Root, "host-runner"))
 	a.watchers.Wait()
 	a.tasks.Wait()
+	if a.backend.kind == backendSplit {
+		a.checkCoreWroteNoBlockRow()
+	}
 	if !a.t.Failed() {
 		return
 	}

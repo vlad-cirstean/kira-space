@@ -46,11 +46,12 @@ func (f *fixture) probeDebug(t *testing.T) {
 	}
 }
 
-// appLog is the app's log files, which must hold a debug line: an empty log proves nothing.
+// appLog is the log files of the app and of a block in its own program, which must hold a debug
+// line: an empty log proves nothing.
 func (f *fixture) appLog(t *testing.T) string {
 	t.Helper()
 	f.probeDebug(t)
-	files, err := filepath.Glob(filepath.Join(f.app.SpaceHome, "logs", "kira-*.log"))
+	files, err := filepath.Glob(filepath.Join(f.app.SpaceHome, "logs", "*.log"))
 	if err != nil {
 		t.Fatal(err)
 	}

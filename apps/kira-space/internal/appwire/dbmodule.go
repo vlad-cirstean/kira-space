@@ -2,7 +2,6 @@ package appwire
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"path/filepath"
 	"time"
@@ -41,11 +40,14 @@ func (w *Wired) wireBlock(opts Options) error {
 	if err != nil {
 		return err
 	}
+	w.blockIn, w.Engine = surface.In, surface.Engine
 	local := surface.Local
 	if local == nil {
-		return errors.New("appwire: a block outside this process is not supported")
+		// Its services are the other process's to answer.
+		w.remoteBlock = true
+		return nil
 	}
-	w.Block, w.blockIn, w.Engine = local, surface.In, surface.Engine
+	w.Block = local
 
 	w.Connections, w.MaskRules, w.ConnectionConfig = local.Connections, local.MaskRules, local.ConnectionConfig
 	w.Tree, w.Console, w.Filters, w.Queries, w.Schema = local.Tree, local.Console, local.Filters, local.Queries, local.Schema

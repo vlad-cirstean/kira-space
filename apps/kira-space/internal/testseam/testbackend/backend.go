@@ -5,6 +5,7 @@
 package testbackend
 
 import (
+	"os"
 	"strconv"
 	"sync"
 	"time"
@@ -21,6 +22,7 @@ import (
 	githostproviders "github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/providers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/blocktest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/splitblock"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/standin"
 	"github.com/kirathecat/kira-studio/internal/agentsandbox/sandboxtest"
 	"github.com/kirathecat/kira-studio/internal/appupdate"
@@ -32,6 +34,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness/opencode"
 	"github.com/kirathecat/kira-studio/internal/harness/providers"
 	"github.com/kirathecat/kira-studio/internal/loginshell"
+	"github.com/kirathecat/kira-studio/internal/sidecar"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostadapter"
 )
 
@@ -50,6 +53,8 @@ type Backend struct {
 	standIn *standin.Host
 
 	wired *appwire.Wired
+	// remote is the block in its own program, when the test asks for one.
+	remote *splitblock.Remote
 	// blocks serves the calls that reach into the block.
 	blocks *blocktest.Test
 
@@ -73,6 +78,10 @@ func New(doc *testopts.Document, host hostadapter.Caller) *Backend {
 
 // Options applies the document to what appwire.Build takes.
 func (b *Backend) Options(o *appwire.Options) error {
+	if program := os.Getenv(splitblock.EnvProgram); program != "" {
+		b.remote = splitblock.New(program, o.Cipher)
+		o.Block = b.remote.Build
+	}
 	d := b.doc
 	if d == nil {
 		return nil
@@ -245,6 +254,13 @@ func (b *Backend) Wire(w *appwire.Wired) {
 			m = b.doc.DbMcp
 		}
 		blocktest.Wire(b.blocks, m)
+	}
+}
+
+// Forward hands a block in another process its calls.
+func (b *Backend) Forward(bindings *sidecar.Bindings) {
+	if b.remote != nil {
+		b.remote.Forward(bindings)
 	}
 }
 

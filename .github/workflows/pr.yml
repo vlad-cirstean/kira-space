@@ -337,7 +337,46 @@ jobs:
         run: bun run build
       - run: sh scripts/go-test-split.sh --each rest -timeout 7m
       - name: Test build packages (the run above builds without their tag)
-        run: go test -tags kiratest ./apps/kira-space/internal/testseam/...
+        run: go test -tags kiratest ./apps/kira-space/internal/testseam/... ./apps/kira-space/cmd/kira-data
+
+  # The flow packages that reach the Go block, with the block in its own program (kira-data).
+  go-split:
+    name: go split (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      TESTCONTAINERS_RYUK_DISABLED: "true"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Placeholder frontend/dist-mobile (see test-matrix)
+        run: |
+          mkdir -p apps/kira-space/frontend/dist-mobile
+          touch apps/kira-space/frontend/dist-mobile/.keep
+      - uses: ./.github/actions/setup
+        id: setup
+        timeout-minutes: 10
+        with:
+          bun: "false"
+          go-cache: linux
+      - name: Pull every image in the background (see test-matrix)
+        run: |
+          nohup sh scripts/pull-test-images.sh > "$RUNNER_TEMP/images.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/images.pid"
+      - name: Give git a global author identity (see go)
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@kira-studio.test"
+      - name: Wait for the images
+        timeout-minutes: 6
+        run: |
+          while kill -0 "$(cat "$RUNNER_TEMP/images.pid")" 2>/dev/null; do sleep 2; done
+          cat "$RUNNER_TEMP/images.log"
+      - name: Flow tests with KIRA_TEST_BACKEND=split
+        env:
+          KIRA_TEST_BACKEND: split
+        run: |
+          flows=./apps/kira-space/internal/flows
+          go test -p 1 -timeout 20m $flows/envflow $flows/apiflow $flows/httpflow $flows/grpcflow $flows/dbflow $flows/dbmcpflow
 
   # Every Go package that starts a container. First the non-adapter ones (flows/dbmcpflow split by
   # test name into two shards), then every adapter's general and complete suite, one package after

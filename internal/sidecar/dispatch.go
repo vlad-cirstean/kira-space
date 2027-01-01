@@ -41,7 +41,8 @@ func NewBindings(services []any) *Bindings {
 	return d
 }
 
-// Forward sends the methods of service, unless bound here, to fn. Set up before Serve.
+// Forward sends calls to fn: those of a service that are not bound here, or, for a full
+// "Service.Method" name, that one even when it is bound. Set up before Serve.
 func (d *Bindings) Forward(service string, fn Forwarder) {
 	if d.forwards == nil {
 		d.forwards = map[string]Forwarder{}
@@ -59,8 +60,8 @@ func (d *Bindings) bound(name string) bool {
 // come back as *ipcerr.Error. Arguments are never logged: they can hold secrets.
 func (d *Bindings) Call(ctx context.Context, name string, args []json.RawMessage) (result any, err error) {
 	m, ok := d.methods[name]
-	var forward Forwarder
-	if !ok {
+	forward := d.forwards[name]
+	if !ok && forward == nil {
 		service, _, _ := strings.Cut(name, ".")
 		if forward = d.forwards[service]; forward == nil {
 			return nil, devError(ipcerr.CodeUnknownMethod, "unknown method %s", name)

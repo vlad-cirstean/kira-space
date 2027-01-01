@@ -39,6 +39,7 @@ func buildOptions(boot *appboot.Boot, server *sidecar.Server) appwire.Options {
 // Window reports and OS events come on one goroutine, in the order the shell sent them.
 func bind(boot *appboot.Boot, wired *appwire.Wired, server *sidecar.Server, test testBuild) (sidecar.Handlers, *hostadapter.Windows) {
 	bindings := sidecar.NewBindings(test.services(wired.Bound()))
+	test.forward(bindings)
 
 	notifier := hostadapter.NewNotifier(server)
 	wired.AgentNotify.SetSink(agentnotify.SinkFor(notifier))

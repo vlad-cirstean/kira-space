@@ -80,7 +80,7 @@ func (a *App) WaitOp(t testing.TB, opID string) oplog.Record {
 	}
 }
 
-// DBBytes is every byte of the app database, WAL included, for secret leak checks.
+// DBBytes is every byte of the app's databases, WAL included, for secret leak checks.
 func (a *App) DBBytes(t testing.TB) []byte {
 	t.Helper()
 	var all []byte
@@ -88,7 +88,7 @@ func (a *App) DBBytes(t testing.TB) []byte {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		if strings.HasPrefix(filepath.Base(p), "kira.db") {
+		if name := filepath.Base(p); strings.HasPrefix(name, "kira.db") || strings.HasPrefix(name, "data.db") {
 			b, rerr := os.ReadFile(p)
 			if rerr != nil {
 				return rerr

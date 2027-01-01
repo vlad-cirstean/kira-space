@@ -356,7 +356,7 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
   (`KIRA_FLOW_COMPLETE=1`, 20 min timeout).
 - Wire harness: `go test ./apps/kira-space/internal/flowharness/wireapp`. It builds the backend once per test process.
   `KIRA_TEST_BACKEND` picks the program: unset or `go`, `empty` (refuses every call, so a test that still passes checks
-  nothing), `reference`, or an absolute path. The harness passes `KIRA_TEST_SIDECAR=1` and `KIRA_TEST_OPTIONS` (the path of the
+  nothing), `split` (the Go backend with the block in its own program, `kira-data`), `reference`, or an absolute path. The harness passes `KIRA_TEST_SIDECAR=1` and `KIRA_TEST_OPTIONS` (the path of the
   options document) to it. `KIRA_WIRE_RAW=<dir>` keeps the wire values of a run, as for the recorder. A run of the
   whole package also fails on a `testseam` table row that never crossed the wire (the boot probe only with a Docker
   engine). Two backends run at once on their own homes: each takes a free DB MCP port.
@@ -365,6 +365,9 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
   (embedded, untracked; no flow test reads it). Keep the tree otherwise unedited, without `node_modules`.
   Run with `KIRA_TEST_BACKEND=reference KIRA_REFERENCE_DIR=<its absolute path>`: backend and runner build from
   it, once per test process, and write nothing there.
+- `split`: `ReadDB` and `RestartAfter` open `data.db` with `kira.db` attached as `core`; a test that means the core's
+  rows of `secret_values`, `config_last_valid` or `runner_grants` names `core.`. Each test ends by checking the core wrote
+  no row into the block's tables. The block's `cmd/kira-data` kill tests need `-tags kiratest`.
 - Fake `claude`/`gh`: the test binary or `fakeclaude` symlinked as `claude`/`gh`. Scenario JSON
   path in `KIRA_FAKE_SCEN`, call records (`.args`, `.cwd`, `.prompt`) in `KIRA_FAKE_DIR`.
 - Second code host: `wireapp.WithGitHost(fakehost.New())` registers an in-process `forge.test` host

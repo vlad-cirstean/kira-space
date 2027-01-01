@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/netip"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -292,7 +293,9 @@ type Wired struct {
 
 	// Database module: the services over the one database.
 	// Block is the database tools and the API client, and Engine serves a renderer's data stream.
-	Block            *block.Block
+	Block *block.Block
+	// remoteBlock marks a block in another process: the block's fields above are nil.
+	remoteBlock      bool
 	Engine           func(conn bridge.StreamSession, strict bool)
 	App              *bridge.AppService
 	Connections      *bridge.ConnectionsService
@@ -789,7 +792,7 @@ func (w *Wired) StartMobile() { bridge.StartMobileIfEnabled(w.Mobile) }
 
 // Bound returns Space's then Studio's services, merged ones once.
 func (w *Wired) Bound() []any {
-	return []any{
+	bound := []any{
 		w.GitCredential,
 		w.CodeWorkspace, w.GitHost, w.Link,
 		w.Files, w.Settings, w.Layout,
@@ -808,6 +811,10 @@ func (w *Wired) Bound() []any {
 		w.DataGrip, w.DbMcp, w.Docker,
 		w.Proof, w.KeptVars,
 	}
+	if w.remoteBlock {
+		bound = slices.DeleteFunc(bound, func(s any) bool { return reflect.ValueOf(s).IsNil() })
+	}
+	return bound
 }
 
 // BeforeFlush stops the metrics ticker and detaches window listeners.
