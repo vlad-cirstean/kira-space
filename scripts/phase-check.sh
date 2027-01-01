@@ -45,7 +45,16 @@ TESTDIRS="$(echo $DIRS | tr ' ' '\n' | grep . | grep -Ev '/internal/adapters/|/i
 # -p 1: flow packages bind dbmcp fixed port 8766; parallel packages collide. The command is part of
 # the digest, so a scoped run never stands for a wider one.
 # shellcheck disable=SC2086
-[ -z "$TESTDIRS" ] || stamped go-test --skips "$NO_DOCS" --go $GO_BUNDLES -- "go test -p 1 $TESTDIRS"
+# The test build's packages hold no file without their tag, so a plain run refuses them.
+SEAM=./apps/kira-space/internal/testseam
+PLAINDIRS="$(echo $TESTDIRS | tr ' ' '\n' | grep . | grep -Ev "^$SEAM/(testbackend|testdoc)$" | tr '\n' ' ' || true)"
+GOTEST=""
+[ -z "$PLAINDIRS" ] || GOTEST="go test -p 1 $PLAINDIRS"
+case " $TESTDIRS" in
+  *" $SEAM"*) GOTEST="go test -tags kiratest $SEAM/...${GOTEST:+ && $GOTEST}" ;;
+esac
+# shellcheck disable=SC2086
+[ -z "$GOTEST" ] || stamped go-test --skips "$NO_DOCS" --go $GO_BUNDLES -- "$GOTEST"
 
 # GPUI app: the touched crates and their dependents. A Go type or a schema alone can still leave the
 # generated wire code behind.
