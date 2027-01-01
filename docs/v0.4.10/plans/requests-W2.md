@@ -20,3 +20,11 @@ One section per session, append only.
   in the test process, as `flowharness` did. A global `commit.gpgsign` changes commit ids and breaks contracts. `gitflow`
   sets `app.Env()` with `t.Setenv` after `New` (`newApp`). A hermetic git environment in `rig` would cover every package.
 - Not blocking (accepted by Session 1): generated `DockerService.Status` should return its error instead of panicking.
+- **Blocks P1011, P1012 and P1013 from Done.** After the join `check:phase 33ad3d7e40` is red on `lint:dead:go` only:
+  the converted flows were the last users of parts of the old harness. Dead: `MutateWire`, `BootGen.Bump`,
+  `BootGen.Probe`, `SilentAccepting`, the `wiretest` package, and the options `WithChangeRequestSync`,
+  `WithWindowFocus`, `WithDockerOptions`, `WithApprovalHeldCaps`, `WithApprovalTimeout`, `WithFakeDocker`.
+  `WithFakeDocker` is still used by `tests/claude/exec_bench_test.go` (nested module, not seen by the root pass), so
+  it goes only with P1010's conversion of that module. `docker.WithRestoreTiming` and `docker.WithBootProbe` are not
+  dead: `testseam/testbackend` calls them, but `deadcode` runs without the `kiratest` tag, so
+  `scripts/checks/deadcode.ts` needs a pass with that tag. All these files are Session 1's; nothing was changed.
