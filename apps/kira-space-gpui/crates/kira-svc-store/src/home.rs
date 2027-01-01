@@ -8,7 +8,7 @@ use std::path::Path;
 use kira_files::{FileError, Service, lock};
 use rusqlite::Connection;
 
-use crate::backup::{self, Backups, Cause, Sources, Versions};
+use crate::backup::{self, Backups, Cause, Copied, Sources, Versions};
 use crate::db::Db;
 use crate::error::Error;
 use crate::migrate::{check_version, migrate};
@@ -128,7 +128,7 @@ pub fn open_home(request: &Request<'_>) -> Result<Db, OpenError> {
     if let Some(found) = kira_found {
         check_version(found, KIRA)?;
     }
-    let review = Review::read(&review_path);
+    let mut review = Review::read(&review_path);
 
     let backups = Backups::new(home);
     let backing = |cause: Cause| OpenError::Backup(cause);
@@ -143,14 +143,17 @@ pub fn open_home(request: &Request<'_>) -> Result<Db, OpenError> {
     };
     let kira_pending = kira_found.is_some_and(|found| found > 0 && found < newest(KIRA));
     if (kira_pending || review.pending)
-        && !backups.keep_open(versions, kira_pending).map_err(backing)?
+        && !backups
+            .keep_open(versions, kira_pending, request.now)
+            .map_err(backing)?
     {
         let sources = Sources {
             kira: &kira,
             review: review.found.map(|_| review_path.as_path()),
+            kira_pending,
         };
         let copied = || (request.upgraded)("backup-copied");
-        backups
+        let made = backups
             .copy(
                 &sources,
                 versions,
@@ -159,7 +162,12 @@ pub fn open_home(request: &Request<'_>) -> Result<Db, OpenError> {
                 &copied,
             )
             .map_err(backing)?;
-        (request.upgraded)("backup");
+        if made == Copied::WithoutReview {
+            review.pending = false;
+        }
+        if made == Copied::Whole || kira_pending {
+            (request.upgraded)("backup");
+        }
     }
 
     upgrade(&mut kira, KIRA, request.upgraded)?;

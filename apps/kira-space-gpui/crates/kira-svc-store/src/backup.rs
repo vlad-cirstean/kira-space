@@ -6,8 +6,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use kira_files::{FileError, Perm, RenameOptions, Service, WriteOptions};
-use rusqlite::Connection;
-use rusqlite::backup::Backup;
+use rusqlite::backup::{Backup, StepResult};
+use rusqlite::{Connection, ffi};
 use serde::{Deserialize, Serialize};
 
 use crate::error::Error;
@@ -24,7 +24,7 @@ const KEPT: usize = 2;
 pub(crate) type Cause = Box<dyn StdError + Send + Sync>;
 
 /// The stored versions, `None` for a database there is no file of or that cannot be read.
-#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Versions {
     pub(crate) kira: Option<i64>,
     pub(crate) review: Option<i64>,
@@ -47,10 +47,21 @@ struct Manifest {
     after: Option<Versions>,
 }
 
+/// How a copy ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Copied {
+    Whole,
+    /// `review.db` could not be copied, so no step of it may run. Without a step of `kira.db` to
+    /// come, no copy was kept either.
+    WithoutReview,
+}
+
 /// What a copy is made of: the connection that will upgrade `kira.db`, and `review.db`.
 pub(crate) struct Sources<'a> {
     pub(crate) kira: &'a Connection,
     pub(crate) review: Option<&'a Path>,
+    /// Without a step of `kira.db` to come, a copy is only worth making with `review.db` in it.
+    pub(crate) kira_pending: bool,
 }
 
 pub(crate) struct Backups {
@@ -72,16 +83,23 @@ impl Backups {
     }
 
     /// Whether the open copy must stay as the one of the state before the upgrade.
-    /// `kira_pending` says a step of `kira.db` is still to run.
-    pub(crate) fn keep_open(&self, now: Versions, kira_pending: bool) -> Result<bool, Cause> {
+    /// `kira_pending` says a step of `kira.db` is still to run. An open copy that cannot be read
+    /// is moved aside, named for `time`, so that a new one is made.
+    pub(crate) fn keep_open(
+        &self,
+        now: Versions,
+        kira_pending: bool,
+        time: jiff::Timestamp,
+    ) -> Result<bool, Cause> {
         if !self.files.exists(&self.dir.join(OPEN))? {
             return Ok(false);
         }
         let manifest = match self.manifest() {
             Ok(manifest) => manifest,
             Err(error) => {
-                tracing::warn!(scope = "storage", %error, "unreadable open backup kept");
-                return Ok(true);
+                tracing::warn!(scope = "storage", %error, "unreadable open backup moved aside");
+                self.move_open(&format!("unreadable-{}", time.strftime(TIME)))?;
+                return Ok(false);
             }
         };
         // Its upgrade ended and a newer build has another step: this copy is done.
@@ -89,7 +107,9 @@ impl Backups {
             self.rename_closed(&manifest)?;
             return Ok(false);
         }
-        Ok(now.above(manifest.before))
+        // Equal versions after an upgrade that stayed open: a step fails each time, and a new
+        // copy at each start would add nothing.
+        Ok(now.above(manifest.before) || (manifest.after.is_some() && now == manifest.before))
     }
 
     /// Copies the databases into `open`, replacing one made from the same versions.
@@ -101,20 +121,30 @@ impl Backups {
         app_version: &str,
         time: jiff::Timestamp,
         before_rename: &dyn Fn(),
-    ) -> Result<(), Cause> {
+    ) -> Result<Copied, Cause> {
         let new = self.dir.join(NEW);
-        let copied = self.fill(&new, sources, versions, app_version, time);
-        if let Err(error) = copied {
-            if let Err(left) = self.files.remove_all(&new) {
-                tracing::warn!(scope = "storage", error = %left, "unfinished backup left");
+        let copied = match self.fill(&new, sources, versions, app_version, time) {
+            Ok(Copied::WithoutReview) if !sources.kira_pending => {
+                self.drop_unfinished(&new);
+                return Ok(Copied::WithoutReview);
             }
-            return Err(error);
-        }
+            Ok(copied) => copied,
+            Err(error) => {
+                self.drop_unfinished(&new);
+                return Err(error);
+            }
+        };
         before_rename();
         let open = self.dir.join(OPEN);
         self.files.remove_all(&open)?;
         self.files.rename(&new, &open, RenameOptions::default())?;
-        Ok(())
+        Ok(copied)
+    }
+
+    fn drop_unfinished(&self, new: &Path) {
+        if let Err(left) = self.files.remove_all(new) {
+            tracing::warn!(scope = "storage", error = %left, "unfinished backup left");
+        }
     }
 
     fn fill(
@@ -124,15 +154,24 @@ impl Backups {
         versions: Versions,
         app_version: &str,
         time: jiff::Timestamp,
-    ) -> Result<(), Cause> {
+    ) -> Result<Copied, Cause> {
         self.files.mkdir_all(new)?;
         for dir in [self.dir.as_path(), new] {
             set_mode(dir, 0o700)?;
         }
         self.database(sources.kira, &new.join("kira.db"), versions.kira)?;
+        let mut copied = Copied::Whole;
         if let Some(review) = sources.review {
-            let conn = open_plain(review)?;
-            self.database(&conn, &new.join("review.db"), versions.review)?;
+            let to = new.join("review.db");
+            let made = open_plain(review)
+                .map_err(Cause::from)
+                .and_then(|conn| self.database(&conn, &to, versions.review));
+            // The app starts without reviews rather than not at all.
+            if let Err(error) = made {
+                tracing::warn!(scope = "storage", %error, "review.db left as it is");
+                self.files.remove_all(&to)?;
+                copied = Copied::WithoutReview;
+            }
         }
         self.write_manifest(
             new,
@@ -142,7 +181,8 @@ impl Backups {
                 before: versions,
                 after: None,
             },
-        )
+        )?;
+        Ok(copied)
     }
 
     /// One database by SQLite's backup call, read back. SQLite syncs the copy at its commit.
@@ -151,11 +191,11 @@ impl Backups {
         self.files.write(to, b"", &private())?;
         let mut copy = open_plain(to)?;
         copy.pragma_update(None, "synchronous", "FULL")?;
-        Backup::new(source, &mut copy)?.run_to_completion(
-            i32::MAX,
-            std::time::Duration::from_millis(5),
-            None,
-        )?;
+        // All pages in one step, which waits out a locked database as long as any statement does.
+        if Backup::new(source, &mut copy)?.step(-1)? != StepResult::Done {
+            let busy = ffi::Error::new(ffi::SQLITE_BUSY);
+            return Err(rusqlite::Error::SqliteFailure(busy, None).into());
+        }
         copy.pragma_update(None, "journal_mode", "DELETE")?;
         let read: Option<i64> = copy.query_row(sql::READ_VERSION, [], |row| row.get(0)).ok();
         copy.close().map_err(|(_, error)| error)?;
@@ -198,7 +238,10 @@ impl Backups {
 
     fn rename_closed(&self, manifest: &Manifest) -> Result<(), Cause> {
         let time = kira_base::time::parse_iso(&manifest.time)?;
-        let name = closed_name(manifest.before.kira.unwrap_or(0), time);
+        self.move_open(&closed_name(manifest.before.kira.unwrap_or(0), time))
+    }
+
+    fn move_open(&self, name: &str) -> Result<(), Cause> {
         self.files.rename(
             &self.dir.join(OPEN),
             &self.dir.join(name),
