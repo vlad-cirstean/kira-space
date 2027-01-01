@@ -163,6 +163,12 @@ func TestAgentMCPSurvivesRestart(t *testing.T) {
 		}
 	}
 
+	// The restart pruned the stored grants of other sessions only: these restore once more.
+	app.RestartAfter(func(*sql.DB) {})
+	for _, e := range []sessionEntry{agent, db} {
+		testx.WaitUntil(t, waitFor, func() bool { return proxyStatus(e.URL, bearerOf(e)) == http.StatusOK })
+	}
+
 	if err := os.WriteFile(flag("agent"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
