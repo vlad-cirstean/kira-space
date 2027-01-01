@@ -14,6 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/agentsandbox"
@@ -273,6 +274,16 @@ func (t *Test) Operations(_ context.Context, a testseam.OperationsArgs) (testsea
 func (t *Test) CancelOperation(ctx context.Context, a testseam.CancelOperationArgs) (testseam.CancelOperationResult, error) {
 	found, err := t.w().Router.Cancel(ctx, a.OpID)
 	return testseam.CancelOperationResult{Found: found}, ipcerr.Wrap(err)
+}
+
+func (t *Test) StartOperation(_ context.Context, a testseam.StartOperationArgs) (testseam.StartOperationResult, error) {
+	// The op outlives this call, so its origin goes on a context of its own.
+	op := t.w().Ops.Log.Start(oplog.WithOrigin(context.Background(), oplog.Origin{
+		Module: a.Module, Trigger: a.Trigger, TaskID: a.TaskID,
+	}), oplog.Meta{Category: a.Category, Kind: a.Kind, Subject: a.Subject})
+	// The cancel func only signals: Finish takes the log lock its caller holds.
+	op.SetCancel(func() bool { go op.Finish(oplog.StatusCancelled, ""); return true })
+	return testseam.StartOperationResult{OpID: op.ID()}, nil
 }
 
 // wireExec puts the exec tool's limits behind the override, before anything serves.

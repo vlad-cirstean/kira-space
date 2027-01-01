@@ -40,6 +40,7 @@ const (
 	RunnerStopping  = Service + ".RunnerStopping"
 	Operations      = Service + ".Operations"
 	CancelOperation = Service + ".CancelOperation"
+	StartOperation  = Service + ".StartOperation"
 	SetExec         = Service + ".SetExec"
 	SetHeldCaps     = Service + ".SetHeldCaps"
 	KeepVariable    = Service + ".KeepVariable"
@@ -262,6 +263,21 @@ type CancelOperationResult struct {
 	Found bool `json:"found"`
 }
 
+// StartOperationArgs is a running op on the app's operations log, cancellable: a cancel finishes it
+// as cancelled.
+type StartOperationArgs struct {
+	TaskID   string `json:"taskId"`
+	Category string `json:"category"`
+	Kind     string `json:"kind"`
+	Subject  string `json:"subject"`
+	Trigger  string `json:"trigger"`
+	Module   string `json:"module"`
+}
+
+type StartOperationResult struct {
+	OpID string `json:"opId"`
+}
+
 // SetExecArgs changes the exec tool's limits; a nil field restores the app's own.
 type SetExecArgs struct {
 	TimeCapScale *float64 `json:"timeCapScale"`
@@ -415,6 +431,7 @@ var Calls = []hostcall.Method{
 	{Name: RunnerStopping, Args: hostcall.Empty{}, Result: hostcall.Empty{}},
 	{Name: Operations, Args: OperationsArgs{}, Result: OperationsResult{}},
 	{Name: CancelOperation, Args: CancelOperationArgs{}, Result: CancelOperationResult{}},
+	{Name: StartOperation, Args: StartOperationArgs{}, Result: StartOperationResult{}},
 	{Name: SetExec, Args: SetExecArgs{}, Result: hostcall.Empty{}},
 	{Name: SetHeldCaps, Args: SetHeldCapsArgs{}, Result: hostcall.Empty{}},
 	{Name: KeepVariable, Args: KeepVariableArgs{}, Result: keptvars.Meta{}},

@@ -34,6 +34,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/filehandlers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/localauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
@@ -235,6 +236,31 @@ func sqliteConn(t *testing.T, app *wireapp.App) string {
 	}}))
 	must[bridge.DbMcpStatus](t)(app.W.DbMcp.SetEnabled(bridge.DbMcpSetEnabledArgs{Enabled: true}))
 	return conn.ID
+}
+
+func TestEffectStartOperation(t *testing.T) {
+	app := wireapp.New(t)
+	op := must[testseam.StartOperationResult](t)(app.Test.StartOperation(ctx, testseam.StartOperationArgs{
+		TaskID: "task", Category: oplog.CategoryGit, Kind: "fetch", Subject: "origin",
+		Trigger: oplog.TriggerMCP, Module: oplog.ModuleADE,
+	}))
+	row := func() oplog.Record {
+		for _, r := range must[[]oplog.Record](t)(app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 50})) {
+			if r.ID == op.OpID {
+				return r
+			}
+		}
+		return oplog.Record{}
+	}
+	got := row()
+	if got.Status != oplog.StatusRunning || !got.Cancellable || got.TaskID != "task" || got.Category != oplog.CategoryGit ||
+		got.Kind != "fetch" || got.Subject != "origin" || got.Trigger != oplog.TriggerMCP || got.Module != oplog.ModuleADE {
+		t.Fatalf("op row = %+v", got)
+	}
+	if err := app.W.Ops.Cancel(bridge.OpsCancelArgs{OpID: op.OpID}); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, effectWait, func() bool { return row().Status == oplog.StatusCancelled })
 }
 
 func TestEffectSandboxPolicy(t *testing.T) {

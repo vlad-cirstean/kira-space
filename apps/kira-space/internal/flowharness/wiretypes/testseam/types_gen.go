@@ -196,6 +196,19 @@ type CancelOperationResult struct {
 	Found bool `json:"found"`
 }
 
+type StartOperationArgs struct {
+	TaskID   string `json:"taskId"`
+	Category string `json:"category"`
+	Kind     string `json:"kind"`
+	Subject  string `json:"subject"`
+	Trigger  string `json:"trigger"`
+	Module   string `json:"module"`
+}
+
+type StartOperationResult struct {
+	OpID string `json:"opId"`
+}
+
 type SetExecArgs struct {
 	TimeCapScale *float64 `json:"timeCapScale"`
 	SearchPath   *string  `json:"searchPath"`
@@ -585,6 +598,7 @@ const RunnerHeld = "Test.RunnerHeld"
 const RunnerStopping = "Test.RunnerStopping"
 const Operations = "Test.Operations"
 const CancelOperation = "Test.CancelOperation"
+const StartOperation = "Test.StartOperation"
 const SetExec = "Test.SetExec"
 const SetHeldCaps = "Test.SetHeldCaps"
 const KeepVariable = "Test.KeepVariable"

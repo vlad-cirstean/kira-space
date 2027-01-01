@@ -3434,6 +3434,12 @@ func (s *Test) CancelOperation(ctx context.Context, args testseam.CancelOperatio
 	return out, err
 }
 
+func (s *Test) StartOperation(ctx context.Context, args testseam.StartOperationArgs) (testseam.StartOperationResult, error) {
+	var out testseam.StartOperationResult
+	err := s.c.Call(ctx, "Test.StartOperation", []any{args}, &out)
+	return out, err
+}
+
 func (s *Test) SetExec(ctx context.Context, args testseam.SetExecArgs) error {
 	return s.c.Call(ctx, "Test.SetExec", []any{args}, nil)
 }

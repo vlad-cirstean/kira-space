@@ -170,6 +170,8 @@ func TestEveryTestCall(t *testing.T) {
 	check(err)
 	_, err = tt.CancelOperation(ctx, testseam.CancelOperationArgs{OpID: "none"})
 	check(err)
+	_, err = tt.StartOperation(ctx, testseam.StartOperationArgs{Kind: "fetch"})
+	check(err)
 	check(tt.SetExec(ctx, testseam.SetExecArgs{}))
 	check(tt.SetHeldCaps(ctx, testseam.SetHeldCapsArgs{PerResultBytes: 1 << 20, TotalBytes: 1 << 21}))
 	_, err = tt.KeepVariable(ctx, testseam.KeepVariableArgs{Name: "kept", Value: json.RawMessage(`"v"`), TTLMs: 60000})
