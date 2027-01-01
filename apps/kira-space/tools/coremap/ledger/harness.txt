@@ -66,21 +66,21 @@ internal/harness/claude.TestScriptIsolatedUserMCP: P1035 port
 internal/harness/claude.TestScriptSandboxWrap: P1035 port
 internal/harness/claude.TestScriptSessionShapes: P1035 port
 internal/harness/claude.TestUserServersFlightSurvivesCallerCancel: P1035 port
-internal/harness/claude/hooks.TestCloseRemovesDirectoryAndSocket: P1041 port
-internal/harness/claude/hooks.TestDroppedFieldsNeverReachEvent: P1041 port
-internal/harness/claude/hooks.TestMessageTruncatedOnRuneBoundary: P1041 port
-internal/harness/claude/hooks.TestMissingTerminalHeaderRejected: P1041 port
-internal/harness/claude/hooks.TestOversizedBodyRejected: P1041 port
-internal/harness/claude/hooks.TestShellSingleQuoteRefusesUnquotable: P1041 port
-internal/harness/claude/hooks.TestShimInertWithoutSessionEnv: P1041 port
-internal/harness/claude/hooks.TestTokenBoundToTerminal: P1041 port
-internal/harness/claude/hooks.TestValidRequestDeliversEvent: P1041 port
-internal/harness/claude/hooks.TestWrongTokenRejected: P1041 port
+internal/harness/claude/hooks.TestCloseRemovesDirectoryAndSocket: P1041 ported kira-svc-agenthooks close_removes_the_socket_and_its_folder
+internal/harness/claude/hooks.TestDroppedFieldsNeverReachEvent: P1041 ported kira-svc-agents dropped_fields_never_reach_the_event
+internal/harness/claude/hooks.TestMessageTruncatedOnRuneBoundary: P1041 ported kira-svc-agents messages_are_cut_on_a_character_boundary
+internal/harness/claude/hooks.TestMissingTerminalHeaderRejected: P1041 ported kira-svc-agenthooks a_post_without_a_terminal_is_refused
+internal/harness/claude/hooks.TestOversizedBodyRejected: P1041 ported kira-svc-agenthooks an_oversized_body_is_refused
+internal/harness/claude/hooks.TestShellSingleQuoteRefusesUnquotable: P1041 ported kira-svc-agents a_path_that_cannot_be_quoted_is_refused
+internal/harness/claude/hooks.TestShimInertWithoutSessionEnv: P1041 ported kira-svc-agents the_shim_is_inert_without_the_session_environment
+internal/harness/claude/hooks.TestTokenBoundToTerminal: P1041 ported kira-svc-agenthooks a_token_opens_only_its_own_terminal
+internal/harness/claude/hooks.TestValidRequestDeliversEvent: P1041 ported kira-svc-agenthooks a_valid_post_delivers_its_event
+internal/harness/claude/hooks.TestWrongTokenRejected: P1041 ported kira-svc-agenthooks a_wrong_token_is_refused
 internal/harness/claude/mcpinstall.TestCommandRoundTripsThroughShell: P1035 port
 internal/harness/claude/mcpinstall.TestInstallQuotesHeaderHelperPathInPayload: P1035 port
 internal/harness/claude/mcpinstall.TestInstallRefusesRelativeHeaderHelperPath: P1035 port
 internal/harness/claude/mcpinstall.TestQuoteRoundTrips: P1035 port
-internal/harness/hookhttp.TestBlockedStopIsNotDelivered: P1041 port
+internal/harness/hookhttp.TestBlockedStopIsNotDelivered: P1041 ported kira-svc-agenthooks a_blocked_stop_is_not_delivered
 internal/harness/opencode.TestAppPermissionsGoFirst: P1035 port
 internal/harness/opencode.TestHermeticDebugConfig: P1035 port
 internal/harness/opencode.TestInteractiveSandbox: P1035 port
