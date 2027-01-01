@@ -4,14 +4,12 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/docker"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 	"github.com/moby/moby/api/types/container"
 )
@@ -90,25 +88,7 @@ func waitLogsEnded(t *testing.T, app *wireapp.App, mark int, window, streamID st
 
 // execOut returns the decoded output and exit of one exec session recorded since mark.
 func execOut(t *testing.T, app *wireapp.App, mark int, window, id string) (out string, exited bool, code int) {
-	var sb strings.Builder
-	for _, ev := range app.Events.Since(mark, docker.ChannelExec) {
-		var te terminal.Event
-		ev.Decode(t, &te)
-		if te.TerminalID != id || ev.Window != window {
-			continue
-		}
-		if te.Data != "" {
-			raw, _ := base64.StdEncoding.DecodeString(te.Data)
-			sb.Write(raw)
-		}
-		if te.Exited {
-			exited = true
-			if te.ExitCode != nil {
-				code = *te.ExitCode
-			}
-		}
-	}
-	return sb.String(), exited, code
+	return app.TerminalOutput(t, mark, docker.ChannelExec, window, id)
 }
 
 func write(t *testing.T, app *wireapp.App, id, text string) {

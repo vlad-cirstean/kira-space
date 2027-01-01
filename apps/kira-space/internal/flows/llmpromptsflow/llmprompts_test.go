@@ -55,13 +55,9 @@ func failure(t *testing.T, err error) map[string]any {
 	if !errors.As(err, &ie) {
 		t.Fatalf("err = %v, want *ipcerr.Error", err)
 	}
-	out := map[string]any{"code": ie.Code, "message": ie.Message}
-	if len(ie.Details) > 0 {
-		var d any
-		if err := json.Unmarshal(ie.Details, &d); err != nil {
-			t.Fatal(err)
-		}
-		out["details"] = d
+	out, err := wireapp.ErrorFields(ie)
+	if err != nil {
+		t.Fatal(err)
 	}
 	return out
 }

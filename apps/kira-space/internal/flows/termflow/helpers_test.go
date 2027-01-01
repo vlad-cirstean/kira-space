@@ -27,25 +27,7 @@ func open(t *testing.T, app *wireapp.App, window, id, cwd string) {
 
 // out returns one terminal's decoded output and exit recorded since mark, for window.
 func out(t *testing.T, app *wireapp.App, mark int, window, id string) (text string, exited bool, code int) {
-	var sb strings.Builder
-	for _, ev := range app.Events.Since(mark, appevent.ChannelTerminal) {
-		var te terminal.Event
-		ev.Decode(t, &te)
-		if te.TerminalID != id || ev.Window != window {
-			continue
-		}
-		if te.Data != "" {
-			raw, _ := base64.StdEncoding.DecodeString(te.Data)
-			sb.Write(raw)
-		}
-		if te.Exited {
-			exited = true
-			if te.ExitCode != nil {
-				code = *te.ExitCode
-			}
-		}
-	}
-	return sb.String(), exited, code
+	return app.TerminalOutput(t, mark, appevent.ChannelTerminal, window, id)
 }
 
 // waitMatch waits until the terminal's output matches re and returns the first submatch set.
