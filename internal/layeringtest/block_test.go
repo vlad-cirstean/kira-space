@@ -28,9 +28,9 @@ var fixture = layeringtest.BlockRules{
 	Composes:    func(file, _ string) bool { return file == "app/app.go" },
 }
 
-// A mixed folder names its files, a helper or shared file imports only helpers, only a composing file
-// outside the block imports it, and a table counts in a string literal as much as through its Go
-// name.
+// A mixed folder names its files, a helper or shared file imports only helpers, only a composing
+// file outside the block imports it, and a table counts in a string literal as much as through its
+// Go name.
 func TestViolations(t *testing.T) {
 	got, err := layeringtest.Violations(fixture)
 	if err != nil {
@@ -128,7 +128,8 @@ func TestViolationsOfNaming(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// A subject outside a mixed folder is its folder, so both calls and the unlisted file read "core".
+	// A subject outside a mixed folder is its folder, so both calls and the unlisted file read
+	// "core".
 	want := []string{"core -> block", "core -> block/block.go#Check", "core -> block/block.go#Rule"}
 	if !slices.Equal(got, want) {
 		t.Errorf("violations = %q, want %q", got, want)

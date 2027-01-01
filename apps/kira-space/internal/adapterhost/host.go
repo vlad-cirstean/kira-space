@@ -26,7 +26,8 @@ type OpSpec struct {
 	Kind         string // a model.OpKind value
 	OpID         string
 	TabID        *string
-	// Incognito rides op:start so the operation log skips persisting but still emits the live update.
+	// Incognito rides op:start so the operation log skips persisting but still emits the live
+	// update.
 	Incognito bool
 	// DelayMs is preconnect only: the configured wait, so the panel can count it down.
 	DelayMs int
@@ -460,8 +461,9 @@ func (h *Host) CancelOpsOnAdapter(adapter adapters.Adapter) {
 	}
 }
 
-// Subscribe returns a channel of every op's start and end and an unsubscribe func. The caller reads the channel until it closes (after unsubscribe it
-// flushes the queue first); a reader that stops early parks the drain goroutine.
+// Subscribe returns a channel of every op's start and end and an unsubscribe func. The caller reads
+// the channel until it closes (after unsubscribe it flushes the queue first); a reader that stops
+// early parks the drain goroutine.
 func (h *Host) Subscribe() (<-chan OpEvent, func()) {
 	sub := newEventSub()
 	unsubscribe := h.events.Subscribe(sub.deliver)
