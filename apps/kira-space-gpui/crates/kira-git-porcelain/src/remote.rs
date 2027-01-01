@@ -54,15 +54,26 @@ fn scp_form(raw: &str) -> Option<(String, String)> {
     Some((host.to_owned(), path.to_owned()))
 }
 
-fn url_form(raw: &str) -> Option<(String, String)> {
+/// A URL with an authority, split by the rules of Go's `net/url`.
+#[derive(Debug)]
+pub struct Url<'a> {
+    /// As written; empty for `//host/path`.
+    pub scheme: &'a str,
+    /// What stands before the last `@`, still escaped; `Some` even when empty.
+    pub userinfo: Option<&'a str>,
+    /// Without its port, decoded.
+    pub host: String,
+    /// Decoded.
+    pub path: String,
+}
+
+/// `None` for text Go's parser refuses and for a URL without `//`.
+pub fn parse_url(raw: &str) -> Option<Url<'_>> {
     let (rest, fragment) = raw.split_once('#').unwrap_or((raw, ""));
     if rest.bytes().any(|b| b.is_ascii_control()) {
         return None;
     }
     let (scheme, rest) = split_scheme(rest)?;
-    if scheme.eq_ignore_ascii_case("file") {
-        return None;
-    }
     let rest = rest.split_once('?').map_or(rest, |(rest, _)| rest);
     // Without `//` there is no host, and `///` after no scheme is a path.
     if scheme.is_empty() && rest.starts_with("///") {
@@ -70,19 +81,29 @@ fn url_form(raw: &str) -> Option<(String, String)> {
     }
     let rest = rest.strip_prefix("//")?;
     let (authority, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
-    let host = match authority.rsplit_once('@') {
+    let (userinfo, host) = match authority.rsplit_once('@') {
         Some((user, host)) => {
             if !user.bytes().all(userinfo_byte) || !escapes_valid(user) {
                 return None;
             }
-            host
+            (Some(user), host)
         }
-        None => authority,
+        None => (None, authority),
     };
     if !escapes_valid(path) || !escapes_valid(fragment) {
         return None;
     }
-    Some((host_name(host)?, decoded(path)))
+    Some(Url {
+        scheme,
+        userinfo,
+        host: host_name(host)?,
+        path: decoded(path),
+    })
+}
+
+fn url_form(raw: &str) -> Option<(String, String)> {
+    let url = parse_url(raw)?;
+    (!url.scheme.eq_ignore_ascii_case("file")).then_some((url.host, url.path))
 }
 
 /// An empty scheme is a URL without one; `None` is a leading colon.
@@ -103,9 +124,19 @@ fn userinfo_byte(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || b"-._:~!$&'()*+,;=%@".contains(&byte)
 }
 
-/// The host without its port. A name with `:` left, an IPv6 address included, is refused by the
-/// caller.
+/// The host without its port. A bracketed IPv6 address keeps its colons, so [`key`] refuses it.
 fn host_name(host: &str) -> Option<String> {
+    if let Some(inner) = host.strip_prefix('[') {
+        let (address, port) = inner.split_once(']')?;
+        let port_ok = port.is_empty()
+            || port
+                .strip_prefix(':')
+                .is_some_and(|p| p.bytes().all(|b| b.is_ascii_digit()));
+        let address_ok = address
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() || b":.%".contains(&b));
+        return (port_ok && address_ok).then(|| format!("[{address}]"));
+    }
     let name = match host.rfind(':') {
         Some(at) if host[at + 1..].bytes().all(|b| b.is_ascii_digit()) => &host[..at],
         Some(_) => return None,
