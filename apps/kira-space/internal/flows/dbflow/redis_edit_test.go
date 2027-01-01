@@ -71,7 +71,7 @@ func TestRedisEditKeepsTTLAndNeverResurrects(t *testing.T) {
 	}
 	var gone *wirestream.DataError
 	if !errors.As(err, &gone) {
-		t.Fatalf("expired-key error %T, want *wirestream.DataError", err)
+		t.Fatalf("expired-key error %T, want *flowharness.DataError", err)
 	}
 	app.Contract(t, "studio-redis-edit", "mutate:expiredError", gone, contractMask)
 	if n, _ := second.Exists(ctx, "flow:gone").Result(); n != 0 {
@@ -127,7 +127,7 @@ func TestRedisKeyTypesReadAndRefuseEdit(t *testing.T) {
 		if c.typ == "hash" {
 			var derr *wirestream.DataError
 			if !errors.As(err, &derr) {
-				t.Fatalf("hash refusal %T, want *wirestream.DataError", err)
+				t.Fatalf("hash refusal %T, want *flowharness.DataError", err)
 			}
 			app.Contract(t, "studio-redis-edit", "mutate:typeError", derr, contractMask)
 		}
