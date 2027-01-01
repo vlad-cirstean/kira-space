@@ -41,10 +41,8 @@ pub const MAX_FILE_BYTES: usize = 1 << 20;
 
 /// Identifies a file's text for conflict checks; empty for no file.
 pub fn text_hash(text: &[u8]) -> String {
-    use sha2::{Digest as _, Sha256};
-
     if text.is_empty() {
         return String::new();
     }
-    format!("{:x}", Sha256::digest(text))
+    kira_base::digest::sha256_hex(text)
 }

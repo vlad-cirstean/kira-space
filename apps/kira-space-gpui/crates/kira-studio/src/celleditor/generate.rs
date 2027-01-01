@@ -72,7 +72,7 @@ impl Generator {
         match self {
             Self::Uuid => new_uuid(),
             Self::Ulid => ulid(now_ms),
-            Self::Token => random::<16>().iter().map(|b| format!("{b:02x}")).collect(),
+            Self::Token => kira_base::digest::hex(&random::<16>()),
             Self::Now => match format {
                 CellFormat::EpochSeconds => now_ms.div_euclid(1000).to_string(),
                 CellFormat::EpochMillis => now_ms.to_string(),

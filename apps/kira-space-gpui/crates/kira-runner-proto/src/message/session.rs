@@ -110,11 +110,7 @@ impl SpawnSpec {
     /// Identifies the spec without exposing its environment.
     pub fn digest(&self) -> Result<String, ProtoError> {
         let sum = Sha256::digest(codec::encode(self)?);
-        Ok(sum
-            .iter()
-            .take(8)
-            .map(|byte| format!("{byte:02x}"))
-            .collect())
+        Ok(kira_base::digest::hex(&sum[..8]))
     }
 }
 

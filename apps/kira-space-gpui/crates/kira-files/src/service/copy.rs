@@ -40,7 +40,7 @@ impl Service {
     pub fn hash(&self, name: &Path) -> Result<String, FileError> {
         let (file, _) = self.open(name)?;
         let sum = digest(file).map_err(|e| FileError::io("hash", name, e))?;
-        Ok(sum.iter().map(|byte| format!("{byte:02x}")).collect())
+        Ok(kira_base::digest::hex(&sum))
     }
 
     /// Copies the tree at `from` to `to` of `dst` through `<to>.tmp` (rule 10).

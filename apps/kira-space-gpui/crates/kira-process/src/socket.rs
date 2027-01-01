@@ -38,11 +38,7 @@ impl Tokens {
             return String::new();
         };
         mac.update(id.as_bytes());
-        mac.finalize()
-            .into_bytes()
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect()
+        kira_base::digest::hex(&mac.finalize().into_bytes())
     }
 
     /// Whether `token` is `token_for(id)`, compared in constant time.

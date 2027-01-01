@@ -84,8 +84,6 @@ pub fn encode_from_text(format: CellFormat, text: &str, previous: &str) -> Strin
     } else {
         String::new()
     };
-    for byte in text.bytes() {
-        out.push_str(&format!("{byte:02x}"));
-    }
+    out.push_str(&kira_base::digest::hex(text.as_bytes()));
     out
 }
