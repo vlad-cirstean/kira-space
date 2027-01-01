@@ -8,21 +8,21 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentnotify"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentnotify"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeclock"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // agentTab imports a repo "proj" and opens a Claude Code tab in it.
-func agentTab(t *testing.T, app *flowharness.App, id string) (cwd string) {
+func agentTab(t *testing.T, app *wireapp.App, id string) (cwd string) {
 	t.Helper()
 	repo := app.NewRepo("proj")
 	repo.Commit("base", map[string]string{"a.txt": "a\n"})
@@ -33,6 +33,7 @@ func agentTab(t *testing.T, app *flowharness.App, id string) (cwd string) {
 
 func TestStopNotifies(t *testing.T) {
 	app, sink := newApp(t)
+	window := app.FirstWindow()
 	cwd := agentTab(t, app, "tab-1")
 	stop(t, app, "tab-1", cwd, "Done.\nI fixed the login bug.")
 	n := sink.only(t)
@@ -73,8 +74,7 @@ func TestIgnoredNotifications(t *testing.T) {
 }
 
 func TestWakeArmedStopSilent(t *testing.T) {
-	app, sink := newApp(t)
-	setCooldown(t, time.Millisecond)
+	app, sink := newApp(t, setCooldown(time.Millisecond))
 	cwd := agentTab(t, app, "tab-1")
 	hook(t, app, "tab-1", `{"hook_event_name":"PreToolUse","tool_name":"Monitor","tool_use_id":"u"}`)
 	stop(t, app, "tab-1", cwd, "waiting")
@@ -88,8 +88,7 @@ func TestWakeArmedStopSilent(t *testing.T) {
 
 // A Stop leaving background tasks running is not finished; the last Stop is.
 func TestFinishedWaitsForBackground(t *testing.T) {
-	app, sink := newApp(t)
-	setCooldown(t, time.Millisecond)
+	app, sink := newApp(t, setCooldown(time.Millisecond))
 	agentTab(t, app, "tab-1")
 	raw, err := os.ReadFile(filepath.Join("testdata", "background-stops.jsonl"))
 	if err != nil {
@@ -107,16 +106,15 @@ func TestFinishedWaitsForBackground(t *testing.T) {
 }
 
 func TestFocusedAppSkipsFinished(t *testing.T) {
-	app, sink := newApp(t)
-	setCooldown(t, time.Millisecond)
+	app, sink := newApp(t, setCooldown(time.Millisecond))
 	cwd := agentTab(t, app, "tab-1")
 
-	app.WindowMgr.SetAppFocused(true)
+	app.WindowMgr.Focus(t, app.FirstWindow())
 	stop(t, app, "tab-1", cwd, "a")
 	sink.none(t)
 
 	time.Sleep(5 * time.Millisecond)
-	app.WindowMgr.SetAppFocused(false)
+	app.Focus.Blur()
 	stop(t, app, "tab-1", cwd, "b")
 	if len(sink.all()) != 1 {
 		t.Fatalf("notes = %+v, want one once the app is blurred", sink.all())
@@ -124,8 +122,7 @@ func TestFocusedAppSkipsFinished(t *testing.T) {
 }
 
 func TestFocusedTabSuppresses(t *testing.T) {
-	app, sink := newApp(t)
-	setCooldown(t, time.Millisecond)
+	app, sink := newApp(t, setCooldown(time.Millisecond))
 	cwd := agentTab(t, app, "tab-1")
 	needsInput := func() {
 		hook(t, app, "tab-1", `{"hook_event_name":"Notification","notification_type":"permission_prompt","cwd":`+quote(cwd)+`,"message":"allow?"}`)
@@ -135,7 +132,7 @@ func TestFocusedTabSuppresses(t *testing.T) {
 	needsInput()
 	sink.none(t)
 
-	app.WindowMgr.SetAppFocused(true)
+	app.WindowMgr.Focus(t, app.FirstWindow())
 	focus(t, app, bridge.ReportFocusArgs{Focused: true, Module: "terminal", ActiveTerminalID: "tab-2"})
 	needsInput()
 	if len(sink.all()) != 1 {
@@ -151,8 +148,7 @@ func TestFocusedTabSuppresses(t *testing.T) {
 }
 
 func TestCooldown(t *testing.T) {
-	app, sink := newApp(t)
-	setCooldown(t, 300*time.Millisecond)
+	app, sink := newApp(t, setCooldown(300*time.Millisecond))
 	cwd := agentTab(t, app, "tab-1")
 	stop(t, app, "tab-1", cwd, "one")
 	stop(t, app, "tab-1", cwd, "two")
@@ -167,8 +163,7 @@ func TestCooldown(t *testing.T) {
 }
 
 func TestPrefsToggles(t *testing.T) {
-	app, sink := newApp(t)
-	setCooldown(t, time.Millisecond)
+	app, sink := newApp(t, setCooldown(time.Millisecond))
 	cwd := agentTab(t, app, "tab-1")
 	needs := `{"hook_event_name":"Notification","notification_type":"elicitation_dialog","message":"pick one"}`
 	pause := func() { time.Sleep(5 * time.Millisecond) }
@@ -204,15 +199,25 @@ func TestPrefsToggles(t *testing.T) {
 	}
 
 	app.Restart()
-	sink2 := &recSink{}
-	app.W.AgentNotify.SetSink(sink2)
+	app.Focus.Blur()
+	sink2 := newSink(app)
 	cwd = agentTab2(t, app, "tab-2")
 	stop(t, app, "tab-2", cwd, "x")
 	sink2.none(t)
 }
 
+// tracked reports whether the tracker holds a session record for the terminal.
+func tracked(t *testing.T, app *wireapp.App, terminalID string) bool {
+	t.Helper()
+	state, err := app.Test.TrackerState(ctx, testseam.TrackerStateArgs{TerminalID: terminalID})
+	if err != nil {
+		t.Fatalf("TrackerState: %v", err)
+	}
+	return state.Found
+}
+
 // agentTab2 opens a tab in the imported "proj" after a restart.
-func agentTab2(t *testing.T, app *flowharness.App, id string) string {
+func agentTab2(t *testing.T, app *wireapp.App, id string) string {
 	t.Helper()
 	cwd := app.Work + "/proj"
 	openAgent(t, app, id, cwd)
@@ -220,13 +225,12 @@ func agentTab2(t *testing.T, app *flowharness.App, id string) string {
 }
 
 func TestAdeManualSessionNote(t *testing.T) {
-	app, sink := newApp(t, flowharness.WithTrackerGrace(time.Second))
+	app, sink := newApp(t, wireapp.WithTrackerGrace(time.Second), setCooldown(time.Millisecond))
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "sleep"}}})
-	setCooldown(t, time.Millisecond)
 	task, rec := adeTask(t, app)
 	launch := app.LaunchAgentOn(t, task.ID, rec.ID, "feat/api-work")
 	openAgent2(t, app, launch)
-	testx.WaitUntil(t, waitFor, func() bool { _, ok := app.W.Tracker.RecordOf(launch.TerminalID); return ok })
+	testx.WaitUntil(t, waitFor, func() bool { return tracked(t, app, launch.TerminalID) })
 
 	stop(t, app, launch.TerminalID, launch.Cwd, "step done")
 	finished := sink.ofKind(agentnotify.KindFinished)
@@ -241,15 +245,16 @@ func TestAdeManualSessionNote(t *testing.T) {
 
 func TestClickRevealsTerminal(t *testing.T) {
 	app, sink := newApp(t)
+	window := app.FirstWindow()
 	// The fake claude must outlive the click, else the terminal leaves the registry.
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: filepath.Join(app.Root, "never")}}})
 	cwd := agentTab(t, app, "tab-1")
 	stop(t, app, "tab-1", cwd, "x")
 	n := sink.only(t)
 	mark := app.Events.Mark()
-	app.W.NotificationClick(map[string]any{"terminalId": n.TerminalID, "windowKey": n.WindowKey, "kind": string(n.Kind)})
+	click(t, app, n)
 
-	if got := app.WindowMgr.Focused; len(got) != 1 || got[0] != window {
+	if got := app.Focus.Keys(); len(got) != 1 || got[0] != window {
 		t.Fatalf("focused windows = %v, want [%s]", got, window)
 	}
 	evs := app.Events.Since(mark, bridge.ChannelAgentRevealTerminal)
@@ -265,13 +270,13 @@ func TestClickRevealsTerminal(t *testing.T) {
 }
 
 func TestClickRevealsAdeSession(t *testing.T) {
-	app, sink := newApp(t, flowharness.WithTrackerGrace(time.Second))
+	app, sink := newApp(t, wireapp.WithTrackerGrace(time.Second), setCooldown(time.Millisecond))
+	window := app.FirstWindow()
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "sleep"}}})
-	setCooldown(t, time.Millisecond)
 	task, rec := adeTask(t, app)
 	launch := app.LaunchAgentOn(t, task.ID, rec.ID, "feat/api-work")
 	openAgent2(t, app, launch)
-	testx.WaitUntil(t, waitFor, func() bool { _, ok := app.W.Tracker.RecordOf(launch.TerminalID); return ok })
+	testx.WaitUntil(t, waitFor, func() bool { return tracked(t, app, launch.TerminalID) })
 	stop(t, app, launch.TerminalID, launch.Cwd, "x")
 	finished := sink.ofKind(agentnotify.KindFinished)
 	if len(finished) != 1 {
@@ -280,7 +285,7 @@ func TestClickRevealsAdeSession(t *testing.T) {
 	n := finished[0]
 
 	mark := app.Events.Mark()
-	app.W.NotificationClick(map[string]any{"terminalId": n.TerminalID, "windowKey": n.WindowKey, "recordId": n.RecordID})
+	click(t, app, n)
 	evs := app.Events.Since(mark, adewire.ChannelOpenSession)
 	if len(evs) != 1 || evs[0].Window != window {
 		t.Fatalf("open-session events = %+v, want one addressed to %s", evs, window)
@@ -289,12 +294,25 @@ func TestClickRevealsAdeSession(t *testing.T) {
 }
 
 func TestClickRevealsTask(t *testing.T) {
-	app, _ := newApp(t)
-	app.W.Windows.Add(window, 0, nil, func() {})
-	task, _ := adeTask(t, app)
-	n := agentnotify.Note{TaskID: task.ID, WindowKey: window, Kind: agentnotify.KindFinished}
+	app, sink := newApp(t, wireapp.WithTrackerGrace(time.Second), setCooldown(time.Millisecond))
+	claude(app, map[string][]fakeagent.Action{"*": {{Name: "sleep"}}})
+	window := app.FirstWindow()
+	task, rec := adeTask(t, app)
+	launch := app.LaunchAgentOn(t, task.ID, rec.ID, "feat/api-work")
+	openAgent2(t, app, launch)
+	testx.WaitUntil(t, waitFor, func() bool { return tracked(t, app, launch.TerminalID) })
+	stop(t, app, launch.TerminalID, launch.Cwd, "x")
+	finished := sink.ofKind(agentnotify.KindFinished)
+	if len(finished) != 1 {
+		t.Fatalf("finished notes = %+v, want one", finished)
+	}
+	n := finished[0]
+	// With its session closed, the note has only its task to show.
+	if err := app.W.Terminal.Close(terminal.CloseArgs{TerminalID: launch.TerminalID}); err != nil {
+		t.Fatal(err)
+	}
 	mark := app.Events.Mark()
-	app.W.NotificationClick(map[string]any{"taskId": n.TaskID, "windowKey": n.WindowKey, "kind": string(n.Kind)})
+	click(t, app, n)
 	evs := app.Events.Since(mark, bridge.ChannelAgentRevealTask)
 	if len(evs) != 1 || evs[0].Window != window {
 		t.Fatalf("reveal events = %+v, want one addressed to %s", evs, window)
@@ -327,9 +345,9 @@ func TestSendTest(t *testing.T) {
 	}
 }
 
-func smartRun(t *testing.T, app *flowharness.App) string {
+func smartRun(t *testing.T, app *wireapp.App) string {
 	t.Helper()
-	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
+	rec, err := app.W.CustomScripts.Create(scripts.CreateArgs{Fields: scripts.CustomScriptFields{
 		Name: "ask", Kind: scripts.KindSmart, Command: "say hi", Color: "blue",
 	}})
 	if err != nil {
@@ -395,7 +413,6 @@ func TestAutomationQuietCases(t *testing.T) {
 	})
 	t.Run("focused run", func(t *testing.T) {
 		app, sink := newApp(t)
-		app.W.Windows.Add(window, 0, nil, func() {})
 		gate := filepath.Join(app.Root, "gate")
 		claude(app, map[string][]fakeagent.Action{"*": {{Name: "done", WaitFile: gate}}})
 		id := smartRun(t, app)
@@ -409,12 +426,12 @@ func TestAutomationQuietCases(t *testing.T) {
 	})
 }
 
-func fakeEntries(app *flowharness.App) []os.DirEntry {
+func fakeEntries(app *wireapp.App) []os.DirEntry {
 	es, _ := os.ReadDir(app.FakeDir)
 	return es
 }
 
-func waitScriptState(t *testing.T, app *flowharness.App, id, state string) {
+func waitScriptState(t *testing.T, app *wireapp.App, id, state string) {
 	t.Helper()
 	testx.WaitUntil(t, waitFor, func() bool {
 		r, err := app.W.ScriptRuns.Get(scriptruns.IDArgs{ID: id})
@@ -424,13 +441,13 @@ func waitScriptState(t *testing.T, app *flowharness.App, id, state string) {
 
 func TestClickRevealsScriptRun(t *testing.T) {
 	app, sink := newApp(t)
-	app.W.Windows.Add(window, 0, nil, func() {})
+	window := app.FirstWindow()
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "failed"}}})
 	id := smartRun(t, app)
 	testx.WaitUntil(t, waitFor, func() bool { return len(sink.all()) > 0 })
 	n := sink.only(t)
 	mark := app.Events.Mark()
-	app.W.NotificationClick(map[string]any{"scriptRunId": n.ScriptRunID, "windowKey": n.WindowKey, "kind": string(n.Kind)})
+	click(t, app, n)
 	evs := app.Events.Since(mark, bridge.ChannelAgentRevealScriptRun)
 	if len(evs) != 1 || evs[0].Window != window {
 		t.Fatalf("reveal events = %+v, want one addressed to %s", evs, window)
@@ -442,9 +459,9 @@ func TestClickRevealsScriptRun(t *testing.T) {
 	}
 }
 
-func recurring(t *testing.T, app *flowharness.App, command string, confirm bool) string {
+func recurring(t *testing.T, app *wireapp.App, command string, confirm bool) string {
 	t.Helper()
-	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
+	rec, err := app.W.CustomScripts.Create(scripts.CreateArgs{Fields: scripts.CustomScriptFields{
 		Name: "tick", Kind: scripts.KindScript, Command: command, Color: "blue",
 		Schedule: &scripts.Schedule{Cron: "* * * * *", Timezone: "UTC", Enabled: true, Confirm: confirm},
 	}})
@@ -454,7 +471,7 @@ func recurring(t *testing.T, app *flowharness.App, command string, confirm bool)
 	return rec.ID
 }
 
-func scheduledStates(t *testing.T, app *flowharness.App, scriptID string) []string {
+func scheduledStates(t *testing.T, app *wireapp.App, scriptID string) []string {
 	t.Helper()
 	runs, err := app.W.ScriptRuns.List(scriptruns.ListArgs{Limit: 50})
 	if err != nil {
@@ -471,7 +488,7 @@ func scheduledStates(t *testing.T, app *flowharness.App, scriptID string) []stri
 
 func TestRecurringScriptNotifies(t *testing.T) {
 	start := time.Date(2030, 1, 7, 8, 59, 30, 0, time.UTC)
-	fire := func(t *testing.T, clock *fakeclock.Clock) {
+	fire := func(t *testing.T, clock *wireapp.Clock) {
 		t.Helper()
 		if !clock.BlockUntil(1, waitFor) {
 			t.Fatal("the scheduler never armed a timer")
@@ -479,8 +496,8 @@ func TestRecurringScriptNotifies(t *testing.T) {
 		clock.Advance(30 * time.Second)
 	}
 	t.Run("failed posts", func(t *testing.T) {
-		clock := fakeclock.New(start)
-		app, sink := newApp(t, flowharness.WithClock(clock))
+		app, sink := newApp(t, wireapp.WithClock(start))
+		clock := app.Clock(testseam.ClockScheduler)
 		recurring(t, app, "exit 2", false)
 		fire(t, clock)
 		testx.WaitUntil(t, waitFor, func() bool { return len(sink.all()) > 0 })
@@ -497,8 +514,8 @@ func TestRecurringScriptNotifies(t *testing.T) {
 		{"waiting is quiet", "true", true, "waiting"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			clock := fakeclock.New(start)
-			app, sink := newApp(t, flowharness.WithClock(clock))
+			app, sink := newApp(t, wireapp.WithClock(start))
+			clock := app.Clock(testseam.ClockScheduler)
 			id := recurring(t, app, c.command, c.confirm)
 			fire(t, clock)
 			testx.WaitUntil(t, waitFor, func() bool {
@@ -510,8 +527,8 @@ func TestRecurringScriptNotifies(t *testing.T) {
 		})
 	}
 	t.Run("skipped is quiet", func(t *testing.T) {
-		clock := fakeclock.New(start)
-		app, sink := newApp(t, flowharness.WithClock(clock))
+		app, sink := newApp(t, wireapp.WithClock(start))
+		clock := app.Clock(testseam.ClockScheduler)
 		id := recurring(t, app, "sleep 30", false)
 		fire(t, clock)
 		testx.WaitUntil(t, waitFor, func() bool { return len(scheduledStates(t, app, id)) == 1 })
@@ -548,8 +565,11 @@ func TestNotifyFocusMatrix(t *testing.T) {
 			for _, v := range views {
 				t.Run(string(kind)+"/app focused "+strconv.FormatBool(appFocused)+"/"+v.name, func(t *testing.T) {
 					app, sink := newApp(t)
+					window := app.FirstWindow()
 					cwd := agentTab(t, app, "tab-1")
-					app.WindowMgr.SetAppFocused(appFocused)
+					if appFocused {
+						app.WindowMgr.Focus(t, app.FirstWindow())
+					}
 					if v.f != nil {
 						focus(t, app, *v.f)
 					}
@@ -574,8 +594,7 @@ func TestNotifyFocusMatrix(t *testing.T) {
 // J-NOTE-011: a Monitor wait and background tasks hold back the finished note until the real
 // finish.
 func TestFinishedHeldAcrossMonitorWaits(t *testing.T) {
-	app, sink := newApp(t)
-	setCooldown(t, time.Millisecond)
+	app, sink := newApp(t, setCooldown(time.Millisecond))
 	cwd := agentTab(t, app, "tab-1")
 	for i := range 3 {
 		hook(t, app, "tab-1", `{"hook_event_name":"PreToolUse","tool_name":"Monitor","tool_use_id":"u`+strconv.Itoa(i)+`"}`)
@@ -596,8 +615,8 @@ func TestFinishedHeldAcrossMonitorWaits(t *testing.T) {
 // J-NOTE-012: a click answers in the window owning the tab; task notes go to main.
 func TestClickFocusesOwningWindow(t *testing.T) {
 	app, sink := newApp(t)
-	const other = "w-other"
-	app.WindowMgr.Known[other] = true
+	other := app.OpenWindow(t)
+	app.Focus.Blur()
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: filepath.Join(app.Root, "never")}}})
 	repo := app.NewRepo("proj")
 	repo.Commit("base", map[string]string{"a.txt": "a\n"})
@@ -614,8 +633,8 @@ func TestClickFocusesOwningWindow(t *testing.T) {
 		t.Fatalf("note = %+v, want tab-other in %s", n, other)
 	}
 	mark := app.Events.Mark()
-	app.W.NotificationClick(map[string]any{"terminalId": n.TerminalID, "windowKey": n.WindowKey, "kind": string(n.Kind)})
-	if got := app.WindowMgr.Focused; len(got) != 1 || got[0] != other {
+	click(t, app, n)
+	if got := app.Focus.Keys(); len(got) != 1 || got[0] != other {
 		t.Fatalf("focused windows = %v, want [%s]", got, other)
 	}
 	evs := app.Events.Since(mark, bridge.ChannelAgentRevealTerminal)
