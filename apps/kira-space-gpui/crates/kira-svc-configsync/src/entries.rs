@@ -189,7 +189,7 @@ pub fn apply_agent_entries(
                 .entry(list)
                 .or_insert_with(|| permission_items(ours, list));
             if value.is_none() {
-                rules.retain(|have| have != rule);
+                *rules = rules.iter().filter(|have| *have != rule).cloned().collect();
             } else if !rules.iter().any(|have| have == rule) {
                 rules.push(rule.to_owned());
             }

@@ -169,10 +169,14 @@ pub fn encode(settings: &Settings) -> Result<String, String> {
 }
 
 pub fn save(home: &Path, settings: &Settings) -> Result<(), String> {
-    let text = encode(settings)?;
+    write_sync(home, FILE, &encode(settings)?)
+}
+
+/// Replaces one file of the sync folder whole.
+pub(crate) fn write_sync(home: &Path, name: &str, text: &str) -> Result<(), String> {
     Service::host()
         .write(
-            &sync_dir(home).join(FILE),
+            &sync_dir(home).join(name),
             text.as_bytes(),
             &WriteOptions::default(),
         )

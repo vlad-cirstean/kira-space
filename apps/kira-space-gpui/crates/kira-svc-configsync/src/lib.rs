@@ -4,8 +4,6 @@
 
 pub mod address;
 pub mod apply;
-#[cfg(test)]
-mod apply_tests;
 pub mod entries;
 pub mod error;
 pub mod gate;
@@ -14,14 +12,14 @@ pub mod manifest;
 pub mod merge;
 pub mod modules;
 pub mod plan;
-#[cfg(test)]
-mod recorded;
 pub mod repos;
 pub mod rows;
 pub mod schedule;
 pub mod sessions;
 pub mod settings;
 pub mod state;
+#[cfg(test)]
+mod tests;
 pub mod tree;
 mod value;
 pub mod words;

@@ -2,11 +2,11 @@
 
 use std::path::{Component, Path, PathBuf};
 
-use kira_files::{Kind, Service, WriteOptions};
+use kira_files::{Kind, Service};
 use serde::Deserialize;
 
 use crate::modules::SYNC_MODULES;
-use crate::settings::sync_dir;
+use crate::settings::{sync_dir, write_sync};
 use crate::state::{array, indented, object, quoted};
 
 pub const FILE: &str = "apply.json";
@@ -65,11 +65,7 @@ pub fn encode(journal: &Journal) -> Result<String, String> {
 }
 
 pub fn write(home: &Path, journal: &Journal) -> Result<(), String> {
-    let text = encode(journal)?;
-    Service::host()
-        .write(&path(home), text.as_bytes(), &WriteOptions::default())
-        .map(drop)
-        .map_err(|error| error.to_string())
+    write_sync(home, FILE, &encode(journal)?)
 }
 
 fn one_name(name: &str) -> bool {

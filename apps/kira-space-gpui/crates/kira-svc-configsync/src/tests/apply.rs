@@ -14,10 +14,10 @@ use tracing::{Event, Subscriber};
 use tracing_subscriber::Layer;
 use tracing_subscriber::layer::{Context, SubscriberExt as _};
 
+use super::recorded::{NOW, NoChecks, Repos, home, repo_set, shared, tree_of};
 use crate::apply::{self, HostWrite};
 use crate::journal;
 use crate::plan::{Env, build_plan};
-use crate::recorded::{NOW, NoChecks, Repos, home, repo_set, shared, tree_of};
 use crate::rows::{Choices, Plan, preview};
 use crate::settings;
 use crate::tree::SharedTree;
@@ -71,9 +71,10 @@ fn pulled() -> (tempfile::TempDir, SharedTree) {
 
 /// The home without what a failed apply may leave: its backup.
 fn state_of(dir: &Path) -> BTreeMap<String, String> {
-    let mut files = tree_of(dir);
-    files.retain(|path, _| !path.starts_with("backups"));
-    files
+    tree_of(dir)
+        .into_iter()
+        .filter(|(path, _)| !path.starts_with("backups"))
+        .collect()
 }
 
 #[derive(Clone, Copy)]
@@ -233,9 +234,11 @@ fn a_journal_that_points_elsewhere_is_refused_untouched() {
 #[derive(Clone, Default)]
 struct Capture(Arc<Mutex<String>>);
 
-struct Line<'a>(&'a mut String);
+/// One event's fields as text.
+#[derive(Default)]
+struct Seen(String);
 
-impl Visit for Line<'_> {
+impl Visit for Seen {
     fn record_debug(&mut self, field: &Field, value: &dyn Debug) {
         write!(self.0, " {}={value:?}", field.name()).ok();
     }
@@ -243,7 +246,9 @@ impl Visit for Line<'_> {
 
 impl<S: Subscriber> Layer<S> for Capture {
     fn on_event(&self, event: &Event<'_>, _: Context<'_, S>) {
-        event.record(&mut Line(&mut self.0.lock().unwrap()));
+        let mut seen = Seen::default();
+        event.record(&mut seen);
+        self.0.lock().unwrap().push_str(&seen.0);
     }
 }
 

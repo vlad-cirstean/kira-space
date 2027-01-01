@@ -46,8 +46,8 @@ impl Doc {
         self.apply(path, Step::Set(Value::sorted(value)))
     }
 
-    /// [`Self::set`] with the keys of `value` in the order it serializes them, for an entry a person
-    /// reads: a name first.
+    /// [`Self::set`] with the keys of `value` in the order it serializes them, for an entry a
+    /// person reads: a name first.
     pub fn set_in_order<T: serde::Serialize + ?Sized>(
         &mut self,
         path: &[String],

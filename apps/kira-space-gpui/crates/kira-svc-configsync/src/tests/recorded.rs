@@ -227,19 +227,23 @@ fn state_journal_and_settings_are_go_bytes() {
         let decoded = state::decode(expected.as_bytes());
         assert_eq!(state::encode(&decoded).unwrap(), expected);
     }
-    let dir = tempfile::tempdir().unwrap();
     for case in list(&recorded, "journal") {
-        let expected = text(case, "text").replace("/h/", &format!("{}/", dir.path().display()));
-        let path = journal::path(dir.path());
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(&path, &expected).unwrap();
-        let read = journal::read(dir.path());
-        // One case names a file no module syncs; such a journal is refused.
-        if expected.contains("<a>") || expected.contains("\\u003ca\\u003e") {
-            continue;
-        }
-        let read = read.unwrap().unwrap();
-        assert_eq!(journal::encode(&read).unwrap(), expected);
+        let input = &case["input"];
+        let files = input["files"].as_array().into_iter().flatten();
+        let written = journal::Journal {
+            state: text(input, "state").to_owned(),
+            backup: text(input, "backup").to_owned(),
+            commit: text(input, "commit").to_owned(),
+            applied_at: text(input, "appliedAt").to_owned(),
+            files: files
+                .map(|file| journal::JournalEntry {
+                    module: text(file, "module").to_owned(),
+                    file: text(file, "file").to_owned(),
+                    existed: file["existed"].as_bool().unwrap(),
+                })
+                .collect(),
+        };
+        assert_eq!(journal::encode(&written).unwrap(), text(case, "text"));
     }
     for case in list(&recorded, "settings") {
         let expected = text(case, "text");

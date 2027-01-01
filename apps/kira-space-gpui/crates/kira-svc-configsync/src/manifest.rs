@@ -24,11 +24,10 @@ fn integer(value: &Value) -> Option<i64> {
         Value::Null => Some(0),
         Value::Number(number) => number.as_i64().or_else(|| {
             let float = number.as_f64()?;
-            #[expect(
-                clippy::cast_possible_truncation,
-                reason = "checked to be whole and small"
-            )]
-            (float.fract() == 0.0 && float.abs() < 1e15).then_some(float as i64)
+            if float.fract() != 0.0 {
+                return None;
+            }
+            format!("{float:.0}").parse().ok()
         }),
         _ => None,
     }

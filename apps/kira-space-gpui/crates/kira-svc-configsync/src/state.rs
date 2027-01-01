@@ -4,12 +4,12 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use kira_base::json::{go_text, indent};
-use kira_files::{Service, WriteOptions};
+use kira_files::Service;
 use kira_wire::configsync::Problem;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::settings::sync_dir;
+use crate::settings::{sync_dir, write_sync};
 
 pub const FILE: &str = "state.json";
 
@@ -106,13 +106,5 @@ pub fn load(home: &Path) -> State {
 
 pub fn save(home: &Path, state: &State) -> Result<(), String> {
     let _held = kira_base::sync::lock(&LOCK);
-    let text = encode(state)?;
-    Service::host()
-        .write(
-            &sync_dir(home).join(FILE),
-            text.as_bytes(),
-            &WriteOptions::default(),
-        )
-        .map(drop)
-        .map_err(|error| error.to_string())
+    write_sync(home, FILE, &encode(state)?)
 }
