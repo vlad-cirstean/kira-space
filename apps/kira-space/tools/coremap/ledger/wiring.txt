@@ -5,9 +5,16 @@ apps/kira-space/cmd/genwire.TestUnsupportedTypeNamesItsPath: P1022 keep the gene
 apps/kira-space/cmd/kira-data.TestCallBeforeStartWaits: P1022 keep the Go data program stays and gates its start
 apps/kira-space/cmd/kira-data.TestFailedStartAnswersEveryCallAndQuits: P1022 keep the Go data program stays and gates its start
 apps/kira-space/cmd/kira-data.TestHomeAndLock: P1022 keep the Go data program stays and gates its start
+apps/kira-space/cmd/kira-data.TestKeyIsNeverMadeOverSealedValues: P1022 keep the Go data program reads the key for the core
 apps/kira-space/cmd/kira-data.TestKeyIsNeverWritten: P1022 keep the Go data program stays and gates its start
+apps/kira-space/cmd/kira-data.TestKeyIsReadBeforeStartOnly: P1022 keep the Go data program reads the key for the core
 apps/kira-space/cmd/kira-data.TestKeyOfAWrongLengthIsRefused: P1022 keep the Go data program stays and gates its start
+apps/kira-space/cmd/kira-data.TestKeyReadInProgressDoesNotBlockQuit: P1022 keep the Go data program reads the key for the core
+apps/kira-space/cmd/kira-data.TestKeyReadWritesNoKey: P1022 keep the Go data program reads the key for the core
+apps/kira-space/cmd/kira-data.TestKeyStatesCrossWithoutAKey: P1022 keep the Go data program reads the key for the core
+apps/kira-space/cmd/kira-data.TestKilledProgramIsTakenOver: P1022 keep the Go data program stays and takes over after a kill
 apps/kira-space/cmd/kira-data.TestStop: P1022 keep the Go data program stays and gates its start
+apps/kira-space/cmd/kira-data.TestStopDuringQuery: P1022 keep the Go data program stays and stops its runs
 apps/kira-space/cmd/kira-data.TestWithoutAKeySavingASecretFails: P1022 keep the Go data program stays and gates its start
 apps/kira-space/internal/bridge/channeltypes.TestEveryChannelHasARow: P1022 port
 apps/kira-space/internal/config.TestAcquireLock: P1018 ported kira-headless a_second_start_on_a_held_home_leaves
