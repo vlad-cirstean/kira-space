@@ -1,4 +1,5 @@
-//! Compares the crate with the answers recorded from the Go app, see `testdata/generator_test.go.txt`.
+//! Compares the crate with the answers recorded from the Go app, see
+//! `testdata/generator_test.go.txt`.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
