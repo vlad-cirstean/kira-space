@@ -60,6 +60,62 @@ pub struct ToolArgs {
     pub allowed: Vec<String>,
 }
 
+/// A tool's name in Kira's vocabulary, which is also Claude's.
+pub fn kira_tool_name(tool: &McpTool) -> String {
+    format!("mcp__{}__{}", tool.server, tool.tool)
+}
+
+/// The built-ins that exist, and the exact allow list: built-ins with Bash narrowed to the
+/// patterns, the chosen MCP tools, then the extra names, each once. Names are Kira's.
+pub fn tool_args(policy: &ToolPolicy) -> ToolArgs {
+    let narrowed = policy.builtins.iter().flat_map(|tool| {
+        if tool == "Bash" && !policy.bash_patterns.is_empty() {
+            let narrow = |pattern: &String| format!("Bash({pattern})");
+            policy.bash_patterns.iter().map(narrow).collect()
+        } else {
+            vec![tool.clone()]
+        }
+    });
+    let chosen = policy.mcp.iter().flat_map(|server| {
+        if server.all_tools {
+            return vec![format!("mcp__{}", server.server)];
+        }
+        let name = |tool: &String| {
+            kira_tool_name(&McpTool {
+                server: server.server.clone(),
+                tool: tool.clone(),
+            })
+        };
+        server.tools.iter().map(name).collect()
+    });
+    let mut allowed: Vec<String> = Vec::new();
+    for tool in narrowed.chain(chosen).chain(policy.extra.iter().cloned()) {
+        if !allowed.contains(&tool) {
+            allowed.push(tool);
+        }
+    }
+    ToolArgs {
+        tools: policy.builtins.clone(),
+        allowed,
+    }
+}
+
+/// The status word of a CLI's health report, from the text after its status mark.
+pub fn status_word(text: &str) -> &'static str {
+    let text = text.trim().to_lowercase();
+    if text.starts_with("connected") {
+        "connected"
+    } else if text.contains("needs") || text.contains("authenticat") {
+        "needsAuth"
+    } else if text.starts_with("failed") {
+        "failed"
+    } else if text.starts_with("pending") || text.starts_with("connecting") {
+        "pending"
+    } else {
+        "unknown"
+    }
+}
+
 /// MCP wiring in the provider's formats.
 pub trait McpHost: Send + Sync {
     fn mcp_config(&self, servers: &[McpServer]) -> Result<Vec<u8>, AgentError>;

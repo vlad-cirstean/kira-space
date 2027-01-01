@@ -11,6 +11,8 @@ pub enum ErrorKind {
     Unsupported,
     /// The provider a stored conversation ran under is not registered any more.
     Gone,
+    /// The caller left and the child of a run goes on without this process.
+    Detached,
     Failed,
 }
 
