@@ -200,6 +200,9 @@
       "roxmltree": {
         "reviewed": "2026-12-22"
       },
+      "rusqlite": {
+        "reviewed": "2027-01-01"
+      },
       "rustix": {
         "reviewed": "2026-12-31"
       },

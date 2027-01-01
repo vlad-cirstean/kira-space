@@ -65,3 +65,5 @@ Cross-plan resolutions for P1018, P1019 and P1020. They win over the plan text.
 15. P1020's opening commit has no `edit_yaml`: a signature needs a placeholder body, which `lint:skips` refuses
     (`unimplemented!`) or which would be a stub. The one P1020 writer writes `yaml/` before the code of `folder.rs` that
     edits: `edit_yaml(text: &str, edits: &[kira_wire::configfs::Edit]) -> Result<String, EditError>`.
+16. P1018's opening sets a database file's mode with `std::fs::set_permissions` in `kira-svc-store/src/open.rs`. P1020's
+    file guard bars `std::fs` in `kira-svc-*`: its writer lists that file, or gives `kira-files` the call and moves it.

@@ -701,6 +701,24 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bClock::(?:now|zone|locale)|kira_base::clock|\.clock\(\)\.(?:now|instant)/ },
   },
   {
+    id: 'sqlite-open',
+    rs: {
+      body: /\bConnection::open\w*\(/,
+      // Owns every database file of the Rust backend: pragmas, mode, steps.
+      notIn: /(?:^|\/)crates\/kira-svc-store\/src\//,
+    },
+    lib: { rs: /\bDb::open\(|\btestkit::fresh\(/ },
+  },
+  {
+    id: 'sql-text',
+    rs: {
+      // A statement written at its call, outside a crate's `sql.rs`.
+      body: /\.(?:prepare|prepare_cached|execute|execute_batch|query_row)\(\s*r?#*"/,
+      notIn:
+        /^(?!(?:.*\/)?crates\/kira-(?:assembly|service|svc-[^/]+)\/src\/)|(?:^|\/)crates\/kira-svc-store\/src\/|\/sql\.rs$/,
+    },
+  },
+  {
     id: 'tooltip-body',
     ts: {
       body: /<TooltipContent\b[^>]*>\s*<(?:div|dl|KeyValueList)\b/,

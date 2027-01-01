@@ -140,6 +140,18 @@ describe('Rust families', () => {
     ['crates/kira-editor/src/a.rs', 'fn go() {\n    el.on_click(f);\n}', ['gpui-hand-press:go']],
     ['crates/kira-x/src/a.rs', 'fn go() {\n    row.role(Role::TabList);\n}', ['gpui-hand-tabs:go']],
     ['crates/kira-ui/src/panel/a.rs', 'fn go() {\n    row.role(Role::TabList);\n}', []],
+    ['a.rs', 'fn db() {\n    Connection::open(path);\n}', ['sqlite-open:db']],
+    ['crates/kira-svc-store/src/a.rs', 'fn db() {\n    Connection::open(path);\n}', []],
+    [
+      'crates/kira-svc-tabs/src/a.rs',
+      'fn rows() {\n    tx.execute("DELETE FROM tabs", []);\n}',
+      ['sql-text:rows'],
+    ],
+    [
+      'crates/kira-svc-tabs/src/sql.rs',
+      'fn rows() {\n    tx.execute("DELETE FROM tabs", []);\n}',
+      [],
+    ],
     ['a.rs', 'fn prefix() {\n    value >>= 7;\n}', ['frame-prefix:prefix']],
     ['a.rs', 'fn prefix() {\n    let n = uvarint::read(from);\n}', []],
     ['crates/kira-base/src/uvarint.rs', 'fn prefix() {\n    value >>= 7;\n}', []],
