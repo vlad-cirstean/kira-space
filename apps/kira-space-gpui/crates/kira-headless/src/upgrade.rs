@@ -36,7 +36,7 @@ pub(crate) fn command(mut args: impl Iterator<Item = OsString>) -> ExitCode {
                 upgraded: stop_after(&document.upgrade),
                 ..Seams::default()
             };
-            match kira_assembly::open(&home, &seams) {
+            match kira_assembly::open(&home, crate::VERSION, &seams) {
                 Ok(_) => Ok(()),
                 Err(error) => Err((1, error.to_string())),
             }

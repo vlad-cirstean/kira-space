@@ -104,7 +104,7 @@ fn run(args: Args) -> Result<(), (u8, String)> {
         },
         ..Seams::default()
     };
-    let opened = match kira_assembly::open(&home, &seams) {
+    let opened = match kira_assembly::open(&home, VERSION, &seams) {
         Ok(opened) => opened,
         Err(held @ OpenError::Held) => {
             tracing::info!(scope = "startup", "{held}");

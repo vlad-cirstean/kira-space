@@ -53,12 +53,12 @@ pub struct Opened {
 }
 
 /// Locks the home at `home`, backs up and upgrades its databases, and reads the settings, whose
-/// log level holds from here on. Blocks; call it before
-/// [`start`], once the home's folders hold the log ([`ensure_layout`]).
-pub fn open(home: &Path, seams: &Seams) -> Result<Opened, OpenError> {
+/// log level holds from here on. `app_version` is the program's own, named in the backup. Blocks;
+/// call it before [`start`], once the home's folders hold the log ([`ensure_layout`]).
+pub fn open(home: &Path, app_version: &str, seams: &Seams) -> Result<Opened, OpenError> {
     let db = kira_svc_store::open_home(&kira_svc_store::Request {
         home,
-        app_version: env!("CARGO_PKG_VERSION"),
+        app_version,
         now: seams.clock.now().timestamp(),
         upgraded: seams.upgraded.as_ref(),
     })?;
@@ -151,7 +151,7 @@ mod tests {
         data.answer_later();
         let upstream = Some(Upstream::new(data.clone()));
         let home = tempfile::tempdir().unwrap();
-        let opened = open(home.path(), &Seams::default()).unwrap();
+        let opened = open(home.path(), "0.0.0", &Seams::default()).unwrap();
         let options = Options {
             upstream,
             ..Options::new(opened)
