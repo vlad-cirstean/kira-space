@@ -5179,6 +5179,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-svc-runner"
+version = "0.0.0"
+dependencies = [
+ "futures-util",
+ "kira-process",
+ "kira-runner-client",
+ "kira-runner-daemon",
+ "kira-runner-journal",
+ "kira-runner-proto",
+ "kira-svc-agents",
+ "rustix",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
 name = "kira-svc-secrets"
 version = "0.0.0"
 dependencies = [

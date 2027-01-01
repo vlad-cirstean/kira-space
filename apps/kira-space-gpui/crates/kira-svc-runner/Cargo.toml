@@ -1,0 +1,28 @@
+[package]
+name = "kira-svc-runner"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+futures-util.workspace = true
+kira-process.workspace = true
+kira-runner-client.workspace = true
+kira-runner-journal.workspace = true
+kira-runner-proto.workspace = true
+kira-svc-agents = { path = "../kira-svc-agents" }
+rustix = { workspace = true, features = ["process"] }
+tokio = { workspace = true, features = ["macros", "sync", "time"] }
+tokio-util.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+kira-runner-daemon.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true
+
+[package.metadata.kira]
+layer = "service"
