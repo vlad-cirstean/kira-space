@@ -311,12 +311,22 @@ impl Core {
                 Report::Window(state) => {
                     // A panic is one lost report.
                     if let Err(error) = guard("shell.window", || shell.window(state)) {
-                        tracing::error!(scope = "shell", code = error.code, "window report failed");
+                        tracing::error!(
+                            scope = "shell",
+                            code = error.code,
+                            error = %error.message,
+                            "window report failed"
+                        );
                     }
                 }
                 Report::Os(event) => {
                     if let Err(error) = guard("shell.os", || shell.os(event)) {
-                        tracing::error!(scope = "shell", code = error.code, "os report failed");
+                        tracing::error!(
+                            scope = "shell",
+                            code = error.code,
+                            error = %error.message,
+                            "os report failed"
+                        );
                     }
                 }
                 Report::Close(key, replier) => {
