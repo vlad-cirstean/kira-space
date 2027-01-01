@@ -19,6 +19,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::clock::{Clock, SystemClock, deadline};
 use crate::ctx::{Ctx, Shared};
+use crate::door::{Answering, Doors};
 use crate::error::{ServiceError, codes};
 use crate::host::{Host, HostSlot};
 use crate::runtime::{self, Running, Spawner};
@@ -50,6 +51,8 @@ pub struct Config {
     pub running: Running,
     /// The budget of a stop.
     pub grace: Duration,
+    /// Bound to this backend's door answerers; the Go program was started with a clone.
+    pub doors: Doors,
 }
 
 impl Default for Config {
@@ -62,6 +65,7 @@ impl Default for Config {
             clock: Arc::new(SystemClock),
             running: Running::default(),
             grace: STOP_GRACE,
+            doors: Doors::default(),
         }
     }
 }
@@ -98,6 +102,7 @@ struct Core {
     known: &'static [&'static str],
     upstream: Option<(Upstream, Pump)>,
     events: Events,
+    answering: Arc<Answering>,
     phase: watch::Sender<Phase>,
     /// Ends every call and stream.
     calls: CancellationToken,
@@ -124,21 +129,31 @@ pub fn start(config: Config) -> Result<Arc<dyn Backend>, BuildError> {
     }
     let runtime = runtime::build().map_err(|error| BuildError::Runtime(error.to_string()))?;
     let (events_tx, events) = async_channel::unbounded();
+    let (notices, noticed) = mpsc::unbounded_channel();
+    let program = config.upstream.as_ref().map(|upstream| upstream.0.clone());
     let upstream = config.upstream.map(|upstream| {
-        let pump = upstream.pump(events_tx.clone());
+        let pump = upstream.pump(events_tx.clone(), notices);
         (upstream, pump)
     });
     let (stop, stop_asked) = mpsc::unbounded_channel();
     let (reports, reported) = mpsc::unbounded_channel();
+    let shared = Arc::new(Shared {
+        spawner: Spawner::new(runtime.handle().clone()),
+        events: events_tx,
+        host: HostSlot::new(None),
+        closing: CancellationToken::new(),
+        clock: config.clock,
+        running: config.running,
+        program,
+    });
+    let answering = Arc::new(Answering {
+        shared: shared.clone(),
+        table: registry.doors,
+        token: CancellationToken::new(),
+    });
     let core = Arc::new(Core {
-        shared: Arc::new(Shared {
-            spawner: Spawner::new(runtime.handle().clone()),
-            events: events_tx,
-            host: HostSlot::new(None),
-            closing: CancellationToken::new(),
-            clock: config.clock,
-            running: config.running,
-        }),
+        shared,
+        answering: answering.clone(),
         methods: registry.methods,
         streams: registry.streams,
         shell: registry.shell,
@@ -174,6 +189,16 @@ pub fn start(config: Config) -> Result<Arc<dyn Backend>, BuildError> {
         }
     });
     core.shared.spawner.detached(core.clone().hear(reported));
+    config.doors.bind(&answering);
+    core.shared.spawner.detached({
+        let core = core.clone();
+        async move {
+            // A backend that does not start takes no notice.
+            if core.wait_ready("door", &core.calls).await.is_ok() {
+                core.answering.hear(noticed).await;
+            }
+        }
+    });
 
     let ends = core.clone();
     std::thread::Builder::new()
@@ -466,6 +491,7 @@ impl Core {
         if quit {
             self.exit_app(left()).await;
         }
+        self.answering.token.cancel();
         // The app's handle goes, with what it may hold; a late host call finds the app closing.
         self.shared.closing.cancel();
         self.shared.host.send_replace(None);
@@ -591,7 +617,9 @@ impl Core {
                 StreamName::GitGraph => "git graph stream",
             };
             let _entry = core.shared.running.enter(what);
-            if core.wait_ready(what, &token).await.is_err() {
+            // Not the stream's own token: one closed during the start still gets its handler,
+            // which reads what was sent.
+            if core.wait_ready(what, &core.calls).await.is_err() {
                 return;
             }
             let ctx = core.ctx(token);

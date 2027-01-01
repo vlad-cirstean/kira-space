@@ -10,9 +10,11 @@ use kira_backend::is_door_call;
 use kira_backend::message::StreamName;
 use kira_wire::{Json, Method};
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 
 use crate::args::Args;
 use crate::ctx::Ctx;
+use crate::door::DoorTable;
 use crate::error::ServiceError;
 use crate::shell::Shell;
 use crate::stream::ServerStream;
@@ -48,7 +50,8 @@ pub enum BuildError {
     Twice(String),
     /// The name belongs to a data service, which the Go program serves.
     DataService(String),
-    /// Door methods are the Go program's to call, never the app's.
+    /// Door methods are the Go program's to call, never the app's; and only a door is taken as
+    /// one.
     Door(String),
     TwoShells,
     /// A handler of another service than the one registering.
@@ -61,7 +64,7 @@ impl std::fmt::Display for BuildError {
         match self {
             Self::Twice(name) => write!(f, "{name} is registered twice"),
             Self::DataService(name) => write!(f, "{name} belongs to a data service"),
-            Self::Door(name) => write!(f, "{name} is a door method"),
+            Self::Door(name) => write!(f, "{name} is a door method, or is none"),
             Self::TwoShells => f.write_str("two services provide the shell"),
             Self::Foreign(name) => write!(f, "{name} is registered by another service"),
             Self::Runtime(why) => write!(f, "start the backend runtime: {why}"),
@@ -87,6 +90,7 @@ pub struct Registry {
     data: &'static [&'static str],
     pub(crate) methods: HashMap<&'static str, MethodHandler>,
     pub(crate) streams: Vec<(StreamName, StreamHandler)>,
+    pub(crate) doors: DoorTable,
     pub(crate) shell: Option<Arc<dyn Shell>>,
     pub(crate) error: Option<BuildError>,
 }
@@ -98,6 +102,7 @@ impl Registry {
             data,
             methods: HashMap::new(),
             streams: Vec::new(),
+            doors: DoorTable::default(),
             shell: None,
             error: None,
         }
@@ -168,6 +173,56 @@ impl Registry {
             return self.fail(BuildError::Twice(format!("{name:?} stream")));
         }
         self.streams.push((name, erased));
+    }
+
+    /// Answers the Go program's door call `method`. The app cannot call it.
+    pub fn door<S, A, R, F, Fut>(&mut self, method: Method<A, R>, handler: F)
+    where
+        S: Service,
+        A: DeserializeOwned + Send + 'static,
+        R: Serialize + Send + 'static,
+        F: Fn(Arc<S>, Ctx, A) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<R, ServiceError>> + Send + 'static,
+    {
+        let name = method.name();
+        let Some(service) = self.door_taker::<S>(name) else {
+            return;
+        };
+        let added = self
+            .doors
+            .call(method, move |ctx, args| handler(service.clone(), ctx, args));
+        if !added {
+            self.fail(BuildError::Twice(name.into()));
+        }
+    }
+
+    /// Takes the Go program's notice `channel`. Notices are handled one at a time in the order
+    /// sent; none reaches a window.
+    pub fn door_channel<S, A, F, Fut>(&mut self, channel: Method<A, ()>, handler: F)
+    where
+        S: Service,
+        A: DeserializeOwned + Send + 'static,
+        F: Fn(Arc<S>, Ctx, A) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<(), ServiceError>> + Send + 'static,
+    {
+        let Some(service) = self.door_taker::<S>(channel.name()) else {
+            return;
+        };
+        self.doors.notice(channel, move |ctx, args| {
+            handler(service.clone(), ctx, args)
+        });
+    }
+
+    fn door_taker<S: Service>(&mut self, name: &str) -> Option<Arc<S>> {
+        if !is_door_call(name) {
+            self.fail(BuildError::Door(name.into()));
+            return None;
+        }
+        let service = self.current::<S>();
+        if service.is_none() {
+            self.fail(BuildError::Foreign(name.into()));
+        }
+        service
     }
 
     /// Makes `shell` the one that hears about windows and quit.

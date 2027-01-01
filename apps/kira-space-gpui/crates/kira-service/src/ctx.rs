@@ -5,7 +5,7 @@ use std::future::Future;
 use std::sync::Arc;
 
 use kira_backend::message::Event;
-use kira_backend::{guard, guard_future};
+use kira_backend::{Backend, guard, guard_future};
 use tokio_util::sync::{CancellationToken, WaitForCancellationFuture};
 
 use crate::clock::Clock;
@@ -22,6 +22,8 @@ pub(crate) struct Shared {
     pub(crate) closing: CancellationToken,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) running: Running,
+    /// The Go program, for [`Ctx::door`].
+    pub(crate) program: Option<Arc<dyn Backend>>,
 }
 
 /// Cheap to clone. Its token is the owner's: a call's, or a service's.

@@ -356,6 +356,11 @@ mod cases {
         let made: Vec<String> = host.calls().into_iter().map(|call| call.method).collect();
         assert_eq!(made, ["app.exit"]);
         // The stop released the handle, and takes none from now on.
+        // The thread that answered `app.exit` may still hold it.
+        let until = std::time::Instant::now() + Duration::from_secs(5);
+        while Arc::strong_count(&host) > 1 && std::time::Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(1));
+        }
         assert_eq!(Arc::strong_count(&host), 1);
         backend.serve_host(host.clone());
         assert_eq!(Arc::strong_count(&host), 1);
@@ -480,6 +485,8 @@ mod cases {
         })));
         let budget = with.grace;
         let backend = start(with).unwrap();
+        // Answered only once the services started: one still starting would get no stop.
+        backend.call_raw("Data.Get", json!([])).wait_blocking().ok();
         let shut = std::thread::spawn(move || backend.shutdown());
         let grace = grace.recv_timeout(Duration::from_secs(5)).unwrap();
         assert!(grace < budget, "{grace:?} of {budget:?}");

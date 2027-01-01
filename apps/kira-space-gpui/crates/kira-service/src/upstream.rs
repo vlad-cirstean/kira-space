@@ -3,7 +3,8 @@
 use std::sync::Arc;
 
 use kira_backend::message::Event;
-use kira_backend::{Backend, Pump};
+use kira_backend::{Backend, Pump, is_door_call};
+use tokio::sync::mpsc;
 
 /// Channels that speak of the whole backend: from the Go program alone they would say something
 /// untrue to a window.
@@ -19,8 +20,18 @@ impl Upstream {
     }
 
     /// What moves this program's events onto `events`.
-    pub(crate) fn pump(&self, events: async_channel::Sender<Event>) -> Pump {
-        Pump::filtered(self.0.events(), events, |event| {
+    /// A door notice goes to `notices`, in the order the program sent it, and to no window.
+    pub(crate) fn pump(
+        &self,
+        events: async_channel::Sender<Event>,
+        notices: mpsc::UnboundedSender<Event>,
+    ) -> Pump {
+        Pump::filtered(self.0.events(), events, move |event| {
+            if is_door_call(&event.channel) {
+                // It fails only once the backend has stopped.
+                notices.send(event.clone()).ok();
+                return false;
+            }
             let held = event.channel.starts_with(HELD_BACK);
             if held {
                 tracing::info!(
