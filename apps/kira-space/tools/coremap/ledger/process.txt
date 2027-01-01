@@ -1,24 +1,24 @@
 # Test ledger, area process. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
-apps/kira-space/internal/cliprobe.TestCache_AsymmetricTTL: P1019 port
-apps/kira-space/internal/cliprobe.TestCache_CancelledCallerNotCached: P1019 port
-apps/kira-space/internal/cliprobe.TestCache_KeysCacheSeparately: P1019 port
-apps/kira-space/internal/cliprobe.TestCache_KeysPeekForgetClear: P1019 port
-apps/kira-space/internal/cliprobe.TestCache_ProbeMayReenter: P1019 port
-apps/kira-space/internal/cliprobe.TestCache_ZeroTTLNeverFresh: P1019 port
-apps/kira-space/internal/cliprobe.TestParseVersionLine: P1019 port
-apps/kira-space/internal/cliprobe.TestPathLocator: P1019 port
-apps/kira-space/internal/cliprobe.TestVersionLess: P1019 port
-internal/linewriter.TestCapsLongLine: P1019 port
-internal/loginshell.TestBuildArgv_EmptyScriptIsStillOneElement: P1019 port
-internal/loginshell.TestBuildArgv_Golden: P1019 port
-internal/loginshell.TestQuote_RoundTrip: P1019 port
-internal/loginshell.TestResolveShell_FallsBackWhenNotExecutable: P1019 port
-internal/loginshell.TestResolveShell_FallsBackWhenRelative: P1019 port
-internal/loginshell.TestResolveShell_FallsBackWhenUnset: P1019 port
-internal/loginshell.TestResolveShell_UsesLoginShellWhenAbsoluteAndExecutable: P1019 port
-internal/loginshell.TestUserEnvMerge: P1019 port
-internal/loginshell.TestUserEnvProbe: P1019 port
-internal/procgroup.TestRunSessionKillsBeforeDone: P1019 port
-internal/toolexec.TestRun_CancelKillsGrandchild: P1019 port
-internal/toolexec.TestRun_CancellationStopsEscalationTimerAfterCleanExit: P1019 port
-internal/toolexec.TestTailBuffer: P1019 port
+apps/kira-space/internal/cliprobe.TestCache_AsymmetricTTL: P1019 ported kira-process asymmetric_ttl
+apps/kira-space/internal/cliprobe.TestCache_CancelledCallerNotCached: P1019 ported kira-process a_cancelled_caller_is_not_cached
+apps/kira-space/internal/cliprobe.TestCache_KeysCacheSeparately: P1019 ported kira-process keys_cache_separately
+apps/kira-space/internal/cliprobe.TestCache_KeysPeekForgetClear: P1019 ported kira-process keys_peek_forget_clear
+apps/kira-space/internal/cliprobe.TestCache_ProbeMayReenter: P1019 ported kira-process a_probe_may_call_the_cache
+apps/kira-space/internal/cliprobe.TestCache_ZeroTTLNeverFresh: P1019 ported kira-process zero_ttl_is_never_fresh
+apps/kira-space/internal/cliprobe.TestParseVersionLine: P1019 ported kira-process version_line
+apps/kira-space/internal/cliprobe.TestPathLocator: P1019 ported kira-process path_locator
+apps/kira-space/internal/cliprobe.TestVersionLess: P1019 ported kira-process versions_compare
+internal/linewriter.TestCapsLongLine: P1019 ported kira-process caps_a_long_line
+internal/loginshell.TestBuildArgv_EmptyScriptIsStillOneElement: P1019 ported kira-process empty_script_is_still_one_element
+internal/loginshell.TestBuildArgv_Golden: P1019 ported kira-process argv_golden
+internal/loginshell.TestQuote_RoundTrip: P1019 ported kira-process quote_round_trip
+internal/loginshell.TestResolveShell_FallsBackWhenNotExecutable: P1019 ported kira-process falls_back_when_not_executable
+internal/loginshell.TestResolveShell_FallsBackWhenRelative: P1019 ported kira-process falls_back_when_relative
+internal/loginshell.TestResolveShell_FallsBackWhenUnset: P1019 ported kira-process falls_back_when_unset
+internal/loginshell.TestResolveShell_UsesLoginShellWhenAbsoluteAndExecutable: P1019 ported kira-process login_shell_when_absolute_and_executable
+internal/loginshell.TestUserEnvMerge: P1019 ported kira-process user_env_merge
+internal/loginshell.TestUserEnvProbe: P1019 ported kira-process user_env_probe
+internal/procgroup.TestRunSessionKillsBeforeDone: P1019 ported kira-process kills_the_group_before_done
+internal/toolexec.TestRun_CancelKillsGrandchild: P1019 ported kira-process cancel_kills_the_grandchild
+internal/toolexec.TestRun_CancellationStopsEscalationTimerAfterCleanExit: P1019 ported kira-process cancel_after_clean_exit_leaves_no_escalation
+internal/toolexec.TestTailBuffer: P1019 ported kira-process tail_buffer

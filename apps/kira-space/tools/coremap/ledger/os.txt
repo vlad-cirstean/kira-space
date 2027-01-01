@@ -25,7 +25,7 @@ internal/keepawake.TestControllerPrematureReleaseCase: P1027 port
 internal/keepawake.TestControllerRearmWhileHeld: P1027 port
 internal/keepawake.TestControllerRearmWhileIdleIsANoop: P1027 port
 internal/keepawake.TestControllerSelfHealsAfterUnexpectedExit: P1027 port
-internal/localsock.TestCloseWaitsForAcceptedConns: P1019 port
+internal/localsock.TestCloseWaitsForAcceptedConns: P1019 ported kira-process stop_waits_for_accepted_connections
 internal/logging.TestSetLevel: P1019 port
 internal/logging.TestSetLevel_UnrecognizedIsNoOp: P1019 port
 internal/metrics.TestCachedPIDs_DropsExitedPidBeforeNextRescan: P1027 port
