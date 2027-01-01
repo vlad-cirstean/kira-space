@@ -25,6 +25,10 @@ pub(crate) const PACK_GRACE: Duration = Duration::from_secs(5);
 /// What is kept of a service's stderr.
 const STDERR_CAP: usize = 64 << 10;
 
+/// What every git serving a runner link runs with: nothing waits for a person, and messages keep
+/// one wording. The daemon on the host adds its own on top.
+pub const LINK_GIT_ENV: [(&str, &str); 2] = [("GIT_TERMINAL_PROMPT", "0"), ("LC_ALL", "C")];
+
 /// A raw pack protocol stream. Shutting it down half-closes it.
 pub type PackConn = Stream;
 
@@ -163,8 +167,7 @@ where
         return Err(refuse(stream, message::CODE_BAD_REQUEST, why).await);
     }
     let mut env = own_env();
-    env.push(("GIT_TERMINAL_PROMPT".into(), "0".into()));
-    env.push(("LC_ALL".into(), "C".into()));
+    env.extend(LINK_GIT_ENV.map(|(key, value)| (key.into(), value.into())));
     if !request.protocol.is_empty() {
         env.push(("GIT_PROTOCOL".into(), request.protocol.clone().into()));
     }
@@ -203,7 +206,7 @@ where
 }
 
 /// Tells the peer why and gives the same as this side's error.
-pub(crate) async fn refuse<S>(stream: &mut S, code: &str, why: String) -> Error
+pub async fn refuse<S>(stream: &mut S, code: &str, why: String) -> Error
 where
     S: AsyncWrite + Unpin + ?Sized,
 {

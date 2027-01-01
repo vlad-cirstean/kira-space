@@ -18,7 +18,7 @@ pub use client::{Backoff, Client, Config, OnState, State};
 pub use conn::{Conn, OnAsyncError, Options, PeerHandler, PeerStream, drive};
 pub use error::{BoxError, DialError, Error};
 pub use files::{Files, WatchStream};
-pub use git::{PackConn, run_pack_bridge, serve_pack};
+pub use git::{LINK_GIT_ENV, PackConn, refuse, run_pack_bridge, serve_pack};
 pub use kira_runner_proto::Driver;
 pub use launcher::{BIN_NAME, Launcher, LocalTransport, Version};
 pub use mcp::serve_mcp;
