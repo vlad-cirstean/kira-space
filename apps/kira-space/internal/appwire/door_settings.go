@@ -3,6 +3,7 @@ package appwire
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
@@ -44,6 +45,17 @@ func doorSettings(s model.Settings) (door.Settings, error) {
 		CacheBudgetMb: s.Cache.L2BudgetMb, ExpensiveQueryRows: s.Advanced.ExpensiveQueryRows,
 		LogLevel: s.Advanced.GitLogLevel,
 	}, nil
+}
+
+// blockSettingsSaved pushes a save to the block.
+func (w *Wired) blockSettingsSaved(m model.Settings) {
+	s, err := doorSettings(m)
+	if err == nil {
+		_, err = w.blockIn.Settings.Changed(context.Background(), s)
+	}
+	if err != nil {
+		slog.Warn("tell the block of saved settings", "scope", "settings", "err", err)
+	}
 }
 
 // SetServerEnabled takes the settings window's own path, which tells the windows once.

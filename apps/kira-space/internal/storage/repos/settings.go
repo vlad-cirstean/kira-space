@@ -2,11 +2,14 @@
 package repos
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -26,6 +29,9 @@ var settingsSelectAllSQL = func() string {
 type SettingsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
+	// CheckExec judges exec rules, defaults and the unknown level. Unset, none can be saved and
+	// stored ones count as invalid.
+	CheckExec func(context.Context, door.ExecSettings) (door.ExecVerdict, error)
 
 	// selectAll is prepared once by repos.New; nil in direct construction (tests), which queries ad
 	// hoc.
@@ -63,29 +69,80 @@ func (r *SettingsRepo) GetAll() (model.Settings, error) {
 	appsettings.Leaf(stored, "dbMcp.focusOnApproval", &result.DbMcp.FocusOnApproval)
 	appsettings.Leaf(stored, "dbMcp.execTool", &result.DbMcp.ExecTool)
 	appsettings.LeafValid(stored, "dbMcp.keptRetentionMinutes", &result.DbMcp.KeptRetentionMinutes, model.ValidKeptRetentionMinutes)
-	readExecRules(stored, &result.DbMcp)
+	r.readExecRules(stored, &result.DbMcp)
 	result.DbMcp.ExecReview = map[string]execcmd.ReviewClasses{}
 	appsettings.Leaf(stored, "dbMcp.execReview", &result.DbMcp.ExecReview)
-	readExecUnknown(stored, &result.DbMcp)
+	r.readExecUnknown(stored, &result.DbMcp)
 	return result, nil
+}
+
+func (r *SettingsRepo) judgeExec(s door.ExecSettings) error {
+	if r.CheckExec == nil {
+		return errors.New("exec settings cannot be checked")
+	}
+	v, err := r.CheckExec(context.Background(), s)
+	if err != nil {
+		return err
+	}
+	if v.Error != "" {
+		return errors.New(v.Error)
+	}
+	return nil
+}
+
+// checkExecPatch refuses a patch the block would not accept, naming the leaf.
+func (r *SettingsRepo) checkExecPatch(p *model.DbMcpPatch) error {
+	if p == nil {
+		return nil
+	}
+	if p.ExecUnknown != nil {
+		// An empty level reads as "not sent" to the check.
+		if *p.ExecUnknown == "" {
+			return errors.New(`model: dbMcp.execUnknown: invalid value ""`)
+		}
+		if err := r.judgeExec(door.ExecSettings{ExecUnknown: *p.ExecUnknown}); err != nil {
+			return fmt.Errorf("model: dbMcp.execUnknown: %w", err)
+		}
+	}
+	if p.ExecRules != nil {
+		raw, err := json.Marshal(*p.ExecRules)
+		if err == nil {
+			err = r.judgeExec(door.ExecSettings{ExecRules: raw})
+		}
+		if err != nil {
+			return fmt.Errorf("model: dbMcp.execRules: %w", err)
+		}
+	}
+	if p.ExecDefaults != nil {
+		raw, err := json.Marshal(*p.ExecDefaults)
+		if err == nil {
+			err = r.judgeExec(door.ExecSettings{ExecDefaults: raw})
+		}
+		if err != nil {
+			return fmt.Errorf("model: dbMcp.execDefaults: %w", err)
+		}
+	}
+	return nil
 }
 
 // readExecRules fails closed: undecodable rules would fall back to an empty default, allowing
 // everything.
-func readExecRules(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
+func (r *SettingsRepo) readExecRules(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
 	dm.ExecRules = []execrules.Rule{}
 	dm.ExecDefaults = map[string]execcmd.Levels{}
 	var rules []execrules.Rule
 	var defaults map[string]execcmd.Levels
 	var err error
-	if raw, ok := stored["dbMcp.execRules"]; ok {
-		err = json.Unmarshal(raw, &rules)
+	rawRules, hasRules := stored["dbMcp.execRules"]
+	rawDefaults, hasDefaults := stored["dbMcp.execDefaults"]
+	if hasRules {
+		err = json.Unmarshal(rawRules, &rules)
 	}
-	if raw, ok := stored["dbMcp.execDefaults"]; ok && err == nil {
-		err = json.Unmarshal(raw, &defaults)
+	if hasDefaults && err == nil {
+		err = json.Unmarshal(rawDefaults, &defaults)
 	}
-	if err == nil {
-		_, err = execrules.Compile(rules, defaults)
+	if err == nil && (hasRules || hasDefaults) {
+		err = r.judgeExec(door.ExecSettings{ExecRules: rawRules, ExecDefaults: rawDefaults})
 	}
 	if err != nil {
 		slog.Warn("settings: dbMcp.execRules or execDefaults unreadable, refusing exec and API requests", "scope", "settings", "err", err)
@@ -101,14 +158,21 @@ func readExecRules(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
 }
 
 // readExecUnknown fails closed: unreadable reads as deny, absent as allow.
-func readExecUnknown(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
+func (r *SettingsRepo) readExecUnknown(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
 	dm.ExecUnknown = string(execcmd.Allow)
 	raw, ok := stored["dbMcp.execUnknown"]
 	if !ok {
 		return
 	}
 	var v string
-	if err := json.Unmarshal(raw, &v); err != nil || !execrules.ValidUnknown(v) {
+	err := json.Unmarshal(raw, &v)
+	if err == nil && v == "" {
+		err = errors.New("empty level")
+	}
+	if err == nil {
+		err = r.judgeExec(door.ExecSettings{ExecUnknown: v})
+	}
+	if err != nil {
 		slog.Warn("settings: dbMcp.execUnknown unreadable, denying commands outside the exec subset", "scope", "settings", "err", err)
 		dm.ExecUnknown = string(execcmd.Deny)
 		return
@@ -328,6 +392,9 @@ func upsertDbMcpSection(tx *sql.Tx, dm *model.DbMcpPatch) error {
 // Set validates the patch, writes only patched leaves in one transaction, and returns GetAll().
 func (r *SettingsRepo) Set(patch model.SettingsPatch) (model.Settings, error) {
 	if err := patch.Validate(); err != nil {
+		return model.Settings{}, fmt.Errorf("repos: %w", err)
+	}
+	if err := r.checkExecPatch(patch.DbMcp); err != nil {
 		return model.Settings{}, fmt.Errorf("repos: %w", err)
 	}
 

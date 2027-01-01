@@ -10,6 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/block"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/buildinfo"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
@@ -95,6 +96,8 @@ func Start(reporter *startupfail.Reporter) (b *Boot, owned bool) {
 	if err != nil {
 		reporter.Fatal(startupfail.StepRepos, err)
 	}
+	// Set before the first read: stored exec rules need the block's judgement.
+	repositories.Settings.CheckExec = block.ExecCheck{}.Check
 	if err := configsync.Recover(config.KiraSpaceHome()); err != nil {
 		slog.Warn("config sync recover", "scope", "startup", "err", err)
 	}

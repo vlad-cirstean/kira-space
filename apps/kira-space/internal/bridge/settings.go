@@ -10,6 +10,8 @@ import (
 // SettingsService owns every setting, the database module's sections included.
 type SettingsService struct {
 	Deps appcore.Deps
+	// Saved tells the block, before the windows hear of it.
+	Saved func(model.Settings)
 	// OnChanged runs after every successful Set with the merged settings.
 	OnChanged func(model.Settings)
 }
@@ -22,8 +24,8 @@ type SettingsSetArgs struct {
 	Patch model.SettingsPatch `json:"patch"`
 }
 
-// Set merges the patch, applies advanced.gitLogLevel at once, re-pushes the cache budget when
-// cache.l2BudgetMb changed, then always broadcasts the merged settings.
+// Set merges the patch, applies advanced.gitLogLevel at once, tells the block, then broadcasts the
+// merged settings.
 func (s *SettingsService) Set(args SettingsSetArgs) (model.Settings, error) {
 	merged, err := s.Deps.Repos.Settings.Set(args.Patch)
 	if err != nil {
@@ -32,8 +34,8 @@ func (s *SettingsService) Set(args SettingsSetArgs) (model.Settings, error) {
 	if args.Patch.Advanced != nil && args.Patch.Advanced.GitLogLevel != nil {
 		logging.SetLevel(*args.Patch.Advanced.GitLogLevel)
 	}
-	if args.Patch.Cache != nil && args.Patch.Cache.L2BudgetMb != nil && s.Deps.Router != nil {
-		s.Deps.Router.PushCacheConfig(merged)
+	if s.Saved != nil {
+		s.Saved(merged)
 	}
 	s.Deps.Events.Emit(ChannelSettingsChanged, merged)
 	if s.OnChanged != nil {

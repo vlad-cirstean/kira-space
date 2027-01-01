@@ -150,22 +150,11 @@ func validateApiSection(a *ApiPatch) error {
 	return nil
 }
 
+// validateDbMcpSection leaves the exec rules, defaults and unknown level to the block, which the
+// settings repo asks.
 func validateDbMcpSection(d *DbMcpPatch) error {
-	if d != nil && d.ExecUnknown != nil && !execrules.ValidUnknown(*d.ExecUnknown) {
-		return fmt.Errorf("model: dbMcp.execUnknown: invalid value %q", *d.ExecUnknown)
-	}
 	if d != nil && d.KeptRetentionMinutes != nil && !ValidKeptRetentionMinutes(*d.KeptRetentionMinutes) {
 		return fmt.Errorf("model: dbMcp.keptRetentionMinutes: out of range value %d", *d.KeptRetentionMinutes)
-	}
-	if d != nil && d.ExecRules != nil {
-		if _, err := execrules.Compile(*d.ExecRules, nil); err != nil {
-			return fmt.Errorf("model: dbMcp.execRules: %w", err)
-		}
-	}
-	if d != nil && d.ExecDefaults != nil {
-		if _, err := execrules.Compile(nil, *d.ExecDefaults); err != nil {
-			return fmt.Errorf("model: dbMcp.execDefaults: %w", err)
-		}
 	}
 	return nil
 }
