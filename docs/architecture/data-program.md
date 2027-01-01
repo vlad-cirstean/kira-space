@@ -1,0 +1,38 @@
+# Data program
+
+`kira-data` (`apps/kira-space/cmd/kira-data`): the Go block (database tools, API client, database MCP server) as its
+own program. The app does not start it yet. Doors: package `door`.
+
+## Over the pipe
+
+- Sidecar protocol, nothing else. The core's calls are bound `Door*` services; app methods and the engine stream pass
+  through beside them (`doorwire`).
+- The block's calls are host calls, one message each. Cancel crosses both ways. Without a core a call fails with
+  `E_UNAVAILABLE`.
+- Notices travel as events on channel `Door<Group>.<Method>`, never as calls: the event lane keeps their order, also
+  against push events. The core handles them in order and passes none to a window.
+- An approval over the message limit is not sent; the program denies it.
+
+## Start and stop
+
+- Only `DoorLife.Start` is answered until it finished; other calls wait. The core answers door calls while Start is
+  pending.
+- Start opens the log folder of the home, takes `data.lock` (tried for 5 seconds, as the program before can still be
+  closing), opens and migrates `data.db`, builds the cipher, then the block.
+- A failed Start answers its error to every later call. The program does not end by itself; quit still works. A second
+  Start is refused with `E_CONTRACT`.
+- `DoorLife.Stop`, quit, a closed pipe and a signal stop the block once, then close the file and the lock.
+
+## Key
+
+- `DoorLife.Start` carries the 32 raw bytes in base64, and the core's secret store status. An unavailable store sends
+  no key; saving a secret then fails.
+- The program never reads a keychain or `KIRA_INSECURE_SECRETS`. The key is in no argument, environment variable, file,
+  log or error. Its bytes are cleared once the cipher is built; Go cannot clear the string copies of the message.
+
+## Files
+
+- `data.db` (mode 0600): the block's tables, under the names and columns they have in `kira.db`, so one query text
+  works on both. `ade_db_audit.task_id` has no foreign key there. Steps in `datastore/migrations` number from 1. The
+  file is at `schema_version` 1 after the baseline.
+- `data.lock`, and `logs/data-<date>.log` with the app log's rules and sweep.
