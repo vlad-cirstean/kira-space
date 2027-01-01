@@ -23,6 +23,8 @@ pub trait Service: Any + Send + Sync + 'static {
     fn register(self: Arc<Self>, to: &mut Registry);
 
     /// Services start one after another, in the order they were given. Calls wait for all of them.
+    /// One whose `start` fails or is abandoned by a stop gets no `stop`: its context is cancelled,
+    /// which ends its tasks.
     fn start(self: Arc<Self>, _: Ctx) -> BoxFuture<'static, Result<(), ServiceError>> {
         Box::pin(async { Ok(()) })
     }

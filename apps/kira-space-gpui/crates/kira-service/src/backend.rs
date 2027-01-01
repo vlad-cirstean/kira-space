@@ -7,13 +7,14 @@ use std::time::Duration;
 use kira_backend::message::{Events, StreamName, WireError};
 use kira_backend::{
     Backend, BackendGone, Call, CallError, HostCalls, Pump, Replier, Stream, guard, guard_future,
+    stream_limit,
 };
 use kira_wire::Json;
 use kira_wire::hostcall::{CloseAction, CloseAnswer, Empty, OsEvent, WindowState};
 use tokio::runtime::Runtime;
 use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
-use tokio::time::timeout_at;
+use tokio::time::{Instant, timeout_at};
 use tokio_util::sync::CancellationToken;
 
 use crate::clock::{Clock, SystemClock, deadline};
@@ -31,11 +32,10 @@ use crate::upstream::Upstream;
 const CANCEL_GRACE: Duration = Duration::from_secs(5);
 /// The whole stop: the grace a sidecar gets today.
 const STOP_GRACE: Duration = Duration::from_secs(30);
+/// What of the budget is kept for the data program's kill.
+const REAP: Duration = Duration::from_secs(1);
 /// What a step still gets once the budget is spent, so that a ready one finishes.
 const LAST_GRACE: Duration = Duration::from_millis(100);
-/// The largest message of an engine stream and of a git graph stream.
-const ENGINE_LIMIT: usize = 64 << 20;
-const GRAPH_LIMIT: usize = 32 << 20;
 
 /// What a backend is made of.
 pub struct Config {
@@ -258,7 +258,9 @@ impl Core {
         for service in services {
             let name = service.name();
             let token = root.child_token();
-            let ctx = self.ctx(token.clone());
+            // Cancels on every way out but a success: an error, a panic, an abandoned start.
+            let unstarted = token.clone().drop_guard();
+            let ctx = self.ctx(token);
             let starting = service.clone();
             let result = guard_future(
                 format!("{name}.start"),
@@ -285,7 +287,7 @@ impl Core {
                 self.request_stop(false);
                 return;
             }
-            self.started().push((service, token));
+            self.started().push((service, unstarted.disarm()));
         }
         self.phase.send_if_modified(|phase| {
             let starting = *phase == Phase::Starting;
@@ -411,13 +413,14 @@ impl Core {
             );
         }
 
-        if let Some((upstream, _)) = &self.upstream {
+        // Beside the services' stops, so that one that hangs takes none of their time. It is cut
+        // short ahead of the budget's end: a program left behind holds the lock on the home.
+        let program = self.upstream.as_ref().map(|(upstream, _)| {
             let program = upstream.0.clone();
-            let ended = spawner.blocking(move || program.shutdown());
-            if timeout_at(left(), ended).await.is_err() {
-                tracing::error!(scope = "lifecycle", "the data program did not stop in time");
-            }
-        }
+            let budget = end.saturating_duration_since(Instant::now());
+            let grace = budget.saturating_sub(REAP.min(budget / 4));
+            spawner.blocking(move || program.shutdown_within(grace))
+        });
 
         let started = std::mem::take(&mut *self.started());
         for (service, token) in started.into_iter().rev() {
@@ -436,6 +439,11 @@ impl Core {
             }
             token.cancel();
         }
+        if let Some(ended) = program
+            && timeout_at(left(), ended).await.is_err()
+        {
+            tracing::error!(scope = "lifecycle", "the data program did not stop in time");
+        }
         spawner.tasks.close();
         if timeout_at(left(), spawner.tasks.wait()).await.is_err() {
             tracing::warn!(
@@ -448,6 +456,9 @@ impl Core {
         if quit {
             self.exit_app(left()).await;
         }
+        // The app's handle goes, with what it may hold; a late host call finds the app closing.
+        self.shared.closing.cancel();
+        self.shared.host.send_replace(None);
         if let Some((_, pump)) = &self.upstream {
             pump.drain();
         }
@@ -455,7 +466,7 @@ impl Core {
     }
 
     /// Tells the app the quit is done. A closing app needs no telling and could not answer.
-    async fn exit_app(&self, end: tokio::time::Instant) {
+    async fn exit_app(&self, end: Instant) {
         if self.shared.host.borrow().is_none() {
             return;
         }
@@ -560,11 +571,7 @@ impl Core {
 
     fn serve_stream(self: &Arc<Self>, name: StreamName, handler: StreamHandler) -> Stream {
         let token = self.calls.child_token();
-        let limit = match name {
-            StreamName::Engine => ENGINE_LIMIT,
-            StreamName::GitGraph => GRAPH_LIMIT,
-        };
-        let (sink, served) = stream::pair(limit, token.clone());
+        let (sink, served) = stream::pair(stream_limit(name), token.clone());
         let (to_app, stream) = Stream::pair(sink);
         let served = served(to_app);
         let core = self.clone();
@@ -664,7 +671,13 @@ impl Backend for RustBackend {
     }
 
     fn serve_host(&self, calls: Arc<dyn HostCalls>) {
-        self.0.shared.host.send_replace(Some(calls.clone()));
+        let shared = &self.0.shared;
+        // Under the slot's lock, so a handle never lands after the stop released it.
+        shared.host.send_modify(|slot| {
+            if !shared.closing.is_cancelled() {
+                *slot = Some(calls.clone());
+            }
+        });
         if let Some((upstream, _)) = &self.0.upstream {
             upstream.0.serve_host(calls);
         }

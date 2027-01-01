@@ -2,22 +2,24 @@
 
 #[cfg(test)]
 mod cases {
+    use std::pin::pin;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex, mpsc};
     use std::time::Duration;
 
+    use futures_util::future::{Either, select};
     use kira_backend::fake::{Fake, FakeHost};
-    use kira_backend::message::Event;
-    use kira_backend::{Backend, CallError, codes};
+    use kira_backend::message::{Event, Events, StreamName};
+    use kira_backend::{Backend, CallError, HostCalls, Stream, StreamError, codes, stream_limit};
     use kira_service::{
-        BoxFuture, BuildError, Config, Ctx, NOT_PORTED, Registry, Service, ServiceError, Upstream,
-        start,
+        BoxFuture, BuildError, Config, Ctx, NOT_PORTED, Registry, ServerStream, Service,
+        ServiceError, Upstream, start,
     };
+    use kira_wire::hostcall::{CloseAnswer, WindowState};
     use kira_wire::{Channel, Json, Method};
     use serde::{Deserialize, Serialize};
     use serde_json::json;
 
-    use async_channel as _;
-    use futures_util as _;
     use jiff as _;
     use serde_ignored as _;
     use serde_path_to_error as _;
@@ -353,6 +355,201 @@ mod cases {
         while backend.events().recv_blocking().is_ok() {}
         let made: Vec<String> = host.calls().into_iter().map(|call| call.method).collect();
         assert_eq!(made, ["app.exit"]);
+    }
+
+    /// Starts a task, then fails or never finishes its start.
+    struct Starter {
+        fails: bool,
+        ended: Arc<AtomicBool>,
+        stopped: Arc<AtomicBool>,
+    }
+
+    impl Service for Starter {
+        fn name(&self) -> &'static str {
+            "Starter"
+        }
+
+        fn register(self: Arc<Self>, _: &mut Registry) {}
+
+        fn start(self: Arc<Self>, ctx: Ctx) -> BoxFuture<'static, Result<(), ServiceError>> {
+            Box::pin(async move {
+                let (ended, token) = (self.ended.clone(), ctx.clone());
+                ctx.spawn("starter task", async move {
+                    token.cancelled().await;
+                    ended.store(true, Ordering::Relaxed);
+                    Ok(())
+                });
+                if !self.fails {
+                    std::future::pending::<()>().await;
+                }
+                Err(ServiceError::new(codes::INTERNAL, "no disk"))
+            })
+        }
+
+        fn stop(self: Arc<Self>) -> BoxFuture<'static, ()> {
+            Box::pin(async move { self.stopped.store(true, Ordering::Relaxed) })
+        }
+    }
+
+    #[test]
+    fn a_start_without_success_cancels_the_service() {
+        for fails in [true, false] {
+            let (ended, stopped) = (Arc::default(), Arc::default());
+            let starter = Starter {
+                fails,
+                ended: Arc::clone(&ended),
+                stopped: Arc::clone(&stopped),
+            };
+            let backend = start(config(vec![Arc::new(starter)])).unwrap();
+            // Until the task is spawned.
+            std::thread::sleep(Duration::from_millis(100));
+            backend.shutdown();
+            assert!(
+                ended.load(Ordering::Relaxed),
+                "fails {fails}: the task was dropped"
+            );
+            assert!(!stopped.load(Ordering::Relaxed), "fails {fails}: stopped");
+        }
+    }
+
+    /// A data program that hangs in its stop for all the time it is given.
+    struct Hung {
+        fake: Arc<Fake>,
+        given: mpsc::Sender<Duration>,
+        over: Arc<AtomicBool>,
+    }
+
+    impl Backend for Hung {
+        fn call_raw(&self, method: &str, args: Json) -> kira_backend::Call<Json> {
+            self.fake.call_raw(method, args)
+        }
+
+        fn events(&self) -> Events {
+            self.fake.events()
+        }
+
+        fn open_stream(&self, name: StreamName) -> Result<Stream, CallError> {
+            self.fake.open_stream(name)
+        }
+
+        fn serve_host(&self, calls: Arc<dyn HostCalls>) {
+            self.fake.serve_host(calls);
+        }
+
+        fn report_window(&self, state: WindowState) {
+            self.fake.report_window(state);
+        }
+
+        fn request_close(&self, key: &str) -> kira_backend::Call<CloseAnswer> {
+            self.fake.request_close(key)
+        }
+
+        fn quit(&self) {
+            self.fake.quit();
+        }
+
+        fn shutdown(&self) {
+            self.shutdown_within(Duration::MAX);
+        }
+
+        fn shutdown_within(&self, grace: Duration) {
+            self.given.send(grace).unwrap();
+            std::thread::sleep(grace);
+            self.over.store(true, Ordering::Relaxed);
+        }
+    }
+
+    #[test]
+    fn a_data_program_that_hangs_takes_none_of_the_services_time() {
+        let (given, grace) = mpsc::channel();
+        let over = Arc::new(AtomicBool::new(false));
+        let stopped = Arc::new(Mutex::new(Vec::new()));
+        let mut with = config(vec![Arc::new(Part {
+            name: "A",
+            how: How::Stops,
+            stopped: stopped.clone(),
+        })]);
+        with.upstream = Some(Upstream::new(Arc::new(Hung {
+            fake: Fake::new(),
+            given,
+            over: over.clone(),
+        })));
+        let budget = with.grace;
+        let backend = start(with).unwrap();
+        let shut = std::thread::spawn(move || backend.shutdown());
+        let grace = grace.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert!(grace < budget, "{grace:?} of {budget:?}");
+        while stopped.lock().unwrap().is_empty() {
+            assert!(!over.load(Ordering::Relaxed), "stopped after the program");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        shut.join().unwrap();
+        assert!(over.load(Ordering::Relaxed), "the program was left behind");
+    }
+
+    #[test]
+    fn a_stop_releases_the_apps_handle() {
+        let backend = probe();
+        let host = Arc::new(FakeHost::default());
+        backend.serve_host(host.clone());
+        echo(&backend).wait_blocking().unwrap();
+        backend.shutdown();
+        assert_eq!(Arc::strong_count(&host), 1);
+        backend.serve_host(host.clone());
+        assert_eq!(Arc::strong_count(&host), 1);
+    }
+
+    struct Reader {
+        go: async_channel::Receiver<()>,
+        read: mpsc::Sender<(usize, Result<(), StreamError>)>,
+    }
+
+    impl Service for Reader {
+        fn name(&self) -> &'static str {
+            "Reader"
+        }
+
+        fn register(self: Arc<Self>, to: &mut Registry) {
+            to.stream(
+                StreamName::GitGraph,
+                |this: Arc<Self>, ctx: Ctx, mut stream: ServerStream| async move {
+                    let over = vec![0; stream_limit(StreamName::GitGraph) + 1];
+                    let sent = stream.send(over);
+                    this.go.recv().await.ok();
+                    let mut count = 0;
+                    loop {
+                        // The cancel is looked at first: it must not come before the messages.
+                        let cancelled = pin!(ctx.cancelled());
+                        let next = pin!(stream.recv());
+                        match select(cancelled, next).await {
+                            Either::Right((Some(_), _)) => count += 1,
+                            Either::Left(_) | Either::Right((None, _)) => break,
+                        }
+                    }
+                    ctx.cancelled().await;
+                    this.read.send((count, sent)).unwrap();
+                    Ok(())
+                },
+            );
+        }
+    }
+
+    #[test]
+    fn a_stream_keeps_what_was_sent_before_its_close_and_its_limit() {
+        for messages in [0, 10] {
+            let (release, go) = async_channel::bounded(1);
+            let (read, done) = mpsc::channel();
+            let backend = start(config(vec![Arc::new(Reader { go, read })])).unwrap();
+            let stream = backend.open_stream(StreamName::GitGraph).unwrap();
+            for _ in 0..messages {
+                stream.send(vec![1]).unwrap();
+            }
+            drop(stream);
+            release.send_blocking(()).unwrap();
+            let got = done.recv_timeout(Duration::from_secs(5)).unwrap();
+            assert_eq!(got, (messages, Err(StreamError::TooLarge)));
+            backend.shutdown();
+        }
     }
 
     #[test]

@@ -63,6 +63,6 @@ impl ServiceError {
 
 impl<E: Error + Send + Sync + 'static> From<E> for ServiceError {
     fn from(error: E) -> Self {
-        Self::new(codes::INTERNAL, error.to_string())
+        Self::new(codes::INTERNAL, error.to_string()).with_cause(error)
     }
 }

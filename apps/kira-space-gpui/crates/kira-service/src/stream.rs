@@ -8,25 +8,37 @@ use tokio_util::sync::CancellationToken;
 const QUEUED: usize = 64;
 
 /// Dropping it closes the app's side.
+///
+/// The handler's context ends when the app closes the stream. With messages still queued it ends
+/// only once [`ServerStream::recv`] gave `None`, so that none is lost: read to `None`.
 pub struct ServerStream {
     received: mpsc::Receiver<Vec<u8>>,
     to_app: async_channel::Sender<Vec<u8>>,
+    limit: usize,
+    closed: CancellationToken,
 }
 
 impl ServerStream {
     /// The next message of the app; `None` once it closed the stream.
     pub async fn recv(&mut self) -> Option<Vec<u8>> {
-        self.received.recv().await
+        let message = self.received.recv().await;
+        if message.is_none() {
+            self.closed.cancel();
+        }
+        message
     }
 
     pub fn send(&self, message: Vec<u8>) -> Result<(), StreamError> {
+        if message.len() > self.limit {
+            return Err(StreamError::TooLarge);
+        }
         self.to_app
             .try_send(message)
             .map_err(|_| StreamError::Closed)
     }
 }
 
-/// The app's end of the same stream. Its close cancels the handler's context.
+/// The app's end of the same stream.
 pub(crate) struct Sink {
     received: std::sync::Mutex<Option<mpsc::Sender<Vec<u8>>>>,
     limit: usize,
@@ -50,11 +62,15 @@ impl StreamSink for Sink {
     }
 
     fn close(&self) {
-        self.received
+        let open = self
+            .received
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .take();
-        self.closed.cancel();
+        // With messages queued, the handler's `recv` cancels once it has them all.
+        if open.is_some_and(|to| to.capacity() == to.max_capacity()) {
+            self.closed.cancel();
+        }
     }
 }
 
@@ -70,7 +86,12 @@ pub(crate) fn pair(
     let sink = Sink {
         received: std::sync::Mutex::new(Some(from_app)),
         limit,
-        closed,
+        closed: closed.clone(),
     };
-    (sink, move |to_app| ServerStream { received, to_app })
+    (sink, move |to_app| ServerStream {
+        received,
+        to_app,
+        limit,
+        closed,
+    })
 }
