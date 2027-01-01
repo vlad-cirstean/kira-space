@@ -4747,6 +4747,16 @@ dependencies = [
 [[package]]
 name = "kira-svc-settings"
 version = "0.0.0"
+dependencies = [
+ "kira-service",
+ "kira-svc-store",
+ "kira-wire",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
 
 [[package]]
 name = "kira-svc-store"
@@ -4767,6 +4777,15 @@ dependencies = [
 [[package]]
 name = "kira-svc-tabs"
 version = "0.0.0"
+dependencies = [
+ "kira-base",
+ "kira-service",
+ "kira-svc-store",
+ "kira-wire",
+ "rusqlite",
+ "serde_json",
+ "tracing",
+]
 
 [[package]]
 name = "kira-terminal"
