@@ -5,6 +5,7 @@
 //! the data services answer that there is none. SIGTERM, SIGINT and end of input stop it cleanly;
 //! SIGQUIT prints what runs.
 
+mod late_host;
 mod options;
 mod rust_test;
 
@@ -20,6 +21,8 @@ use kira_backend::StartOptions;
 use kira_service::{Running, Upstream, log};
 use signal_hook::consts::{SIGINT, SIGQUIT, SIGTERM};
 use signal_hook::iterator::Signals;
+
+use crate::late_host::LateHost;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -93,15 +96,18 @@ fn run(args: Args) -> Result<(), (u8, String)> {
         }
     };
     let running = Running::default();
+    // Made before the services and seams, which are built before serving begins.
+    let host = LateHost::default();
     let backend = kira_assembly::start(Options {
         upstream,
-        services: vec![Arc::new(rust_test::RustTest)],
+        services: vec![Arc::new(rust_test::RustTest { host: host.clone() })],
         running: running.clone(),
         ..Options::default()
     })
     .map_err(|error| failed(error.to_string()))?;
     let served = kira_backend::serve(backend.clone(), input, output, VERSION)
         .map_err(|error| failed(format!("serve: {error}")))?;
+    host.bind(served.host());
 
     let stopped = backend.clone();
     std::thread::Builder::new()

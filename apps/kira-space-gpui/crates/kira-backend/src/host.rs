@@ -1,5 +1,7 @@
 //! The calls the backend makes to the desktop shell.
 
+use std::sync::Arc;
+
 use kira_wire::{Json, Method, hostcall};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -15,6 +17,36 @@ pub type HostResult<R> = Result<R, WireError>;
 /// or `Door<Group>.<Method>`.
 pub fn is_door_call(method: &str) -> bool {
     method.starts_with("door.") || method.starts_with("Door")
+}
+
+/// Ends the wait of host calls made through [`HostCalls::cancellable`]. Clones are one signal.
+#[derive(Clone)]
+pub struct HostCancel {
+    keep: async_channel::Sender<()>,
+    ended: async_channel::Receiver<()>,
+}
+
+impl Default for HostCancel {
+    fn default() -> Self {
+        // Nothing is ever sent: closing it is the signal.
+        let (keep, ended) = async_channel::bounded(1);
+        Self { keep, ended }
+    }
+}
+
+impl HostCancel {
+    pub fn cancel(&self) {
+        self.keep.close();
+    }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.keep.is_closed()
+    }
+
+    pub(crate) async fn cancelled(&self) {
+        // It fails once closed, which is the only way it returns.
+        self.ended.recv().await.ok();
+    }
 }
 
 /// Answers the door calls of a backend. Each runs on a thread of its own and may block.
@@ -47,6 +79,11 @@ macro_rules! host_calls {
         /// or a hop to the UI thread; the answer of a cancelled call is dropped.
         pub trait HostCalls: Send + Sync + 'static {
             $(fn $name(&self, args: hostcall::$args) -> HostResult<hostcall::$result>;)*
+
+            /// A handle whose calls `cancel` ends, for a server that can take a call back.
+            fn cancellable(&self, _: &HostCancel) -> Option<Arc<dyn HostCalls>> {
+                None
+            }
         }
 
         fn dispatch(calls: &dyn HostCalls, method: &str, args: Json) -> HostResult<Json> {
@@ -64,6 +101,10 @@ macro_rules! host_calls {
                     self.ask(hostcall::$method, args)
                 }
             )*
+
+            fn cancellable(&self, cancel: &HostCancel) -> Option<Arc<dyn HostCalls>> {
+                Some(Arc::new(self.until(cancel)))
+            }
         }
 
         #[cfg(any(test, feature = "fake"))]

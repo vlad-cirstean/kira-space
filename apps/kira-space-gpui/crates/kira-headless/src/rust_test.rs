@@ -1,9 +1,14 @@
 //! Calls that prove the base over the wire. Not an API for flow tests.
 
+use std::pin::pin;
 use std::sync::Arc;
 
+use futures_util::future::{Either, select};
+use kira_backend::HostCancel;
 use kira_service::{Ctx, Registry, Service, ServiceError, codes};
 use kira_wire::{Channel, Json, Method};
+
+use crate::late_host::LateHost;
 
 const ECHO: Method<(Json,), Json> = Method::new("RustTest.Echo");
 const HOLD: Method<[(); 0], ()> = Method::new("RustTest.Hold");
@@ -12,9 +17,13 @@ const PANIC_TASK: Method<[(); 0], ()> = Method::new("RustTest.PanicTask");
 const EMIT: Method<(String,), ()> = Method::new("RustTest.Emit");
 /// Gives the clipboard text the client answers with.
 const HOST_ECHO: Method<[(); 0], String> = Method::new("RustTest.HostEcho");
+/// Makes the host call it is given the name and arguments of.
+const TEST_CALL: Method<(String, Json), Json> = Method::new("RustTest.TestCall");
 const EMITTED: Channel<String> = Channel::new("kira:rustTest:emitted");
 
-pub(crate) struct RustTest;
+pub(crate) struct RustTest {
+    pub(crate) host: LateHost,
+}
 
 impl Service for RustTest {
     fn name(&self) -> &'static str {
@@ -53,6 +62,23 @@ impl Service for RustTest {
                 .await?;
             Ok(clipboard.text)
         });
+        to.method(
+            TEST_CALL,
+            |this: Arc<Self>, ctx: Ctx, (method, args): (String, Json)| async move {
+                let cancel = HostCancel::default();
+                let (host, ending) = (this.host.clone(), cancel.clone());
+                let work = ctx.blocking(move || host.get().until(&ending).call_raw(&method, args));
+                let (work, cancelled) = (pin!(work), pin!(ctx.cancelled()));
+                let answer = match select(work, cancelled).await {
+                    Either::Left((answer, _)) => answer,
+                    Either::Right((_, work)) => {
+                        cancel.cancel();
+                        work.await
+                    }
+                };
+                answer?.map_err(ServiceError::from_wire)
+            },
+        );
     }
 }
 

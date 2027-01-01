@@ -297,3 +297,56 @@ fn input_that_stops_in_a_message_ends_it_and_cancels_the_calls() {
     );
     eventually("the call stayed open", || fake.open_calls().is_empty());
 }
+
+/// Reads the served side's messages until the one answering call `id`.
+fn answer_of(from: &mut Inbound<impl io::Read>, id: u64) -> Json {
+    loop {
+        let (lane, got, payload) = from.next().unwrap().expect("the served side ended");
+        if lane == Lane::Control && got == id {
+            return serde_json::from_slice(&payload).unwrap();
+        }
+    }
+}
+
+#[test]
+fn a_cancelled_call_is_answered_exactly_once() {
+    let fake = Fake::new();
+    fake.answer_later();
+    let (from_served, served_out) = pipe().unwrap();
+    let (served_in, mut to_served): (_, PipeWriter) = pipe().unwrap();
+    let served = serve(fake.clone(), served_in, served_out, "test").unwrap();
+    let mut send = |id: u64, message: Json| {
+        let mut bytes = Vec::new();
+        crate::frame::Frame {
+            lane: Lane::Control,
+            more: false,
+            id,
+            payload: serde_json::to_vec(&message).unwrap(),
+        }
+        .encode(&mut bytes)
+        .unwrap();
+        to_served.write_all(&bytes).unwrap();
+    };
+    send(
+        0,
+        json!({ "t": "hello", "protocol": PROTOCOL, "schema": SCHEMA_HASH, "app": "test" }),
+    );
+    send(1, json!({ "t": "call", "method": "A.B", "args": [] }));
+    eventually("the call did not arrive", || !fake.open_calls().is_empty());
+    send(1, json!({ "t": "cancel" }));
+    send(1, json!({ "t": "cancel" }));
+    let from_served = within(move || {
+        let mut from = Inbound::new(from_served);
+        let answer = answer_of(&mut from, 1);
+        assert_eq!(answer["error"]["code"], codes::CANCELLED, "{answer}");
+        from
+    });
+    eventually("the call stayed open", || fake.open_calls().is_empty());
+    drop(to_served);
+    assert_eq!(within(move || served.wait()), Ok(()));
+    let more = within(move || {
+        let mut from = from_served;
+        std::iter::from_fn(|| from.next().ok().flatten()).count()
+    });
+    assert_eq!(more, 0, "the call was answered twice");
+}

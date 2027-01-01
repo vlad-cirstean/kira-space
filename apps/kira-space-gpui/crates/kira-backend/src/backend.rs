@@ -3,9 +3,11 @@
 use std::fmt;
 use std::future::{Future, IntoFuture};
 use std::marker::PhantomData;
-use std::pin::Pin;
+use std::pin::{Pin, pin};
 use std::sync::Arc;
+use std::time::Duration;
 
+use futures_util::future::{Either, select};
 use kira_wire::hostcall::{CloseAnswer, OsEvent, WindowState};
 use kira_wire::{Json, Method};
 use serde::Serialize;
@@ -25,6 +27,11 @@ pub(crate) const fn lane_limit(lane: Lane) -> usize {
         Lane::GitGraph => 32 << 20,
         Lane::Engine | Lane::Control | Lane::Event | Lane::Host => MAX_JSON_MESSAGE,
     }
+}
+
+/// The largest message of a stream, in either direction.
+pub const fn stream_limit(name: StreamName) -> usize {
+    lane_limit(stream_lane(name))
 }
 
 /// The lane that carries the messages of a stream.
@@ -70,6 +77,11 @@ pub trait Backend: Send + Sync {
 
     /// Ends the backend and fails everything still waiting. Blocks up to the close grace time.
     fn shutdown(&self);
+
+    /// [`Backend::shutdown`] that takes no longer than `grace`, where an end can be cut short.
+    fn shutdown_within(&self, _grace: Duration) {
+        self.shutdown();
+    }
 }
 
 impl dyn Backend {
@@ -196,10 +208,21 @@ impl<R> Call<R> {
         }
     }
 
-    /// The answer as its JSON text, for passing it on.
-    pub(crate) async fn raw(mut self) -> Reply {
-        let reply = self.reply.recv().await;
-        self.settle(reply)
+    /// The answer as its JSON text, for passing it on. `cancel` may end it early: it cancels the
+    /// work and still waits for the answer. `None` when the cancel left none.
+    pub(crate) async fn raw_unless(mut self, cancel: impl Future<Output = ()>) -> Option<Reply> {
+        let reply = match select(pin!(self.reply.recv()), pin!(cancel)).await {
+            Either::Left((reply, _)) => return Some(self.settle(reply)),
+            Either::Right(_) => {
+                if let Some(cancel) = self.cancel.take() {
+                    cancel();
+                }
+                self.reply.recv().await
+            }
+        };
+        let left = reply.is_ok();
+        let reply = self.settle(reply);
+        left.then_some(reply)
     }
 
     /// What follows the arrival of the answer, before anyone sees it.

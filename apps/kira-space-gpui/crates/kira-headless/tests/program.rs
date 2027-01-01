@@ -17,6 +17,7 @@ mod cases {
     use rustix::process::{Pid, Signal, kill_process};
     use serde_json::json;
 
+    use futures_util as _;
     use jiff as _;
     use kira_assembly as _;
     use kira_service as _;
@@ -92,6 +93,29 @@ mod cases {
 
     // Linux only: the sidecar's process is found through `/proc/<pid>/environ`.
     #[cfg(target_os = "linux")]
+    #[test]
+    fn the_go_client_gets_an_answer_to_every_call_it_cancels() {
+        let driver = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("cancel-driver-{}", std::process::id()));
+        let built = Command::new("go")
+            .args(["build", "-o"])
+            .arg(&driver)
+            .arg("./apps/kira-space-gpui/crates/kira-headless/testdata/cancel")
+            .current_dir(kira_backend::testkit::repo_root().unwrap())
+            .status()
+            .unwrap();
+        assert!(built.success(), "{built}");
+        let ran = Command::new(&driver)
+            .arg(program())
+            .arg(SCHEMA_HASH)
+            .env("KIRA_SPACE_HOME", home("cancel"))
+            .output()
+            .unwrap();
+        fs::remove_file(&driver).unwrap();
+        let stderr = String::from_utf8_lossy(&ran.stderr);
+        assert!(ran.status.success(), "{stderr}");
+    }
+
     #[test]
     fn a_real_data_program_serves_data_until_it_dies() {
         let _machine = kira_backend::testkit::shared();

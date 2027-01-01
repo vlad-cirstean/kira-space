@@ -20,10 +20,10 @@ mod sidecar;
 pub mod testkit;
 
 pub use backend::{
-    Backend, BackendGone, Call, CallError, Replier, Stream, StreamError, StreamSink,
+    Backend, BackendGone, Call, CallError, Replier, Stream, StreamError, StreamSink, stream_limit,
 };
 pub use guard::{guard, guard_future};
-pub use host::{DoorCalls, HostCalls, HostResult, codes, is_door_call};
+pub use host::{DoorCalls, HostCalls, HostCancel, HostResult, codes, is_door_call};
 pub use pump::Pump;
 pub use server::{RemoteHost, Served, serve};
 pub use sidecar::{StartError, StartOptions, start};

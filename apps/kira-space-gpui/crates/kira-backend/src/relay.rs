@@ -420,6 +420,11 @@ impl Backend for Relay {
         self.shared.state().stopping = true;
         self.shared.inner.load_full().backend.shutdown();
     }
+
+    fn shutdown_within(&self, grace: Duration) {
+        self.shared.state().stopping = true;
+        self.shared.inner.load_full().backend.shutdown_within(grace);
+    }
 }
 
 impl Drop for Relay {

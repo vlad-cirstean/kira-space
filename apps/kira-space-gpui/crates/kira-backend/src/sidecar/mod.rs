@@ -6,7 +6,7 @@ mod served;
 #[cfg(test)]
 mod tests;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::ffi::OsString;
 use std::fmt;
 use std::io::{self, Read, Write};
@@ -25,7 +25,7 @@ use crate::backend::{
     StreamSink, lane_limit, stream_lane,
 };
 use crate::frame::{Lane, PROTOCOL};
-use crate::host::{self, DoorCalls, HostCalls, codes, is_door_call, wire_error};
+use crate::host::{self, DoorCalls, HostCalls, HostCancel, codes, is_door_call, wire_error};
 use crate::inbound::Inbound;
 use crate::message::{Control, Event, Events, RESULT_PREFIX, StreamName, WireError};
 use crate::outbound::{Key, Outbound};
@@ -139,8 +139,8 @@ struct State {
     events: Option<async_channel::Sender<Event>>,
     host: Option<Arc<dyn HostCalls>>,
     doors: Option<Arc<dyn DoorCalls>>,
-    /// Host calls whose answer is still wanted.
-    host_running: HashSet<u64>,
+    /// Host calls whose answer is still wanted, each with what ends its wait.
+    host_running: HashMap<u64, HostCancel>,
     gone: Option<BackendGone>,
 }
 
@@ -217,7 +217,7 @@ impl Shared {
         let stderr = self.stderr.text(drain);
         let gone = BackendGone { reason, stderr };
         // The host and door servers go too: they may hold this backend.
-        let (pending, streams, events, server, doors) = {
+        let (pending, streams, events, server, doors, host_running) = {
             let mut state = self.state();
             if state.gone.is_some() {
                 return;
@@ -229,8 +229,10 @@ impl Shared {
                 state.events.take(),
                 state.host.take(),
                 state.doors.take(),
+                std::mem::take(&mut state.host_running),
             )
         };
+        host_running.values().for_each(HostCancel::cancel);
         self.outbound.close();
         for reply in pending.into_values() {
             // A dropped call no longer listens.
@@ -280,7 +282,10 @@ impl Shared {
             Lane::Host => match serde_json::from_slice(&payload).map_err(bad)? {
                 Control::Call { method, args } => self.host_call(id, method, args),
                 Control::Cancel => {
-                    self.state().host_running.remove(&id);
+                    let cancel = self.state().host_running.remove(&id);
+                    if let Some(cancel) = cancel {
+                        cancel.cancel();
+                    }
                 }
                 other => return Err(format!("unexpected host message {other:?}")),
             },
@@ -299,11 +304,13 @@ impl Shared {
 
     /// Runs a host call off the reader thread.
     fn host_call(self: &Arc<Self>, id: u64, method: String, args: Json) {
+        let cancel = HostCancel::default();
         let (server, doors) = {
             let mut state = self.state();
-            state.host_running.insert(id);
+            state.host_running.insert(id, cancel.clone());
             (state.host.clone(), state.doors.clone())
         };
+        let server = server.map(|server| server.cancellable(&cancel).unwrap_or(server));
         let door = is_door_call(&method);
         let served = if door {
             doors.is_some()
@@ -331,7 +338,7 @@ impl Shared {
     }
 
     fn host_answer(&self, id: u64, answer: Result<Json, WireError>) {
-        if !self.state().host_running.remove(&id) {
+        if self.state().host_running.remove(&id).is_none() {
             return;
         }
         let message = match answer {
@@ -397,7 +404,9 @@ impl Backend for Sidecar {
         };
         self.shared.request(&message, |shared, id| {
             if let Ok(payload) = serde_json::to_vec(&Control::Cancel) {
-                shared.outbound.cancel(id, payload);
+                shared
+                    .outbound
+                    .cancel(Key::Call(id), Lane::Control, id, payload);
             }
         })
     }
@@ -479,10 +488,15 @@ impl Backend for Sidecar {
     }
 
     fn shutdown(&self) {
+        self.shutdown_within(self.shared.shutdown_grace);
+    }
+
+    fn shutdown_within(&self, grace: Duration) {
         // Closing the queues ends the writer, which closes the child's stdin.
         self.shared
             .fail("the backend was shut down".into(), Duration::ZERO);
-        if wait_exit(&self.shared.process, self.shared.shutdown_grace).is_none() {
+        let grace = grace.min(self.shared.shutdown_grace);
+        if wait_exit(&self.shared.process, grace).is_none() {
             self.shared.kill();
         }
     }

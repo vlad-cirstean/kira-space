@@ -178,9 +178,9 @@ impl Outbound {
         self.push(|queues| queues.push_after(Key::Stream(id), message));
     }
 
-    /// Cancels call `id`. A call of which nothing was sent is dropped, and no cancel goes out.
-    pub(crate) fn cancel(&self, id: u64, payload: Vec<u8>) {
-        let key = Key::Call(id);
+    /// Cancels call `id` of `key` on `lane`. A call of which nothing was sent is dropped, and no
+    /// cancel goes out.
+    pub(crate) fn cancel(&self, key: Key, lane: Lane, id: u64, payload: Vec<u8>) {
         self.push(|queues| {
             let unsent = queues
                 .bulk(key)
@@ -189,7 +189,7 @@ impl Outbound {
             if unsent {
                 queues.bulk.retain(|bulk| bulk.key != key);
             } else {
-                queues.push_after(key, Message::new(Lane::Control, id, payload));
+                queues.push_after(key, Message::new(lane, id, payload));
             }
         });
     }
@@ -288,12 +288,12 @@ mod tests {
     fn cancel_drops_an_unsent_call_and_follows_a_started_one() {
         let outbound = Outbound::default();
         outbound.json(Key::Call(1), Lane::Control, 1, vec![0; MAX_CHUNK + 1]);
-        outbound.cancel(1, b"x".to_vec());
+        outbound.cancel(Key::Call(1), Lane::Control, 1, b"x".to_vec());
         assert_eq!(drain(&outbound), []);
 
         outbound.json(Key::Call(2), Lane::Control, 2, vec![0; MAX_CHUNK + 1]);
         assert!(outbound.next().unwrap().more);
-        outbound.cancel(2, b"x".to_vec());
+        outbound.cancel(Key::Call(2), Lane::Control, 2, b"x".to_vec());
         assert_eq!(
             drain(&outbound),
             [(Lane::Control, 2, false), (Lane::Control, 2, false)]

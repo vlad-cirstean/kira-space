@@ -4,11 +4,12 @@
 
 use std::collections::HashMap;
 use std::io::{self, Read, Write};
+use std::pin::pin;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::Duration;
 
-use futures_util::future::{AbortHandle, Abortable, BoxFuture};
+use futures_util::future::{AbortHandle, Abortable, BoxFuture, Either, select};
 use futures_util::{FutureExt, StreamExt};
 use kira_wire::hostcall::WindowEvent;
 use kira_wire::{Json, Method, SCHEMA_HASH};
@@ -17,7 +18,7 @@ use serde::de::DeserializeOwned;
 
 use crate::backend::{Backend, Call, CallError, MAX_JSON_MESSAGE, Reply, Stream, stream_lane};
 use crate::frame::{Lane, PROTOCOL};
-use crate::host::{HostResult, codes, wire_error};
+use crate::host::{HostCancel, HostResult, codes, wire_error};
 use crate::inbound::Inbound;
 use crate::message::{Control, RESULT_PREFIX, StreamName, WireError};
 use crate::outbound::{Key, Outbound};
@@ -40,8 +41,15 @@ enum End {
 
 #[derive(Default)]
 struct Hosts {
-    pending: HashMap<u64, mpsc::SyncSender<HostResult<Json>>>,
+    pending: HashMap<u64, async_channel::Sender<HostResult<Json>>>,
     gone: bool,
+}
+
+struct InFlight {
+    /// Drops the call without an answer: the connection is gone.
+    abort: AbortHandle,
+    /// Cancels the call; its answer still leaves.
+    cancel: Option<async_channel::Sender<()>>,
 }
 
 struct ServedStream {
@@ -55,7 +63,7 @@ struct ServedStream {
 struct Shared {
     outbound: Outbound,
     hosts: Mutex<Hosts>,
-    calls: Mutex<HashMap<u64, AbortHandle>>,
+    calls: Mutex<HashMap<u64, InFlight>>,
     streams: Mutex<HashMap<u64, ServedStream>>,
     jobs: async_channel::Sender<Job>,
     /// Numbers this side's messages: host calls and events.
@@ -88,10 +96,27 @@ impl Shared {
     /// Answers call `id` once the backend does, after the events it sent before.
     fn answer<R: Send + 'static>(self: &Arc<Self>, id: u64, call: Call<R>, events: &Pump) {
         let call = call.after(events.clone());
-        let (handle, registration) = AbortHandle::new_pair();
-        lock(&self.calls).insert(id, handle);
+        let (abort, registration) = AbortHandle::new_pair();
+        let (cancel, cancelled) = async_channel::bounded(1);
+        let in_flight = InFlight {
+            abort,
+            cancel: Some(cancel),
+        };
+        lock(&self.calls).insert(id, in_flight);
         let shared = self.clone();
-        let work = async move { shared.settle(id, call.raw().await) };
+        let work = async move {
+            let cancelled = async {
+                // A dropped sender is no cancel.
+                if cancelled.recv().await.is_err() {
+                    std::future::pending::<()>().await;
+                }
+            };
+            let reply = call.raw_unless(cancelled).await.unwrap_or_else(|| {
+                let error = wire_error(codes::CANCELLED, "the call was cancelled");
+                Err(CallError::Remote(error))
+            });
+            shared.settle(id, reply);
+        };
         // It fails only once serving ends, which drops the call.
         self.jobs
             .try_send(Box::pin(Abortable::new(work, registration).map(drop)))
@@ -122,9 +147,14 @@ impl Shared {
         }
     }
 
+    /// Every call is answered, a cancelled one too: the client waits for it.
     fn cancel(&self, id: u64) {
-        if let Some(call) = lock(&self.calls).remove(&id) {
-            call.abort();
+        let cancel = lock(&self.calls)
+            .get_mut(&id)
+            .and_then(|call| call.cancel.take());
+        if let Some(cancel) = cancel {
+            // It fails only once the call is answered.
+            cancel.try_send(()).ok();
         }
     }
 
@@ -269,12 +299,30 @@ impl Shared {
     }
 }
 
-/// The client's desktop, seen from the served side. A call blocks until the client answers or the
-/// connection ends.
+/// The client's desktop, seen from the served side. A call blocks until the client answers, the
+/// connection ends or the handle's cancel does.
 #[derive(Clone)]
-pub struct RemoteHost(Arc<Shared>);
+pub struct RemoteHost {
+    shared: Arc<Shared>,
+    cancel: HostCancel,
+}
 
 impl RemoteHost {
+    fn new(shared: Arc<Shared>) -> Self {
+        Self {
+            shared,
+            cancel: HostCancel::default(),
+        }
+    }
+
+    /// This handle, whose calls `cancel` ends: the client is told to give them up.
+    pub fn until(&self, cancel: &HostCancel) -> Self {
+        Self {
+            shared: self.shared.clone(),
+            cancel: cancel.clone(),
+        }
+    }
+
     /// A host call by name, for what [`HostCalls`](crate::HostCalls) does not list.
     pub fn call_raw(&self, method: &str, args: Json) -> HostResult<Json> {
         let gone = || {
@@ -283,7 +331,11 @@ impl RemoteHost {
                 format!("{method}: the desktop shell is gone"),
             )
         };
-        let shared = &self.0;
+        let cancelled = || wire_error(codes::CANCELLED, format!("{method}: cancelled"));
+        if self.cancel.is_cancelled() {
+            return Err(cancelled());
+        }
+        let shared = &self.shared;
         let message = Control::Call {
             method: method.to_owned(),
             args,
@@ -297,7 +349,7 @@ impl RemoteHost {
             ));
         }
         let id = shared.ids.fetch_add(1, Ordering::Relaxed);
-        let (answer, waiting) = mpsc::sync_channel(1);
+        let (answer, waiting) = async_channel::bounded(1);
         {
             let mut hosts = lock(&shared.hosts);
             if hosts.gone {
@@ -306,7 +358,22 @@ impl RemoteHost {
             hosts.pending.insert(id, answer);
         }
         shared.outbound.json(Key::Host(id), Lane::Host, id, payload);
-        waiting.recv().unwrap_or_else(|_| Err(gone()))
+        let (answered, ended) = (pin!(waiting.recv()), pin!(self.cancel.cancelled()));
+        let first = block_on(select(answered, ended));
+        match first {
+            Either::Left((answer, _)) => answer.unwrap_or_else(|_| Err(gone())),
+            Either::Right(_) => {
+                // Not pending any more: its answer is here, or the connection is gone.
+                if lock(&shared.hosts).pending.remove(&id).is_some()
+                    && let Ok(payload) = serde_json::to_vec(&Control::Cancel)
+                {
+                    shared
+                        .outbound
+                        .cancel(Key::Host(id), Lane::Host, id, payload);
+                }
+                Err(cancelled())
+            }
+        }
     }
 
     pub(crate) fn ask<A: Serialize, R: DeserializeOwned>(
@@ -333,7 +400,7 @@ pub struct Served {
 
 impl Served {
     pub fn host(&self) -> RemoteHost {
-        RemoteHost(self.shared.clone())
+        RemoteHost::new(self.shared.clone())
     }
 
     /// Blocks until the input ends or the backend is gone, then sends what is queued. `Err` says
@@ -343,7 +410,9 @@ impl Served {
         let end = self.ended.recv().unwrap_or(End::Backend);
         let shared = &self.shared;
         if matches!(end, End::Connection(_)) {
-            lock(&shared.calls).values().for_each(AbortHandle::abort);
+            lock(&shared.calls)
+                .values()
+                .for_each(|call| call.abort.abort());
         }
         shared.jobs.close();
         // A timeout leaves the rest unanswered.
@@ -429,7 +498,7 @@ pub fn serve(
             true
         })
     };
-    backend.serve_host(Arc::new(RemoteHost(shared.clone())));
+    backend.serve_host(Arc::new(RemoteHost::new(shared.clone())));
 
     let (end, ended) = mpsc::channel();
     let (answers_done, answered) = mpsc::channel();

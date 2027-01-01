@@ -4200,6 +4200,7 @@ dependencies = [
 name = "kira-headless"
 version = "0.0.0"
 dependencies = [
+ "futures-util",
  "jiff 1.1.1",
  "kira-assembly",
  "kira-backend",
