@@ -222,6 +222,8 @@ impl SettingsService {
                 Ok(decode(&read(tx, sql::SETTINGS_ALL)?))
             })
             .await?;
+        // The write is stored: a caller gone now must not leave the Go program on the old rules.
+        let ctx = &ctx.detached();
         let (before, exec_changed) = {
             let mut state = self.state();
             let before = state.door();
