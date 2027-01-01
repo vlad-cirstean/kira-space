@@ -149,6 +149,11 @@ pub struct Driven {
 }
 
 impl Started {
+    /// Lets a held session end, for a case that attaches on its own.
+    pub fn release(&self) -> io::Result<()> {
+        self.hold.as_ref().map_or(Ok(()), Hold::release)
+    }
+
     /// Attaches, posts `count` hooks into the running session and waits for its end.
     pub async fn finish(
         self,
@@ -163,9 +168,7 @@ impl Started {
             .await
             .map_err(io::Error::other)?;
         let posted = post_hooks(hooks, &self.id, count, strict).await;
-        if let Some(hold) = &self.hold {
-            hold.release()?;
-        }
+        self.release()?;
         finished(&session, LIMIT).await?;
         posted?;
         Ok(Driven { ledger, session })
