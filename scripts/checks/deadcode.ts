@@ -2,7 +2,8 @@
 /**
  * Whole-program Go dead code. Usage: bun run lint:dead:go [--update]
  * `deadcode -test` per Go module on linux, darwin (purego) and the root's `kiratest` build; a
- * function counts only when dead on every pass, so code of one OS or build is not flagged by another. Key `<file>:<func>`, no line.
+ * function counts only when dead on every pass, so code of one OS or build is not flagged by
+ * another. Key `<file>:<func>`, no line.
  */
 import { join } from 'node:path';
 import { ROOT } from '../dedup/config';

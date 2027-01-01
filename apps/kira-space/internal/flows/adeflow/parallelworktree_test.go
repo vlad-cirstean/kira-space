@@ -157,7 +157,8 @@ func withWorktrees(t *testing.T, app *wireapp.App, taskID string) []adewire.Bran
 
 // trashLeft lists what is in the worktree trash folder next to a worktree's repo folder.
 func trashLeft(worktree string) []string {
-	// worktree is <worktrees root>/<task>/<repo>/<folder>; the trash folder is beside the task folders.
+	// worktree is <worktrees root>/<task>/<repo>/<folder>; the trash folder is beside the task
+	// folders.
 	ents, _ := os.ReadDir(filepath.Join(filepath.Dir(filepath.Dir(filepath.Dir(worktree))), ".trash"))
 	var out []string
 	for _, e := range ents {

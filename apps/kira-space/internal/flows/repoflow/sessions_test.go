@@ -116,8 +116,8 @@ func catFileCount(t *testing.T, root string) int {
 	return n
 }
 
-// The quit teardown's close: it ends the processes of open workspaces and forgets their sessions, so
-// a later read starts new ones.
+// The quit teardown's close: it ends the processes of open workspaces and forgets their
+// sessions, so a later read starts new ones.
 func TestShutdownClosesSessions(t *testing.T) {
 	app := newApp(t)
 	cw := app.W.CodeWorkspace

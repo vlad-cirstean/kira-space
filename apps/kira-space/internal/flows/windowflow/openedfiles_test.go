@@ -165,8 +165,8 @@ func TestOpenedFilesWindow(t *testing.T) {
 	})
 
 	t.Run("a stale window keeps its targets", func(t *testing.T) {
-		// The shell fails to open the next files window, so the backend keeps a key it has no window
-		// for.
+		// The shell fails to open the next files window, so the backend keeps a key it has no
+		// window for.
 		app.WindowMgr.Close(t, keyed()[1])
 		lost := make(chan string, 1)
 		app.Host(hostcall.WindowOpen, func(_ context.Context, args json.RawMessage) (any, error) {
