@@ -22,3 +22,7 @@ gitflow.TestStalledStreamBlocksOnlyItsOwnConnection: the stream's hold of its wa
 repoflow.TestRepoConfigFile: Compared with an earlier snapshot, not with `model.DefaultGitRepoSettings()`. Snapshot has the fields a client sees; the contract of `repoSettings.get` holds the values
 repoflow.TestShutdownClosesSessions: counts the cat-file processes through /proc, so it skips where there is none.
 windowflow.TestQuitHandshake: the check of the prompt list's error moved to `wireapp.App.QuitPrompts`, which fails the test the same way.
+contract/ade-git-exec.json: the adopted row was captured while its conflict check still ran; it is now compared after the check ended.
+apiflow.TestApiConfigFiles: the Ops.Recent error check is now in `wireapp.App.WaitOp` and has a message.
+apiflow.TestHistoryClear: the Ops.Recent error check is now in `wireapp.App.WaitOp` and has a message.
+apiflow.TestIncognitoLeavesNoTrace: the Ops.Recent error check is now in `wireapp.App.WaitOp` and has a message.
