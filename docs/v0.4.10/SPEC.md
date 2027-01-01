@@ -347,6 +347,8 @@ Measured on one machine, 2026-12-31: 12 GB free, Rust build folder 12 GB, Go bui
 - An agent's redirect into a file is refused until the task board has bound git at start.
 - Check rules: `gpui-settings-write` skips the backend service crates (owner approved); `watchPromptTexts` renamed
   `followPromptTexts` so `file-watch` does not count it.
+- Touch ID: only "no passcode", "no biometry" and "not enrolled" fall back to the in-app confirm; any other system error
+  refuses. Check the logged code at the first Mac trial (an ad hoc signed build may report another).
 
 ## Risks
 
