@@ -27,6 +27,10 @@ jobs:
         timeout-minutes: 10
         with:
           go-cache: linux
+      # Before lint: the ledger check lists every Go package, and
+      # apps/kira-space/frontend/mobileassets.go embeds dist-mobile.
+      - name: Build the phone app (Go cannot list its packages without it)
+        run: bun run build
       - run: bun run lint
       - name: Cache golangci-lint binary (see app-macos)
         uses: actions/cache@v6
@@ -41,7 +45,6 @@ jobs:
           restore-keys: |
             tsbuildinfo-${{ hashFiles('bun.lock') }}-
       - run: bun run typecheck
-      - run: bun run build
       # The macOS run skips files tagged `linux`; this one lints and gofmt-checks them.
       - run: bun run lint:go
       - name: golangci-lint, nested modules (the root run stops at their go.mod; lint only, their tests spend tokens)
