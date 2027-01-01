@@ -8,8 +8,9 @@ use std::path::Path;
 use kira_wire::docker::{EditMount, EditNetwork, InPlaceSpec, RecreateSpec};
 use serde_json::{Map, Value, json};
 
-use super::spec::{edit_rows, is_networkless, network_mode, short_id, shown_mount};
+use super::spec::{edit_rows, is_networkless, network_mode, shown_mount};
 use crate::raw::{self, Inspect};
+use kira_base::digest::short_id;
 
 type Object = Map<String, Value>;
 

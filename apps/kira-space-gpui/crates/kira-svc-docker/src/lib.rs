@@ -14,14 +14,3 @@ pub mod raw;
 pub mod resources;
 pub mod restore;
 pub mod stats;
-
-fn hex_digest(bytes: &[u8]) -> String {
-    use sha2::{Digest as _, Sha256};
-    use std::fmt::Write as _;
-    let mut hex = String::new();
-    for byte in Sha256::digest(bytes) {
-        // Writing to a `String` does not fail.
-        write!(hex, "{byte:02x}").ok();
-    }
-    hex
-}

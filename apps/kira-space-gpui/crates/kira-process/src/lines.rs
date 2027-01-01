@@ -3,64 +3,92 @@
 /// The cap of one line; stream-json lines get large (tool results, thinking).
 pub const MAX_LINE: usize = 16 << 20;
 
-/// A line over [`MAX_LINE`] is cut, marked with `…` and delivered; the rest up to the newline is
-/// dropped.
-pub struct LineWriter<F: FnMut(String)> {
+/// A partial line, capped. A line over the cap is cut and given at once; the rest up to its newline
+/// is dropped.
+pub struct Lines {
     buf: Vec<u8>,
-    dropped: bool,
+    skipping: bool,
+    cap: usize,
+}
+
+impl Lines {
+    pub fn new(cap: usize) -> Self {
+        Self {
+            buf: Vec::new(),
+            skipping: false,
+            cap,
+        }
+    }
+
+    /// Gives `on_line` each line `bytes` completes, without its newline, and whether it was cut.
+    pub fn write(&mut self, bytes: &[u8], mut on_line: impl FnMut(&[u8], bool)) {
+        let mut rest = bytes;
+        while !rest.is_empty() {
+            let newline = rest.iter().position(|byte| *byte == b'\n');
+            let head = &rest[..newline.unwrap_or(rest.len())];
+            if !self.skipping {
+                let room = self.cap - self.buf.len();
+                self.buf.extend_from_slice(&head[..head.len().min(room)]);
+                if head.len() > room {
+                    on_line(&self.buf, true);
+                    self.buf = Vec::new();
+                    self.skipping = true;
+                }
+            }
+            let Some(newline) = newline else {
+                return;
+            };
+            if self.skipping {
+                self.skipping = false;
+            } else {
+                on_line(&self.buf, false);
+                self.buf.clear();
+            }
+            rest = &rest[newline + 1..];
+        }
+    }
+
+    /// Gives a last line without a newline.
+    pub fn flush(&mut self, mut on_line: impl FnMut(&[u8], bool)) {
+        if !self.buf.is_empty() {
+            on_line(&self.buf, false);
+            self.buf.clear();
+        }
+    }
+}
+
+fn text(line: &[u8], cut: bool) -> String {
+    let mut text = String::from_utf8_lossy(line).into_owned();
+    if cut {
+        text.push('…');
+    }
+    text
+}
+
+/// [`Lines`] of [`MAX_LINE`] as text, a cut one marked with `…`.
+pub struct LineWriter<F: FnMut(String)> {
+    lines: Lines,
     on_line: F,
 }
 
 impl<F: FnMut(String)> LineWriter<F> {
     pub fn new(on_line: F) -> Self {
         Self {
-            buf: Vec::new(),
-            dropped: false,
+            lines: Lines::new(MAX_LINE),
             on_line,
         }
     }
 
     pub fn write(&mut self, bytes: &[u8]) {
-        let mut rest = bytes;
-        while !rest.is_empty() {
-            let Some(end) = rest.iter().position(|byte| *byte == b'\n') else {
-                self.accumulate(rest);
-                return;
-            };
-            self.accumulate(&rest[..end]);
-            self.emit();
-            rest = &rest[end + 1..];
-        }
+        let on_line = &mut self.on_line;
+        self.lines
+            .write(bytes, |line, cut| on_line(text(line, cut)));
     }
 
     /// Delivers a last line without a newline.
     pub fn flush(&mut self) {
-        if !self.buf.is_empty() {
-            self.emit();
-        }
-    }
-
-    fn accumulate(&mut self, bytes: &[u8]) {
-        if self.dropped {
-            return;
-        }
-        let room = MAX_LINE - self.buf.len();
-        if bytes.len() > room {
-            self.buf.extend_from_slice(&bytes[..room]);
-            self.dropped = true;
-            return;
-        }
-        self.buf.extend_from_slice(bytes);
-    }
-
-    fn emit(&mut self) {
-        let mut line = String::from_utf8_lossy(&self.buf).into_owned();
-        if self.dropped {
-            line.push('…');
-        }
-        self.buf.clear();
-        self.dropped = false;
-        (self.on_line)(line);
+        let on_line = &mut self.on_line;
+        self.lines.flush(|line, cut| on_line(text(line, cut)));
     }
 }
 

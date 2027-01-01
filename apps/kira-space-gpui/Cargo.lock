@@ -4627,6 +4627,7 @@ dependencies = [
  "base64 0.22.1",
  "gpui",
  "gpui-component",
+ "kira-base",
  "kira-core",
  "kira-editor",
  "kira-i18n",
@@ -4893,11 +4894,11 @@ dependencies = [
  "rustls-pki-types",
  "serde",
  "serde_json",
- "sha2 0.10.9",
  "tokio",
  "tokio-rustls",
  "tokio-util",
  "tower-service",
+ "tracing",
  "url",
 ]
 

@@ -23,10 +23,10 @@ rustls-native-certs = "0.8"
 rustls-pki-types = "1.16.0"
 serde.workspace = true
 serde_json = { workspace = true, features = ["preserve_order"] }
-sha2.workspace = true
 tokio = { workspace = true, features = ["fs", "process"] }
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
 tokio-util.workspace = true
+tracing.workspace = true
 tower-service = "0.3.3"
 url.workspace = true
 

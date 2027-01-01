@@ -1,5 +1,6 @@
 //! Raw log chunks as lines.
 
+use kira_process::lines::Lines;
 use kira_wire::docker::LogLine;
 
 const MAX_LINE: usize = 64 * 1024;
@@ -20,62 +21,35 @@ impl Source {
     }
 }
 
-#[derive(Default)]
-struct Partial {
-    bytes: Vec<u8>,
-    /// Dropping the rest of an over-long line.
-    skipping: bool,
-}
-
 /// Partial lines are kept per stream, one trailing CR is cut, a line past 64 KiB is cut short, and
 /// a time stamp in front is split off.
 pub struct Framer {
     timestamps: bool,
-    partial: [Partial; 2],
+    partial: [Lines; 2],
 }
 
 impl Framer {
     pub fn new(timestamps: bool) -> Self {
         Self {
             timestamps,
-            partial: Default::default(),
+            partial: [Lines::new(MAX_LINE), Lines::new(MAX_LINE)],
         }
     }
 
-    pub fn write(&mut self, source: Source, mut chunk: &[u8], out: &mut Vec<LogLine>) {
+    pub fn write(&mut self, source: Source, chunk: &[u8], out: &mut Vec<LogLine>) {
         let timestamps = self.timestamps;
-        let partial = &mut self.partial[source as usize];
-        while !chunk.is_empty() {
-            let newline = chunk.iter().position(|byte| *byte == b'\n');
-            let head = &chunk[..newline.unwrap_or(chunk.len())];
-            if !partial.skipping {
-                partial.bytes.extend_from_slice(head);
-                if partial.bytes.len() > MAX_LINE {
-                    out.push(line(source, &partial.bytes[..MAX_LINE], timestamps, true));
-                    partial.bytes = Vec::new();
-                    partial.skipping = true;
-                }
-            }
-            let Some(newline) = newline else {
-                break;
-            };
-            if partial.skipping {
-                partial.skipping = false;
-            } else {
-                out.push(line(source, &partial.bytes, timestamps, false));
-                partial.bytes.clear();
-            }
-            chunk = &chunk[newline + 1..];
-        }
+        self.partial[source as usize].write(chunk, |raw, cut| {
+            out.push(line(source, raw, timestamps, cut));
+        });
     }
 
     /// The lines still open, at the stream's end.
     pub fn flush(&mut self, out: &mut Vec<LogLine>) {
+        let timestamps = self.timestamps;
         for source in [Source::Stdout, Source::Stderr] {
-            let bytes = std::mem::take(&mut self.partial[source as usize].bytes);
-            if !bytes.is_empty() {
-                out.push(line(source, &bytes, self.timestamps, false));
-            }
+            self.partial[source as usize].flush(|raw, cut| {
+                out.push(line(source, raw, timestamps, cut));
+            });
         }
     }
 }

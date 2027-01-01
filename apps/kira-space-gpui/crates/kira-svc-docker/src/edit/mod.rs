@@ -85,7 +85,7 @@ async fn load(
 ) -> Result<(Value, EditSpec), EngineError> {
     let path = format!("/containers/{}/json", escape(id, false)?);
     let raw = calls.get(&path).await?;
-    let inspect: Inspect = raw::read(raw.clone()).unwrap_or_default();
+    let inspect: Inspect = raw::whole(raw.clone())?;
     let current = spec_from_inspect(&inspect);
     if current.base_hash != base_hash {
         let text = CORE_DOCKER_EDIT_CHANGED_SINCE_LOAD_BODY.text();
@@ -118,7 +118,7 @@ fn step_error(
 pub async fn edit_spec(client: &Client, id: &str) -> Result<EditSpec, EngineError> {
     let calls = Calls::within(client, Duration::from_secs(15));
     let path = format!("/containers/{}/json", escape(id, false)?);
-    let inspect: Inspect = raw::read(calls.get(&path).await?).unwrap_or_default();
+    let inspect: Inspect = raw::whole(calls.get(&path).await?)?;
     let mut spec = spec_from_inspect(&inspect);
     let rows = raw::rows(calls.get("/containers/json?all=1").await?);
     spec.dependents = dependents_of(&inspect.id, &spec.in_place.name, &rows);

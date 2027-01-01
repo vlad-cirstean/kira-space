@@ -3,29 +3,31 @@
 use std::future::Future;
 use std::io;
 use std::pin::Pin;
-use std::sync::Arc;
-use std::task::{Context, Poll};
+use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll, ready};
 use std::time::Duration;
 
 use hyper::Uri;
 use hyper_util::client::legacy::connect::proxy::{SocksV5, Tunnel};
 use hyper_util::client::legacy::connect::{Connected, Connection};
 use hyper_util::rt::TokioIo;
-use kira_runner_proto::transport::{ProcessLink, Transport as _};
+use kira_base::sync::lock;
+use kira_runner_proto::transport::{ByteStream, ProcessLink, Transport as _};
 use kira_service::Ctx;
 use rustls::ClientConfig;
 use rustls_pki_types::ServerName;
-use tokio::io::{AsyncRead, AsyncWrite};
+use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::net::{TcpStream, UnixStream};
 use tokio::time::timeout;
 use tokio_rustls::TlsConnector;
-use tokio_util::sync::CancellationToken;
+use tokio_util::sync::{CancellationToken, WaitForCancellationFutureOwned};
 use tower_service::Service;
 
 use super::endpoint::Target;
 use super::proxy::{Kind, Proxy, host_of};
 
 const DIAL_TIMEOUT: Duration = Duration::from_secs(15);
+const STDERR_TAIL: usize = 4 << 10;
 
 trait Stream: AsyncRead + AsyncWrite + Send + Unpin {}
 impl<T: AsyncRead + AsyncWrite + Send + Unpin> Stream for T {}
@@ -81,20 +83,7 @@ impl Connector {
                 .map_err(|_| timed_out())??
             }
             Target::Tls { authority, .. } => Box::new(self.tls_stream(authority).await?),
-            Target::Ssh { argv } => {
-                let link = ProcessLink {
-                    argv: argv.iter().map(Into::into).collect(),
-                    ..ProcessLink::default()
-                };
-                let dialed = link.dial(&CancellationToken::new()).await?;
-                // It ends when the link is dropped, which kills the process group.
-                let driver = dialed.driver;
-                self.ctx.spawn("docker ssh", async move {
-                    driver.await;
-                    Ok(())
-                });
-                Box::new(dialed.link)
-            }
+            Target::Ssh { argv } => Box::new(SshLink::open(&self.ctx, argv).await?),
         };
         Ok(Io { stream, proxied })
     }
@@ -117,6 +106,96 @@ impl Connector {
         timeout(DIAL_TIMEOUT, TlsConnector::from(config).connect(name, tcp))
             .await
             .map_err(|_| timed_out())?
+    }
+}
+
+/// `ssh` running `docker system dial-stdio`. One that ends before it answers fails with what it
+/// wrote to stderr, which says why.
+struct SshLink {
+    stream: Box<dyn ByteStream>,
+    stderr: Arc<Mutex<Vec<u8>>>,
+    /// Set once the process ended and all of its stderr is read.
+    ended: Pin<Box<WaitForCancellationFutureOwned>>,
+    answered: bool,
+}
+
+impl SshLink {
+    async fn open(ctx: &Ctx, argv: &[String]) -> io::Result<Self> {
+        let stderr: Arc<Mutex<Vec<u8>>> = Arc::default();
+        let tail = stderr.clone();
+        let link = ProcessLink {
+            argv: argv.iter().map(Into::into).collect(),
+            stderr: Some(Arc::new(move |bytes| {
+                let mut tail = lock(&tail);
+                tail.extend_from_slice(bytes);
+                let over = tail.len().saturating_sub(STDERR_TAIL);
+                tail.drain(..over);
+            })),
+            ..ProcessLink::default()
+        };
+        let dialed = link.dial(&CancellationToken::new()).await?;
+        // It ends when the link is dropped, which kills the process group.
+        let driver = dialed.driver;
+        let ended = CancellationToken::new();
+        let on_end = ended.clone().drop_guard();
+        ctx.spawn("docker ssh", async move {
+            driver.await;
+            drop(on_end);
+            Ok(())
+        });
+        Ok(Self {
+            stream: dialed.link,
+            stderr,
+            ended: Box::pin(ended.cancelled_owned()),
+            answered: false,
+        })
+    }
+
+    fn failure(&self) -> Option<io::Error> {
+        let tail = lock(&self.stderr);
+        let text = String::from_utf8_lossy(&tail);
+        let text = text.trim();
+        (!text.is_empty()).then(|| io::Error::other(format!("ssh: {text}")))
+    }
+}
+
+impl AsyncRead for SshLink {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        let before = buf.filled().len();
+        ready!(Pin::new(&mut self.stream).poll_read(cx, buf))?;
+        if buf.filled().len() > before {
+            self.answered = true;
+        } else if !self.answered && buf.remaining() > 0 {
+            ready!(self.ended.as_mut().poll(cx));
+            // Told once; what follows is the plain end.
+            self.answered = true;
+            if let Some(error) = self.failure() {
+                return Poll::Ready(Err(error));
+            }
+        }
+        Poll::Ready(Ok(()))
+    }
+}
+
+impl AsyncWrite for SshLink {
+    fn poll_write(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        bytes: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        Pin::new(&mut self.stream).poll_write(cx, bytes)
+    }
+
+    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.stream).poll_flush(cx)
+    }
+
+    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.stream).poll_shutdown(cx)
     }
 }
 

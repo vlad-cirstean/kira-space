@@ -8,6 +8,7 @@ mod cases {
     use crate::fake::{Answer, Fake, Seen, env, with_client};
     use kira_svc_docker::actions::{Claims, restart};
     use kira_svc_docker::edit::{edit_spec, recreate};
+    use kira_svc_docker::engine::{CliContext, Client, Resolved, Target, resolve};
     use kira_svc_docker::{disk, resources};
     use kira_wire::docker::RecreateArgs;
     use serde_json::{Value, json};
@@ -181,5 +182,66 @@ mod cases {
                 "POST /containers/0123456789abcdef/start",
             ]
         );
+    }
+
+    fn resolved(host: &str) -> Resolved {
+        let env = env(&[("DOCKER_HOST", host.to_owned())]);
+        let (_backend, ctx) = kira_service::testkit::start(Vec::new()).unwrap();
+        let cli = CliContext::default();
+        kira_service::testkit::wait(&ctx, async move { resolve(&env, "", &cli).await.unwrap() })
+            .unwrap()
+    }
+
+    /// ssh joins its words for the remote shell, which reads them again.
+    #[test]
+    fn an_ssh_path_stays_one_word_on_the_far_side() {
+        let found = resolved("ssh://us%40er@box/run/my%20socket;touch%20x");
+        let Target::Ssh { argv } = found.target else {
+            panic!("not ssh");
+        };
+        let words = [
+            "ssh",
+            "-o",
+            "ConnectTimeout=30",
+            "-T",
+            "-l",
+            "us@er",
+            "--",
+            "box",
+            "'docker'",
+            "'--host=unix:///run/my socket;touch x'",
+            "'system'",
+            "'dial-stdio'",
+        ];
+        assert_eq!(argv, words);
+    }
+
+    #[test]
+    fn a_tcp_host_gets_a_port_and_keeps_its_path() {
+        let found = resolved("tcp://engine.invalid/behind/a/gateway/");
+        let Target::Tcp { authority } = found.target else {
+            panic!("not plain tcp");
+        };
+        assert_eq!(authority, "engine.invalid:80");
+        assert_eq!(found.prefix, "/behind/a/gateway");
+    }
+
+    #[test]
+    fn a_link_that_ends_says_what_it_wrote_to_stderr() {
+        let mut found = resolved("ssh://box");
+        found.target = Target::Ssh {
+            argv: ["sh", "-c", "echo 'host key refused' >&2; exit 255"]
+                .map(str::to_owned)
+                .into(),
+        };
+        let (_backend, ctx) = kira_service::testkit::start(Vec::new()).unwrap();
+        let inner = ctx.clone();
+        let failed = kira_service::testkit::wait(&ctx, async move {
+            let env = env(&[]);
+            Client::connect(&inner, &env, found).await.err()
+        })
+        .unwrap();
+        let text = failed.expect("no engine").to_string();
+        assert!(text.contains("ssh: host key refused"), "{text}");
     }
 }

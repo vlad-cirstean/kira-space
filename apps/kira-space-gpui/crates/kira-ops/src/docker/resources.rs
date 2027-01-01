@@ -24,14 +24,6 @@ impl ImageRow<'_> {
     }
 }
 
-pub fn short_id(id: &str) -> String {
-    id.strip_prefix("sha256:")
-        .unwrap_or(id)
-        .chars()
-        .take(12)
-        .collect()
-}
-
 fn by_name_then_key(a: (&str, &str), b: (&str, &str)) -> Ordering {
     natural_cmp(a.0, b.0).then_with(|| natural_cmp(a.1, b.1))
 }

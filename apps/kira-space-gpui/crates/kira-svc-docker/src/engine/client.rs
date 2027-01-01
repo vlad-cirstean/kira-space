@@ -2,6 +2,7 @@
 //! answers its types would refuse.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use bollard::{BollardRequest, Docker};
 use bytes::Bytes;
@@ -9,9 +10,10 @@ use http_body_util::combinators::UnsyncBoxBody;
 use http_body_util::{BodyExt as _, Full};
 use hyper::body::Incoming;
 use hyper::header::{CONTENT_TYPE, PROXY_AUTHORIZATION};
-use hyper::{Method, Request, Response, StatusCode};
+use hyper::http::uri::PathAndQuery;
+use hyper::{Method, Request, Response, StatusCode, Uri};
 use hyper_util::client::legacy::Client as Http;
-use hyper_util::rt::TokioExecutor;
+use hyper_util::rt::{TokioExecutor, TokioTimer};
 use kira_service::{Ctx, ServiceError};
 use kira_wire::docker::Endpoint;
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
@@ -32,6 +34,7 @@ pub type RawBody = Incoming;
 
 /// Above the longest limit a caller sets, so that the caller's is the one that ends a call.
 const LIBRARY_TIMEOUT_SECS: u64 = 600;
+const IDLE: Duration = Duration::from_secs(30);
 
 /// What a path segment keeps as it is.
 const SEGMENT: AsciiSet = NON_ALPHANUMERIC
@@ -50,6 +53,21 @@ pub(crate) fn escape(text: &str, keep_slash: bool) -> Result<String, EngineError
     }
     let set = if keep_slash { &REFERENCE } else { &SEGMENT };
     Ok(utf8_percent_encode(text, set).to_string())
+}
+
+/// Puts `prefix` before the path of `uri`.
+fn prefixed(uri: &mut Uri, prefix: &str) {
+    let mut parts = uri.clone().into_parts();
+    let rest = parts
+        .path_and_query
+        .as_ref()
+        .map_or("/", PathAndQuery::as_str);
+    if let Ok(path) = format!("{prefix}{rest}").parse() {
+        parts.path_and_query = Some(path);
+        if let Ok(built) = Uri::from_parts(parts) {
+            *uri = built;
+        }
+    }
 }
 
 pub struct Client {
@@ -72,7 +90,11 @@ impl Client {
     /// Builds the transport and agrees the API version with the engine. `ctx` runs what a
     /// connection needs beside it.
     pub async fn connect(ctx: &Ctx, env: &Env, resolved: Resolved) -> Result<Self, EngineError> {
-        let Resolved { endpoint, target } = resolved;
+        let Resolved {
+            endpoint,
+            target,
+            prefix,
+        } = resolved;
         let (base, tls, proxy) = match &target {
             Target::Tcp { authority } => (
                 format!("http://{authority}"),
@@ -105,10 +127,11 @@ impl Client {
             _ => None,
         };
         let mut builder = Http::builder(TokioExecutor::new());
-        if matches!(target, Target::Ssh { .. }) {
-            // A pooled connection would keep its ssh child after the call.
-            builder.pool_max_idle_per_host(0);
-        }
+        // An idle connection serves the next call: an ssh one costs a login. It goes, with its
+        // child, after the time Go keeps one.
+        builder
+            .pool_idle_timeout(IDLE)
+            .pool_timer(TokioTimer::new());
         let http: Http<Connector, Body> = builder.build(Connector {
             ctx: ctx.clone(),
             target: Arc::new(target),
@@ -117,12 +140,17 @@ impl Client {
             proxy_tls,
         });
         let transport = http.clone();
+        let under = prefix.clone();
         let auth = proxy_auth.clone();
         let docker = Docker::connect_with_custom_transport(
             move |request: BollardRequest| {
                 let client = transport.clone();
                 let mut request =
                     request.map(|body| body.map_err(Into::<BoxError>::into).boxed_unsync());
+                if !under.is_empty() {
+                    // The library sets the path itself, so a host's own is put before it here.
+                    prefixed(request.uri_mut(), &under);
+                }
                 if let Some(auth) = &auth {
                     request
                         .headers_mut()
@@ -139,7 +167,7 @@ impl Client {
         Ok(Self {
             docker,
             http,
-            base,
+            base: format!("{base}{prefix}"),
             proxy_auth,
             endpoint,
         })

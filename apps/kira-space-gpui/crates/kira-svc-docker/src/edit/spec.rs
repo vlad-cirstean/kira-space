@@ -1,18 +1,14 @@
 //! The editable view of an inspect.
 
+use kira_base::digest::{sha256_hex, short_id};
 use kira_wire::docker::{
     AnonVolume, EditMount, EditNetwork, EditSpec, InPlaceSpec, PortBinding, RecreateSpec,
     Resources, RestartPolicy,
 };
 
-use crate::hex_digest;
 use crate::origin::{POD_NAME, SWARM_TASK, origin_of};
 use crate::raw::{ContainerRow, HostConfig, Inspect};
 use crate::resources::{port_of, trim_name};
-
-pub(super) fn short_id(id: &str) -> &str {
-    id.get(..12).unwrap_or(id)
-}
 
 pub(super) fn network_mode(mode: &str) -> &str {
     match mode {
@@ -229,7 +225,7 @@ fn read_anonymous(spec: &mut EditSpec, inspect: &Inspect) {
 fn hash(in_place: &InPlaceSpec, recreate: &RecreateSpec) -> String {
     // Plain structs of strings and numbers encode.
     let bytes = serde_json::to_vec(&(in_place, recreate)).unwrap_or_default();
-    hex_digest(&bytes)
+    sha256_hex(&bytes)
 }
 
 /// Settings a recreate keeps but the editor does not show.

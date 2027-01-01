@@ -30,10 +30,11 @@ pub use containers::{
 };
 pub use disk::{DiskRow, VolumeSizes, disk_rows, disk_size_text, volume_sizes};
 pub use resources::{
-    ImageRow, Listed, image_empty, image_rows, network_empty, network_rows, short_id, volume_empty,
+    ImageRow, Listed, image_empty, image_rows, network_empty, network_rows, volume_empty,
     volume_rows,
 };
 
 pub use host::DockerHost;
+pub use kira_base::digest::short_id;
 pub use panel::DockerPanel;
 pub use view::DockerView;

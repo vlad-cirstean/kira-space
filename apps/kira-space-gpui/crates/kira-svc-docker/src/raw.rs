@@ -2,10 +2,13 @@
 //! takes its default, so an engine newer than this build still answers.
 
 use std::collections::BTreeMap;
+use std::io;
 
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+
+use crate::engine::EngineError;
 
 /// Removes `null` members, so that defaults apply to them as to missing ones.
 fn strip_nulls(value: &mut Value) {
@@ -25,12 +28,26 @@ pub fn read<T: DeserializeOwned>(mut value: Value) -> Option<T> {
     serde_json::from_value(value).ok()
 }
 
+/// [`read`] of an answer that has no default: one that does not fit is an error.
+pub fn whole<T: DeserializeOwned>(value: Value) -> Result<T, EngineError> {
+    read(value).ok_or_else(|| {
+        let text = "the engine's answer could not be read";
+        EngineError::transport(io::Error::new(io::ErrorKind::InvalidData, text))
+    })
+}
+
 /// The rows of a list; one unreadable row never fails it.
 pub fn rows<T: DeserializeOwned>(value: Value) -> Vec<T> {
-    match value {
-        Value::Array(items) => items.into_iter().filter_map(read).collect(),
-        _ => Vec::new(),
+    let Value::Array(items) = value else {
+        return Vec::new();
+    };
+    let listed = items.len();
+    let rows: Vec<T> = items.into_iter().filter_map(read).collect();
+    if rows.len() < listed {
+        let dropped = listed - rows.len();
+        tracing::warn!(scope = "docker", dropped, "engine rows could not be read");
     }
+    rows
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]

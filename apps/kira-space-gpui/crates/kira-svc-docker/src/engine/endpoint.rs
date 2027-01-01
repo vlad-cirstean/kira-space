@@ -4,15 +4,17 @@ use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use kira_base::digest::sha256_hex;
 use kira_files::Service as Files;
+use kira_process::shell::quote;
 use kira_wire::docker::{ContextInfo, Endpoint};
+use percent_encoding::percent_decode_str;
 use serde::Deserialize;
 use url::Url;
 
 use super::cli_context::CliContext;
 use super::error::EngineError;
 use super::tls::TlsFiles;
-use crate::hex_digest;
 
 const DEFAULT: &str = "default";
 const DEFAULT_SOCKET: &str = "/var/run/docker.sock";
@@ -113,6 +115,8 @@ pub enum Target {
 pub struct Resolved {
     pub endpoint: Endpoint,
     pub target: Target,
+    /// The path of a `tcp` host, put before each request's; "" for none.
+    pub prefix: String,
 }
 
 #[derive(Deserialize, Default)]
@@ -161,7 +165,7 @@ fn context_meta(env: &Env, name: &str) -> Result<MetaEndpoint, EngineError> {
     let path = env
         .config_dir()
         .join("contexts/meta")
-        .join(hex_digest(name.as_bytes()))
+        .join(sha256_hex(name.as_bytes()))
         .join("meta.json");
     let meta = match read_meta(&path) {
         Ok(Some(meta)) => meta,
@@ -181,7 +185,7 @@ fn context_tls(env: &Env, name: &str) -> TlsFiles {
     let dir = env
         .config_dir()
         .join("contexts/tls")
-        .join(hex_digest(name.as_bytes()))
+        .join(sha256_hex(name.as_bytes()))
         .join("docker");
     let found = |file: &str| Some(dir.join(file)).filter(|path| env.exists(path));
     TlsFiles {
@@ -216,6 +220,7 @@ fn host_target(
         secure: true,
         ..Endpoint::default()
     };
+    let mut prefix = String::new();
     let target = match url.scheme() {
         "unix" => Target::Unix(host.trim_start_matches("unix://").into()),
         "npipe" => Target::Npipe,
@@ -228,9 +233,12 @@ fn host_target(
         scheme @ ("tcp" | "http" | "https") => {
             endpoint.remote = true;
             let name = url.host_str().ok_or_else(invalid)?;
+            url.path().trim_end_matches('/').clone_into(&mut prefix);
+            let secured = files.any() || tls_wanted || scheme == "https";
+            let standard = if secured { 443 } else { 80 };
             let port = url.port().or_else(|| url.port_or_known_default());
-            let authority = port.map_or_else(|| name.to_owned(), |port| format!("{name}:{port}"));
-            if files.any() || tls_wanted || scheme == "https" {
+            let authority = format!("{name}:{}", port.unwrap_or(standard));
+            if secured {
                 endpoint.secure = !skip_verify;
                 Target::Tls {
                     authority,
@@ -244,10 +252,21 @@ fn host_target(
         }
         other => return Err(fail(format!("unsupported docker host scheme {other:?}"))),
     };
-    Ok(Resolved { endpoint, target })
+    Ok(Resolved {
+        endpoint,
+        target,
+        prefix,
+    })
 }
 
-/// `ssh` as the docker CLI starts it, or `None` for a URL it refuses.
+/// A percent-encoded URL part as its text, or `None` when that is no UTF-8.
+fn decoded(part: &str) -> Option<String> {
+    let text = percent_decode_str(part).decode_utf8().ok()?;
+    Some(text.into_owned())
+}
+
+/// `ssh` as the docker CLI starts it, or `None` for a URL it refuses. ssh joins the words after
+/// the host for the remote shell, so each is quoted for it.
 fn ssh_argv(url: &Url) -> Option<Vec<String>> {
     let host = url.host_str().filter(|host| !host.is_empty())?;
     if url.password().is_some() || url.query().is_some() || url.fragment().is_some() {
@@ -257,17 +276,19 @@ fn ssh_argv(url: &Url) -> Option<Vec<String>> {
         .map(str::to_owned)
         .into();
     if !url.username().is_empty() {
-        argv.extend(["-l".to_owned(), url.username().to_owned()]);
+        argv.extend(["-l".to_owned(), decoded(url.username())?]);
     }
     if let Some(port) = url.port() {
         argv.extend(["-p".to_owned(), port.to_string()]);
     }
     argv.extend(["--".to_owned(), host.trim_matches(['[', ']']).to_owned()]);
-    argv.push("docker".to_owned());
-    if !url.path().is_empty() && url.path() != "/" {
-        argv.push(format!("--host=unix://{}", url.path()));
+    let mut remote = vec!["docker".to_owned()];
+    let path = decoded(url.path())?;
+    if !path.is_empty() && path != "/" {
+        remote.push(format!("--host=unix://{path}"));
     }
-    argv.extend(["system", "dial-stdio"].map(str::to_owned));
+    remote.extend(["system", "dial-stdio"].map(str::to_owned));
+    argv.extend(remote.iter().map(|word| quote(word)));
     Some(argv)
 }
 
@@ -345,6 +366,7 @@ pub async fn resolve(env: &Env, selected: &str, cli: &CliContext) -> Result<Reso
             remote: false,
         },
         target: Target::Unix(socket),
+        prefix: String::new(),
     })
 }
 
