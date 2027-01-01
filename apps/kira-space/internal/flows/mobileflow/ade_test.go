@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -18,7 +18,7 @@ const desktopWindow = "w-main"
 
 // fixture is a task on a real repo with a worktree branch, a stopped session and a desktop window.
 type fixture struct {
-	app       *flowharness.App
+	app       *wireapp.App
 	task      adewire.Task
 	branch    adewire.Branch
 	sessionID string
@@ -26,7 +26,7 @@ type fixture struct {
 	hold      string
 }
 
-func newFixture(t *testing.T, opts ...flowharness.Opt) *fixture {
+func newFixture(t *testing.T, opts ...wireapp.Opt) *fixture {
 	t.Helper()
 	dir := t.TempDir()
 	f := &fixture{banner: "fake agent ready\n", hold: filepath.Join(dir, "hold")}
@@ -34,8 +34,9 @@ func newFixture(t *testing.T, opts ...flowharness.Opt) *fixture {
 	if err := os.WriteFile(bannerFile, []byte(f.banner), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	app := flowharness.New(t, append([]flowharness.Opt{flowharness.WithTrackerGrace(time.Second)}, opts...)...)
+	app := wireapp.New(t, append([]wireapp.Opt{wireapp.WithTrackerGrace(time.Second)}, opts...)...)
 	f.app = app
+	app.SeedWindows(desktopWindow)
 	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": {
 		{Name: "done"}, {Emit: bannerFile, WaitFile: f.hold},
 	}}})
@@ -75,7 +76,6 @@ func newFixture(t *testing.T, opts ...flowharness.Opt) *fixture {
 	if f.branch.Worktree == "" {
 		t.Fatalf("branch has no worktree: %+v", f.branch)
 	}
-	app.W.Windows.Add(desktopWindow, 0, nil, func() {})
 	return f
 }
 

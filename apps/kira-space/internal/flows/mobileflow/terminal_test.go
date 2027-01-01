@@ -12,11 +12,13 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mobileterm"
-	"github.com/kirathecat/kira-studio/internal/appevent"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/appevent"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/mobileterm"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -109,12 +111,12 @@ func TestPhoneTerminalAttach(t *testing.T) {
 		holds[0].DeviceID != deviceID || !holds[0].Connected || holds[0].Label != "Ana's phone" {
 		t.Fatalf("TerminalHolds = %+v, want the phone's hold on the session", holds)
 	}
-	held := app.Events.WaitAfter(t, mark, bridge.ChannelMobileTerminals, func(e flowharness.Event) bool {
+	held := app.Events.WaitAfter(t, mark, bridge.ChannelMobileTerminals, func(e wireapp.Event) bool {
 		var got []mobileterm.Hold
 		e.Decode(t, &got)
 		return len(got) == 1
 	}, waitFor)
-	app.Contract(t, "mobile-terminal", "event:"+held.Channel+"#held", held.Data, flowharness.Mask("since", "returnsAt"))
+	app.Contract(t, "mobile-terminal", "event:"+held.Channel+"#held", held.Data, flowtest.Mask("since", "returnsAt"))
 
 	// Typed bytes reach the agent's terminal.
 	if err := term.ws.Write(ctx, websocket.MessageBinary, []byte("typed on the phone\n")); err != nil {
@@ -129,7 +131,13 @@ func TestPhoneTerminalAttach(t *testing.T) {
 		if err := term.ws.Write(ctx, websocket.MessageBinary, []byte(line)); err != nil {
 			t.Fatal(err)
 		}
-		testx.WaitUntil(t, waitFor, func() bool { return app.W.Tracker.DraftHeld(launch.SessionID) == held })
+		testx.WaitUntil(t, waitFor, func() bool {
+			st, err := app.Test.TrackerState(ctx, testseam.TrackerStateArgs{SessionID: launch.SessionID})
+			if err != nil {
+				t.Fatalf("TrackerState: %v", err)
+			}
+			return st.DraftHeld == held
+		})
 	}
 	half("half", true)
 	half("\r", false)
@@ -150,7 +158,7 @@ func TestPhoneTerminalAttach(t *testing.T) {
 	if holds := app.W.Mobile.TerminalHolds(); len(holds) != 0 {
 		t.Fatalf("holds after reclaim = %+v", holds)
 	}
-	released := app.Events.WaitAfter(t, mark, bridge.ChannelMobileTerminals, func(e flowharness.Event) bool {
+	released := app.Events.WaitAfter(t, mark, bridge.ChannelMobileTerminals, func(e wireapp.Event) bool {
 		var got []mobileterm.Hold
 		e.Decode(t, &got)
 		return len(got) == 0
@@ -172,11 +180,13 @@ func TestPhoneTerminalAttach(t *testing.T) {
 }
 
 // desktopSaw reports whether the desktop window's terminal stream has carried want.
-func desktopSaw(app *flowharness.App, terminalID, want string) bool {
+func desktopSaw(t *testing.T, app *wireapp.App, terminalID, want string) bool {
+	t.Helper()
 	var sb strings.Builder
 	for _, ev := range app.Events.Since(0, appevent.ChannelTerminal) {
-		te, ok := ev.Data.(terminal.Event)
-		if !ok || te.TerminalID != terminalID {
+		var te terminal.Event
+		ev.Decode(t, &te)
+		if te.TerminalID != terminalID {
 			continue
 		}
 		raw, _ := base64.StdEncoding.DecodeString(te.Data)
@@ -192,7 +202,7 @@ func TestPhoneTerminalReplayStartsAtAccess(t *testing.T) {
 	app := f.app
 	launch := f.startSession(t)
 	banner := strings.TrimSpace(f.banner)
-	testx.WaitUntil(t, waitFor, func() bool { return desktopSaw(app, launch.TerminalID, banner) })
+	testx.WaitUntil(t, waitFor, func() bool { return desktopSaw(t, app, launch.TerminalID, banner) })
 
 	p, deviceID := pairedPhone(t, f)
 	if _, err := app.W.Mobile.SetAgentInputEnabled(bridge.MobileSetAgentInputArgs{Enabled: true}); err != nil {
@@ -207,7 +217,7 @@ func TestPhoneTerminalReplayStartsAtAccess(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	testx.WaitUntil(t, waitFor, func() bool { return desktopSaw(app, launch.TerminalID, marker) })
+	testx.WaitUntil(t, waitFor, func() bool { return desktopSaw(t, app, launch.TerminalID, marker) })
 
 	term := p.attach(t, launch.SessionID)
 	var seen bytes.Buffer

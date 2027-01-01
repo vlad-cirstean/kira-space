@@ -8,15 +8,16 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // shelfTitles lists the titles of the named tasks on one shelf, in shelf order.
-func shelfTitles(t *testing.T, app *flowharness.App, shelf string, names ...string) []string {
+func shelfTitles(t *testing.T, app *wireapp.App, shelf string, names ...string) []string {
 	t.Helper()
 	b, err := app.W.AdeTask.Board(ctx)
 	if err != nil {
@@ -69,7 +70,7 @@ func TestPhoneWrites(t *testing.T) {
 		t.Fatalf("later add = %d %s", first.Status, first.Body)
 	}
 	app.Contract(t, "mobile-board", "args:POST /api/ade/later/items", map[string]string{"title": "first"})
-	app.Contract(t, "mobile-board", "http:POST /api/ade/later/items", first.raw(t), flowharness.Mask("createdAt"))
+	app.Contract(t, "mobile-board", "http:POST /api/ade/later/items", first.raw(t), flowtest.Mask("createdAt"))
 	replay := p.send(http.MethodPost, "/api/ade/later/items", map[string]string{"title": "first"}, key)
 	if replay.Status != http.StatusOK || replay.Header.Get("Idempotent-Replay") != "true" || !bytes.Equal(replay.Body, first.Body) {
 		t.Fatalf("replay = %d %q (replay header %q), want the first response again", replay.Status, replay.Body, replay.Header.Get("Idempotent-Replay"))

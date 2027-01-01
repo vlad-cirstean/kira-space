@@ -1,26 +1,33 @@
 package mobileflow_test
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg/repocfgtest"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
-	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execrules"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/prompts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/repocfg"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
-	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/internal/testx"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // phone approvals. Contract mobile-approvals: tests/mobile/approvals.spec.ts and
@@ -28,7 +35,7 @@ import (
 
 const approvalsScenario = "mobile-approvals"
 
-var apItemMask = flowharness.Mask("createdAt", "expiresAt", "parentTaskId", "codeRepoId")
+var apItemMask = flowtest.Mask("createdAt", "expiresAt", "parentTaskId", "codeRepoId")
 
 type apOutcome struct {
 	res agentmcp.CreateTaskResult
@@ -36,11 +43,17 @@ type apOutcome struct {
 }
 
 // apSpawn calls create_task as the parent's orchestrator; the answer arrives once approved.
-func apSpawn(app *flowharness.App, parentID, title string) <-chan apOutcome {
+func apSpawn(t *testing.T, app *wireapp.App, parentID, title string) <-chan apOutcome {
+	t.Helper()
+	tools := orchestratorTools(t, app, parentID)
+	callCtx, cancel := context.WithCancel(ctx)
+	// Before the client closes: Close waits for a call still unanswered.
+	t.Cleanup(cancel)
 	out := make(chan apOutcome, 1)
 	args := agentmcp.CreateTaskArgs{Title: title, Workflow: "manual", Brief: "Wire the login form to the API.\n\nHand back the endpoint list."}
 	go func() {
-		res, err := app.W.AdeBoard.SpawnTask(ctx, agentmcp.SpaceCall{TaskID: parentID, Role: agentmcp.RoleOrchestrator}, args)
+		var res agentmcp.CreateTaskResult
+		err := callTool(callCtx, tools, "create_task", args, &res)
 		out <- apOutcome{res, err}
 	}()
 	return out
@@ -69,7 +82,7 @@ func apPending(out <-chan apOutcome) bool {
 	}
 }
 
-func apTaskItem(t *testing.T, app *flowharness.App, title string) approvals.Item {
+func apTaskItem(t *testing.T, app *wireapp.App, title string) approvals.Item {
 	t.Helper()
 	var got approvals.Item
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -97,7 +110,7 @@ func apIDs(items []approvals.Item) []string {
 	return out
 }
 
-func apListed(t *testing.T, app *flowharness.App, id string) bool {
+func apListed(t *testing.T, app *wireapp.App, id string) bool {
 	t.Helper()
 	all, err := app.W.ApprovalsSvc.List()
 	if err != nil {
@@ -142,8 +155,100 @@ func apAnswer(t *testing.T, p *phone, ids []string, approve bool) (reply, []appr
 	return r, res
 }
 
+// orchestratorTools is an agent MCP client with the token of the task's orchestrator.
+func orchestratorTools(t *testing.T, app *wireapp.App, taskID string) *mcp.ClientSession {
+	t.Helper()
+	grant, err := app.Test.AgentGrant(ctx, testseam.AgentGrantArgs{
+		TaskID: taskID, Space: true, Spawn: true, ConfirmCreate: true, Role: agentmcp.RoleOrchestrator,
+	})
+	if err != nil {
+		t.Fatalf("AgentGrant: %v", err)
+	}
+	return app.AgentTools(grant)
+}
+
+// callTool calls one MCP tool and decodes its structured reply into out.
+func callTool(ctx context.Context, tools *mcp.ClientSession, name string, args, out any) error {
+	res, err := tools.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
+	if err != nil {
+		return err
+	}
+	raw, err := json.Marshal(res.StructuredContent)
+	if err != nil {
+		return err
+	}
+	if res.IsError {
+		text, _ := json.Marshal(res.Content)
+		return fmt.Errorf("%s: %s", name, text)
+	}
+	return json.Unmarshal(raw, out)
+}
+
+// studioRequests raises one db.query and one exec.run approval as an agent of the desktop does,
+// and returns their ids. Both stay pending until the test ends.
+func studioRequests(t *testing.T, app *wireapp.App) (dbID, execID string) {
+	t.Helper()
+	dbPath := filepath.Join(t.TempDir(), "studio.db")
+	if err := os.WriteFile(dbPath, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	conn, err := app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
+		Name: "studio db", Kind: "sqlite", Color: "teal", Mode: "fields", Database: &dbPath, Options: map[string]any{},
+		McpEnabled: true, McpReadMode: "prompt", McpWriteMode: "deny", McpDdlMode: "deny",
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st, err := app.W.DbMcp.SetEnabled(bridge.DbMcpSetEnabledArgs{Enabled: true}); err != nil || !st.Running {
+		t.Fatalf("DbMcp.SetEnabled = %+v, %v", st, err)
+	}
+	on := true
+	askCurl := []execrules.Rule{{Action: "ask", Tool: "curl", Verbs: []string{"*"}, Targets: []string{"*"}, Effects: []string{"*"}}}
+	exec := model.DbMcpPatch{ExecTool: &on, ExecRules: &askCurl}
+	if _, err := app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &exec}}); err != nil {
+		t.Fatal(err)
+	}
+	grant, err := app.Test.DbMcpGrant(ctx, testseam.DbMcpGrantArgs{SessionID: "studio", Cwd: app.Work})
+	if err != nil {
+		t.Fatalf("DbMcpGrant: %v", err)
+	}
+	tools := app.DbTools(grant)
+	callCtx, cancel := context.WithCancel(ctx)
+	var wg sync.WaitGroup
+	t.Cleanup(func() {
+		cancel()
+		wg.Wait()
+	})
+	for _, call := range []*mcp.CallToolParams{
+		{Name: "run_query", Arguments: map[string]any{"connectionId": conn.ID, "sql": "select 1", "path": "", "mode": "read"}},
+		{Name: "exec", Arguments: map[string]any{"command": "curl -X GET 'http://127.0.0.1:9/'", "intent": "flow test", "effect": "read"}},
+	} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, _ = tools.CallTool(callCtx, call)
+		}()
+	}
+	testx.WaitUntil(t, waitFor, func() bool {
+		all, err := app.W.ApprovalsSvc.List()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, it := range all {
+			switch it.Kind {
+			case approvals.KindDbQuery:
+				dbID = it.ID
+			case approvals.KindExecRun:
+				execID = it.ID
+			}
+		}
+		return dbID != "" && execID != ""
+	})
+	return dbID, execID
+}
+
 // ownerRules turns on the task.create approval Kira no longer raises by default.
-func ownerRules(t *testing.T, app *flowharness.App) {
+func ownerRules(t *testing.T, app *wireapp.App) {
 	t.Helper()
 	on := true
 	p := model.AgentPatch{ConfirmTaskCreate: &on}
@@ -153,7 +258,7 @@ func ownerRules(t *testing.T, app *flowharness.App) {
 }
 
 func TestPhoneApprovals(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t, wireapp.WithMobileClock(time.Now()))
 	ownerRules(t, app)
 	orch, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Ship login"})
 	if err != nil {
@@ -173,19 +278,11 @@ func TestPhoneApprovals(t *testing.T) {
 	if _, err := app.W.Mobile.SetAgentInputEnabled(bridge.MobileSetAgentInputArgs{Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
-	call1 := apSpawn(app, orch.ID, "API login")
+	call1 := apSpawn(t, app, orch.ID, "API login")
 	taskItem := apTaskItem(t, app, "API login")
 
-	// Studio items (db query, git exec) stay on the desktop.
-	const dbID, execID = "db.query:p637", "exec.run:p637"
-	putAt := max(time.Now().UnixMilli(), taskItem.CreatedAt+1)
-	app.W.Approvals.Put(approvals.Item{ID: dbID, Kind: approvals.KindDbQuery, CreatedAt: putAt,
-		Origin: approvals.Origin{Cwd: app.Work}, Payload: json.RawMessage(`{"statement":"select 1"}`)})
-	app.W.Approvals.Put(approvals.Item{ID: execID, Kind: approvals.KindExecRun, CreatedAt: putAt,
-		Origin: approvals.Origin{Cwd: app.Work}, Target: approvals.Target{Name: "git push", Location: app.Work},
-		Operation: approvals.Operation{Class: "request", Tone: "neutral"}, Reason: "request", Payload: json.RawMessage(`{"cwd":"` + app.Work + `"}`)})
-	defer app.W.Approvals.Remove(dbID)
-	defer app.W.Approvals.Remove(execID)
+	// Studio items (db query, curl exec) stay on the desktop.
+	dbID, execID := studioRequests(t, app)
 
 	r := p.get("/api/approvals")
 	if r.Status != http.StatusOK {
@@ -216,7 +313,7 @@ func TestPhoneApprovals(t *testing.T) {
 	}
 	childID := created.TaskID
 	// The board is read while the second call waits.
-	call2 := apSpawn(app, orch.ID, "Denied one")
+	call2 := apSpawn(t, app, orch.ID, "Denied one")
 	denied := apTaskItem(t, app, "Denied one")
 	b, err := app.W.AdeTask.Board(ctx)
 	if err != nil {
@@ -235,7 +332,7 @@ func TestPhoneApprovals(t *testing.T) {
 	if child == nil || child.ParentID != orch.ID || child.Title != "API login" || children != 1 {
 		t.Fatalf("board child = %+v (%d children), want API login under the orchestrator", child, children)
 	}
-	app.Contract(t, approvalsScenario, "AdeTaskService.Board#afterPhoneApprove", b, flowharness.Mask("id", "taskId", "runId", "branchId", "sessionId", "startedAt", "finishedAt", "exitCode",
+	app.Contract(t, approvalsScenario, "AdeTaskService.Board#afterPhoneApprove", b, flowtest.Mask("id", "taskId", "runId", "branchId", "sessionId", "startedAt", "finishedAt", "exitCode",
 		"createdAt", "updatedAt", "addedAt", "repliedAt", "sentAt", "attempt", "parentId", "branchIds", "fromTaskId", "codeRepoId"))
 	if apListed(t, app, taskItem.ID) {
 		t.Fatalf("item %s is still pending on the desktop", taskItem.ID)
@@ -249,11 +346,14 @@ func TestPhoneApprovals(t *testing.T) {
 	})
 	// After the answer, the desktop's push lists only the test's items or later calls.
 	ev := app.Events.WaitAfter(t, mark, "kira:approvals:changed", func(e flowtest.Event) bool {
-		items, _ := e.Data.([]approvals.Item)
+		var items []approvals.Item
+		e.Decode(t, &items)
 		return !slices.ContainsFunc(items, func(it approvals.Item) bool { return it.ID == taskItem.ID })
 	}, waitFor)
 	var rest []approvals.Item
-	for _, it := range ev.Data.([]approvals.Item) {
+	var pushed []approvals.Item
+	ev.Decode(t, &pushed)
+	for _, it := range pushed {
 		if it.ID != dbID && it.ID != execID && it.Target.Name != "Denied one" {
 			rest = append(rest, it)
 		}
@@ -322,16 +422,14 @@ func TestPhoneApprovals(t *testing.T) {
 	if !apListed(t, app, dbID) {
 		t.Fatalf("phone answer removed %s", dbID)
 	}
-	app.Contract(t, approvalsScenario, "http:POST /api/approvals/answer#notPhoneKind", r.raw(t))
+	app.Contract(t, approvalsScenario, "http:POST /api/approvals/answer#notPhoneKind", r.raw(t), flowtest.Replace(dbID, "db.query:p637"))
 
 	// An expired device token is refused; the first refusal clears its cookie.
-	call3 := apSpawn(app, orch.ID, "Expired one")
+	call3 := apSpawn(t, app, orch.ID, "Expired one")
 	expired := apTaskItem(t, app, "Expired one")
 	q := newPhone(t, st.AppURL)
 	q.pair(app, "Bo's phone")
-	if _, err := app.DB().Exec(`UPDATE mobile_devices SET expires_at = ?`, time.Now().Add(-time.Hour).UnixMilli()); err != nil {
-		t.Fatal(err)
-	}
+	app.Clock(testseam.ClockPhone).Advance(deviceLife + time.Hour)
 	if r := q.get("/api/approvals"); r.Status != http.StatusUnauthorized || r.code(t) != "E_EXPIRED" {
 		t.Fatalf("expired GET /api/approvals = %d %s", r.Status, r.Body)
 	}
@@ -350,7 +448,7 @@ func TestPhoneApprovals(t *testing.T) {
 
 // Another agent's note edit lands at once: no approval card reaches the phone.
 func TestPhoneNoFileApproval(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Login form"})
 	if err != nil {
 		t.Fatal(err)
@@ -361,11 +459,11 @@ func TestPhoneNoFileApproval(t *testing.T) {
 	}
 	const rel = "notes/20261101T100000-s2.md"
 	sync := func(session string) string {
-		reply, err := app.W.AdeBoard.SyncTaskFiles(ctx, agentmcp.SpaceCall{TaskID: task.ID, SessionID: session}, []string{rel})
+		res, err := app.Test.SyncTaskFiles(ctx, testseam.SyncTaskFilesArgs{TaskID: task.ID, SessionID: session, Paths: []string{rel}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		return reply
+		return res.Reply
 	}
 	path := filepath.Join(where.Path, rel)
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -404,9 +502,13 @@ func TestPhoneNoFileApproval(t *testing.T) {
 	app.Contract(t, approvalsScenario, "http:GET /api/approvals#afterNoteEdit", r.raw(t), apItemMask)
 }
 
+type prepareReply struct {
+	Items []agentmcp.Item `json:"items"`
+}
+
 // A worktree.prepare request lists on the phone without paths and answers like a task request.
 func TestPhoneWorktreePrepareApproval(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	bare := app.NewBare("api-remote")
 	seed := app.NewRepo("api-seed")
 	seed.Commit("base", map[string]string{"base.txt": "base\n"})
@@ -422,7 +524,10 @@ func TestPhoneWorktreePrepareApproval(t *testing.T) {
 		t.Fatal(err)
 	}
 	script := "echo prepared > prepared.marker"
-	repocfgtest.Set(t, app.W.RepoConfig, rec.RepoID, func(f *repocfg.File) { f.Worktree = &repocfg.Worktree{PrepareScript: &script} })
+	text := fmt.Sprintf("path: %q\nworktree:\n  prepare_script: %q\n", rec.RepoID, script)
+	if _, err := app.W.RepoConfigSvc.SaveFile(repocfg.SaveArgs{Path: rec.RepoID, Text: text}); err != nil {
+		t.Fatalf("save the repo file: %v", err)
+	}
 	res, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: rec.ID, Name: "sara/topic"})
 	if err != nil {
 		t.Fatal(err)
@@ -438,12 +543,16 @@ func TestPhoneWorktreePrepareApproval(t *testing.T) {
 		t.Fatal(err)
 	}
 	type outcome struct {
-		res agentmcp.PrepareResult
+		res prepareReply
 		err error
 	}
 	out := make(chan outcome, 1)
+	tools := orchestratorTools(t, app, res.Task.ID)
+	callCtx, cancel := context.WithCancel(ctx)
+	t.Cleanup(cancel)
 	go func() {
-		r, err := app.W.AdeBoard.PrepareWorktrees(ctx, agentmcp.SpaceCall{TaskID: res.Task.ID, Role: agentmcp.RoleOrchestrator}, "")
+		var r prepareReply
+		err := callTool(callCtx, tools, "state", map[string]any{"action": "worktree.prepare", "args": map[string]any{}}, &r)
 		out <- outcome{r, err}
 	}()
 	var item approvals.Item

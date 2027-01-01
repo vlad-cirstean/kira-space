@@ -9,12 +9,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeclock"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
+
+// deviceLife is how long a paired device's token lasts.
+const deviceLife = 30 * 24 * time.Hour
 
 func portOf(t *testing.T, appURL string) int {
 	t.Helper()
@@ -39,7 +43,7 @@ func unreachable(t *testing.T, appURL string) {
 }
 
 func TestEnableTrustPort(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	st := app.W.Mobile.Status()
 	if st.Enabled || st.Running || st.Trusted != nil || st.Current == nil {
 		t.Fatalf("initial status = %+v, want off, untrusted, with the current network shown", st)
@@ -69,7 +73,7 @@ func TestEnableTrustPort(t *testing.T) {
 	if st.Trusted.RouterMAC != st.Current.RouterMAC || st.Trusted.Subnet != st.Current.Subnet {
 		t.Fatalf("trusted %+v differs from current %+v", st.Trusted, st.Current)
 	}
-	app.Events.WaitAfter(t, mark, bridge.ChannelMobileStatus, func(e flowharness.Event) bool {
+	app.Events.WaitAfter(t, mark, bridge.ChannelMobileStatus, func(e wireapp.Event) bool {
 		var got bridge.MobileStatus
 		e.Decode(t, &got)
 		return got.Running
@@ -155,7 +159,7 @@ func TestEnableTrustPort(t *testing.T) {
 }
 
 func TestPhonePairing(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	st := serve(t, app)
 	a, b := newPhone(t, st.AppURL), newPhone(t, st.AppURL)
 
@@ -171,12 +175,12 @@ func TestPhonePairing(t *testing.T) {
 	if pending.Code != "4821" || pending.RemoteIP != "127.0.0.1" || pending.ClientID == "" {
 		t.Fatalf("prompt = %+v", pending)
 	}
-	ev := app.Events.WaitAfter(t, mark, bridge.ChannelMobilePairing, func(e flowharness.Event) bool {
+	ev := app.Events.WaitAfter(t, mark, bridge.ChannelMobilePairing, func(e wireapp.Event) bool {
 		var snap bridge.MobilePairingSnapshot
 		e.Decode(t, &snap)
 		return snap.Pending != nil && snap.Pending.RequestID == pending.RequestID
 	}, waitFor)
-	app.Contract(t, "mobile-pairing", "event:"+ev.Channel+"#request", ev.Data, flowharness.Mask("expiresAtMs"))
+	app.Contract(t, "mobile-pairing", "event:"+ev.Channel+"#request", ev.Data, flowtest.Mask("expiresAtMs"))
 	if res, err := app.W.Mobile.Approve(bridge.MobileIDArgs{ID: pending.RequestID}); err != nil || res.Result != "resolved" {
 		t.Fatalf("Approve = %+v, %v", res, err)
 	}
@@ -253,15 +257,20 @@ func TestPhonePairing(t *testing.T) {
 }
 
 func TestPhoneExpiredDevice(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t, wireapp.WithMobileClock(time.Now()))
 	st := serve(t, app)
 	a := newPhone(t, st.AppURL)
 	a.pair(app, "Ana's phone")
 	if r := a.get("/api/me"); r.Status != http.StatusOK {
 		t.Fatalf("paired GET /api/me = %d", r.Status)
 	}
-	if _, err := app.DB().Exec(`UPDATE mobile_devices SET expires_at = ?`, time.Now().Add(-time.Hour).UnixMilli()); err != nil {
+	app.Clock(testseam.ClockPhone).Advance(deviceLife + time.Hour)
+	devices, err := app.W.Mobile.Devices()
+	if err != nil {
 		t.Fatal(err)
+	}
+	if len(devices) != 1 || devices[0].RevokedAt != nil {
+		t.Fatalf("Devices after expiry = %+v, want the row kept, not revoked", devices)
 	}
 	r := a.get("/api/me")
 	if r.Status != http.StatusUnauthorized || r.code(t) != "E_EXPIRED" {
@@ -272,8 +281,8 @@ func TestPhoneExpiredDevice(t *testing.T) {
 
 // Abuse of pairing and tokens: refused, no state change; manual clock.
 func TestPairingAbuse(t *testing.T) {
-	clock := fakeclock.New(time.Now())
-	app := flowharness.New(t, flowharness.WithMobileClock(clock.Now))
+	app := wireapp.New(t, wireapp.WithMobileClock(time.Now()))
+	clock := app.Clock(testseam.ClockPhone)
 	st := serve(t, app)
 	a, b := newPhone(t, st.AppURL), newPhone(t, st.AppURL)
 	deviceCount := func() int {
@@ -387,8 +396,8 @@ func TestPairingAbuse(t *testing.T) {
 
 // A phone returning within 30 days is the same device, then told to re-pair.
 func TestPairedPhoneReconnectsThenExpires(t *testing.T) {
-	clock := fakeclock.New(time.Now())
-	app := flowharness.New(t, flowharness.WithMobileClock(clock.Now))
+	app := wireapp.New(t, wireapp.WithMobileClock(time.Now()))
+	clock := app.Clock(testseam.ClockPhone)
 	st := serve(t, app)
 	a := newPhone(t, st.AppURL)
 	deviceID := a.pair(app, "Ana's phone")

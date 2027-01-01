@@ -14,15 +14,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 const taskScenario = "mobile-task"
 
-var taskMasks = flowharness.Mask("createdAt", "updatedAt", "addedAt", "startedAt", "finishedAt", "sessionId", "exitCode", "attempt", "branchIds", "since", "lastFetchAt", "lastActiveAt", "at")
+var taskMasks = flowtest.Mask("createdAt", "updatedAt", "addedAt", "startedAt", "finishedAt", "sessionId", "exitCode", "attempt", "branchIds", "since", "lastFetchAt", "lastActiveAt", "at")
 
 // The task detail reads what the board and the sessions already carry: a user note and a live
 // session. Contract mobile-task: tests/mobile/task-detail.spec.ts renders the same board and
@@ -208,11 +209,13 @@ func TestPhoneStartTask(t *testing.T) {
 	}
 	// With every window closed the start is refused before anything is prepared, so a retry once a
 	// window is open is not blocked by a leftover launch.
-	app.W.Windows.RemoveAndCount(desktopWindow)
+	for _, key := range app.WindowMgr.Keys() {
+		app.WindowMgr.Vanish(t, key)
+	}
 	if r := p.post("/api/ade/tasks/start", args); r.Status == http.StatusOK {
 		t.Fatalf("start with no window = %d %s", r.Status, r.Body)
 	}
-	app.W.Windows.Add(desktopWindow, 0, nil, func() {})
+	app.OpenWindow(t)
 	mark := app.Events.Mark()
 	agents, _ := filepath.Glob(filepath.Join(app.FakeDir, "*.env"))
 	launched := make(chan bridge.WindowOpenLaunchEvent, 1)
@@ -252,7 +255,7 @@ func TestPhoneStartTask(t *testing.T) {
 
 // sessionStartAnswer posts the startup hook of the agent launched after the env records in before,
 // and returns the text it is answered with.
-func sessionStartAnswer(t *testing.T, app *flowharness.App, terminalID string, before []string) string {
+func sessionStartAnswer(t *testing.T, app *wireapp.App, terminalID string, before []string) string {
 	t.Helper()
 	var sock, token string
 	testx.WaitUntil(t, waitFor, func() bool {

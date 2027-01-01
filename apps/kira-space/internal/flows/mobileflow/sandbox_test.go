@@ -4,11 +4,11 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/agentsandbox"
-	"github.com/kirathecat/kira-studio/internal/agentsandbox/sandboxtest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -18,8 +18,7 @@ const sandboxScenario = "mobile-sandbox"
 // denial with the write flag alone; it never edits the sandbox. Contract mobile-sandbox:
 // tests/mobile/sandbox.spec.ts renders the same board and posts the same args.
 func TestPhoneSandboxDenial(t *testing.T) {
-	fake := &sandboxtest.Fake{Dir: t.TempDir()}
-	f := newFixture(t, flowharness.WithSandbox(fake))
+	f := newFixture(t, wireapp.WithSandbox(testopts.Sandbox{Mode: testopts.SandboxFake, Enforced: true}))
 	app := f.app
 	sd := adewire.LaunchSandbox{
 		Access: adewire.SandboxWrite, Network: adewire.SandboxNetworkAllowlist, Hosts: []string{"example.com"},
@@ -29,8 +28,19 @@ func TestPhoneSandboxDenial(t *testing.T) {
 	}
 	f.startSession(t)
 	var run string
-	testx.WaitUntil(t, waitFor, func() bool { run = fake.WatchedRun(); return run != "" })
-	if !fake.Inject(run, agentsandbox.Denial{Op: "network", Target: "evil.test:443"}) {
+	testx.WaitUntil(t, waitFor, func() bool {
+		res, err := app.Test.Sandbox(ctx)
+		if err != nil {
+			t.Fatalf("Sandbox: %v", err)
+		}
+		run = res.WatchedRun
+		return run != ""
+	})
+	injected, err := app.Test.InjectDenial(ctx, testseam.InjectDenialArgs{RunID: run, Op: "network", Target: "evil.test:443"})
+	if err != nil {
+		t.Fatalf("InjectDenial: %v", err)
+	}
+	if !injected.Watched {
 		t.Fatal("denial not injected")
 	}
 	testx.WaitUntil(t, waitFor, func() bool { return f.taskNow(t).SandboxDenial != nil })

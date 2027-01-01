@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/internal/agentcfg"
-	"github.com/kirathecat/kira-studio/internal/secrets"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentcfg"
 )
 
 // The store file is obfuscated, so the store API is the truthful liveness check.
@@ -24,9 +24,9 @@ func TestPhoneReadsNeverCarrySecrets(t *testing.T) {
 	if _, err := svc.Save(agentcfg.SaveArgs{BaseHash: cur.Hash, Text: "env:\n  MOBILE_REF: ${secret:mobile-ref}\n"}); err != nil {
 		t.Fatalf("Save settings: %v", err)
 	}
-	vals, _, err := f.app.W.AgentSecrets.Store.Open(secrets.ScopeAgentCredential, agentcfg.SecretOwner)
-	if err != nil || vals["mobile-ref"] != marker {
-		t.Fatalf("store = %v, %v, want the live secret", vals, err)
+	vals := wiretest.AgentSecrets(t, f.app)
+	if value, found := vals["mobile-ref"]; value != marker {
+		t.Fatalf("store = %v, %v, want the live secret", vals, found)
 	}
 	p, _ := pairedPhone(t, f)
 	for _, path := range []string{

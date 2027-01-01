@@ -6,16 +6,17 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 const planScenario = "mobile-plan"
 
 // planTask captures a task and gives it an estimate.
-func planTask(t *testing.T, app *flowharness.App, title, est string) adewire.Task {
+func planTask(t *testing.T, app *wireapp.App, title, est string) adewire.Task {
 	t.Helper()
 	tk, err := app.W.AdeTask.CaptureTask(ctx, adewire.CaptureTaskArgs{Title: title})
 	if err != nil {
@@ -40,7 +41,7 @@ func planTask(t *testing.T, app *flowharness.App, title, est string) adewire.Tas
 //	Wed 23  Write docs, Plan the sprint (its 2d span skips the Thu off day and ends Fri 25)
 //	Fri 18  Old bug; Further out: Spike; Later: Triage; Backlog: Someday
 func TestPhonePlanOrder(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	patch := model.SettingsPatch{Ade: &model.AdePatch{OffDays: &[]string{"2026-09-24"}}}
 	if _, err := app.W.Settings.Set(bridge.SettingsSetArgs{Patch: patch}); err != nil {
 		t.Fatal(err)
@@ -95,7 +96,7 @@ func TestPhonePlanOrder(t *testing.T) {
 			t.Fatalf("task %s est = %q, want %q", tk.Title, tk.Est, want)
 		}
 	}
-	app.Contract(t, planScenario, "http:GET /api/ade/board#plan-order", r.raw(t), flowharness.Mask("createdAt"))
+	app.Contract(t, planScenario, "http:GET /api/ade/board#plan-order", r.raw(t), flowtest.Mask("createdAt"))
 
 	cfg, err := app.W.Settings.GetAll()
 	if err != nil {
@@ -118,7 +119,7 @@ func TestPhonePlanOrder(t *testing.T) {
 	app.Contract(t, planScenario, "http:GET /api/ade/plan-settings", s.raw(t))
 }
 
-func mustBoard(t *testing.T, app *flowharness.App) adewire.Board {
+func mustBoard(t *testing.T, app *wireapp.App) adewire.Board {
 	t.Helper()
 	b, err := app.W.AdeTask.Board(ctx)
 	if err != nil {
@@ -128,7 +129,7 @@ func mustBoard(t *testing.T, app *flowharness.App) adewire.Board {
 }
 
 // newPlanPhone pairs one phone to a repo-less app.
-func newPlanPhone(t *testing.T, app *flowharness.App) (*phone, string) {
+func newPlanPhone(t *testing.T, app *wireapp.App) (*phone, string) {
 	t.Helper()
 	st := serve(t, app)
 	p := newPhone(t, st.AppURL)

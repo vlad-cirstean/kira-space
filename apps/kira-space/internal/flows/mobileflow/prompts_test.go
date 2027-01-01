@@ -4,15 +4,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/prompts"
 	"github.com/kirathecat/kira-studio/internal/flowtest/notifysink"
-	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // pairingEntries waits until the router lists n mobile-pairing popups.
-func pairingEntries(t *testing.T, app *flowharness.App, n int) []prompts.Routed {
+func pairingEntries(t *testing.T, app *wireapp.App, n int) []prompts.Routed {
 	t.Helper()
 	var got []prompts.Routed
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -32,10 +33,10 @@ func pairingEntries(t *testing.T, app *flowharness.App, n int) []prompts.Routed 
 }
 
 func TestMobilePairingRoutes(t *testing.T) {
-	app := flowharness.New(t)
 	sink := notifysink.New()
-	app.W.Prompts.SetSink(sink)
-	app.W.Windows.Add("w1", 0, nil, func() {})
+	app := wireapp.New(t, wireapp.WithHost(hostcall.NotifyShow, sink.Show), wireapp.WithHost(hostcall.NotifyClear, sink.Clear))
+	app.SeedWindows("w1")
+	app.Focus.Blur()
 	st := serve(t, app)
 	a, b := newPhone(t, st.AppURL), newPhone(t, st.AppURL)
 

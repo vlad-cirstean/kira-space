@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -51,7 +51,7 @@ func TestPhoneAttachWorktree(t *testing.T) {
 	if r.Status != http.StatusOK {
 		t.Fatalf("GET board = %d %s", r.Status, r.Body)
 	}
-	app.Contract(t, attachScenario, "http:GET /api/ade/board#unattached", r.raw(t), taskMasks, flowharness.Mask("seenAt"))
+	app.Contract(t, attachScenario, "http:GET /api/ade/board#unattached", r.raw(t), taskMasks, flowtest.Mask("seenAt"))
 
 	args := adewire.AttachWorktreeArgs{TaskID: f.task.ID, CodeRepoID: un.CodeRepoID, Path: wt}
 	setWrite(false)

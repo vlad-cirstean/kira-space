@@ -6,13 +6,15 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitreview"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/porcelain"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -21,7 +23,7 @@ import (
 func TestPhoneReviewThreads(t *testing.T) {
 	f := newFixture(t)
 	app := f.app
-	wt := flowharness.NewRepo(t, f.branch.Worktree)
+	wt := rig.NewRepo(t, f.branch.Worktree)
 	tip := wt.Commit("implement", map[string]string{"r.txt": "one\ntwo\nthree\n"})
 
 	if _, err := app.W.AdeTask.OpenReviewWindow(ctx, bridge.OpenReviewWindowArgs{BranchID: f.branch.ID}); err != nil {
@@ -35,12 +37,12 @@ func TestPhoneReviewThreads(t *testing.T) {
 	gs := app.OpenGitStream()
 	gs.MustRequest("repo.open", gitrpc.RepoOpenParams{Path: filepath.Join(app.Work, "api")}, &gitrpc.RepoOpenResult{})
 	testx.WaitUntil(t, waitFor, func() bool {
-		refs := flowharness.GitCall[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: target.GitRepoID})
+		refs := wirestream.GitCall[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: target.GitRepoID})
 		return slices.ContainsFunc(refs.Branches, func(b porcelain.RefRow) bool {
 			return b.ShortName == target.Branch && b.ObjectID == tip
 		})
 	})
-	added := flowharness.GitCall[gitrpc.ReviewCommentAddResult](t, gs, "review.comment.add", gitrpc.ReviewCommentAddParams{
+	added := wirestream.GitCall[gitrpc.ReviewCommentAddResult](t, gs, "review.comment.add", gitrpc.ReviewCommentAddParams{
 		RepoID: target.GitRepoID, Branch: target.Branch, Path: "r.txt", At: tip,
 		Range: gitreview.LineRange{Start: 2, End: 2}, Body: "why twice?", Kind: "question",
 	}).Comment
@@ -50,7 +52,7 @@ func TestPhoneReviewThreads(t *testing.T) {
 		t.Fatal(err)
 	}
 	stream := p.events()
-	mask := flowharness.Mask("at", "createdAt", "anchorSha", "sentAt", "gitRepoId", "branchId", "id")
+	mask := flowtest.Mask("at", "createdAt", "anchorSha", "sentAt", "gitRepoId", "branchId", "id")
 
 	read := func() adewire.ReviewBranchComments {
 		t.Helper()

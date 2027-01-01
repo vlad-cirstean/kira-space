@@ -5,17 +5,17 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // phone status. Contract mobile-status: tests/mobile/status.spec.ts replays the same shapes.
 const statusScenario = "mobile-status"
 
-var statusMask = flowharness.Mask("id", "taskId", "branchId", "createdAt", "startedAt", "finishedAt")
+var statusMask = flowtest.Mask("id", "taskId", "branchId", "createdAt", "startedAt", "finishedAt")
 
 func TestPhoneStatus(t *testing.T) {
 	f := newFixture(t)
@@ -81,5 +81,5 @@ func TestPhoneStatus(t *testing.T) {
 			t.Fatalf("/api/computer leaks %q: %v", key, computer)
 		}
 	}
-	app.Contract(t, statusScenario, "http:GET /api/computer#docker", computer, flowharness.Mask("total", "running", "stopped", "state", "reason"))
+	app.Contract(t, statusScenario, "http:GET /api/computer#docker", computer, flowtest.Mask("total", "running", "stopped", "state", "reason"))
 }

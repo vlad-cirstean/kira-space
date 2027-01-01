@@ -18,8 +18,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -45,7 +45,7 @@ func freePort(t *testing.T) int {
 
 // serve trusts loopback and starts the phone server on a free port, retrying when another process
 // takes it.
-func serve(t *testing.T, app *flowharness.App) bridge.MobileStatus {
+func serve(t *testing.T, app *wireapp.App) bridge.MobileStatus {
 	t.Helper()
 	if _, err := app.W.Mobile.TrustCurrentNetwork(); err != nil {
 		t.Fatal(err)
@@ -189,7 +189,7 @@ func (p *phone) startPairing(label, code string) <-chan pairResult {
 }
 
 // requestPairing starts a parked POST /api/pair and returns the desktop prompt it raises.
-func (p *phone) requestPairing(app *flowharness.App, label, code string) (<-chan pairResult, bridge.MobilePairingRequest) {
+func (p *phone) requestPairing(app *wireapp.App, label, code string) (<-chan pairResult, bridge.MobilePairingRequest) {
 	p.t.Helper()
 	done := p.startPairing(label, code)
 	var pending bridge.MobilePairingRequest
@@ -205,7 +205,7 @@ func (p *phone) requestPairing(app *flowharness.App, label, code string) (<-chan
 }
 
 // pair runs a full approved pairing and returns the new device id.
-func (p *phone) pair(app *flowharness.App, label string) string {
+func (p *phone) pair(app *wireapp.App, label string) string {
 	p.t.Helper()
 	done, pending := p.requestPairing(app, label, "4821")
 	if res, err := app.W.Mobile.Approve(bridge.MobileIDArgs{ID: pending.RequestID}); err != nil || res.Result != "resolved" {
