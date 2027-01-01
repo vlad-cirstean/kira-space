@@ -2,10 +2,10 @@
 
 use bstr::BString;
 
-use crate::inventory::split_ref;
+use crate::inventory::{branches, split_ref};
 use crate::path::{nfc, wire_text};
 use crate::records::split_nul_records;
-use crate::{Args, Result, args};
+use crate::{Args, Result};
 
 /// No ahead and behind counts: git walks history once per tracking branch for them.
 pub const BRANCH_LIST_FORMAT: &str = "%(refname)%00%(committerdate:unix)%00%(authorname)%00\
@@ -14,15 +14,7 @@ const FIELD_COUNT: usize = 8;
 
 /// Local and remote-tracking branches, newest first.
 pub fn branch_list_args() -> Args {
-    let mut out = args(["for-each-ref"]);
-    out.push(format!("--format={BRANCH_LIST_FORMAT}").into());
-    out.extend(args([
-        "--sort=-committerdate",
-        "--exclude=refs/remotes/*/HEAD",
-        "refs/heads",
-        "refs/remotes",
-    ]));
-    out
+    branches(BRANCH_LIST_FORMAT, Some("--sort=-committerdate"))
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

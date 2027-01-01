@@ -39,6 +39,7 @@ impl RecordingRunner {
             None => Kind::Own(self.start_record(call, spec, &argv)),
         };
         Entry {
+            streaming: false,
             ctx: call.ctx.clone(),
             ok_exits: spec.ok_exits.clone(),
             kind: Some(kind),
@@ -86,8 +87,10 @@ enum Kind {
     Own(Op),
 }
 
-/// One open record. It ends once; dropped open, it ends as a close would.
+/// One open record. It ends once. Dropped open, it was cancelled, unless it streams: a reader may
+/// stop early.
 struct Entry {
+    streaming: bool,
     ctx: Ctx,
     ok_exits: Vec<i32>,
     kind: Option<Kind>,
@@ -164,7 +167,11 @@ impl Entry {
 
 impl Drop for Entry {
     fn drop(&mut self) {
-        self.closed();
+        if self.streaming {
+            self.closed();
+        } else {
+            self.end(status::CANCELLED, None, "");
+        }
     }
 }
 
@@ -218,7 +225,10 @@ impl Runner for RecordingRunner {
         Box::pin(async move {
             let mut entry = self.open(call, &spec);
             match self.inner.start(call, git, spec, input).await {
-                Ok(process) => Ok(process.map_end(|end| Box::new(Recorded { end, entry }))),
+                Ok(process) => {
+                    entry.streaming = true;
+                    Ok(process.map_end(|end| Box::new(Recorded { end, entry })))
+                }
                 Err(error) => {
                     entry.failed(&error);
                     Err(error)

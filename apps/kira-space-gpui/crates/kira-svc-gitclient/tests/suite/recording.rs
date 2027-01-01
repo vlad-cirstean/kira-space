@@ -1,10 +1,12 @@
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
 use crate::support::{Sandbox, args, world};
 use kira_base::clock::SystemClock;
 use kira_svc_gitclient::{Input, RecordingRunner, Runner, Spec};
 use kira_svc_oplog::{Log, Meta, Origin, status};
+use tokio::time::timeout;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_run_is_a_record_of_its_own_or_a_step() {
@@ -85,4 +87,23 @@ async fn a_run_is_a_record_of_its_own_or_a_step() {
     assert_eq!(records.len(), 4);
     assert_eq!(records[0].steps.len(), 1);
     assert_eq!(records[0].steps[0].status, status::OK);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_dropped_run_is_cancelled() {
+    let (world, sandbox) = (world(), Sandbox::new());
+    let repo = sandbox.init("repo");
+    let log = Log::new(Arc::new(SystemClock));
+    let runner = RecordingRunner::new(sandbox.runner(), log.clone());
+    let spec = Spec {
+        dir: Some(repo),
+        args: args(&["-c", "alias.wait=!sleep 30", "wait"]),
+        ..Spec::default()
+    };
+
+    let call = world.call();
+    let run = runner.run(&call, Path::new("git"), spec);
+    assert!(timeout(Duration::from_millis(200), run).await.is_err());
+
+    assert_eq!(log.recent(1)[0].status, status::CANCELLED);
 }

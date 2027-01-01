@@ -16,7 +16,7 @@ const INVENTORY_FIELD_COUNT: usize = 8;
 pub const SNAPSHOT_FORMAT: &str = "%(refname)%00%(objectname)%00%(worktreepath)%00%(upstream)%00";
 const SNAPSHOT_FIELD_COUNT: usize = 4;
 
-fn branches(format: &str, sort: Option<&str>) -> Args {
+pub(crate) fn branches(format: &str, sort: Option<&str>) -> Args {
     let mut out = args(["for-each-ref"]);
     out.push(format!("--format={format}").into());
     out.extend(sort.map(Into::into));
