@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentnotify"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
@@ -26,6 +27,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeclock"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeprovider"
 	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/internal/harness/claude"
+	"github.com/kirathecat/kira-studio/internal/harness/opencode"
 	"github.com/kirathecat/kira-studio/internal/harness/providers"
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostadapter"
@@ -54,11 +57,14 @@ type Backend struct {
 	holds  map[string]func()
 	nextID int
 	repos  map[string]*followed
+	// writeHold is the armed config sync write hold; reached maps hold ids to the held path.
+	writeHold *writeHold
+	reached   map[string]chan string
 }
 
 // New builds the seams of doc, which may be nil; host answers the host calls.
 func New(doc *testopts.Document, host hostadapter.Caller) *Backend {
-	return &Backend{doc: doc, host: host, holds: map[string]func(){}, repos: map[string]*followed{}}
+	return &Backend{doc: doc, host: host, holds: map[string]func(){}, repos: map[string]*followed{}, reached: map[string]chan string{}}
 }
 
 // Options applies the document to what appwire.Build takes.
@@ -76,6 +82,10 @@ func (b *Backend) Options(o *appwire.Options) error {
 	if d.Phone.Assets == testopts.Stub {
 		o.MobileAssets = standin.PhoneAssets()
 	}
+	// A test backend finds CLIs on its PATH only, unless the document names system paths.
+	claude.SetSystemPaths(d.Agents.ClaudeSystemPaths...)
+	opencode.SetSystemPaths()
+	o.ConfigSyncWrite = b.configSyncWrite
 	b.clocks(o)
 	b.limits(o)
 	o.DbMcpPort = d.DbMcp.Port
@@ -131,6 +141,14 @@ func (b *Backend) limits(o *appwire.Options) {
 	o.TaskRequestWait = duration(l.TaskRequestWaitMs)
 	o.SmartTimeout = duration(l.SmartTimeoutMs)
 	o.ScheduleTimeout = duration(l.ScheduleTimeoutMs)
+	if v := l.NotifyCooldownMs; v != nil {
+		agentnotify.Cooldown = duration(v)
+	}
+	if v := l.McpListTTLMs; v != nil {
+		ttl := time.Duration(*v) * time.Millisecond
+		claude.SetMCPListTTL(ttl)
+		opencode.SetMCPListTTL(ttl)
+	}
 }
 
 type noCLI string

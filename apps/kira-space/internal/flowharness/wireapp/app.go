@@ -188,7 +188,23 @@ func (a *App) Call(ctx context.Context, method string, args []any, result any) e
 	}
 	guard := time.AfterFunc(callTimeout, func() { a.stuck(p, method+" was not answered in "+callTimeout.String()) })
 	defer guard.Stop()
-	return p.conn.Call(ctx, method, args, result)
+	err := p.conn.Call(ctx, method, args, result)
+	if err == nil && method == "LifecycleService.CancelQuit" {
+		// The backend stays: an exit from now on is a crash again.
+		a.mu.Lock()
+		p.expected = false
+		a.mu.Unlock()
+	}
+	return err
+}
+
+// Pid is the process id of the running backend, 0 without one.
+func (a *App) Pid() int {
+	p := a.current()
+	if p == nil {
+		return 0
+	}
+	return p.pid
 }
 
 // OpenStream opens a stream ("engine" or "gitgraph") on the running backend; it dies with it. The

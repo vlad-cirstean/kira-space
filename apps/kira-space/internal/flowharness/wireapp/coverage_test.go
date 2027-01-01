@@ -1,12 +1,14 @@
 package wireapp_test
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
@@ -192,4 +194,20 @@ func TestEveryTestCall(t *testing.T) {
 	check(err)
 	check(tt.HostStop(ctx, testseam.HostStopArgs{HostID: "none"}))
 	check(tt.RunnerStopping(ctx))
+	_, err = tt.Counts(ctx)
+	check(err)
+	check(tt.SyncApiFiles(ctx))
+	_, err = tt.SeedCollection(ctx, testseam.SeedCollectionArgs{Name: "calls", Binding: wireapp.BindingActive})
+	check(err)
+	_, err = tt.SeedEnvironment(ctx, testseam.SeedEnvironmentArgs{Name: "calls"})
+	check(err)
+	write, err := tt.HoldConfigSyncWrite(ctx, testseam.HoldConfigSyncWriteArgs{N: 1})
+	check(err)
+	// No apply runs, so nothing reaches the hold: the wait ends with the context.
+	short, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
+	defer cancel()
+	if _, err := tt.WaitConfigSyncWrite(short, write); err == nil {
+		t.Error("a write was reached without an apply")
+	}
+	check(tt.Release(ctx, write))
 }

@@ -1,6 +1,7 @@
 package wireapp
 
 import (
+	"database/sql"
 	"encoding/json"
 	"maps"
 	"slices"
@@ -12,6 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
 	wirestorage "github.com/kirathecat/kira-studio/internal/appstorage"
 	wire "github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
+	"github.com/kirathecat/kira-studio/internal/sqlb"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -54,6 +56,8 @@ type WindowManager struct {
 	live map[string]*window
 	// shown counts the windows opened and raised.
 	shown int
+	// first is the key of the first window this start opened.
+	first string
 	WindowLog
 }
 
@@ -90,7 +94,7 @@ func (w *WindowManager) Live(key string) bool {
 func (w *WindowManager) reset() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	w.live = map[string]*window{}
+	w.live, w.first = map[string]*window{}, ""
 }
 
 // dropPopups closes what the shell closes when its backend died.
@@ -136,6 +140,9 @@ func (w *WindowManager) open(args hostcall.WindowOpenArgs) []hostcall.WindowStat
 	w.shown++
 	v := w.live[key]
 	fresh := v == nil
+	if w.first == "" {
+		w.first = key
+	}
 	if fresh {
 		v = &window{kind: args.Kind, bounds: defaultBounds}
 		if args.Record.Bounds != nil {
@@ -262,6 +269,70 @@ func (w *WindowManager) Close(t testing.TB, key string) hostcall.CloseAction {
 	}
 	w.app.barrier(p)
 	return action
+}
+
+// Vanish reports key's window closed without the close handshake, and leaves its stored row to the
+// backend. It is the only way to have no window: the last window answers a close by hiding.
+func (w *WindowManager) Vanish(t testing.TB, key string) {
+	t.Helper()
+	w.mu.Lock()
+	delete(w.live, key)
+	w.mu.Unlock()
+	w.report(t, hostcall.WindowState{Event: hostcall.WindowClosed, Key: key})
+}
+
+// FirstWindow is the key of the window the backend opened at its start.
+func (a *App) FirstWindow() string {
+	a.WindowMgr.mu.Lock()
+	defer a.WindowMgr.mu.Unlock()
+	return a.WindowMgr.first
+}
+
+// OpenWindow opens a further window as the menu does and returns its key.
+func (a *App) OpenWindow(t testing.TB) string {
+	t.Helper()
+	before := a.WindowMgr.Keys()
+	if err := a.W.WindowsSvc.OpenNew(); err != nil {
+		t.Fatalf("open window: %v", err)
+	}
+	var key string
+	testx.WaitUntil(a.t, shortcutTimeout, func() bool {
+		for _, k := range a.WindowMgr.Keys() {
+			if !slices.Contains(before, k) {
+				key = k
+			}
+		}
+		return key != ""
+	})
+	a.barrier(a.current())
+	return key
+}
+
+// SeedWindows restarts the app with exactly keys as its stored windows, in this order, and returns
+// once the backend opened them all. Rows of other windows, and their tabs, are gone.
+func (a *App) SeedWindows(keys ...string) {
+	a.t.Helper()
+	a.RestartAfter(func(db *sql.DB) {
+		repo := &wirestorage.WindowRepo{DB: db, Dialect: sqlb.Dialect{}}
+		rows, err := repo.List()
+		if err != nil {
+			a.t.Fatal(err)
+		}
+		for _, r := range rows {
+			if err := repo.Delete(r.Key); err != nil {
+				a.t.Fatal(err)
+			}
+		}
+		for i, key := range keys {
+			if err := repo.Create(wirestorage.WindowRecord{Key: key, Order: i}); err != nil {
+				a.t.Fatal(err)
+			}
+		}
+	})
+	testx.WaitUntil(a.t, bootTimeout, func() bool {
+		return !slices.ContainsFunc(keys, func(k string) bool { return !a.WindowMgr.Live(k) })
+	})
+	a.barrier(a.current())
 }
 
 // closeWindow sends the closing report and does what the answer says.

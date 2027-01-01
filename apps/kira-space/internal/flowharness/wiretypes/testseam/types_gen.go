@@ -279,6 +279,40 @@ type HostStopArgs struct {
 	HostID string `json:"hostId"`
 }
 
+type CountsResult struct {
+	Goroutines int `json:"goroutines"`
+	HeldRepos  int `json:"heldRepos"`
+}
+
+type SeedVariable struct {
+	Name   string `json:"name"`
+	Value  string `json:"value"`
+	Secret bool   `json:"secret"`
+}
+
+type SeedCollectionArgs struct {
+	Name      string         `json:"name"`
+	Binding   string         `json:"binding"`
+	Variables []SeedVariable `json:"variables"`
+}
+
+type SeedEnvironmentArgs struct {
+	Name      string         `json:"name"`
+	Variables []SeedVariable `json:"variables"`
+}
+
+type SeedResult struct {
+	File string `json:"file"`
+}
+
+type HoldConfigSyncWriteArgs struct {
+	N int `json:"n"`
+}
+
+type ConfigSyncWriteResult struct {
+	Path string `json:"path"`
+}
+
 type CodeHostRef struct {
 	Provider string `json:"provider"`
 }
@@ -565,6 +599,12 @@ const HostLink = "Test.HostLink"
 const HostStart = "Test.HostStart"
 const HostState = "Test.HostState"
 const HostStop = "Test.HostStop"
+const Counts = "Test.Counts"
+const SyncApiFiles = "Test.SyncApiFiles"
+const SeedCollection = "Test.SeedCollection"
+const SeedEnvironment = "Test.SeedEnvironment"
+const HoldConfigSyncWrite = "Test.HoldConfigSyncWrite"
+const WaitConfigSyncWrite = "Test.WaitConfigSyncWrite"
 const ClockScheduler = "scheduler"
 const ClockTasks = "tasks"
 const ClockPhone = "phone"

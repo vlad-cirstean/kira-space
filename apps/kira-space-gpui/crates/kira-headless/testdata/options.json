@@ -16,7 +16,9 @@
     "sessionRestoreWindowMs": 2,
     "taskRequestWaitMs": 3,
     "smartTimeoutMs": 4,
-    "scheduleTimeoutMs": 5
+    "scheduleTimeoutMs": 5,
+    "notifyCooldownMs": 23,
+    "mcpListTtlMs": 24
   },
   "dbMcp": {
     "port": 6,
@@ -60,7 +62,8 @@
     "bootProbe": "host"
   },
   "agents": {
-    "providers": ["fake", "lean"]
+    "providers": ["fake", "lean"],
+    "claudeSystemPaths": ["/tmp/claude"]
   },
   "runner": {
     "source": "/tmp/source",

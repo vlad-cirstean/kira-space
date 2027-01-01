@@ -54,6 +54,13 @@ const (
 	HostStart       = Service + ".HostStart"
 	HostState       = Service + ".HostState"
 	HostStop        = Service + ".HostStop"
+	Counts          = Service + ".Counts"
+	SyncApiFiles    = Service + ".SyncApiFiles"
+	SeedCollection  = Service + ".SeedCollection"
+	SeedEnvironment = Service + ".SeedEnvironment"
+
+	HoldConfigSyncWrite = Service + ".HoldConfigSyncWrite"
+	WaitConfigSyncWrite = Service + ".WaitConfigSyncWrite"
 )
 
 // The clocks ClockAdvance and ClockWait name.
@@ -345,6 +352,45 @@ type HostStopArgs struct {
 	HostID string `json:"hostId"`
 }
 
+type CountsResult struct {
+	Goroutines int `json:"goroutines"`
+	// HeldRepos are the git repositories a connection still holds.
+	HeldRepos int `json:"heldRepos"`
+}
+
+// SeedVariable is a seeded variable; a Secret keeps its Value in the secret store, never in the
+// file.
+type SeedVariable struct {
+	Name   string `json:"name"`
+	Value  string `json:"value"`
+	Secret bool   `json:"secret"`
+}
+
+type SeedCollectionArgs struct {
+	Name string `json:"name"`
+	// Binding is off, active or an environment file stem.
+	Binding   string         `json:"binding"`
+	Variables []SeedVariable `json:"variables"`
+}
+
+type SeedEnvironmentArgs struct {
+	Name      string         `json:"name"`
+	Variables []SeedVariable `json:"variables"`
+}
+
+type SeedResult struct {
+	File string `json:"file"`
+}
+
+// HoldConfigSyncWriteArgs holds the Nth file a shared config apply writes from now on.
+type HoldConfigSyncWriteArgs struct {
+	N int `json:"n"`
+}
+
+type ConfigSyncWriteResult struct {
+	Path string `json:"path"`
+}
+
 // Calls has one row per method of service Test.
 var Calls = []hostcall.Method{
 	{Name: ClockAdvance, Args: ClockAdvanceArgs{}, Result: hostcall.Empty{}},
@@ -383,4 +429,10 @@ var Calls = []hostcall.Method{
 	{Name: HostStart, Args: HostStartArgs{}, Result: hostcall.Empty{}},
 	{Name: HostState, Args: hostcall.Empty{}, Result: HostStateResult{}},
 	{Name: HostStop, Args: HostStopArgs{}, Result: hostcall.Empty{}},
+	{Name: Counts, Args: hostcall.Empty{}, Result: CountsResult{}},
+	{Name: SyncApiFiles, Args: hostcall.Empty{}, Result: hostcall.Empty{}},
+	{Name: SeedCollection, Args: SeedCollectionArgs{}, Result: SeedResult{}},
+	{Name: SeedEnvironment, Args: SeedEnvironmentArgs{}, Result: SeedResult{}},
+	{Name: HoldConfigSyncWrite, Args: HoldConfigSyncWriteArgs{}, Result: HoldArgs{}},
+	{Name: WaitConfigSyncWrite, Args: HoldArgs{}, Result: ConfigSyncWriteResult{}},
 }

@@ -154,12 +154,17 @@ type Service struct {
 	cancel  context.CancelFunc
 }
 
+// HostWrite is the default Options.Write.
+func HostWrite(path string, data []byte) error {
+	return fileservice.Host().WriteFile(path, data, 0o644)
+}
+
 func New(o Options) *Service {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
 	if o.Write == nil {
-		o.Write = func(path string, data []byte) error { return fileservice.Host().WriteFile(path, data, 0o644) }
+		o.Write = HostWrite
 	}
 	if o.StartDelay <= 0 {
 		o.StartDelay = defaultStartLag

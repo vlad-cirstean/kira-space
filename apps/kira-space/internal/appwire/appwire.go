@@ -157,6 +157,8 @@ type Options struct {
 	UserEnv *loginshell.UserEnv
 	// DbMcpPort overrides dbmcp.DefaultPort; zero keeps it.
 	DbMcpPort int
+	// ConfigSyncWrite replaces how a shared config apply writes a file; nil keeps the default.
+	ConfigSyncWrite func(path string, data []byte) error
 	// UpdateWaitPID is the process an update waits for; 0 means this one.
 	UpdateWaitPID int
 	// WindowFocus replaces the registry's focus state and raise (flow-test seam); nil keeps the
@@ -520,7 +522,7 @@ func Build(opts Options) (*Wired, error) {
 	w.AgentContext.View() // follows the file into the DB projection
 	stopContextWatch := w.wireAgentSettings(registry, repositories, deps.Home, opts.Cipher, events)
 	w.stopAgentContext = stopContextWatch
-	w.wireConfigSync(git, repositories, deps.Home, emitter)
+	w.wireConfigSync(git, repositories, deps.Home, emitter, opts.ConfigSyncWrite)
 	w.AgentContextSvc = &bridge.AgentContextService{Service: &agentctx.Service{Store: w.AgentContext}}
 	w.AgentSettingsSvc = &bridge.AgentSettingsService{Service: &agentcfg.Service{Store: w.AgentSettings}}
 	w.RepoConfigSvc = &bridge.RepoConfigService{Service: &repocfg.Service{Store: w.RepoConfig, CodeRepos: codeRepoIDs(repositories)}}

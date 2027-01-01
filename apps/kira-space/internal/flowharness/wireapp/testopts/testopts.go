@@ -68,6 +68,8 @@ type Limits struct {
 	TaskRequestWaitMs      *int64 `json:"taskRequestWaitMs,omitempty"`
 	SmartTimeoutMs         *int64 `json:"smartTimeoutMs,omitempty"`
 	ScheduleTimeoutMs      *int64 `json:"scheduleTimeoutMs,omitempty"`
+	NotifyCooldownMs       *int64 `json:"notifyCooldownMs,omitempty"`
+	McpListTTLMs           *int64 `json:"mcpListTtlMs,omitempty"`
 }
 
 type DbMcp struct {
@@ -124,6 +126,9 @@ type DockerRestore struct {
 
 type Agents struct {
 	Providers []string `json:"providers,omitempty"` // of ProviderFake, ProviderLean
+	// ClaudeSystemPaths are where claude is looked for outside PATH; a test backend has none
+	// unless named here.
+	ClaudeSystemPaths []string `json:"claudeSystemPaths,omitempty"`
 }
 
 type Runner struct {

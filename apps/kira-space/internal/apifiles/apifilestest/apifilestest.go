@@ -56,23 +56,36 @@ type Seeder struct {
 // WriteFile writes and loads a collection file in the api folder, as an external edit would.
 func (s Seeder) WriteFile(t testing.TB, file string, text []byte) {
 	t.Helper()
-	if err := fileservice.Host().WriteFile(filepath.Join(s.Store.Dir(), file), text, 0o644); err != nil {
+	if err := s.writeCollection(file, text); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func (s Seeder) writeCollection(file string, text []byte) error {
+	if err := fileservice.Host().WriteFile(filepath.Join(s.Store.Dir(), file), text, 0o644); err != nil {
+		return err
+	}
 	s.Store.Sync()
+	return nil
 }
 
 // WriteEnvironmentFile writes and loads a file in the environments folder.
 func (s Seeder) WriteEnvironmentFile(t testing.TB, file string, text []byte) {
 	t.Helper()
-	if err := fileservice.Host().WriteFile(filepath.Join(s.Env.Dir(), file), text, 0o644); err != nil {
+	if err := s.writeEnvironment(file, text); err != nil {
 		t.Fatal(err)
 	}
-	s.Env.Sync()
 }
 
-func (s Seeder) vars(t testing.TB, stem string, vars []Var, put func(name, value string) error) []environments.Variable {
-	t.Helper()
+func (s Seeder) writeEnvironment(file string, text []byte) error {
+	if err := fileservice.Host().WriteFile(filepath.Join(s.Env.Dir(), file), text, 0o644); err != nil {
+		return err
+	}
+	s.Env.Sync()
+	return nil
+}
+
+func (s Seeder) vars(stem string, vars []Var, put func(name, value string) error) ([]environments.Variable, error) {
 	out := make([]environments.Variable, 0, len(vars))
 	for _, v := range vars {
 		if !v.Secret {
@@ -81,11 +94,11 @@ func (s Seeder) vars(t testing.TB, stem string, vars []Var, put func(name, value
 		}
 		ref := environments.SecretName(stem, v.Name)
 		if err := put(ref, v.Value); err != nil {
-			t.Fatal(err)
+			return nil, err
 		}
 		out = append(out, environments.Variable{Name: v.Name, Secret: "${secret:" + ref + "}"})
 	}
-	return out
+	return out, nil
 }
 
 // Collection writes an empty collection file named after name, with vars, returning its file name.
@@ -98,25 +111,49 @@ func (s Seeder) Collection(t testing.TB, name string, vars ...Var) string {
 // CollectionBound is Collection with an explicit environment binding.
 func (s Seeder) CollectionBound(t testing.TB, name string, binding environments.Binding, vars ...Var) string {
 	t.Helper()
-	stem := environments.Slug(name, "collection")
-	text, err := configfs.RenderYAML(apifiles.CollectionFile{Name: name, Environment: string(binding), Variables: s.vars(t, stem, vars, s.Store.PutSecret), Items: []apifiles.Item{}}, "")
+	file, err := s.AddCollection(name, binding, vars...)
 	if err != nil {
 		t.Fatal(err)
 	}
-	file := stem + apifiles.CollectionExt
-	s.WriteFile(t, file, text)
 	return file
+}
+
+// AddCollection is CollectionBound for a caller with no test handle.
+func (s Seeder) AddCollection(name string, binding environments.Binding, vars ...Var) (string, error) {
+	stem := environments.Slug(name, "collection")
+	variables, err := s.vars(stem, vars, s.Store.PutSecret)
+	if err != nil {
+		return "", err
+	}
+	text, err := configfs.RenderYAML(apifiles.CollectionFile{Name: name, Environment: string(binding), Variables: variables, Items: []apifiles.Item{}}, "")
+	if err != nil {
+		return "", err
+	}
+	file := stem + apifiles.CollectionExt
+	return file, s.writeCollection(file, text)
 }
 
 // Environment writes an environment file named after name, with vars, returning its file name.
 func (s Seeder) Environment(t testing.TB, name string, vars ...Var) string {
 	t.Helper()
-	stem := environments.Slug(name, "environment")
-	text, err := configfs.RenderYAML(environments.File{Name: name, Variables: s.vars(t, stem, vars, s.Env.PutSecret)}, "")
+	file, err := s.AddEnvironment(name, vars...)
 	if err != nil {
 		t.Fatal(err)
 	}
-	file := stem + environments.FileExt
-	s.WriteEnvironmentFile(t, file, text)
 	return file
+}
+
+// AddEnvironment is Environment for a caller with no test handle.
+func (s Seeder) AddEnvironment(name string, vars ...Var) (string, error) {
+	stem := environments.Slug(name, "environment")
+	variables, err := s.vars(stem, vars, s.Env.PutSecret)
+	if err != nil {
+		return "", err
+	}
+	text, err := configfs.RenderYAML(environments.File{Name: name, Variables: variables}, "")
+	if err != nil {
+		return "", err
+	}
+	file := stem + environments.FileExt
+	return file, s.writeEnvironment(file, text)
 }

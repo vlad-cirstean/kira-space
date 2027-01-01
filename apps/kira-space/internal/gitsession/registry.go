@@ -216,6 +216,19 @@ func (reg *Registry) IsOpen(repoID string) bool {
 	return ok && sl.refs > 0
 }
 
+// Held counts the repositories with a live holding connection.
+func (reg *Registry) Held() int {
+	reg.mu.Lock()
+	defer reg.mu.Unlock()
+	n := 0
+	for _, sl := range reg.entries {
+		if sl.refs > 0 {
+			n++
+		}
+	}
+	return n
+}
+
 // ReconcileAutoFetch calls EnsureAutoFetch on every entry; main.go composes it when
 // fetch.autoInterval changes.
 func (reg *Registry) ReconcileAutoFetch() {

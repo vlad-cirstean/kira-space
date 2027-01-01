@@ -23,6 +23,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/shell"
 	"github.com/kirathecat/kira-studio/internal/appevent"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -400,4 +401,59 @@ func TestRestartKeepsData(t *testing.T) {
 	}
 	call[any](t, app, "SettingsService.Set", obj{"patch": obj{"capture": obj{"enabled": true}}})
 	app.Events.WaitAfter(t, mark, appevent.ChannelSettingsChanged, nil, 10*time.Second)
+}
+
+func TestOpenWindowAndVanish(t *testing.T) {
+	app := wireapp.New(t)
+	key := app.OpenWindow(t)
+	if key == app.FirstWindow() || !slices.Contains(app.WindowMgr.Keys(), key) {
+		t.Fatalf("keys = %v, opened %q, first %q", app.WindowMgr.Keys(), key, app.FirstWindow())
+	}
+	app.WindowMgr.Vanish(t, key)
+	if slices.Contains(app.WindowMgr.Keys(), key) {
+		t.Fatalf("keys = %v, still has %q", app.WindowMgr.Keys(), key)
+	}
+	testx.WaitUntil(t, 10*time.Second, func() (gone bool) {
+		app.ReadDB(func(db *sql.DB) {
+			var n int
+			err := db.QueryRow("SELECT count(*) FROM windows WHERE key = ?", key).Scan(&n)
+			gone = err == nil && n == 0
+		})
+		return gone
+	})
+}
+
+func TestUpdateBootsNewRunnerVersion(t *testing.T) {
+	app := wireapp.New(t, wireapp.WithRunner())
+	old := app.RunnerDir()
+	app.Update(t, "9.9.9")
+	if app.RunnerDir() == old {
+		t.Fatalf("runner dir unchanged: %s", old)
+	}
+	testx.WaitUntil(t, 30*time.Second, func() bool {
+		_, err := os.Stat(app.RunnerDir())
+		return err == nil
+	})
+}
+
+// A cancelled quit leaves a later crash unasked for, so it still fails the test.
+func TestCancelQuitExpectsNoExit(t *testing.T) {
+	app := wireapp.New(t)
+	app.Scenario(sleeper())
+	repo := app.NewRepo("api")
+	repo.Commit("init", map[string]string{"a.txt": "a\n"})
+	rec := must[model.CodeRepo](t)(app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir}))
+	app.StartAgent(t, "Fix login", rec.ID, "feat/quit")
+
+	app.RequestQuit(t)
+	testx.WaitUntil(t, effectWait, func() bool {
+		return must[shell.QuitStatus](t)(app.W.Lifecycle.QuitStatus()).Asking
+	})
+	if !wireapp.ExitExpected(app) {
+		t.Fatal("a pending quit does not expect the exit")
+	}
+	app.W.Lifecycle.CancelQuit()
+	if wireapp.ExitExpected(app) {
+		t.Fatal("a cancelled quit still expects the exit")
+	}
 }

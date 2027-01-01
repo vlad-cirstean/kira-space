@@ -3506,6 +3506,40 @@ func (s *Test) HostStop(ctx context.Context, args testseam.HostStopArgs) error {
 	return s.c.Call(ctx, "Test.HostStop", []any{args}, nil)
 }
 
+func (s *Test) Counts(ctx context.Context) (testseam.CountsResult, error) {
+	var out testseam.CountsResult
+	err := s.c.Call(ctx, "Test.Counts", nil, &out)
+	return out, err
+}
+
+func (s *Test) SyncApiFiles(ctx context.Context) error {
+	return s.c.Call(ctx, "Test.SyncApiFiles", nil, nil)
+}
+
+func (s *Test) SeedCollection(ctx context.Context, args testseam.SeedCollectionArgs) (testseam.SeedResult, error) {
+	var out testseam.SeedResult
+	err := s.c.Call(ctx, "Test.SeedCollection", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) SeedEnvironment(ctx context.Context, args testseam.SeedEnvironmentArgs) (testseam.SeedResult, error) {
+	var out testseam.SeedResult
+	err := s.c.Call(ctx, "Test.SeedEnvironment", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) HoldConfigSyncWrite(ctx context.Context, args testseam.HoldConfigSyncWriteArgs) (testseam.HoldArgs, error) {
+	var out testseam.HoldArgs
+	err := s.c.Call(ctx, "Test.HoldConfigSyncWrite", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) WaitConfigSyncWrite(ctx context.Context, args testseam.HoldArgs) (testseam.ConfigSyncWriteResult, error) {
+	var out testseam.ConfigSyncWriteResult
+	err := s.c.Call(ctx, "Test.WaitConfigSyncWrite", []any{args}, &out)
+	return out, err
+}
+
 // eventPayloads has a new value of each channel's payload type; nil: the channel carries none.
 var eventPayloads = map[string]func() any{
 	"kira:app:flushBeforeClose":           nil,

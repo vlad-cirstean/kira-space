@@ -23,11 +23,14 @@ func (p windowPrompter) Ask(ctx context.Context, req gitaskpass.Request) (string
 }
 
 // Start runs from Wired.Start.
-func (w *Wired) wireConfigSync(git gitWired, repositories *repos.Repos, home string, emitter appevent.Emitter) {
+func (w *Wired) wireConfigSync(git gitWired, repositories *repos.Repos, home string, emitter appevent.Emitter,
+	write func(string, []byte) error,
+) {
 	gitPath := adeGitPathSetting(repositories)
 	o := configsync.Options{
 		Home:   home,
 		Runner: git.runner,
+		Write:  write,
 		GitPath: func(ctx context.Context) (string, error) {
 			st := git.discovery.Status(ctx, gitPath())
 			if st.Kind != "ok" {

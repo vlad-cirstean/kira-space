@@ -84,7 +84,8 @@ func checkLimits(c *checks, d *testopts.Document) {
 	for field, v := range map[string]*int64{
 		"limits.trackerGraceMs": l.TrackerGraceMs, "limits.sessionRestoreWindowMs": l.SessionRestoreWindowMs,
 		"limits.taskRequestWaitMs": l.TaskRequestWaitMs, "limits.smartTimeoutMs": l.SmartTimeoutMs,
-		"limits.scheduleTimeoutMs":         l.ScheduleTimeoutMs,
+		"limits.scheduleTimeoutMs": l.ScheduleTimeoutMs, "limits.notifyCooldownMs": l.NotifyCooldownMs,
+		"limits.mcpListTtlMs":              l.McpListTTLMs,
 		"changeRequests.sync.startDelayMs": s.StartDelayMs, "changeRequests.sync.minGapMs": s.MinGapMs,
 		"changeRequests.sync.focusedIntervalMs": s.FocusedIntervalMs, "changeRequests.sync.blurredIntervalMs": s.BlurredIntervalMs,
 		"changeRequests.sync.checksIntervalMs": s.ChecksIntervalMs, "changeRequests.sync.sweepIntervalMs": s.SweepIntervalMs,
@@ -122,6 +123,9 @@ func checkSeams(c *checks, d *testopts.Document) {
 	c.oneOf("docker.bootProbe", d.Docker.BootProbe, testopts.Absent, testopts.Host)
 	if r := d.Docker.Restore; r != nil {
 		c.require(r.TickMs >= 0 && r.GraceMs >= 0 && r.PolicyWaitMs >= 0, "docker.restore", "negative")
+	}
+	for _, p := range d.Agents.ClaudeSystemPaths {
+		c.abs("agents.claudeSystemPaths", p)
 	}
 	providers := map[string]bool{}
 	for _, p := range d.Agents.Providers {

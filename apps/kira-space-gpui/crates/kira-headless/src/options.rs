@@ -52,6 +52,8 @@ document! {
         task_request_wait_ms: Option<i64>,
         smart_timeout_ms: Option<i64>,
         schedule_timeout_ms: Option<i64>,
+        notify_cooldown_ms: Option<i64>,
+        mcp_list_ttl_ms: Option<i64>,
     }
     DbMcp {
         port: u16,
@@ -78,7 +80,10 @@ document! {
     }
     Docker { restore: Option<DockerRestore>, boot_probe: String, }
     DockerRestore { tick_ms: i64, grace_ms: i64, policy_wait_ms: i64, }
-    Agents { providers: Vec<String>, }
+    Agents {
+        providers: Vec<String>,
+        claude_system_paths: Vec<String>,
+    }
     Runner {
         source: String,
         home: String,

@@ -25,6 +25,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentcfg"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentsvc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
@@ -449,4 +450,103 @@ func releaseServer(t *testing.T) string {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, index) }))
 	t.Cleanup(srv.Close)
 	return srv.URL
+}
+
+// Two identical events inside the cooldown notify once; a tiny cooldown lets both through.
+func TestEffectNotifyCooldown(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		opts []wireapp.Opt
+		want int
+	}{
+		{"default", nil, 1},
+		{"tiny", []wireapp.Opt{wireapp.WithNotifyCooldown(time.Nanosecond)}, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app := wireapp.New(t, tc.opts...)
+			needsInput(t, app)
+			needsInput(t, app)
+			testx.WaitUntil(t, effectWait, func() bool { return len(app.Notifications.Shown()) >= tc.want })
+			if got := app.Notifications.Shown(); len(got) != tc.want {
+				t.Fatalf("notifications = %+v, want %d", got, tc.want)
+			}
+		})
+	}
+}
+
+// needsInput pipes a permission prompt through the real hook shim, as a running claude does.
+func needsInput(t *testing.T, app *wireapp.App) {
+	t.Helper()
+	hooks := must[testseam.AgentHooksResult](t)(app.Test.AgentHooks(ctx, testseam.AgentHooksArgs{
+		Provider: "claude", TerminalID: "tab-1", Command: "claude",
+	}))
+	cmd := exec.Command(filepath.Join(filepath.Dir(hooks.SettingsPath), "hook"))
+	cmd.Env = append(os.Environ(), hooks.Env...)
+	cmd.Stdin = strings.NewReader(`{"hook_event_name":"Notification","session_id":"s","notification_type":"permission_prompt","message":"allow?"}`)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("hook shim: %v\n%s", err, out)
+	}
+	if err := app.Test.FlushAgentHooks(ctx); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A zero-length TTL lists the agent's MCP servers on every call.
+func TestEffectMCPListTTL(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		opts []wireapp.Opt
+		want int
+	}{
+		{"default", nil, 1},
+		{"tiny", []wireapp.Opt{wireapp.WithMCPListTTL(time.Nanosecond)}, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app := wireapp.New(t, tc.opts...)
+			app.SetHermetic(t, false)
+			for range 2 {
+				must[agentcfg.ServerList](t)(app.W.ScriptRuns.McpServers())
+			}
+			runs, err := filepath.Glob(filepath.Join(app.FakeDir, "mcp-list-*.args"))
+			if err != nil || len(runs) != tc.want {
+				t.Fatalf("mcp list ran %d times (%v), want %d", len(runs), err, tc.want)
+			}
+		})
+	}
+}
+
+// Without the CLI on PATH, claude is unavailable unless a system path names it.
+func TestEffectClaudeSystemPaths(t *testing.T) {
+	system := filepath.Join(t.TempDir(), "claude")
+	if err := os.WriteFile(system, []byte("#!/bin/sh\necho 2.0.0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name string
+		opts []wireapp.Opt
+		want bool
+	}{
+		{"cleared", nil, false},
+		{"set", []wireapp.Opt{wireapp.WithClaudeSystemPaths(system)}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app := wireapp.New(t, tc.opts...)
+			if err := os.Remove(filepath.Join(app.BinDir, "claude")); err != nil {
+				t.Fatal(err)
+			}
+			// A login shell that adds nothing, so no system install is found on PATH.
+			stub := filepath.Join(app.BinDir, "stub-shell")
+			if err := os.WriteFile(stub, []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			app.Setenv("SHELL", stub)
+			app.Setenv("PATH", app.BinDir)
+			app.Restart()
+			list := must[[]agentsvc.Entry](t)(app.W.AgentSvc.List())
+			i := slices.IndexFunc(list, func(e agentsvc.Entry) bool { return e.ID == "claude" })
+			if i < 0 || list[i].Available != tc.want {
+				t.Fatalf("providers = %+v, want claude available = %v", list, tc.want)
+			}
+		})
+	}
 }

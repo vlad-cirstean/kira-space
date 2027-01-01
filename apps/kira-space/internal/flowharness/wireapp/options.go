@@ -104,6 +104,21 @@ func WithTaskRequestWait(d time.Duration) Opt {
 	return func(s *settings) { s.doc.Limits.TaskRequestWaitMs = ms(d) }
 }
 
+// WithNotifyCooldown replaces how long a terminal stays quiet after an agent notification.
+func WithNotifyCooldown(d time.Duration) Opt {
+	return func(s *settings) { s.doc.Limits.NotifyCooldownMs = ms(d) }
+}
+
+// WithMCPListTTL replaces how long a provider's MCP server list is cached.
+func WithMCPListTTL(d time.Duration) Opt {
+	return func(s *settings) { s.doc.Limits.McpListTTLMs = ms(d) }
+}
+
+// WithClaudeSystemPaths names where claude is installed outside PATH.
+func WithClaudeSystemPaths(paths ...string) Opt {
+	return func(s *settings) { s.doc.Agents.ClaudeSystemPaths = paths }
+}
+
 // WithApprovalTimeout replaces how long a DB MCP approval waits.
 func WithApprovalTimeout(d time.Duration) Opt {
 	return func(s *settings) { s.doc.DbMcp.ApprovalTimeoutMs = ms(d) }
