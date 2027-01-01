@@ -229,42 +229,6 @@ func (k *KeepAwakeDriver) Held() bool {
 	return k.held
 }
 
-// WindowFocus records window raises in order and keeps the focus state a raise sets.
-type WindowFocus struct {
-	mu      sync.Mutex
-	keys    []string
-	focused map[string]bool
-}
-
-func (w *WindowFocus) Focused(key string) bool {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return w.focused[key]
-}
-
-func (w *WindowFocus) Focus(key string) bool {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.focused == nil {
-		w.focused = map[string]bool{}
-	}
-	w.keys = append(w.keys, key)
-	w.focused[key] = true
-	return true
-}
-
-func (w *WindowFocus) Blur() {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.focused = nil
-}
-
-func (w *WindowFocus) Keys() []string {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return append([]string(nil), w.keys...)
-}
-
 // Clipboard fakes the system clipboard text.
 type Clipboard struct {
 	mu    sync.Mutex

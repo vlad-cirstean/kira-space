@@ -361,7 +361,7 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
   engine). Two backends run at once on their own homes: each takes a free DB MCP port.
 - Fake `claude`/`gh`: the test binary or `fakeclaude` symlinked as `claude`/`gh`. Scenario JSON
   path in `KIRA_FAKE_SCEN`, call records (`.args`, `.cwd`, `.prompt`) in `KIRA_FAKE_DIR`.
-- Second code host: `flowharness.WithGitHost(fakehost.New())` registers an in-process `forge.test` host
+- Second code host: `wireapp.WithGitHost(fakehost.New())` registers an in-process `forge.test` host
   (merge requests) after GitHub. No CLI, no PATH. Azure registers in every harness through an in-process `fakeaz`; `WithAzure` seeds PRs and auth state, and the default harness has no az. Use `WithoutGh()` to prove no step reaches `gh`. It records reviews and comments (`SetAuthor`, `Reviews`, `Comments`) and refuses approving your own merge request.
   Flow: `flows/githostflow`; UI half
   `tests/ui/git-host-provider.spec.ts`.
@@ -492,7 +492,7 @@ Sandbox notes:
 
 ## OpenCode (P449, P452 to P456)
 
-Flow tests run a fake `opencode` (`fakeagent` persona, `flowharness.WithOpenCode()`); no real OpenCode test exists, since no model key is available here. The facts in `internal/harness/opencode/facts.go` come from the installed CLI (1.19.5) through the no-model probes below.
+Flow tests run a fake `opencode` (`fakeagent` persona, `wireapp.WithOpenCode()`); no real OpenCode test exists, since no model key is available here. The facts in `internal/harness/opencode/facts.go` come from the installed CLI (1.19.5) through the no-model probes below.
 
 - Install, in a scratch dir outside the repo: `npm init -y && npm i --ignore-scripts opencode-ai`. It installs the launcher plus a platform package such as `opencode-linux-x64`. Run `node_modules/opencode-linux-x64/bin/opencode` directly; the launcher refuses without postinstall under `--ignore-scripts`. The orchestrating session keeps a copy at `<scratchpad>/oc/node_modules/opencode-linux-x64/bin/opencode` (1.19.5) between phases. Set `OC=<that path>`.
 - The Claude Code auto-mode classifier blocks a subagent told to install an external package, and a probe that runs a model prompt. Run the install and the stub provider recipe from the orchestrating session or have the user approve.

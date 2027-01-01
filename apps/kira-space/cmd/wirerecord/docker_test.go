@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 )
 
 // The recording machine's daemon may hold anything, so only what a flow created is recorded, and
@@ -71,7 +71,7 @@ func keepImage(m map[string]any) bool {
 	tags, _ := m["tags"].([]any)
 	tags = slices.DeleteFunc(tags, func(t any) bool {
 		s, _ := t.(string)
-		return s != flowharness.Image && !strings.HasPrefix(s, ownTag)
+		return s != rig.Image && !strings.HasPrefix(s, ownTag)
 	})
 	m["tags"], m["size"], m["containers"] = tags, fixedSize, one
 	return len(tags) > 0
@@ -88,7 +88,7 @@ func scrubDocker(name string, v any) any {
 	case "DockerService.Volumes":
 		v = keep(v, func(m map[string]any) bool {
 			labels, _ := m["labels"].(map[string]any)
-			_, labelled := labels[flowharness.LabelKey]
+			_, labelled := labels[rig.LabelKey]
 			m["usedBy"] = ownUsers(m)
 			return labelled || own(m["name"])
 		})

@@ -260,7 +260,7 @@ A limit rejects a `run_query` call with a clear reason. The agent may retry with
 - An exempted call always raises one `db.exemption` approval before execution, whatever the mode verdict or review setting: no code path reads a setting to decide. It replaces the `db.query` item and carries mode, detected class, enforcement, plan, the agent's reason and every lifted limit. Approve re-checks exposure and mode. Deny returns `the user kept limit <names> for this statement ...; it did not run`. Timeout, abandon and a full queue use the P520 texts.
 - Exemption covers exactly the limits in the record for that one call. Nothing is remembered per session, connection or statement. A second limit tripping after the first is lifted refuses with a fresh id covering the union, so the next dialog lists all. Result review still applies after an exempted run; a limit refusal itself is app-authored and not reviewed.
 - Payload (`approval_item.go`): connectionId, statement, mode, detected, enforcement, reason, limits `[{limit, measured, max, unit}]`, plan. Title `backend.prompt.dbMcpExemption.title`. The body is in `kira-shell/src/approvals/kinds.rs`; the agent's reason renders as plain text.
-- Tests: dbmcpflow `exemption_test.go` (fake limits through `flowharness.WithDbMcpLimits`; contract `approvals-exemption`), `exemptions_test.go` (store), UI `approvals-exemption.spec.ts`. P529/P530 add their real limits and flow cases beside these.
+- Tests: dbmcpflow `exemption_test.go` (fake limits through `wireapp.WithDbMcpLimits`; contract `approvals-exemption`), `exemptions_test.go` (store), UI `approvals-exemption.spec.ts`. P529/P530 add their real limits and flow cases beside these.
 
 ### Statement timeout (P529)
 

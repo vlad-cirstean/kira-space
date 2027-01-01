@@ -29,5 +29,5 @@ Docker module.
 - Storage: tables docker_restore_engines and docker_restore_containers (migration 0044). Snapshots not updated for 30 days are pruned at start. internal/docker sees only the RestoreStore interface.
 - Restore is click-only. A Compose project starts as one unit in depends_on order (service_healthy waits up to 60 s). Deleted containers are listed, never recreated. Boot-time restore is out of scope.
 - Channel kira:docker:restore. In Space the launch restore dialog (P701) also lists the pending containers and restores them through the same call; the banner stays.
-- Flow seams: docker.WithRestoreTiming, docker.WithBootProbe, flowharness.BootGen (simulates a daemon restart). A real dockerd restart runs only with KIRA_FLOW_DOCKER_RESTART=1.
+- Flow seams: docker.WithRestoreTiming, docker.WithBootProbe, wireapp.WithDockerOptions with a BootProbe (simulates a daemon restart). A real dockerd restart runs only with KIRA_FLOW_DOCKER_RESTART=1.
 

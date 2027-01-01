@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Whole-program Go dead code. Usage: bun run lint:dead:go [--update]
- * `deadcode -test` per Go module on linux and darwin (purego); a function counts only when dead on
- * every pass, so OS-specific code is not flagged by the other OS. Key `<file>:<func>`, no line.
+ * `deadcode -test` per Go module on linux, darwin (purego) and the root's `kiratest` build; a
+ * function counts only when dead on every pass, so code of one OS or build is not flagged by another. Key `<file>:<func>`, no line.
  */
 import { join } from 'node:path';
 import { ROOT } from '../dedup/config';
@@ -20,7 +20,10 @@ async function measure() {
     // and sandbox memory.
     const results: { dir: string; label: string; found: Map<string, number> }[] = [];
     for (const dir of goModuleDirs()) {
-      for (const p of osPasses(dir)) {
+      // The test backend is compiled only under `kiratest`: what it alone calls is not dead.
+      const passes = osPasses(dir);
+      if (dir === '.') passes.push({ label: 'kiratest', env: {}, tags: ['kiratest'] });
+      for (const p of passes) {
         const tags = p.tags.length ? ['-tags', p.tags.join(',')] : [];
         const out = await run([tool.bin, '-test', '-json', ...tags, './...'], {
           cwd: join(ROOT, dir),
