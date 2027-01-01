@@ -1,0 +1,21 @@
+{
+  "corrupt": [
+    "invalid character 'n' looking for beginning of object key string",
+    "unsupported version 2",
+    "json: cannot unmarshal array into Go value of type llmprompts.document"
+  ],
+  "problems": [
+    {
+      "id": "gone",
+      "message": "There is no prompt called gone.",
+      "line": 0,
+      "col": 0
+    },
+    {
+      "id": "ade.repoLine",
+      "message": "The prompt appears twice in one save.",
+      "line": 0,
+      "col": 0
+    }
+  ]
+}

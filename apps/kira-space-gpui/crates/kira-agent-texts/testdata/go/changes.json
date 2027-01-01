@@ -1,0 +1,88 @@
+[
+  {
+    "changed": {
+      "ade.repoLine": "{{.Base}}x"
+    },
+    "problems": [
+      {
+        "id": "ade.repoLine",
+        "message": "This change breaks ade.start.message: The template can’t be rendered: executing \"ade.repoLine\" at \u003c.Base\u003e: can't evaluate field Base in type llmprompts.StartVars.",
+        "line": 0,
+        "col": 0
+      }
+    ]
+  },
+  {
+    "changed": {
+      "ade.repoLine": "{{.Repo}}"
+    },
+    "problems": null
+  },
+  {
+    "changed": {
+      "space.rule.folder": "{{.Worktrees}}"
+    },
+    "problems": [
+      {
+        "id": "space.rule.folder",
+        "message": "The template can’t be rendered: executing \"space.rule.folder\" at \u003c.Worktrees\u003e: can't evaluate field Worktrees in type llmprompts.FolderVars.",
+        "line": 1,
+        "col": 2
+      }
+    ]
+  },
+  {
+    "changed": {
+      "space.rule.finish": "{{.Step}}",
+      "space.rule.stopAgain": "{{.Step}}"
+    },
+    "problems": null
+  },
+  {
+    "changed": {
+      "ade.handoverLine": "no fragment",
+      "space.rule.finish": "done"
+    },
+    "problems": [
+      {
+        "id": "ade.handoverLine",
+        "message": "The prompt must include the shared paragraph space.rule.finish.",
+        "line": 0,
+        "col": 0
+      }
+    ]
+  },
+  {
+    "changed": {
+      "ade.jiraLine": "{{.Title}}",
+      "ade.repoLine": "{{.Nope}}"
+    },
+    "problems": [
+      {
+        "id": "ade.jiraLine",
+        "message": "The template can’t be rendered: executing \"ade.jiraLine\" at \u003c.Title\u003e: can't evaluate field Title in type llmprompts.JiraLineVars.",
+        "line": 1,
+        "col": 2
+      },
+      {
+        "id": "ade.repoLine",
+        "message": "The template can’t be rendered: executing \"ade.repoLine\" at \u003c.Nope\u003e: can't evaluate field Nope in type llmprompts.RepoLineVars.",
+        "line": 1,
+        "col": 2
+      }
+    ]
+  },
+  {
+    "changed": {
+      "headless.space.files": "{{.Folder}} {{template \"space.rule.folder\" .}}"
+    },
+    "problems": [
+      {
+        "id": "headless.space.files",
+        "message": "The prompt must include the shared paragraph space.rule.playbooks.",
+        "line": 0,
+        "col": 0
+      }
+    ]
+  }
+]

@@ -1,0 +1,159 @@
+//! The overrides file: saving, falling back and reading what another process wrote.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::os::unix::fs::PermissionsExt as _;
+use std::time::{Duration, SystemTime};
+
+use crate::{FILE, SaveError, Snapshot, Source as _, Store, entry, hash};
+use kira_wire::llmprompts::{Change, Problem};
+use serde_json::Value as Json;
+
+const LINE: &str = "ade.step.sentBack";
+
+fn store() -> (tempfile::TempDir, Store) {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::with_clock(dir.path().join(FILE), || 1_700_000_000_000);
+    (dir, store)
+}
+
+fn change(id: &str, text: &str, base: &str) -> Change {
+    Change {
+        id: id.into(),
+        text: text.into(),
+        base_hash: hash(base),
+    }
+}
+
+fn save(store: &Store, id: &str, text: &str) -> Snapshot {
+    let base = store.snapshot().states[id].text.clone();
+    store.save(&[change(id, text, &base)]).unwrap()
+}
+
+fn file(store: &Store) -> Json {
+    serde_json::from_slice(&fs::read(store.path()).unwrap()).unwrap()
+}
+
+fn default_of(id: &str) -> &'static str {
+    entry(id).unwrap().default
+}
+
+#[test]
+fn an_override_is_saved_and_reset() {
+    let (_dir, store) = store();
+    let text = "{{.Step}} {{.Reason}} <&>!";
+    let snapshot = save(&store, LINE, text);
+    assert_eq!(snapshot.revision, 1);
+    assert!(snapshot.states[LINE].overridden);
+    assert_eq!(store.resolve(LINE).text, text);
+    assert_eq!(
+        file(&store),
+        serde_json::from_str::<Json>(include_str!("../../testdata/go/store_saved.json")).unwrap()
+    );
+    let mode = fs::metadata(store.path()).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o600);
+
+    let snapshot = save(&store, LINE, default_of(LINE));
+    assert!(!snapshot.states[LINE].overridden);
+    assert!(!store.resolve(LINE).overridden);
+}
+
+#[test]
+fn an_outside_rewrite_is_read() {
+    let (_dir, store) = store();
+    save(&store, LINE, "{{.Step}} {{.Reason}}!");
+    let text = fs::read_to_string(store.path())
+        .unwrap()
+        .replacen("}}!", "}}?", 1);
+    fs::write(store.path(), text).unwrap();
+    let later = SystemTime::now() + Duration::from_secs(3600);
+    let handle = fs::File::options().write(true).open(store.path()).unwrap();
+    handle.set_modified(later).unwrap();
+    assert_eq!(store.resolve(LINE).text, "{{.Step}} {{.Reason}}?");
+}
+
+#[test]
+fn a_corrupt_file_gives_the_defaults() {
+    for bad in ["{nope", r#"{"version":2}"#, "[]"] {
+        let (_dir, store) = store();
+        fs::write(store.path(), bad).unwrap();
+        assert!(!store.resolve(LINE).overridden, "{bad}");
+        assert_eq!(store.resolve(LINE).text, default_of(LINE));
+        assert!(!store.snapshot().error.is_empty(), "{bad}");
+        assert_eq!(store.revision(), 0);
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct Pruned {
+    input: Json,
+    file: Json,
+    revision: u64,
+    valid: BTreeMap<String, String>,
+    states: BTreeMap<String, GoState>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct GoState {
+    text: String,
+    overridden: bool,
+    invalid: String,
+    default_changed: bool,
+    updated_at: i64,
+}
+
+#[test]
+fn a_file_is_pruned_and_judged_as_go_does() {
+    let want: Pruned =
+        serde_json::from_str(include_str!("../../testdata/go/store_pruned.json")).unwrap();
+    let (_dir, store) = store();
+    fs::write(store.path(), want.input.to_string()).unwrap();
+    let snapshot = store.snapshot();
+    assert_eq!(file(&store), want.file);
+    assert_eq!(snapshot.revision, want.revision);
+    assert_eq!(store.overrides(), (want.revision, want.valid));
+    assert_eq!(snapshot.states.len(), want.states.len());
+    for (id, want) in want.states {
+        let got = &snapshot.states[id.as_str()];
+        assert_eq!(
+            (
+                &got.text,
+                got.overridden,
+                &got.invalid,
+                got.default_changed,
+                got.updated_at
+            ),
+            (
+                &want.text,
+                want.overridden,
+                &want.invalid,
+                want.default_changed,
+                want.updated_at
+            ),
+            "{id}"
+        );
+    }
+}
+
+#[test]
+fn a_stale_or_invalid_save_changes_nothing() {
+    let (_dir, store) = store();
+    let stale = store.save(&[change(LINE, "{{.Step}} {{.Reason}}", "stale")]);
+    assert!(matches!(stale, Err(SaveError::Conflict)));
+
+    let invalid = store.save(&[change(LINE, "{{.Nope}}", default_of(LINE))]);
+    assert!(matches!(invalid, Err(SaveError::Problems(ref p)) if !p.is_empty()));
+
+    let twice = store.save(&[
+        change("gone", "x", ""),
+        change("ade.repoLine", "{{.Base}}", default_of("ade.repoLine")),
+        change("ade.repoLine", "y", ""),
+    ]);
+    let want: Json =
+        serde_json::from_str(include_str!("../../testdata/go/store_errors.json")).unwrap();
+    let want: Vec<Problem> = serde_json::from_value(want["problems"].clone()).unwrap();
+    assert!(matches!(twice, Err(SaveError::Problems(ref p)) if *p == want));
+    assert_eq!(store.revision(), 0);
+    assert!(!store.path().exists());
+}

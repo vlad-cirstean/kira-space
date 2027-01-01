@@ -14,6 +14,7 @@ kira-ade-state = { path = "crates/kira-ade-state" }
 kira-review-window = { path = "crates/kira-review-window" }
 kira-api = { path = "crates/kira-api" }
 kira-app = { path = "crates/kira-app" }
+kira-agent-texts = { path = "crates/kira-agent-texts" }
 kira-assembly = { path = "crates/kira-assembly" }
 kira-backend = { path = "crates/kira-backend" }
 kira-base = { path = "crates/kira-base" }
@@ -156,6 +157,8 @@ bollard = { version = "=0.22.0", default-features = false, features = ["http"] }
 hyper = { version = "1.13.1", features = ["client", "http1"] }
 hyper-util = { version = "0.1.22", features = ["client", "client-legacy", "http1", "tokio"] }
 percent-encoding = "2.3.2"
+# The agent texts: Go text/template syntax, which stored overrides use.
+gotmpl = { version = "=0.6.1", default-features = false, features = ["std"] }
 
 [workspace.lints.rust]
 dead_code = "warn"

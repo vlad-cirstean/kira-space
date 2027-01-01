@@ -1,0 +1,506 @@
+[
+  {
+    "id": "ade.rebase.prompt",
+    "name": "ade.rebase.prompt.single-nopush",
+    "text": "Rebase feat/login (repo kira-space) onto origin/main:\n1. In /wt/kira-space/feat-login: git rebase origin/main\nResolve conflicts by editing files, then git add and git rebase --continue.\nDo not push.",
+    "vars": {
+      "repo": "kira-space",
+      "onto": "origin/main",
+      "remote": "",
+      "review": "",
+      "autostash": false,
+      "push": false,
+      "stack": [
+        {
+          "name": "feat/login",
+          "worktree": "/wt/kira-space/feat-login",
+          "parentRef": "origin/main",
+          "parentName": "",
+          "parentBefore": ""
+        }
+      ]
+    }
+  },
+  {
+    "id": "ade.rebase.prompt",
+    "name": "ade.rebase.prompt.single-remote-push",
+    "text": "Rebase feat/login (repo kira-space) onto origin/main:\n1. In /wt/kira-space/feat-login: git fetch origin, then git rebase origin/main\nResolve conflicts by editing files, then git add and git rebase --continue.\nThen push each rebased branch: git push --force-with-lease.",
+    "vars": {
+      "repo": "kira-space",
+      "onto": "origin/main",
+      "remote": "origin",
+      "review": "",
+      "autostash": false,
+      "push": true,
+      "stack": [
+        {
+          "name": "feat/login",
+          "worktree": "/wt/kira-space/feat-login",
+          "parentRef": "origin/main",
+          "parentName": "",
+          "parentBefore": ""
+        }
+      ]
+    }
+  },
+  {
+    "id": "ade.rebase.prompt",
+    "name": "ade.rebase.prompt.stack3-autostash-nopush",
+    "text": "Rebase feat/a (repo kira-space) onto origin/main, then restack branches built on it:\n1. In /wt/kira-space/feat-a: git rebase --autostash origin/main\n2. In /wt/kira-space/feat-b: git rebase --autostash --onto feat/a 1a2b3c4\n3. In /wt/kira-space/feat-c: git rebase --autostash --onto feat/b 5d6e7f8\nResolve conflicts by editing files, then git add and git rebase --continue.\nDo not push.",
+    "vars": {
+      "repo": "kira-space",
+      "onto": "origin/main",
+      "remote": "",
+      "review": "",
+      "autostash": true,
+      "push": false,
+      "stack": [
+        {
+          "name": "feat/a",
+          "worktree": "/wt/kira-space/feat-a",
+          "parentRef": "origin/main",
+          "parentName": "",
+          "parentBefore": ""
+        },
+        {
+          "name": "feat/b",
+          "worktree": "/wt/kira-space/feat-b",
+          "parentRef": "feat/a",
+          "parentName": "feat/a",
+          "parentBefore": "1a2b3c4"
+        },
+        {
+          "name": "feat/c",
+          "worktree": "/wt/kira-space/feat-c",
+          "parentRef": "feat/b",
+          "parentName": "feat/b",
+          "parentBefore": "5d6e7f8"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ade.rebase.prompt",
+    "name": "ade.rebase.prompt.stack3-remote-review-push",
+    "text": "Rebase feat/a (repo kira-space) onto origin/main, then restack branches built on it:\n1. In /wt/kira-space/feat-a: git fetch origin, then git rebase origin/main\n2. In /wt/kira-space/feat-b: git rebase --onto feat/a 1a2b3c4\n3. In /wt/kira-space/feat-c: git rebase --onto feat/b 5d6e7f8\nDo not modify review/feat-c.\nResolve conflicts by editing files, then git add and git rebase --continue.\nThen push each rebased branch: git push --force-with-lease.",
+    "vars": {
+      "repo": "kira-space",
+      "onto": "origin/main",
+      "remote": "origin",
+      "review": "review/feat-c",
+      "autostash": false,
+      "push": true,
+      "stack": [
+        {
+          "name": "feat/a",
+          "worktree": "/wt/kira-space/feat-a",
+          "parentRef": "origin/main",
+          "parentName": "",
+          "parentBefore": ""
+        },
+        {
+          "name": "feat/b",
+          "worktree": "/wt/kira-space/feat-b",
+          "parentRef": "feat/a",
+          "parentName": "feat/a",
+          "parentBefore": "1a2b3c4"
+        },
+        {
+          "name": "feat/c",
+          "worktree": "/wt/kira-space/feat-c",
+          "parentRef": "feat/b",
+          "parentName": "feat/b",
+          "parentBefore": "5d6e7f8"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ade.rebase.prompt",
+    "name": "ade.rebase.prompt.single-review-autostash",
+    "text": "Rebase feat/login (repo kira-space) onto origin/main:\n1. In /wt/kira-space/feat-login: git rebase --autostash origin/main\nDo not modify review/feat-login.\nResolve conflicts by editing files, then git add and git rebase --continue.\nDo not push.",
+    "vars": {
+      "repo": "kira-space",
+      "onto": "origin/main",
+      "remote": "",
+      "review": "review/feat-login",
+      "autostash": true,
+      "push": false,
+      "stack": [
+        {
+          "name": "feat/login",
+          "worktree": "/wt/kira-space/feat-login",
+          "parentRef": "origin/main",
+          "parentName": "",
+          "parentBefore": ""
+        }
+      ]
+    }
+  },
+  {
+    "id": "ade.start.message",
+    "name": "ade.start.message.step",
+    "text": "Task: Add login form\n- Jira: KIRA-42 https://jira.example.com/browse/KIRA-42\n- Repo: kira-space · Branch: feat/a · Worktree: /wt/kira-space/feat-a\nStep: Implement\nGit: run any git or gh command in Bash.\nKira follows branch switches, renames, rebases, worktrees made in git.\nexec git runs fetch, pull, push and clone outside any sandbox and records the push.\nTask worktree folder: /wt/t1 (git worktree add there; setup: state.yaml).\nWhen this stage is done, write your handover to its draft file in the task folder. Write your handover draft, then state step.finish once: status done, failed or skipped.",
+    "vars": {
+      "title": "Add login form",
+      "jiraKey": "KIRA-42",
+      "jiraURL": "https://jira.example.com/browse/KIRA-42",
+      "repo": "kira-space",
+      "branch": "feat/a",
+      "worktree": "/wt/kira-space/feat-a",
+      "readOnlyRoot": "",
+      "stepName": "Implement",
+      "handover": "",
+      "handoverFrom": "",
+      "files": {
+        "folder": "",
+        "draft": "",
+        "load": "",
+        "proofs": null,
+        "playbooks": ""
+      },
+      "worktrees": "/wt/t1",
+      "kind": "",
+      "owner": ""
+    }
+  },
+  {
+    "id": "ade.start.message",
+    "name": "ade.start.message.handover",
+    "text": "Task: Add login form\n- Repo: kira-space · Branch: feat/a · Worktree: /wt/kira-space/feat-a\nHandover from Design:\nForm wired; validation missing.\nGit: run any git or gh command in Bash.\nKira follows branch switches, renames, rebases, worktrees made in git.\nexec git runs fetch, pull, push and clone outside any sandbox and records the push.\nWhen this stage is done, write your handover to its draft file in the task folder. Write your handover draft, then state step.finish once: status done, failed or skipped.",
+    "vars": {
+      "title": "Add login form",
+      "jiraKey": "",
+      "jiraURL": "",
+      "repo": "kira-space",
+      "branch": "feat/a",
+      "worktree": "/wt/kira-space/feat-a",
+      "readOnlyRoot": "",
+      "stepName": "",
+      "handover": "Form wired; validation missing.",
+      "handoverFrom": "Design",
+      "files": {
+        "folder": "",
+        "draft": "",
+        "load": "",
+        "proofs": null,
+        "playbooks": ""
+      },
+      "worktrees": "",
+      "kind": "",
+      "owner": ""
+    }
+  },
+  {
+    "id": "ade.start.message",
+    "name": "ade.start.message.readonly-nostep",
+    "text": "Task: Add login form\n- Repo: docs (read only, in /repos/docs)\nGit: run any git or gh command in Bash.\nKira follows branch switches, renames, rebases, worktrees made in git.\nexec git runs fetch, pull, push and clone outside any sandbox and records the push.\nWhen this stage is done, write your handover to its draft file in the task folder. Write your handover draft, then state step.finish once: status done, failed or skipped.",
+    "vars": {
+      "title": "Add login form",
+      "jiraKey": "",
+      "jiraURL": "",
+      "repo": "docs",
+      "branch": "",
+      "worktree": "",
+      "readOnlyRoot": "/repos/docs",
+      "stepName": "",
+      "handover": "",
+      "handoverFrom": "",
+      "files": {
+        "folder": "",
+        "draft": "",
+        "load": "",
+        "proofs": null,
+        "playbooks": ""
+      },
+      "worktrees": "",
+      "kind": "",
+      "owner": ""
+    }
+  },
+  {
+    "id": "ade.kira.request",
+    "name": "ade.kira.request.full",
+    "text": "Kira asks you to rebase feat/login.\n\nRebase onto origin/main.\n\nA rebase is in progress in the worktree.\n\nConflicted files:\n- a.go\n\nEarlier requests for this branch:\n- rebase\n\nDo the work with your own tools, then answer with state message.send to kira.",
+    "vars": {
+      "request": "rebase",
+      "branch": "feat/login",
+      "body": "Rebase onto origin/main.",
+      "conflicts": "- a.go",
+      "operation": "rebase",
+      "tried": "- rebase"
+    }
+  },
+  {
+    "id": "ade.orchestrator.restart",
+    "name": "ade.orchestrator.restart.full",
+    "text": "You are this task's orchestrator, restart 1 of 3: your previous session stopped (exit code 1). Continue from the task state below.\n\nPlaybook: Feature\n\nSteps:\n1. Plan\n\nRecent timeline:\n- step 1 finished",
+    "vars": {
+      "attempt": 1,
+      "max": 3,
+      "reason": "exit code 1",
+      "playbook": "Feature",
+      "timeline": "- step 1 finished",
+      "steps": "1. Plan"
+    }
+  },
+  {
+    "id": "ade.stop.sync",
+    "name": "ade.stop.sync.full",
+    "text": "Before you stop:\nStep Implement finished: state step.decide.\nStopping again ends this turn.",
+    "vars": {
+      "undecided": ["Implement"]
+    }
+  },
+  {
+    "id": "ade.merge.prompt",
+    "name": "ade.merge.prompt.push",
+    "text": "Merge feat/login into develop (repo kira-space).\n1. git fetch origin\n2. Use the develop worktree (git worktree list), else git worktree add \u003ctask worktree folder\u003e/\u003cname\u003e develop and git worktree remove it when done.\n3. In it: git merge --ff-only origin/develop, then git merge feat/login\nResolve conflicts in files, then git add and git commit.\nThen git push origin develop\nIf unclear, ask me before changing anything.",
+    "vars": {
+      "repo": "kira-space",
+      "branch": "feat/login",
+      "target": "develop",
+      "remote": "origin",
+      "push": true
+    }
+  },
+  {
+    "id": "ade.merge.prompt",
+    "name": "ade.merge.prompt.nopush",
+    "text": "Merge feat/login into develop (repo kira-space).\n1. git fetch origin\n2. Use the develop worktree (git worktree list), else git worktree add \u003ctask worktree folder\u003e/\u003cname\u003e develop and git worktree remove it when done.\n3. In it: git merge --ff-only origin/develop, then git merge feat/login\nResolve conflicts in files, then git add and git commit.\nDo not push.\nIf unclear, ask me before changing anything.",
+    "vars": {
+      "repo": "kira-space",
+      "branch": "feat/login",
+      "target": "develop",
+      "remote": "origin",
+      "push": false
+    }
+  },
+  {
+    "id": "ade.review.forward.message",
+    "name": "ade.review.forward.message.full",
+    "text": "My review comments on kira-space feat/login (base main):\nid 3 change src/login.ts:12-14\nRename this to isValid.\nYou: Renamed to isValid.\nUser: The test still calls the old name.\nid 4 question src/login.ts:30\nWhy retry twice?\nid 5 change src/login.ts:41 (uncommitted)\nDrop this log line.\nAnswer each question. Make the change a change comment asks for.\nAnswer every comment under its id with state action comment.reply {id, text, resolve}. Set resolve true once it is handled. Comments you do not answer stay open for the user.",
+    "vars": {
+      "title": "Add login form",
+      "jiraKey": "KIRA-42",
+      "jiraURL": "https://jira.example.com/browse/KIRA-42",
+      "repo": "kira-space",
+      "branch": "feat/login",
+      "base": "main",
+      "worktree": "/work/kira-space/feat-login",
+      "round": 1,
+      "comments": [
+        {
+          "id": "3",
+          "kind": "change",
+          "path": "src/login.ts",
+          "lines": "12-14",
+          "body": "Rename this to isValid.",
+          "uncommitted": false,
+          "stale": false,
+          "replies": [
+            {
+              "author": "You",
+              "body": "Renamed to isValid."
+            },
+            {
+              "author": "User",
+              "body": "The test still calls the old name."
+            }
+          ]
+        },
+        {
+          "id": "4",
+          "kind": "question",
+          "path": "src/login.ts",
+          "lines": "30",
+          "body": "Why retry twice?",
+          "uncommitted": false,
+          "stale": false,
+          "replies": null
+        },
+        {
+          "id": "5",
+          "kind": "change",
+          "path": "src/login.ts",
+          "lines": "41",
+          "body": "Drop this log line.",
+          "uncommitted": true,
+          "stale": false,
+          "replies": null
+        }
+      ],
+      "changeRequestURL": "https://github.com/acme/kira-space/pull/42",
+      "approve": false
+    }
+  },
+  {
+    "id": "ade.review.forward.message",
+    "name": "ade.review.forward.message.approve",
+    "text": "I approve kira-space feat/login (base main).\nCarry on.",
+    "vars": {
+      "title": "",
+      "jiraKey": "",
+      "jiraURL": "",
+      "repo": "kira-space",
+      "branch": "feat/login",
+      "base": "main",
+      "worktree": "",
+      "round": 0,
+      "comments": null,
+      "changeRequestURL": "",
+      "approve": true
+    }
+  },
+  {
+    "id": "run.resume.line",
+    "name": "run.resume.line.space",
+    "text": "Kira Space closed while you worked; your last turn was cut off. A tool call marked interrupted has an unknown outcome: it may have run in part. Check that action's current state before you redo or skip it. Then continue the task.",
+    "vars": {
+      "app": "Space"
+    }
+  },
+  {
+    "id": "restore.continue.line",
+    "name": "restore.continue.line",
+    "text": "Kira restarted: continue where you left off.",
+    "vars": {}
+  },
+  {
+    "id": "space.compact.reminder",
+    "name": "space.compact.reminder",
+    "text": "Kira reminder (after compaction):\nTask files: /home/me/.kira-space/tasks/t1; README.md there has the format. Kira applies edits on save; check state.yaml fileErrors after each.\nTask worktree folder: /wt/t1 (git worktree add there; setup: state.yaml).\nGit: run any git or gh command in Bash.\nKira follows branch switches, renames, rebases, worktrees made in git.\nexec git runs fetch, pull, push and clone outside any sandbox and records the push.\nList each PR, issue, deployment or doc you create in links.yaml.\nWrite your handover draft, then state step.finish once: status done, failed or skipped.\nPlaybooks: /home/me/.kira-space/config/workflows (state workflow.pick). Agents: state agent.spawn.\nSteps (state.yaml; change with state steps.set):\n[x] 1 Plan\n[\u003e] 2 Build",
+    "vars": {
+      "folder": "/home/me/.kira-space/tasks/t1",
+      "worktrees": "/wt/t1",
+      "steps": "[x] 1 Plan\n[\u003e] 2 Build",
+      "orchestrator": true,
+      "playbooks": "/home/me/.kira-space/config/workflows",
+      "kind": "",
+      "owner": ""
+    }
+  },
+  {
+    "id": "space.compact.reminder",
+    "name": "space.compact.reminder.step",
+    "text": "Kira reminder (after compaction):\nTask files: /home/me/.kira-space/tasks/t1; README.md there has the format. Kira applies edits on save; check state.yaml fileErrors after each.\nTask worktree folder: /wt/t1 (git worktree add there; setup: state.yaml).\nGit: run any git or gh command in Bash.\nKira follows branch switches, renames, rebases, worktrees made in git.\nexec git runs fetch, pull, push and clone outside any sandbox and records the push.\nList each PR, issue, deployment or doc you create in links.yaml.\nWrite your handover draft, then state step.finish once: status done, failed or skipped.\nSteps (state.yaml; change with state steps.set):\n[x] 1 Plan\n[\u003e] 2 Build",
+    "vars": {
+      "folder": "/home/me/.kira-space/tasks/t1",
+      "worktrees": "/wt/t1",
+      "steps": "[x] 1 Plan\n[\u003e] 2 Build",
+      "orchestrator": false,
+      "playbooks": "",
+      "kind": "",
+      "owner": ""
+    }
+  },
+  {
+    "id": "space.session.brief",
+    "name": "space.session.brief.agent",
+    "text": "Kira brief for this session.\nTask: Add login form\nYou are the agent Implement of this task.\n- Repo: kira-space · Branch: feat/a · Worktree: /wt/kira-space/feat-a\nStep: Implement. Goal: Form validates.\nTask files: /home/me/.kira-space/tasks/t1; README.md there has the format. Kira applies edits on save; check state.yaml fileErrors after each.\nTask worktree folder: /wt/t1 (git worktree add there; setup: state.yaml).\nHandover draft: /home/me/.kira-space/tasks/t1/handovers/draft-Implement.md\nWrite your handover draft, then state step.finish once: status done, failed or skipped.\nContext only: act on the messages you get.",
+    "vars": {
+      "title": "Add login form",
+      "kind": "",
+      "owner": "",
+      "name": "Implement",
+      "repo": {
+        "repo": "kira-space",
+        "branch": "feat/a",
+        "worktree": "/wt/kira-space/feat-a",
+        "base": "",
+        "readOnlyRoot": "",
+        "changeRequestURL": ""
+      },
+      "cwd": "/wt/kira-space/feat-a",
+      "step": "Implement",
+      "goal": "Form validates.",
+      "parentTitle": "",
+      "parentFolder": "",
+      "folder": "/home/me/.kira-space/tasks/t1",
+      "worktrees": "/wt/t1",
+      "draft": "/home/me/.kira-space/tasks/t1/handovers/draft-Implement.md",
+      "playbooks": ""
+    }
+  },
+  {
+    "id": "space.session.brief",
+    "name": "space.session.brief.child",
+    "text": "Kira brief for this session.\nTask: Fix token refresh\nReview: this is Sara's work. Read and test freely. Ask the user before you commit, push or change their branch; propose changes in your reply or a note.\nYou are the orchestrator of this task.\nWorking folder: /home/me/.kira-space/tasks/t2\nParent task: Add login form, folder /home/me/.kira-space/tasks/t1\nTask files: /home/me/.kira-space/tasks/t2; README.md there has the format. Kira applies edits on save; check state.yaml fileErrors after each.\nPlaybooks: /home/me/.kira-space/config/workflows (state workflow.pick).\nContext only: act on the messages you get.",
+    "vars": {
+      "title": "Fix token refresh",
+      "kind": "review",
+      "owner": "Sara",
+      "name": "",
+      "repo": {
+        "repo": "",
+        "branch": "",
+        "worktree": "",
+        "base": "",
+        "readOnlyRoot": "",
+        "changeRequestURL": ""
+      },
+      "cwd": "/home/me/.kira-space/tasks/t2",
+      "step": "",
+      "goal": "",
+      "parentTitle": "Add login form",
+      "parentFolder": "/home/me/.kira-space/tasks/t1",
+      "folder": "/home/me/.kira-space/tasks/t2",
+      "worktrees": "",
+      "draft": "",
+      "playbooks": "/home/me/.kira-space/config/workflows"
+    }
+  },
+  {
+    "id": "headless.tool.create_task",
+    "name": "headless.tool.create_task.at-once",
+    "text": "Create a child task. It is created at once; the user can undo it. The brief is the child's first handover. Child tasks cannot create tasks. Outcome: created, denied, timeout or failed. Read children in state.yaml (chain) and their folders; you get a message when a child finishes.",
+    "vars": {
+      "confirm": false
+    }
+  },
+  {
+    "id": "headless.tool.create_task",
+    "name": "headless.tool.create_task.confirm",
+    "text": "Ask the user to approve a new child task; waits for the answer, so ask for what you need in one call. The brief is the child's first handover. Child tasks cannot create tasks. Outcome: created, denied, timeout or failed. Read children in state.yaml (chain) and their folders; you get a message when a child finishes.",
+    "vars": {
+      "confirm": true
+    }
+  },
+  {
+    "id": "host.ops",
+    "name": "host.ops",
+    "text": "You run inside the Docker host \"dev-box\", not on the user's machine.\nRuns here, no network credentials: git commit, branch, diff, log, rebase; files under /kira/work.\nRouted through the user's Kira desktop (prints each step, exits non-zero on failure):\n  kira-git push [branch]   push your branch to origin\n  kira-git pull            fetch origin and fast-forward this worktree\n  kira-git fetch           fetch origin\n  kira-git status          queued and finished routed ops\nPlain git push and git pull have no credentials here and fail; use kira-git.\nIf the desktop is offline, kira-git queues the op, prints \"desktop offline, queued as op \u003cid\u003e\" and exits 75. Kira MCP and database tools answer \"Kira desktop offline\" until it returns.",
+    "vars": {
+      "host": "dev-box",
+      "work": "/kira/work"
+    }
+  },
+  {
+    "id": "ade.manual.sandboxNote",
+    "name": "ade.manual.sandboxNote.write-allowlist",
+    "text": "Sandbox: write only in /wt/kira-space/feat-login and $TMPDIR.\nNetwork: Claude API, example.com, *.pkg.dev.\n\"Operation not permitted\" means the sandbox blocked it. Do not retry. Tell the user the path.",
+    "vars": {
+      "access": "write",
+      "worktree": "/wt/kira-space/feat-login",
+      "read": null,
+      "network": false,
+      "hosts": ["example.com", "*.pkg.dev"],
+      "enforced": true,
+      "tools": false
+    }
+  },
+  {
+    "id": "ade.manual.sandboxNote",
+    "name": "ade.manual.sandboxNote.write-netoff",
+    "text": "Sandbox: write only in /wt/kira-space/feat-login and $TMPDIR.\nRead also: /specs/payments\nNetwork: Claude API only.\n\"Operation not permitted\" means the sandbox blocked it. Do not retry. Tell the user the path.",
+    "vars": {
+      "access": "write",
+      "worktree": "/wt/kira-space/feat-login",
+      "read": ["/specs/payments"],
+      "network": false,
+      "hosts": null,
+      "enforced": true,
+      "tools": false
+    }
+  }
+]

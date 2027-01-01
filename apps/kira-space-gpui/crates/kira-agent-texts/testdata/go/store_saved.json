@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "revision": 1,
+  "overrides": {
+    "ade.step.sentBack": {
+      "text": "{{.Step}} {{.Reason}} \u003c\u0026\u003e!",
+      "defaultHash": "9177296b67148846fa29a77a481539fe41293ac8898949915f18ab0a26b5904b",
+      "updatedAt": 1700000000000
+    }
+  }
+}

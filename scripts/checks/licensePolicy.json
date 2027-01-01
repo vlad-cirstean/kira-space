@@ -155,6 +155,9 @@
       "getrandom": {
         "reviewed": "2027-01-01"
       },
+      "gotmpl": {
+        "reviewed": "2027-01-01"
+      },
       "gpui": {
         "reviewed": "2026-12-22"
       },

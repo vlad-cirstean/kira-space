@@ -1,0 +1,45 @@
+[
+  {
+    "old": "Call `list` at most 5 times, never twice. Use id_of and toolArgs.",
+    "new": "Call it.",
+    "fields": ["list", "times"],
+    "lost": [
+      "5",
+      "`list`",
+      "field list",
+      "field times",
+      "id_of",
+      "negation \"never\" (1 to 0)",
+      "toolArgs"
+    ]
+  },
+  {
+    "old": "{{.A}} no \"quoted span\" 1.5 MiB don't",
+    "new": "{{.B}} 2 MiB",
+    "fields": null,
+    "lost": [
+      "\"quoted span\"",
+      "1.5",
+      "1.5",
+      "actions {{.A}} changed to {{.B}}",
+      "negation \"n't\" (1 to 0)",
+      "negation \"no\" (1 to 0)"
+    ]
+  },
+  {
+    "old": "only except not NOT",
+    "new": "not",
+    "fields": ["x"],
+    "lost": [
+      "negation \"except\" (1 to 0)",
+      "negation \"not\" (2 to 1)",
+      "negation \"only\" (1 to 0)"
+    ]
+  },
+  {
+    "old": "same",
+    "new": "same",
+    "fields": null,
+    "lost": null
+  }
+]

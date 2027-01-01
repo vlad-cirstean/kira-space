@@ -1334,6 +1334,11 @@ export const FAMILIES: readonly Family[] = [
     },
     lib: { rs: /\bopen(?:_named)?_menu\(/ },
   },
+  {
+    id: 'agent-text-template',
+    // The template library runs only behind the crate that closes where it differs from Go.
+    rs: { body: /\bgotmpl::/, notIn: /(?:^|\/)crates\/kira-agent-texts\// },
+  },
 ];
 
 const GO_FUNC = /^func\s+(?:\(\s*\w*\s*\*?\s*[\w.[\], ]+\)\s*)?(\w+)/;

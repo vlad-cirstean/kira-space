@@ -1,0 +1,625 @@
+[
+  {
+    "id": "dbmcp.instructions",
+    "kind": "instructions",
+    "titleKey": "llmPrompts.entry.dbmcpInstructions.title",
+    "purposeKey": "llmPrompts.entry.dbmcpInstructions.description",
+    "usedByKey": "llmPrompts.entry.dbmcpInstructions.usedBy.body",
+    "default": "Kira Studio. Start with `list`. Table limits and masks: browsing only. Calls may wait up to 10 minutes for approval. The user may hold results for review; a withheld result is an error saying what ran: never repeat that call. Temporary variables pass values between calls unseen by you: later calls use {{plain.name}} or {{secret.name}} in `exec`, `params` in `run_query`. `run_query` and `exec` share jq `select` and `keep`; SQL cells are text, use `tonumber`.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.list",
+    "kind": "tool",
+    "name": "list",
+    "default": "Exposed databases (connections), HTTP environments, scripts, temp variables, and permissions. Table limits: browsing only.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.list.arg.what",
+    "kind": "argument",
+    "parent": "dbmcp.tool.list",
+    "field": "what",
+    "name": "what",
+    "default": "Sections to return. Omit for all.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.describe",
+    "kind": "tool",
+    "name": "describe",
+    "default": "Structure of a connection. No path: top level. Container path: children, or with columns all tables' columns. Table path: columns, keys, indexes, row estimate. Listed tables only.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.describe.arg.connectionId",
+    "kind": "argument",
+    "parent": "dbmcp.tool.describe",
+    "field": "connectionId",
+    "name": "connectionId",
+    "default": "From list.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.describe.arg.path",
+    "kind": "argument",
+    "parent": "dbmcp.tool.describe",
+    "field": "path",
+    "name": "path",
+    "default": "From an earlier describe. Omit for top level.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.describe.arg.columns",
+    "kind": "argument",
+    "parent": "dbmcp.tool.describe",
+    "field": "columns",
+    "name": "columns",
+    "default": "Database or schema path: every table's columns, not children.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.describe.arg.refresh",
+    "kind": "argument",
+    "parent": "dbmcp.tool.describe",
+    "field": "refresh",
+    "name": "refresh",
+    "default": "Skip the cache.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table",
+    "kind": "tool",
+    "name": "browse_table",
+    "default": "Read a table, view or Mongo collection (dotted fields) without SQL. Limits and masks apply.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.connectionId",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "connectionId",
+    "name": "connectionId",
+    "default": "From list.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.path",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "path",
+    "name": "path",
+    "default": "From describe.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.columns",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "columns",
+    "name": "columns",
+    "default": "Omit for all.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.filters",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "filters",
+    "name": "filters",
+    "default": "All must hold. At most 20.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.filters.column",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "filters.column",
+    "name": "filters.column",
+    "default": "Column/path.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.filters.op",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "filters.op",
+    "name": "filters.op",
+    "default": "like: % and _ are wildcards. in: values, up to 50.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.filters.value",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "filters.value",
+    "name": "filters.value",
+    "default": "Not for in, isNull, notNull.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.filters.values",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "filters.values",
+    "name": "filters.values",
+    "default": "For in.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.order",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "order",
+    "name": "order",
+    "default": "At most 5. The key is appended for stable pages.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.order.column",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "order.column",
+    "name": "order.column",
+    "default": "Column/path.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.order.direction",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "order.direction",
+    "name": "order.direction",
+    "default": "asc or desc.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.limit",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "limit",
+    "name": "limit",
+    "default": "Page size, 1-{{.Max}}, default {{.Default}}.",
+    "example": {
+      "default": 50,
+      "max": 100
+    }
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.offset",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "offset",
+    "name": "offset",
+    "default": "Previous nextOffset.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.count",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "count",
+    "name": "count",
+    "default": "Return the matching row count.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.confirm",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "confirm",
+    "name": "confirm",
+    "default": "Ask the user to approve anyway; say why.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.exemption",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "exemption",
+    "name": "exemption",
+    "default": "Only after a limit refusal; the refusal says how.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.exemption.id",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "exemption.id",
+    "name": "exemption.id",
+    "default": "From the refusal.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.browse_table.arg.exemption.reason",
+    "kind": "argument",
+    "parent": "dbmcp.tool.browse_table",
+    "field": "exemption.reason",
+    "name": "exemption.reason",
+    "default": "One sentence for the user.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_query",
+    "kind": "tool",
+    "name": "run_query",
+    "default": "One statement for joins, aggregates or expressions; plain reads go to browse_table. Declare the least mode that fits; a stronger statement is refused, naming the mode. maxRows cuts set truncated. No table limits or masks",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_query.arg.connectionId",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_query",
+    "field": "connectionId",
+    "name": "connectionId",
+    "default": "From list.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_query.arg.sql",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_query",
+    "field": "sql",
+    "name": "sql",
+    "default": "One statement.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_query.arg.path",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_query",
+    "field": "path",
+    "name": "path",
+    "default": "Database path from describe; \"\" where the engine has none.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_query.arg.mode",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_query",
+    "field": "mode",
+    "name": "mode",
+    "default": "read: SELECT-like. write: data changes. ddl: schema changes.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_query.arg.maxRows",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_query",
+    "field": "maxRows",
+    "name": "maxRows",
+    "default": "1-{{.Max}}, default {{.Default}}.",
+    "example": {
+      "default": 100,
+      "max": 2000
+    }
+  },
+  {
+    "id": "dbmcp.tool.run_query.arg.explain",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_query",
+    "field": "explain",
+    "name": "explain",
+    "default": "Plan only, mode read.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_query.arg.includeRaw",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_query",
+    "field": "includeRaw",
+    "name": "includeRaw",
+    "default": "With explain: the raw plan text too.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_query.arg.params",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_query",
+    "field": "params",
+    "name": "params",
+    "default": "Temporary variable names in placeholder order, never values. Syntax: the connection's paramSyntax in list.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_query.arg.select",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_query",
+    "field": "select",
+    "name": "select",
+    "default": "jq filter on result JSON {columns, rows, rowCount, truncated}. Cells are text or null; use tonumber. At most 64 KiB.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_query.arg.keep",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_query",
+    "field": "keep",
+    "name": "keep",
+    "default": "Names to jq filters on that JSON. Each result becomes a temporary plain variable for later params; you never see it. At most 8; only on success.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_query.arg.confirm",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_query",
+    "field": "confirm",
+    "name": "confirm",
+    "default": "Ask the user to approve anyway; say why.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_query.arg.exemption",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_query",
+    "field": "exemption",
+    "name": "exemption",
+    "default": "Only after a limit refusal; the refusal says how.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_query.arg.exemption.id",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_query",
+    "field": "exemption.id",
+    "name": "exemption.id",
+    "default": "From the refusal.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_query.arg.exemption.reason",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_query",
+    "field": "exemption.reason",
+    "name": "exemption.reason",
+    "default": "One sentence for the user.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.operations",
+    "kind": "tool",
+    "name": "operations",
+    "default": "List running work, exec too. cancel stops one; a cancelled write rolls back.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.operations.arg.cancel",
+    "kind": "argument",
+    "parent": "dbmcp.tool.operations",
+    "field": "cancel",
+    "name": "cancel",
+    "default": "Operation id. Omit to list.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_script",
+    "kind": "tool",
+    "name": "run_script",
+    "default": "Start a user script from list with scriptId, or read a run with runId: state, exit code, output tail. A short script waits up to waitSeconds; a long one returns at once and keeps running.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_script.arg.scriptId",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_script",
+    "field": "scriptId",
+    "name": "scriptId",
+    "default": "From list.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_script.arg.runId",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_script",
+    "field": "runId",
+    "name": "runId",
+    "default": "From an earlier run_script.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_script.arg.params",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_script",
+    "field": "params",
+    "name": "params",
+    "default": "By parameter name: a string, or a list for multiselect.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_script.arg.waitSeconds",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_script",
+    "field": "waitSeconds",
+    "name": "waitSeconds",
+    "default": "0-{{.Max}}, default {{.Default}}; 0 for a long script.",
+    "example": {
+      "default": 25,
+      "max": 50
+    }
+  },
+  {
+    "id": "dbmcp.tool.run_script.arg.lines",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_script",
+    "field": "lines",
+    "name": "lines",
+    "default": "Output lines, 1-{{.Max}}, default {{.Default}}.",
+    "example": {
+      "default": 50,
+      "max": 500
+    }
+  },
+  {
+    "id": "dbmcp.tool.run_script.arg.contains",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_script",
+    "field": "contains",
+    "name": "contains",
+    "default": "Keep lines containing this text.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_script.arg.from",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_script",
+    "field": "from",
+    "name": "from",
+    "default": "tail or head, default tail.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.run_script.arg.confirm",
+    "kind": "argument",
+    "parent": "dbmcp.tool.run_script",
+    "field": "confirm",
+    "name": "confirm",
+    "default": "Ask the user to approve anyway; say why.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.exec",
+    "kind": "tool",
+    "name": "exec",
+    "default": "Run one CLI command written in the grammar of its command argument, like a query: listed verbs and flags only. A read may run without asking.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.exec.arg.command",
+    "kind": "argument",
+    "parent": "dbmcp.tool.exec",
+    "field": "command",
+    "name": "command",
+    "default": "One command in the grammar below: each flag its own word (-n NS or --namespace=NS, never -lA or -n3), values with spaces quoted. No pipes (filter output with select), &&, variables or substitution; > FILE or >> FILE writes stdout to a file. Every path must be in the worktree. Time caps: {{.Caps}}. {{.Grammar}}",
+    "example": {
+      "grammar": "tool [-x]",
+      "caps": "tool 10m"
+    }
+  },
+  {
+    "id": "dbmcp.tool.exec.arg.intent",
+    "kind": "argument",
+    "parent": "dbmcp.tool.exec",
+    "field": "intent",
+    "name": "intent",
+    "default": "One sentence for the user: why.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.exec.arg.effect",
+    "kind": "argument",
+    "parent": "dbmcp.tool.exec",
+    "field": "effect",
+    "name": "effect",
+    "default": "Verb's grammar group; > or >> is write. Lower refused, git exempt.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.exec.arg.environmentId",
+    "kind": "argument",
+    "parent": "dbmcp.tool.exec",
+    "field": "environmentId",
+    "name": "environmentId",
+    "default": "curl only. Id from the list tool.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.exec.arg.select",
+    "kind": "argument",
+    "parent": "dbmcp.tool.exec",
+    "field": "select",
+    "name": "select",
+    "default": "jq filter on the response, after masking. JSON: gets the parsed value. Other text: one string. Over 2 MiB: last lines kept. Filter an array: .items | map(select(.status == \"Failed\")). Count by field: group_by(.kind) | map({kind: .[0].kind, n: length}). Last 20 lines: split(\"\\n\") | .[-20:] | join(\"\\n\").",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.exec.arg.keep",
+    "kind": "argument",
+    "parent": "dbmcp.tool.exec",
+    "field": "keep",
+    "name": "keep",
+    "default": "Names to jq filters. Each result is stored as a secret for later {{secret.NAME}}; you never see it. At most 8; curl 2xx or exit 0 only.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.exec.arg.inputs",
+    "kind": "argument",
+    "parent": "dbmcp.tool.exec",
+    "field": "inputs",
+    "name": "inputs",
+    "default": "curl only. Names of values only the user has (token, password, code), at most 4. The user types them in the approval; write each as {{secret.name}}. Never ask for them in chat.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.exec.arg.confirm",
+    "kind": "argument",
+    "parent": "dbmcp.tool.exec",
+    "field": "confirm",
+    "name": "confirm",
+    "default": "Ask the user to approve anyway; say why.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.exec.arg.review",
+    "kind": "argument",
+    "parent": "dbmcp.tool.exec",
+    "field": "review",
+    "name": "review",
+    "default": "true: the user sees the output first. Not for git or outsideSubset.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.exec.arg.outsideSubset",
+    "kind": "argument",
+    "parent": "dbmcp.tool.exec",
+    "field": "outsideSubset",
+    "name": "outsideSubset",
+    "default": "Only when no grammar form can do the job (verb or flag missing). The user sees the raw command, no breakdown, and always approves. Say in intent why the grammar falls short.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.prepare",
+    "kind": "tool",
+    "name": "prepare",
+    "default": "Hand the user SQL, a curl or a script to run themselves: it opens unrun in a new tab of its module. For when the user wants to run, edit or read it. Returns only prepared, never results.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.prepare.arg.kind",
+    "kind": "argument",
+    "parent": "dbmcp.tool.prepare",
+    "field": "kind",
+    "name": "kind",
+    "default": "sql, curl or script.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.prepare.arg.text",
+    "kind": "argument",
+    "parent": "dbmcp.tool.prepare",
+    "field": "text",
+    "name": "text",
+    "default": "Verbatim, at most {{.Max}} KiB. curl: one curl command, no pipes or &&. script: shell text.",
+    "example": {
+      "default": 0,
+      "max": 256
+    }
+  },
+  {
+    "id": "dbmcp.tool.prepare.arg.connectionId",
+    "kind": "argument",
+    "parent": "dbmcp.tool.prepare",
+    "field": "connectionId",
+    "name": "connectionId",
+    "default": "sql only. From list.",
+    "example": {}
+  },
+  {
+    "id": "dbmcp.tool.prepare.arg.path",
+    "kind": "argument",
+    "parent": "dbmcp.tool.prepare",
+    "field": "path",
+    "name": "path",
+    "default": "sql only. Database path from describe; \"\" for the console default.",
+    "example": {}
+  }
+]
