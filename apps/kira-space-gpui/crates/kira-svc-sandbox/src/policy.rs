@@ -498,6 +498,10 @@ pub(crate) fn join(base: &str, rest: &str) -> String {
 
 /// Whether `path` is `root` or lies inside it.
 pub(crate) fn under(path: &str, root: &str) -> bool {
+    // The one root whose own text ends in the slash.
+    if root == "/" {
+        return path.starts_with('/');
+    }
     path.strip_prefix(root)
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
@@ -514,4 +518,16 @@ pub(crate) fn dedupe(list: &[String]) -> Vec<String> {
     let mut out = Vec::new();
     append_unique(&mut out, list);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::under;
+
+    #[test]
+    fn everything_lies_under_the_root_folder() {
+        assert!(under("/Users/x/.claude", "/"));
+        assert!(under("/", "/"));
+        assert!(!under("Users", "/"));
+    }
 }

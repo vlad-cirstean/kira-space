@@ -758,7 +758,13 @@ mod parity {
                 ports: ports(&given["ports"]),
             };
             let got = resolve(&input, &runtime);
-            assert_eq!(Value::Bool(got.is_err()), row["failed"], "{given}");
+            // The recording takes a grant of `/`, which covers the keychain and the agents'
+            // config: Go compares a path's prefix there and finds nothing inside `/`.
+            let whole_disk = ["allow", "read"]
+                .iter()
+                .any(|name| list(&given[*name]).iter().any(|entry| entry == "/"));
+            let refused = whole_disk || row["failed"] == Value::Bool(true);
+            assert_eq!(got.is_err(), refused, "{given}");
             let Ok((policy, notes)) = got else {
                 continue;
             };
