@@ -21,7 +21,6 @@ use tokio::net::{TcpStream, UnixStream};
 use tokio::time::timeout;
 use tokio_rustls::TlsConnector;
 use tokio_util::sync::{CancellationToken, WaitForCancellationFutureOwned};
-use tower::service_fn;
 use tower_service::Service;
 
 use super::endpoint::Target;
@@ -192,9 +191,6 @@ fn plain(stream: TcpStream) -> Box<dyn Stream> {
     Box::new(stream)
 }
 
-/// A dial of the proxy under way.
-type Dialing = Pin<Box<dyn Future<Output = io::Result<TokioIo<Box<dyn Stream>>>> + Send>>;
-
 /// The connection to the proxy itself.
 async fn dial_proxy(proxy: &Proxy, tls: Option<Arc<ClientConfig>>) -> io::Result<Box<dyn Stream>> {
     let tcp = TcpStream::connect(proxy.address()).await?;
@@ -209,15 +205,37 @@ async fn dial_proxy(proxy: &Proxy, tls: Option<Arc<ClientConfig>>) -> io::Result
 }
 
 /// [`dial_proxy`] for `hyper-util`'s tunnel and SOCKS handshakes, which dial through a service.
-fn proxy_dial(
+#[derive(Clone)]
+struct ProxyDial {
     proxy: Proxy,
     tls: Option<Arc<ClientConfig>>,
-) -> impl Service<Uri, Response = TokioIo<Box<dyn Stream>>, Error = io::Error, Future = Dialing> {
-    service_fn(move |_: Uri| -> Dialing {
-        let (proxy, tls) = (proxy.clone(), tls.clone());
-        Box::pin(async move { dial_proxy(&proxy, tls).await.map(TokioIo::new) })
-    })
 }
+
+/// A `tower` service that is always ready and dials afresh on each call.
+macro_rules! dial_service {
+    ($dialer:ty, $io:ty, |$this:ident| $dial:expr) => {
+        impl Service<Uri> for $dialer {
+            type Response = TokioIo<$io>;
+            type Error = io::Error;
+            type Future = Pin<Box<dyn Future<Output = io::Result<TokioIo<$io>>> + Send>>;
+
+            fn poll_ready(&mut self, _: &mut Context<'_>) -> Poll<io::Result<()>> {
+                Poll::Ready(Ok(()))
+            }
+
+            fn call(&mut self, _: Uri) -> Self::Future {
+                let $this = self.clone();
+                Box::pin(async move { $dial.await.map(TokioIo::new) })
+            }
+        }
+    };
+}
+
+dial_service!(ProxyDial, Box<dyn Stream>, |this| dial_proxy(
+    &this.proxy,
+    this.tls
+));
+dial_service!(Connector, Io, |this| this.open());
 
 async fn through<S>(mut handshake: S, scheme: &str, authority: &str) -> io::Result<Box<dyn Stream>>
 where
@@ -238,7 +256,13 @@ async fn tunnel(
     tls: Option<Arc<ClientConfig>>,
     authority: &str,
 ) -> io::Result<Box<dyn Stream>> {
-    let mut tunnel = Tunnel::new(proxy.uri.clone(), proxy_dial(proxy.clone(), tls));
+    let mut tunnel = Tunnel::new(
+        proxy.uri.clone(),
+        ProxyDial {
+            proxy: proxy.clone(),
+            tls,
+        },
+    );
     if let Some(auth) = &proxy.auth {
         tunnel = tunnel.with_auth(auth.clone());
     }
@@ -246,24 +270,15 @@ async fn tunnel(
 }
 
 async fn socks(proxy: &Proxy, scheme: &str, authority: &str) -> io::Result<Box<dyn Stream>> {
-    let mut socks = SocksV5::new(proxy.uri.clone(), proxy_dial(proxy.clone(), None));
+    let mut socks = SocksV5::new(
+        proxy.uri.clone(),
+        ProxyDial {
+            proxy: proxy.clone(),
+            tls: None,
+        },
+    );
     if let Some((user, pass)) = &proxy.login {
         socks = socks.with_auth(user.clone(), pass.clone());
     }
     through(socks, scheme, authority).await
-}
-
-impl Service<Uri> for Connector {
-    type Response = TokioIo<Io>;
-    type Error = io::Error;
-    type Future = Pin<Box<dyn Future<Output = io::Result<TokioIo<Io>>> + Send>>;
-
-    fn poll_ready(&mut self, _: &mut Context<'_>) -> Poll<io::Result<()>> {
-        Poll::Ready(Ok(()))
-    }
-
-    fn call(&mut self, _: Uri) -> Self::Future {
-        let this = self.clone();
-        Box::pin(async move { this.open().await.map(TokioIo::new) })
-    }
 }
