@@ -130,8 +130,8 @@ P1018's table does not name `SettingsService::watch`, `push_inbound` and `forget
 - **Test ledger.** Complete for P1018, P1019 and P1020: each row is `ported`, `drop` or `keep`, none is open. Each
   Rust test named exists in its crate. Each Go test of the packages checked (`configfs`, `fileservice`, `fswatch`,
   `bytelru`, `procgroup`, `toolexec`, `loginshell`, `cliprobe`, `localsock`, `logging`, `linewriter`, `secrets`,
-  `storage`, `oplog`) has a row. Checked by script over the files. `bun run tests:ledger` itself does not run here: it
-  needs the built phone app.
+  `storage`, `oplog`) has a row. Checked by script over the files, and
+  `bun run tests:ledger -- --phase` passes for each of the three.
 - **Guard `gpui-settings-write`.** The widening is fine. Only `kira-svc-settings/src/service.rs` names the constant
   besides the owner. `lint:crates` keeps `kira-svc-*` from reaching any screen crate, so screen code cannot hide
   there. A narrower pattern, `kira-svc-settings/` alone, would do as well and still catch a second registration. Not
