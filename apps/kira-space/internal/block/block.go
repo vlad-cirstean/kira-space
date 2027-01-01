@@ -64,8 +64,6 @@ type Options struct {
 // Old is what packages of the block still take from a core in the same process.
 type Old struct {
 	Deps appcore.Deps
-	// AuditChanged tells the windows that a task's database audit trail changed.
-	AuditChanged func(taskID string)
 }
 
 // Block is a block of this process. Test support reaches limits, caps and grants through it.
@@ -236,7 +234,9 @@ func New(o Options) (Surface, error) {
 			}
 			return ""
 		},
-		Emit: old.AuditChanged,
+		Emit: func(taskID string) {
+			o.Out.Events.Emit(dbAuditChannel, dbAuditEvent{TaskID: taskID})
+		},
 	})
 	b.buildAgentTools(o, envSecrets)
 	b.buildServices(connFiles)
@@ -287,6 +287,13 @@ func userEnv(env out.UserEnv) func() []string {
 		}
 		return vars
 	}
+}
+
+// dbAuditChannel tells the windows that a task's database audit trail changed.
+const dbAuditChannel = "kira:adetask:dbAudit"
+
+type dbAuditEvent struct {
+	TaskID string `json:"taskId"`
 }
 
 // buildAgentTools builds what agents reach: prepared requests, kept values and the MCP server with

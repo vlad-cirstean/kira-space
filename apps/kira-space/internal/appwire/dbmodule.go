@@ -11,7 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/block"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/in"
@@ -70,12 +69,7 @@ func (w *Wired) inProcessBlock(deps appcore.Deps, opts Options) func(blockcore.O
 	return func(out blockcore.Out) (block.Surface, error) {
 		return block.New(block.Options{
 			DB: opts.DB.DB, Cipher: opts.Cipher, Home: config.KiraSpaceHome(), Port: opts.DbMcpPort, Out: out,
-			Old: block.Old{
-				Deps: deps,
-				AuditChanged: func(taskID string) {
-					w.Emitter.Emit(adewire.ChannelDbAudit, adewire.DbAuditEvent{TaskID: taskID})
-				},
-			},
+			Old: block.Old{Deps: deps},
 		})
 	}
 }

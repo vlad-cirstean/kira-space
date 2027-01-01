@@ -20,6 +20,7 @@ const (
 	// shadows it.
 	SessionServerName = "kira-studio-session"
 	// SessionAllowTool allows every tool of the session server (server-level allow rule).
+	SessionAllowTool = "mcp__" + SessionServerName
 
 	// sessionCallTimeout is the longest an MCP tool holds a call (two 10 min approvals plus run and
 	// margin), as the harness's MCPCallTimeout.
