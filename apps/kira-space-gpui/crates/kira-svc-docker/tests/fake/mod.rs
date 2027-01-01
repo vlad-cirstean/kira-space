@@ -1,13 +1,12 @@
 //! A small HTTP/1.1 server that stands for an engine or a proxy and records what it was asked.
 
 use std::collections::BTreeMap;
-use std::future::Future;
 use std::io::{BufRead as _, BufReader, Read as _, Write as _};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use kira_svc_docker::engine::{CliContext, Client, Env, resolve};
+use kira_svc_docker::engine::Env;
 use serde_json::Value;
 
 #[derive(Clone, Debug)]
@@ -112,9 +111,9 @@ fn serve(stream: TcpStream, log: &Mutex<Vec<Seen>>, route: &dyn Fn(&Seen) -> Ans
         // A stream has no length: it stays open until the client leaves.
         if seen.target.contains("/events?") || seen.target.contains("/stats?") {
             let head = format!("HTTP/1.1 {status} X\r\nContent-Type: application/json\r\n\r\n");
-            let _ = out.write_all(head.as_bytes());
-            let _ = out.write_all(body.as_bytes());
-            let _ = std::io::copy(&mut reader, &mut std::io::sink());
+            out.write_all(head.as_bytes()).ok();
+            out.write_all(body.as_bytes()).ok();
+            std::io::copy(&mut reader, &mut std::io::sink()).ok();
             return;
         }
         let head = format!(
@@ -152,20 +151,4 @@ pub(crate) fn env(vars: &[(&str, String)]) -> Env {
         default_socket: PathBuf::from("/nonexistent/docker.sock"),
         docker_places: Vec::new(),
     }
-}
-
-/// Runs `work` with a client connected as `env` says.
-pub(crate) fn with_client<T, F>(env: Env, work: impl FnOnce(Client, Env) -> F + Send + 'static) -> T
-where
-    T: Send + 'static,
-    F: Future<Output = T> + Send,
-{
-    let (_backend, ctx) = kira_service::testkit::start(Vec::new()).unwrap();
-    let inner = ctx.clone();
-    kira_service::testkit::wait(&ctx, async move {
-        let resolved = resolve(&env, "", &CliContext::default()).await.unwrap();
-        let client = Client::connect(&inner, &env, resolved).await.unwrap();
-        work(client, env).await
-    })
-    .unwrap()
 }

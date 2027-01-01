@@ -16,12 +16,10 @@ macro_rules! forward_read {
     };
 }
 
-/// [`forward_read`] and `AsyncWrite`.
+/// `AsyncWrite` of `$name` is that of its field `$field`.
 #[macro_export]
-macro_rules! forward_io {
+macro_rules! forward_write {
     ($name:ty, $field:ident) => {
-        $crate::forward_read!($name, $field);
-
         impl tokio::io::AsyncWrite for $name {
             fn poll_write(
                 mut self: std::pin::Pin<&mut Self>,
@@ -45,5 +43,14 @@ macro_rules! forward_io {
                 std::pin::Pin::new(&mut self.$field).poll_shutdown(cx)
             }
         }
+    };
+}
+
+/// [`forward_read`] and [`forward_write`].
+#[macro_export]
+macro_rules! forward_io {
+    ($name:ty, $field:ident) => {
+        $crate::forward_read!($name, $field);
+        $crate::forward_write!($name, $field);
     };
 }

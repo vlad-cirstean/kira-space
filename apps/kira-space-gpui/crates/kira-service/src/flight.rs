@@ -55,7 +55,10 @@ where
             match running.get(&key) {
                 Some(shared) => shared.clone(),
                 None => {
-                    let shared = self.start(ctx, name, key.clone(), work);
+                    let detached = ctx.detached();
+                    let inner = detached.clone();
+                    let work = Box::pin(async move { work(inner).await });
+                    let shared = self.start(&detached, name, key.clone(), work);
                     running.insert(key, shared.clone());
                     shared
                 }
@@ -68,18 +71,17 @@ where
     }
 
     /// Called with the map locked, so the work cannot remove its key before it is in.
-    fn start<W: Future<Output = Result<T, ServiceError>> + Send + 'static>(
+    fn start(
         &self,
-        ctx: &Ctx,
+        detached: &Ctx,
         name: &'static str,
         key: K,
-        work: impl FnOnce(Ctx) -> W + Send + 'static,
+        work: BoxFuture<'static, Result<T, ServiceError>>,
     ) -> Shared<BoxFuture<'static, Answer<T>>> {
         let (done, answer) = oneshot::channel::<Answer<T>>();
-        let detached = ctx.detached();
-        let (running, inner) = (self.running.clone(), detached.clone());
+        let running = self.running.clone();
         detached.spawn(name, async move {
-            let worked = guard_future(name, async move { work(inner).await }).await;
+            let worked = guard_future(name, work).await;
             let answered = worked.and_then(|result| {
                 result.map_err(|error| {
                     if let Some(cause) = error.cause() {

@@ -1,11 +1,15 @@
 //! Reads, edits and the disk shapes against a fake engine.
 
 #[cfg(test)]
+#[path = "fake/client.rs"]
+mod client;
+#[cfg(test)]
 mod fake;
 
 #[cfg(test)]
 mod cases {
-    use crate::fake::{Answer, Fake, Seen, env, with_client};
+    use crate::client::with_client;
+    use crate::fake::{Answer, Fake, Seen, env};
     use kira_svc_docker::actions::{Claims, restart};
     use kira_svc_docker::edit::{edit_spec, recreate};
     use kira_svc_docker::engine::{CliContext, Client, Resolved, Target, resolve};

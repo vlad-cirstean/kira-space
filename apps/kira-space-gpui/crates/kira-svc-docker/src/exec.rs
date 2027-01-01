@@ -184,15 +184,9 @@ impl Execs {
             BATCH_BYTES,
             Bytes::len,
             move |chunks: Vec<Bytes>, end: Option<End>| {
-                let mut event = Event {
-                    terminal_id: terminal_id.clone(),
-                    data: STANDARD.encode(chunks.concat()),
-                    exited: end.is_some(),
-                    ..Event::default()
-                };
+                let mut event = Event::output(&terminal_id, STANDARD.encode(chunks.concat()));
                 if let Some(end) = end {
-                    event.exit_code = Some(end.exit_code);
-                    event.error = end.error;
+                    event = event.with_exit(end.exit_code, end.error);
                 }
                 events.emit_to(&window, DOCKER_EXEC, event);
             },

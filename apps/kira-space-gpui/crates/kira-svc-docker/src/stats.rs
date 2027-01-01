@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use http_body_util::BodyExt as _;
+use kira_base::clock::deadline;
 use kira_base::sync::lock;
 use kira_process::lines::{Lines, MAX_LINE};
 use kira_service::Ctx;
@@ -12,7 +13,7 @@ use kira_wire::channels::DOCKER_STATS;
 use kira_wire::docker::{StatsEvent, StatsSample};
 use serde::Deserialize;
 use serde_json::Value;
-use tokio::time::{Instant, interval_at};
+use tokio::time::interval_at;
 use tokio_util::sync::CancellationToken;
 
 use crate::engine::{Engine, EngineError, escape};
@@ -266,7 +267,7 @@ impl Hub {
         let events = ctx.events().clone();
         let held = self.held.clone();
         self.ctx.spawn("docker stats tick", async move {
-            let mut every = interval_at(Instant::now() + EMIT_EVERY, EMIT_EVERY);
+            let mut every = interval_at(deadline(EMIT_EVERY), EMIT_EVERY);
             loop {
                 tokio::select! {
                     () = token.cancelled() => return Ok(()),

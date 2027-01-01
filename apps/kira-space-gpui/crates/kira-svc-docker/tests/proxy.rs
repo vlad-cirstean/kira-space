@@ -1,6 +1,9 @@
 //! A proxied TCP engine is asked in absolute form, as a forward proxy needs.
 
 #[cfg(test)]
+#[path = "fake/client.rs"]
+mod client;
+#[cfg(test)]
 mod fake;
 
 #[cfg(test)]
@@ -9,7 +12,8 @@ mod cases {
     use std::net::{TcpListener, TcpStream};
     use std::sync::mpsc;
 
-    use crate::fake::{Fake, env, with_client};
+    use crate::client::with_client;
+    use crate::fake::{Fake, env};
     use kira_svc_docker::engine::{CliContext, Client, resolve};
 
     fn engine() -> Fake {

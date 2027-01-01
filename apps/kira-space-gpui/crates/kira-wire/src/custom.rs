@@ -85,3 +85,23 @@ impl<'de> Deserialize<'de> for StringList {
         }))
     }
 }
+
+impl crate::terminal::Event {
+    /// Output of `terminal_id`, base64 already.
+    pub fn output(terminal_id: &str, data: String) -> Self {
+        Self {
+            terminal_id: terminal_id.to_owned(),
+            data,
+            ..Self::default()
+        }
+    }
+
+    /// The terminal's last event.
+    #[must_use]
+    pub fn with_exit(mut self, code: i64, error: String) -> Self {
+        self.exited = true;
+        self.exit_code = Some(code);
+        self.error = error;
+        self
+    }
+}

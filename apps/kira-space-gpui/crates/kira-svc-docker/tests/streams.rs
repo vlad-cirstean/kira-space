@@ -1,10 +1,6 @@
 //! The event watcher and the per-window streams against a fake engine.
 
 #[cfg(test)]
-#[allow(
-    dead_code,
-    reason = "each test binary uses its part of the fake engine"
-)]
 mod fake;
 
 #[cfg(test)]
@@ -243,6 +239,9 @@ mod cases {
         assert_eq!(got.last().unwrap()["exitCode"], 7);
         let resized = bench.fake.calls();
         assert!(resized.iter().any(|call| call.contains("/exec/e1/resize?")));
+        let seen = bench.fake.seen();
+        let created = seen.iter().find(|seen| seen.call().ends_with("/exec"));
+        assert_eq!(created.unwrap().body["Tty"], true);
     }
 
     #[test]

@@ -181,23 +181,7 @@ impl AsyncRead for SshLink {
     }
 }
 
-impl AsyncWrite for SshLink {
-    fn poll_write(
-        mut self: Pin<&mut Self>,
-        cx: &mut Context<'_>,
-        bytes: &[u8],
-    ) -> Poll<io::Result<usize>> {
-        Pin::new(&mut self.stream).poll_write(cx, bytes)
-    }
-
-    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
-        Pin::new(&mut self.stream).poll_flush(cx)
-    }
-
-    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
-        Pin::new(&mut self.stream).poll_shutdown(cx)
-    }
-}
+kira_process::forward_write!(SshLink, stream);
 
 fn settings(config: Option<Arc<ClientConfig>>) -> io::Result<Arc<ClientConfig>> {
     config.ok_or_else(|| io::Error::other("no TLS settings"))

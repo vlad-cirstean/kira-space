@@ -7,6 +7,8 @@ use std::time::Duration;
 use tokio::sync::mpsc;
 use tokio::time::{Instant, sleep_until};
 
+use crate::clock::deadline;
+
 enum Message<T, F> {
     Item(T),
     Finish(F),
@@ -71,7 +73,7 @@ async fn run<T, F>(
                 Some(Message::Item(item)) => {
                     size += size_of(&item);
                     held.push(item);
-                    at.get_or_insert_with(|| Instant::now() + interval);
+                    at.get_or_insert_with(|| deadline(interval));
                     if size < max_size {
                         continue;
                     }
