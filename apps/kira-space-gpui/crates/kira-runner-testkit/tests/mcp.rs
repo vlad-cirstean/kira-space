@@ -2,6 +2,8 @@
 
 mod common;
 #[cfg(test)]
+mod fresh;
+#[cfg(test)]
 mod harness;
 #[cfg(test)]
 mod linked;
@@ -16,19 +18,21 @@ mod cases {
 
     use bytes::Bytes;
     use http_body_util::{BodyExt as _, Full};
+    use hyper::client::conn::http1::{Connection, SendRequest};
     use hyper::header::{AUTHORIZATION, CONNECTION, HOST};
+    use hyper::http::request::Builder;
     use hyper::{Request, StatusCode};
     use hyper_util::rt::TokioIo;
     use kira_runner_client::serve_mcp;
     use kira_runner_proto::message::{MCP_AGENT, Message};
     use kira_runner_testkit::client::{MemStore, client};
     use kira_runner_testkit::proc::Proc;
-    use kira_runner_testkit::program::Kind;
     use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
     use tokio::net::{TcpListener, TcpStream};
     use tokio::sync::oneshot;
 
     use crate::common::{Running, run};
+    use crate::fresh::daemon;
     use crate::harness::test;
     use crate::restart::{exit, until};
 
@@ -37,19 +41,36 @@ mod cases {
 
     const CHUNK_LIMIT: Duration = Duration::from_secs(10);
 
-    async fn post(port: i64, token: &str) -> (StatusCode, String) {
+    /// An HTTP/1.1 connection to a proxy port.
+    async fn dial(
+        port: i64,
+    ) -> (
+        SendRequest<Full<Bytes>>,
+        Connection<TokioIo<TcpStream>, Full<Bytes>>,
+    ) {
         let port = u16::try_from(port).expect("port");
         let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port))
             .await
             .expect("proxy");
-        let (mut sender, connection) = hyper::client::conn::http1::handshake(TokioIo::new(stream))
+        hyper::client::conn::http1::handshake(TokioIo::new(stream))
             .await
-            .expect("handshake");
-        let request = Request::post("/mcp")
-            .header(HOST, "127.0.0.1")
+            .expect("handshake")
+    }
+
+    fn ask() -> Builder {
+        Request::post("/mcp").header(HOST, "127.0.0.1")
+    }
+
+    fn body() -> Full<Bytes> {
+        Full::new(Bytes::from_static(b"{}"))
+    }
+
+    async fn post(port: i64, token: &str) -> (StatusCode, String) {
+        let (mut sender, connection) = dial(port).await;
+        let request = ask()
             .header(CONNECTION, "close")
             .header(AUTHORIZATION, format!("Bearer {token}"))
-            .body(Full::new(Bytes::from_static(b"{}")))
+            .body(body())
             .expect("request");
         let answered = async move {
             let response = sender.send_request(request).await.expect("response");
@@ -66,16 +87,21 @@ mod cases {
         answer
     }
 
+    /// The desktop's side of one request, up to the end of its `{}` body.
+    async fn read_request(listener: &TcpListener) -> (TcpStream, String) {
+        let (mut stream, _) = listener.accept().await.expect("accept");
+        let mut request = Vec::new();
+        while !request.ends_with(b"\r\n\r\n{}") {
+            let read = stream.read_buf(&mut request).await.expect("request");
+            assert_ne!(read, 0, "a cut request");
+        }
+        (stream, String::from_utf8_lossy(&request).into_owned())
+    }
+
     /// The desktop's own MCP server: answers `agent <authorization>` to each request.
     async fn serve(listener: TcpListener) {
         loop {
-            let (mut stream, _) = listener.accept().await.expect("accept");
-            let mut request = Vec::new();
-            while !request.ends_with(b"\r\n\r\n{}") {
-                let read = stream.read_buf(&mut request).await.expect("request");
-                assert_ne!(read, 0, "a cut request");
-            }
-            let request = String::from_utf8_lossy(&request);
+            let (mut stream, request) = read_request(&listener).await;
             let authorization = request
                 .lines()
                 .filter_map(|line| line.split_once(": "))
@@ -92,6 +118,15 @@ mod cases {
                 .expect("response");
             stream.shutdown().await.ok();
         }
+    }
+
+    /// A listener for the desktop's MCP server, and its address.
+    async fn upstream_listener() -> (TcpListener, String) {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
+            .await
+            .expect("listen");
+        let addr = listener.local_addr().expect("addr").to_string();
+        (listener, addr)
     }
 
     /// A client of the daemon; with `agent`, the desktop that proxies to that address. Its db
@@ -118,12 +153,7 @@ mod cases {
 
     /// Answers one request with a first chunk, then holds the response open until `rest` fires.
     async fn stream_in_two(listener: TcpListener, rest: oneshot::Receiver<()>) {
-        let (mut stream, _) = listener.accept().await.expect("accept");
-        let mut request = Vec::new();
-        while !request.ends_with(b"\r\n\r\n{}") {
-            let read = stream.read_buf(&mut request).await.expect("request");
-            assert_ne!(read, 0, "a cut request");
-        }
+        let (mut stream, _) = read_request(&listener).await;
         let head = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nfirst\r\n";
         stream.write_all(head.as_bytes()).await.expect("head");
         rest.await.expect("the test");
@@ -135,43 +165,25 @@ mod cases {
     #[test]
     fn mcp_proxy_streams() {
         test(async || {
-            let temp = tempfile::tempdir().expect("temp dir");
-            let proc = Proc::new(temp.path(), Kind::Released)
-                .await
-                .expect("daemon");
-            let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
-                .await
-                .expect("listen");
-            let addr = listener.local_addr().expect("addr").to_string();
+            let (_temp, proc) = daemon().await;
+            let (listener, addr) = upstream_listener().await;
             let (release, rest) = oneshot::channel();
             let upstream = tokio::spawn(stream_in_two(listener, rest));
             let desk = linked_client(&proc, Some(addr)).await;
-            let port = desk.mcp_env().await.expect("env").agent;
-            let port = u16::try_from(port).expect("port");
-
-            let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port))
-                .await
-                .expect("proxy");
-            let (mut sender, connection) =
-                hyper::client::conn::http1::handshake(TokioIo::new(stream))
-                    .await
-                    .expect("handshake");
-            let request = Request::post("/mcp")
-                .header(HOST, "127.0.0.1")
-                .body(Full::new(Bytes::from_static(b"{}")))
-                .expect("request");
+            let (mut sender, connection) = dial(desk.mcp_env().await.expect("env").agent).await;
             let connection = tokio::spawn(connection);
+            let request = ask().body(body()).expect("request");
             let response = sender.send_request(request).await.expect("response");
-            let mut body = response.into_body();
-            let first = tokio::time::timeout(CHUNK_LIMIT, body.frame())
+            let mut answer = response.into_body();
+            let first = tokio::time::timeout(CHUNK_LIMIT, answer.frame())
                 .await
                 .expect("the first chunk while the response is open")
                 .expect("a frame")
                 .expect("body");
             assert_eq!(first.into_data().expect("data"), "first");
             release.send(()).expect("the upstream waits");
-            assert!(body.frame().await.is_none(), "more than one chunk");
-            drop((sender, body));
+            assert!(answer.frame().await.is_none(), "more than one chunk");
+            drop((sender, answer));
             connection.await.expect("connection").ok();
             upstream.await.expect("upstream");
             desk.close().await;
@@ -181,14 +193,8 @@ mod cases {
     #[test]
     fn mcp_proxy() {
         test(async || {
-            let temp = tempfile::tempdir().expect("temp dir");
-            let proc = Proc::new(temp.path(), Kind::Released)
-                .await
-                .expect("daemon");
-            let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
-                .await
-                .expect("listen");
-            let addr = listener.local_addr().expect("addr").to_string();
+            let (_temp, proc) = daemon().await;
+            let (listener, addr) = upstream_listener().await;
             let upstream = tokio::spawn(serve(listener));
 
             let setup = linked_client(&proc, None).await;

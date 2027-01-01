@@ -1,6 +1,8 @@
 //! Stopping every session, over a link and from the command line.
 
 #[cfg(test)]
+mod fresh;
+#[cfg(test)]
 mod harness;
 #[cfg(test)]
 mod linked;
@@ -22,6 +24,7 @@ mod cases {
     use kira_runner_testkit::program::{self, Kind};
     use tempfile::TempDir;
 
+    use crate::fresh::daemon;
     use crate::harness::{capture, test};
     use crate::linked::linked;
 
@@ -57,13 +60,9 @@ mod cases {
         [agent, stubborn, pipe_spec("orphan1", "sleep 600")]
     }
 
-    /// A daemon with the three sessions running. The folder comes first: bindings drop in reverse,
-    /// so the daemon is stopped while its folder still names it.
+    /// A daemon with the three sessions running.
     async fn started() -> (TempDir, Proc) {
-        let temp = tempfile::tempdir().expect("temp dir");
-        let proc = Proc::new(temp.path(), Kind::Released)
-            .await
-            .expect("daemon");
+        let (temp, proc) = daemon().await;
         linked(&proc.transport(), "chaos", async |conn| {
             for spec in specs() {
                 conn.start(spec).await.expect("start");
