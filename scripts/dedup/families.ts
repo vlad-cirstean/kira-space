@@ -199,7 +199,13 @@ export const FAMILIES: readonly Family[] = [
       body: /chan struct\{\}[\s\S]*map\[|map\[[\s\S]*chan struct\{\}/,
     },
     ts: { name: n('flight|inflight|dedupe'), body: /pending\w*\s*=\s*new Map/i },
-    lib: { go: /singleflight/ },
+    // A file that shares a boxed future and keeps it in a map.
+    rs: {
+      wholeFile: true,
+      body: /(?=[\s\S]*\.boxed(?:_local)?\(\)\s*\.shared\(\))[\s\S]*\.(?:insert|or_insert\w*)\(/,
+      notIn: /(?:^|\/)crates\/kira-service\/src\/flight\.rs$/,
+    },
+    lib: { go: /singleflight/, rs: /\bFlight\b/ },
   },
   {
     id: 'event-bus',

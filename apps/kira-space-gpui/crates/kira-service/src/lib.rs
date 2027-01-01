@@ -4,11 +4,13 @@
 
 mod args;
 mod backend;
+mod batch;
 mod clock;
 mod ctx;
 mod door;
 mod error;
 mod events;
+mod flight;
 mod host;
 mod runtime;
 mod service;
@@ -20,11 +22,13 @@ mod upstream;
 
 pub use args::Args;
 pub use backend::{Config, start};
+pub use batch::Batch;
 pub use clock::{Clock, SystemClock};
 pub use ctx::Ctx;
 pub use door::Doors;
 pub use error::{ServiceError, codes};
 pub use events::Emitter;
+pub use flight::Flight;
 pub use futures_util::future::BoxFuture;
 pub use host::Host;
 pub use kira_log as log;
