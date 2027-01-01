@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/proof"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
-var maskIDs = flowharness.Mask("id", "closedAt", "createdAt", "linkedAt", "version")
+var maskIDs = flowtest.Mask("id", "closedAt", "createdAt", "linkedAt", "version")
 
 func TestProofCloseAndRead(t *testing.T) {
 	f := newFixture(t)

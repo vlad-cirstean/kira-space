@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 func jpegB64(extra string) string {
@@ -42,7 +42,7 @@ func TestProofShotSaveAll(t *testing.T) {
 	if len(f.app.Dialogs.Directory) != 0 {
 		t.Fatalf("picker opened: %+v", f.app.Dialogs.Directory)
 	}
-	f.app.Contract(t, "proof", "ProofService.OpenShotFolder", first, flowharness.Mask("id"))
+	f.app.Contract(t, "proof", "ProofService.OpenShotFolder", first, flowtest.Mask("id"))
 
 	for i, name := range []string{"01-a.png", "02-b.png", "03-c.png"} {
 		body := string(rune('a' + i))
@@ -112,7 +112,7 @@ func TestProofShotSaveAll(t *testing.T) {
 	if err != nil || chosen.Canceled || chosen.Location != want {
 		t.Fatalf("choose = %+v, %v", chosen, err)
 	}
-	f.app.Contract(t, "proof", "ProofService.ChooseShotLocation", chosen, flowharness.Replace(tmp, "<pick>"))
+	f.app.Contract(t, "proof", "ProofService.ChooseShotLocation", chosen, flowtest.Replace(tmp, "<pick>"))
 	if got, err := p.ShotLocation(); err != nil || got != want {
 		t.Fatalf("persisted location = %+v, %v", got, err)
 	}

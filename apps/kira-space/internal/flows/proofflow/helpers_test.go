@@ -12,19 +12,18 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/proof"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 )
 
 var ctx = context.Background()
 
 // fixture is an app with one task whose folder holds the proofs.
 type fixture struct {
-	app    *flowharness.App
+	app    *wireapp.App
 	taskID string
 	folder string
 	// last holds each proof's written steps, so edits address them by ordinal.
@@ -33,9 +32,9 @@ type fixture struct {
 	summary, slug string
 }
 
-func newFixture(t *testing.T) *fixture {
+func newFixture(t *testing.T, opts ...wireapp.Opt) *fixture {
 	t.Helper()
-	app := flowharness.New(t)
+	app := wireapp.New(t, opts...)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Login form"})
 	if err != nil {
 		t.Fatalf("CreateTask: %v", err)
@@ -53,12 +52,27 @@ type saved struct {
 	Reply string
 }
 
-func slugOf(name string) string { return taskfiles.SuggestSlug(name) }
+// slugs is the folder the app suggests for each proof name used here.
+var slugs = map[string]string{
+	"Bad image": "bad-image", "Bad markdown": "bad-markdown", "Checkout fix": "checkout-fix",
+	"Delete me": "delete-me", "Edit me": "edit-me", "Error report": "error-report", "Explained": "explained",
+	"Login page": "login-page", "Login": "login", "Newest": "newest", "Old view": "old-view",
+	"Same Name": "same-name", "same NAME": "same-name", "Window": "window",
+}
+
+func slugOf(t *testing.T, name string) string {
+	t.Helper()
+	slug, ok := slugs[name]
+	if !ok {
+		t.Fatalf("no slug listed for proof %q", name)
+	}
+	return slug
+}
 
 // write renders proof.md and a side file per image or data file.
 func (f *fixture) write(t *testing.T, name string, steps []map[string]any) string {
 	t.Helper()
-	slug := slugOf(name)
+	slug := slugOf(t, name)
 	if f.slug != "" {
 		slug, f.slug = f.slug, ""
 	}
@@ -160,11 +174,17 @@ func (f *fixture) submitAs(t *testing.T, session string) string {
 		}
 		return nil
 	})
-	reply, err := f.app.W.AdeBoard.SyncTaskFiles(ctx, agentmcp.SpaceCall{TaskID: f.taskID, SessionID: session}, rels)
+	return f.syncFiles(t, session, rels)
+}
+
+// syncFiles is the task file sync an agent's write triggers.
+func (f *fixture) syncFiles(t *testing.T, session string, rels []string) string {
+	t.Helper()
+	res, err := f.app.Test.SyncTaskFiles(ctx, testseam.SyncTaskFilesArgs{TaskID: f.taskID, SessionID: session, Paths: rels})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return reply
+	return res.Reply
 }
 
 // save writes a proof and submits it; the proof must be accepted.
@@ -260,7 +280,7 @@ func keyValueStep(desc string) map[string]any {
 	}
 }
 
-func session(t *testing.T, app *flowharness.App, id string) proof.Detail {
+func session(t *testing.T, app *wireapp.App, id string) proof.Detail {
 	t.Helper()
 	d, err := app.W.Proof.Session(bridge.ProofSessionArgs{SessionID: id})
 	if err != nil {

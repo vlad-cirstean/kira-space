@@ -4,13 +4,14 @@ import (
 	"bytes"
 	"encoding/base64"
 	"errors"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 func pngB64(extra string) string {
@@ -39,8 +40,7 @@ func clipDirs(t *testing.T, tmp string) map[string]bool {
 
 func TestProofShotCopyAll(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
-	f := newFixture(t)
+	f := newFixture(t, wireapp.WithEnv("TMPDIR", tmp))
 	p := f.app.W.Proof
 	clip := f.app.ImageClipboard
 
@@ -63,7 +63,7 @@ func TestProofShotCopyAll(t *testing.T) {
 	if err != nil || first.ID == "" {
 		t.Fatalf("OpenShotClip = %+v, %v", first, err)
 	}
-	f.app.Contract(t, "proof", "ProofService.OpenShotClip", first, flowharness.Mask("id"))
+	f.app.Contract(t, "proof", "ProofService.OpenShotClip", first, flowtest.Mask("id"))
 	dirs := clipDirs(t, tmp)
 	if len(dirs) != 1 {
 		t.Fatalf("batch dirs = %v, want 1", dirs)
@@ -188,8 +188,7 @@ func onlyDir(t *testing.T, dirs map[string]bool) string {
 // never outlive the app.
 func TestProofShotClipLeavesNoFiles(t *testing.T) {
 	tmp := t.TempDir()
-	t.Setenv("TMPDIR", tmp)
-	f := newFixture(t)
+	f := newFixture(t, wireapp.WithEnv("TMPDIR", tmp))
 	p := f.app.W.Proof
 	f.app.ImageClipboard.SetMulti(true)
 

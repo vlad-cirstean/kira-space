@@ -7,16 +7,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/proof"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // proofs as files. Contract proof-files: tests/ui/ade-v2-proof-chain.spec.ts reads these.
 
 const filesScenario = "proof-files"
 
-var filesMask = flowharness.Mask("id", "proofId", "taskId", "sessionId", "createdAt", "updatedAt", "closedAt", "linkedAt", "version", "token")
+var filesMask = flowtest.Mask("id", "proofId", "taskId", "sessionId", "createdAt", "updatedAt", "closedAt", "linkedAt", "version", "token")
 
 func (f *fixture) put(t *testing.T, rel string, data []byte) {
 	t.Helper()
@@ -102,7 +102,7 @@ func TestProofFiles(t *testing.T) {
 	if routed, err := f.app.W.PromptsSvc.List(); err != nil || len(routed) != 0 {
 		t.Fatalf("prompts = %+v (%v), want none for a new proof", routed, err)
 	}
-	f.app.Events.WaitAfter(t, mark, proof.ChannelChanged, named(id), staleWait)
+	f.app.Events.WaitAfter(t, mark, proof.ChannelChanged, named(t, id), staleWait)
 	for i, key := range []string{"table", "image", "data-file"} {
 		st, err := f.app.W.Proof.Step(bridge.ProofStepArgs{SessionID: id, Rev: 1, Ordinal: i + 1})
 		if err != nil {
