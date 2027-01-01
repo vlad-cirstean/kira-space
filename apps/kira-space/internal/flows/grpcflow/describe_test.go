@@ -7,17 +7,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/grpcclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/grpcclient"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 func TestDescribeReflection(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.GRPC(t)
+	app := wireapp.New(t)
+	srv := rig.GRPC(t)
 
 	s := describe(t, app, describeArgs(srv.Addr))
-	app.Contract(t, "api-grpc", "GrpcService.Describe", s, flowharness.Replace(srv.Addr, "<grpc>"))
+	app.Contract(t, "api-grpc", "GrpcService.Describe", s, flowtest.Replace(srv.Addr, "<grpc>"))
 	if s.Mode != "reflection-v1" {
 		t.Errorf("mode = %q, want reflection-v1", s.Mode)
 	}
@@ -56,8 +58,8 @@ func TestDescribeReflection(t *testing.T) {
 	t.Run("server needs metadata", func(t *testing.T) { describeNeedsMetadata(t, app) })
 }
 
-func describeNeedsMetadata(t *testing.T, app *flowharness.App) {
-	srv := flowharness.GRPC(t, flowharness.WithRequiredMetadata("authorization", "Bearer sek-reflect"))
+func describeNeedsMetadata(t *testing.T, app *wireapp.App) {
+	srv := rig.GRPC(t, rig.WithRequiredMetadata("authorization", "Bearer sek-reflect"))
 
 	_, err := app.W.Grpc.Describe(ctx, describeArgs(srv.Addr))
 	e := ipcErr(t, err)
@@ -82,8 +84,8 @@ func describeNeedsMetadata(t *testing.T, app *flowharness.App) {
 }
 
 func TestDescribeProtoAndCall(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.GRPC(t)
+	app := wireapp.New(t)
+	srv := rig.GRPC(t)
 
 	// flow.proto in one dir, its import under a second dir reachable only through importPaths.
 	mainDir, libDir := t.TempDir(), t.TempDir()
@@ -142,15 +144,15 @@ func describeArgsProto(path string, importPaths []string) bridge.GrpcDescribeArg
 }
 
 func TestReloadAfterSchemaChange(t *testing.T) {
-	app := flowharness.New(t)
-	first := flowharness.GRPC(t)
+	app := wireapp.New(t)
+	first := rig.GRPC(t)
 	addr := first.Addr
 
 	if _, ok := findMethod(t, describe(t, app, describeArgs(addr)), "Extra"); ok {
 		t.Fatal("Extra present before the schema change")
 	}
 	first.Close()
-	flowharness.GRPC(t, flowharness.WithExtraMethod(), flowharness.WithGRPCAddr(addr))
+	rig.GRPC(t, rig.WithExtraMethod(), rig.WithGRPCAddr(addr))
 
 	if _, ok := findMethod(t, describe(t, app, describeArgs(addr)), "Extra"); ok {
 		t.Error("plain describe saw the new method; want the cached schema")
@@ -167,8 +169,8 @@ func TestReloadAfterSchemaChange(t *testing.T) {
 
 // A server that accepts TCP and never answers fails within the dial bound, naming target and wait.
 func TestDescribeSilentServer(t *testing.T) {
-	app := flowharness.New(t)
-	addr := flowharness.Silent(t)
+	app := wireapp.New(t)
+	addr := rig.Silent(t)
 
 	start := time.Now()
 	_, err := app.W.Grpc.Describe(ctx, describeArgs(addr))
@@ -183,8 +185,8 @@ func TestDescribeSilentServer(t *testing.T) {
 }
 
 func TestDescribeCancel(t *testing.T) {
-	app := flowharness.New(t)
-	addr, accepted := flowharness.SilentAccepting(t)
+	app := wireapp.New(t)
+	addr, accepted := rig.SilentAccepting(t)
 	args := describeArgs(addr)
 	args.OpID = newOp()
 
@@ -212,8 +214,8 @@ func TestDescribeCancel(t *testing.T) {
 }
 
 func TestCallSilentServer(t *testing.T) {
-	app := flowharness.New(t)
-	addr := flowharness.Silent(t)
+	app := wireapp.New(t)
+	addr := rig.Silent(t)
 
 	for _, m := range []string{"Unary", "ServerStream"} {
 		args := callArgs(addr, m, `{"text":"x"}`)
@@ -232,8 +234,8 @@ func TestCallSilentServer(t *testing.T) {
 
 // A connected server that never replies ends a unary call at its own deadline, not at Stop.
 func TestUnaryDeadline(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.GRPC(t)
+	app := wireapp.New(t)
+	srv := rig.GRPC(t)
 	args := callArgs(srv.Addr, "Slow", `{}`)
 	args.TimeoutMs = 400
 

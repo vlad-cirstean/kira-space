@@ -5,16 +5,16 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/grpcclient"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/grpcclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
@@ -41,7 +41,7 @@ func callArgs(addr, method, msg string) bridge.GrpcCallArgs {
 	}
 }
 
-func call(t *testing.T, app *flowharness.App, args bridge.GrpcCallArgs) grpcclient.CallResult {
+func call(t *testing.T, app *wireapp.App, args bridge.GrpcCallArgs) grpcclient.CallResult {
 	t.Helper()
 	res, err := app.W.Grpc.Call(ctx, args)
 	if err != nil {
@@ -62,7 +62,7 @@ func ipcErr(t *testing.T, err error) *ipcerr.Error {
 	return ie
 }
 
-func describe(t *testing.T, app *flowharness.App, args bridge.GrpcDescribeArgs) grpcclient.Schema {
+func describe(t *testing.T, app *wireapp.App, args bridge.GrpcDescribeArgs) grpcclient.Schema {
 	t.Helper()
 	s, err := app.W.Grpc.Describe(ctx, args)
 	if err != nil {
@@ -89,7 +89,7 @@ func findMethod(t *testing.T, s grpcclient.Schema, name string) (grpcclient.Meth
 	return grpcclient.Method{}, false
 }
 
-func waitOp(t *testing.T, app *flowharness.App, opID string) oplog.Record {
+func waitOp(t *testing.T, app *wireapp.App, opID string) oplog.Record {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for {
@@ -121,7 +121,7 @@ func waitUntil(t *testing.T, what string, cond func() bool) {
 }
 
 // callEvents decodes every kira:grpc:call event recorded after mark.
-func callEvents(t *testing.T, app *flowharness.App, mark int) []bridge.GrpcCallEvent {
+func callEvents(t *testing.T, app *wireapp.App, mark int) []bridge.GrpcCallEvent {
 	t.Helper()
 	var out []bridge.GrpcCallEvent
 	for _, ev := range app.Events.Since(mark, bridge.ChannelGrpcCall) {
@@ -135,7 +135,7 @@ func callEvents(t *testing.T, app *flowharness.App, mark int) []bridge.GrpcCallE
 	return out
 }
 
-func history(t *testing.T, app *flowharness.App, tab string) []model.GrpcCallHistoryEntry {
+func history(t *testing.T, app *wireapp.App, tab string) []model.GrpcCallHistoryEntry {
 	t.Helper()
 	rows, err := app.W.GrpcHistory.List(bridge.GrpcHistoryScopeArgs{TabID: tab})
 	if err != nil {
@@ -153,7 +153,7 @@ func pairValue(pairs []grpcclient.MetaPair, name string) string {
 	return ""
 }
 
-func dbBytes(t *testing.T, app *flowharness.App) []byte {
+func dbBytes(t *testing.T, app *wireapp.App) []byte {
 	t.Helper()
 	var all []byte
 	err := filepath.WalkDir(app.SpaceHome, func(p string, d os.DirEntry, err error) error {
@@ -178,12 +178,12 @@ func dbBytes(t *testing.T, app *flowharness.App) []byte {
 	return all
 }
 
-func secretVars(t *testing.T, app *flowharness.App, vars map[string]string) (collectionID, envID string) {
+func secretVars(t *testing.T, app *wireapp.App, vars map[string]string) (collectionID, envID string) {
 	t.Helper()
 	col := app.SeedCollection(t, "grpc")
-	seeded := make([]flowharness.APIVar, 0, len(vars))
+	seeded := make([]wireapp.APIVar, 0, len(vars))
 	for name, value := range vars {
-		seeded = append(seeded, flowharness.APIVar{Name: name, Value: value, Secret: true})
+		seeded = append(seeded, wireapp.APIVar{Name: name, Value: value, Secret: true})
 	}
 	env := app.SeedEnvironment(t, "dev", seeded...)
 	return col.ID, env.ID

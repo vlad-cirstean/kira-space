@@ -7,19 +7,21 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/grpcclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/grpcclient"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 func TestUnaryMetadataAndStatus(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.GRPC(t)
+	app := wireapp.New(t)
+	srv := rig.GRPC(t)
 
 	args := callArgs(srv.Addr, "Unary", `{"text":"hello","index":7}`)
 	args.Metadata = []grpcclient.MetaPair{{Name: "x-trace", Value: "abc-123"}}
 	res := call(t, app, args)
-	app.Contract(t, "api-grpc", "GrpcService.Call", res, flowharness.Mask("elapsedMs", "offsetMs", "wireBytes", "messageBytes"), flowharness.Replace(srv.Addr, "<grpc>"))
+	app.Contract(t, "api-grpc", "GrpcService.Call", res, flowtest.Mask("elapsedMs", "offsetMs", "wireBytes", "messageBytes"), flowtest.Replace(srv.Addr, "<grpc>"))
 	if res.Code != 0 || res.CodeName != "OK" || res.MessageCount != 1 {
 		t.Fatalf("result = %+v, want OK with one message", res)
 	}
@@ -80,8 +82,8 @@ func TestUnaryMetadataAndStatus(t *testing.T) {
 }
 
 func TestServerStreamAndCancel(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.GRPC(t)
+	app := wireapp.New(t)
+	srv := rig.GRPC(t)
 
 	t.Run("messages reach the calling window in order", func(t *testing.T) {
 		mark := app.Events.Mark()
@@ -98,7 +100,7 @@ func TestServerStreamAndCancel(t *testing.T) {
 			done <- outcome{r, err}
 		}()
 		// The history row is written before the terminal event, so it exists when seen.
-		app.Events.WaitAfter(t, mark, bridge.ChannelGrpcCall, func(e flowharness.Event) bool {
+		app.Events.WaitAfter(t, mark, bridge.ChannelGrpcCall, func(e flowtest.Event) bool {
 			var d bridge.GrpcCallEvent
 			e.Decode(t, &d)
 			return d.Done
@@ -144,7 +146,7 @@ func TestServerStreamAndCancel(t *testing.T) {
 		// Batching varies messages per event; the contract is one message.
 		first := callEvents(t, app, mark)[0]
 		first.Messages = first.Messages[:1]
-		app.Contract(t, "api-grpc", "event:"+bridge.ChannelGrpcCall+"#message", first, flowharness.Mask("callId", "offsetMs", "wireBytes"))
+		app.Contract(t, "api-grpc", "event:"+bridge.ChannelGrpcCall+"#message", first, flowtest.Mask("callId", "offsetMs", "wireBytes"))
 		for i, s := range seqs {
 			if s != i {
 				t.Errorf("message seqs = %v, want 0..4 in order", seqs)
@@ -213,13 +215,13 @@ func TestServerStreamAndCancel(t *testing.T) {
 		partialStatus.Messages = nil
 		final.Status = &partialStatus
 		app.Contract(t, "api-grpc", "event:"+bridge.ChannelGrpcCall+"#cancelled", final,
-			flowharness.Mask("callId", "seq", "elapsedMs", "messageCount", "messageBytes", "wireBytes"))
+			flowtest.Mask("callId", "seq", "elapsedMs", "messageCount", "messageBytes", "wireBytes"))
 	})
 }
 
 func TestClientAndBidiRefused(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.GRPC(t)
+	app := wireapp.New(t)
+	srv := rig.GRPC(t)
 
 	s := describe(t, app, describeArgs(srv.Addr))
 	for name, both := range map[string]bool{"ClientStream": false, "Bidi": true} {
@@ -252,8 +254,8 @@ func TestClientAndBidiRefused(t *testing.T) {
 }
 
 func TestTLSTargets(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.GRPC(t, flowharness.WithGRPCTLS(t))
+	app := wireapp.New(t)
+	srv := rig.GRPC(t, rig.WithGRPCTLS(t))
 	tlsCfg := grpcclient.TLSConfig{Enabled: true, CAFile: srv.CAFile}
 
 	d := describeArgs(srv.Addr)
@@ -301,7 +303,7 @@ func TestTLSTargets(t *testing.T) {
 	})
 
 	t.Run("TLS against a plaintext server", func(t *testing.T) {
-		plain := flowharness.GRPC(t)
+		plain := rig.GRPC(t)
 		u := callArgs(plain.Addr, "Unary", `{}`)
 		u.TLS = grpcclient.TLSConfig{Enabled: true, CAFile: srv.CAFile}
 		_, err := app.W.Grpc.Call(ctx, u)
@@ -331,7 +333,7 @@ func TestTLSTargets(t *testing.T) {
 	})
 
 	t.Run("server name override passes a SAN mismatch", func(t *testing.T) {
-		other := flowharness.GRPC(t, flowharness.WithGRPCTLS(t, "flow.example.test"))
+		other := rig.GRPC(t, rig.WithGRPCTLS(t, "flow.example.test"))
 		u := callArgs(other.Addr, "Unary", `{"text":"san"}`)
 		u.TLS = grpcclient.TLSConfig{Enabled: true, CAFile: other.CAFile}
 		_, err := app.W.Grpc.Call(ctx, u)
@@ -346,8 +348,8 @@ func TestTLSTargets(t *testing.T) {
 }
 
 func TestSecretsInTargetAndMetadata(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.GRPC(t)
+	app := wireapp.New(t)
+	srv := rig.GRPC(t)
 	const authz = "sek-5d2f9a77"
 	colID, envID := secretVars(t, app, map[string]string{"host": srv.Addr, "authz": authz})
 
@@ -420,9 +422,9 @@ func mustNotContain(t *testing.T, what, haystack, needle string) {
 }
 
 func TestLargeMessages(t *testing.T) {
-	flowharness.Complete(t)
-	app := flowharness.New(t)
-	srv := flowharness.GRPC(t)
+	flowtest.Complete(t)
+	app := wireapp.New(t)
+	srv := rig.GRPC(t)
 
 	big := call(t, app, callArgs(srv.Addr, "Unary", `{"payloadBytes":4194304}`))
 	if big.CodeName != "OK" || big.Messages[0].WireBytes < 4<<20 {
@@ -450,7 +452,7 @@ func TestLargeMessages(t *testing.T) {
 }
 
 // protoArgs calls from a .proto file: no connection needed, so a call can target a silent address.
-func protoArgs(srv *flowharness.GRPCServer, target, method, msg string) bridge.GrpcCallArgs {
+func protoArgs(srv *rig.GRPCServer, target, method, msg string) bridge.GrpcCallArgs {
 	a := callArgs(target, method, msg)
 	a.DescriptorMode = "proto"
 	a.ProtoPath = filepath.Join(srv.ProtoDir, "flow.proto")
@@ -460,8 +462,8 @@ func protoArgs(srv *flowharness.GRPCServer, target, method, msg string) bridge.G
 
 // J-GRPC-011: each one leaves the server with nothing in flight.
 func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.GRPC(t)
+	app := wireapp.New(t)
+	srv := rig.GRPC(t)
 
 	cancelAfter := func(args bridge.GrpcCallArgs, wait func()) error {
 		t.Helper()
@@ -536,7 +538,7 @@ func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
 	})
 
 	t.Run("cancel during the connect wait", func(t *testing.T) {
-		addr, accepted := flowharness.SilentAccepting(t)
+		addr, accepted := rig.SilentAccepting(t)
 		args := protoArgs(srv, addr, "Unary", `{}`)
 		args.TimeoutMs = 30000
 		start := time.Now()
@@ -556,7 +558,7 @@ func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
 	})
 
 	t.Run("connect wait outlasts the call deadline", func(t *testing.T) {
-		addr := flowharness.Silent(t)
+		addr := rig.Silent(t)
 		args := protoArgs(srv, addr, "Unary", `{}`)
 		args.TimeoutMs = 300
 		start := time.Now()
@@ -574,8 +576,8 @@ func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
 // J-GRPC-012: the server receives what the metadata table held, with keys lowercased, trimmed,
 // empties dropped.
 func TestMetadataEdgeCases(t *testing.T) {
-	app := flowharness.New(t)
-	srv := flowharness.GRPC(t)
+	app := wireapp.New(t)
+	srv := rig.GRPC(t)
 
 	sent := func(pairs ...grpcclient.MetaPair) (string, error) {
 		t.Helper()
