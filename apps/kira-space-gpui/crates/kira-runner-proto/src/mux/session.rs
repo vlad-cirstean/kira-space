@@ -6,8 +6,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bytes::BytesMut;
+use kira_base::clock::deadline;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
-use tokio::time::{Instant, MissedTickBehavior, interval};
+use tokio::time::{MissedTickBehavior, interval};
 
 use super::frame::{self, Command, HEADER, Header, UPD_LEN};
 use super::state::{ACCEPT_BACKLOG, Shared, Slot};
@@ -165,7 +166,7 @@ async fn receive<R: AsyncRead + Unpin>(shared: Arc<Shared>, read: R) -> io::Resu
         wait_for_room(&shared).await;
         let mut head = [0u8; HEADER];
         read.read_exact(&mut head).await?;
-        shared.lock().last_received = Instant::now();
+        shared.lock().last_received = deadline(Duration::ZERO);
         let header = Header::decode(head)
             .map_err(|refused| io::Error::new(io::ErrorKind::InvalidData, refused.0))?;
         let id = header.stream;
@@ -193,7 +194,7 @@ async fn receive<R: AsyncRead + Unpin>(shared: Arc<Shared>, read: R) -> io::Resu
                 let mut data = BytesMut::zeroed(usize::from(header.length));
                 read.read_exact(&mut data).await?;
                 let mut state = shared.lock();
-                state.last_received = Instant::now();
+                state.last_received = deadline(Duration::ZERO);
                 let length = data.len();
                 let waker = match state.streams.get_mut(&id) {
                     // Bytes for a stream that is gone or finished cost no buffer room.
@@ -239,7 +240,7 @@ async fn wait_for_room(shared: &Shared) {
             {
                 if state.paused {
                     state.paused = false;
-                    state.last_received = Instant::now();
+                    state.last_received = deadline(Duration::ZERO);
                 }
                 return;
             }

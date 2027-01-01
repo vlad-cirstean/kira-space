@@ -4,8 +4,10 @@ use std::collections::{HashMap, VecDeque};
 use std::io;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::task::Waker;
+use std::time::Duration;
 
 use bytes::{Bytes, BytesMut};
+use kira_base::clock::deadline;
 use tokio::sync::{Notify, watch};
 use tokio::time::Instant;
 
@@ -112,7 +114,7 @@ impl Shared {
                 ready: VecDeque::new(),
                 nop: false,
                 buffered: 0,
-                last_received: Instant::now(),
+                last_received: deadline(Duration::ZERO),
                 paused: false,
                 error: None,
             }),

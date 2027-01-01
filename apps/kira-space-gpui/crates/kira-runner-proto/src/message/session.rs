@@ -13,7 +13,8 @@ use crate::wire::{is_zero, nil_list};
 pub const MODE_PTY: &str = "pty";
 pub const MODE_PIPE: &str = "pipe";
 
-// Why a `Detached` was sent: a newer `Attach` won, every record up to the exit was sent, or `from_seq` is past the journal.
+// Why a `Detached` was sent: a newer `Attach` won, every record up to the exit was sent, or
+// `from_seq` is past the journal.
 pub const DETACH_SUPERSEDED: &str = "superseded";
 pub const DETACH_EXITED: &str = "exited";
 pub const DETACH_AHEAD: &str = "ahead";
@@ -43,64 +44,66 @@ pub struct Tag {
     pub title: String,
 }
 
-/// One agent child. An empty `env` means the daemon's user environment. Spawning an existing
-/// session id with the same spec is a no-op, so a retried `Spawn` never starts a second child.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub struct SpawnSpec {
-    pub session: String,
-    pub mode: String,
-    #[serde(with = "nil_list")]
-    pub argv: Vec<String>,
-    #[serde(skip_serializing_if = "is_zero")]
-    pub env: Vec<String>,
-    /// Appended to the environment the child gets: the daemon's own base or `env`.
-    #[serde(skip_serializing_if = "is_zero")]
-    pub add_env: Vec<String>,
-    #[serde(skip_serializing_if = "is_zero")]
-    pub dir: String,
-    #[serde(skip_serializing_if = "is_zero")]
-    pub cols: u16,
-    #[serde(skip_serializing_if = "is_zero")]
-    pub rows: u16,
-    /// Pipe: written at start.
-    #[serde(with = "serde_bytes", skip_serializing_if = "is_zero")]
-    pub stdin: Vec<u8>,
-    #[serde(skip_serializing_if = "is_zero")]
-    pub close_stdin: bool,
-    #[serde(skip_serializing_if = "is_zero")]
-    pub tag: Tag,
+/// `SpawnSpec` and the `Spawn` that carries it, from one field list: Go embeds the one in the other,
+/// and `flatten` would write a map of indefinite length, which the peer refuses.
+macro_rules! spawn_messages {
+    ($($(#[$attr:meta])* $field:ident: $ty:ty,)*) => {
+        /// One agent child. An empty `env` means the daemon's user environment. Spawning an
+        /// existing session id with the same spec is a no-op, so a retried `Spawn` never starts a
+        /// second child.
+        #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+        #[serde(default, rename_all = "camelCase")]
+        pub struct SpawnSpec {
+            $($(#[$attr])* pub $field: $ty,)*
+        }
+
+        /// Starts a session. `req` pairs the `Spawned` or `Error` answer.
+        #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+        #[serde(default, rename_all = "camelCase")]
+        pub struct Spawn {
+            pub t: Type<{ id::SPAWN }>,
+            #[serde(rename = "id")]
+            pub req: u64,
+            $($(#[$attr])* pub $field: $ty,)*
+        }
+
+        impl Spawn {
+            pub fn new(req: u64, spec: SpawnSpec) -> Self {
+                let SpawnSpec { $($field,)* } = spec;
+                Self { t: Type, req, $($field,)* }
+            }
+
+            pub fn spec(&self) -> SpawnSpec {
+                let Self { t: _, req: _, $($field,)* } = self.clone();
+                SpawnSpec { $($field,)* }
+            }
+        }
+    };
 }
 
-/// Starts a session. `req` pairs the `Spawned` or `Error` answer.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub struct Spawn {
-    pub t: Type<{ id::SPAWN }>,
-    #[serde(rename = "id")]
-    pub req: u64,
-    pub session: String,
-    pub mode: String,
+spawn_messages! {
+    session: String,
+    mode: String,
     #[serde(with = "nil_list")]
-    pub argv: Vec<String>,
+    argv: Vec<String>,
     #[serde(skip_serializing_if = "is_zero")]
-    pub env: Vec<String>,
+    env: Vec<String>,
     /// Appended to the environment the child gets: the daemon's own base or `env`.
     #[serde(skip_serializing_if = "is_zero")]
-    pub add_env: Vec<String>,
+    add_env: Vec<String>,
     #[serde(skip_serializing_if = "is_zero")]
-    pub dir: String,
+    dir: String,
     #[serde(skip_serializing_if = "is_zero")]
-    pub cols: u16,
+    cols: u16,
     #[serde(skip_serializing_if = "is_zero")]
-    pub rows: u16,
+    rows: u16,
     /// Pipe: written at start.
     #[serde(with = "serde_bytes", skip_serializing_if = "is_zero")]
-    pub stdin: Vec<u8>,
+    stdin: Vec<u8>,
     #[serde(skip_serializing_if = "is_zero")]
-    pub close_stdin: bool,
+    close_stdin: bool,
     #[serde(skip_serializing_if = "is_zero")]
-    pub tag: Tag,
+    tag: Tag,
 }
 
 impl SpawnSpec {
@@ -112,42 +115,6 @@ impl SpawnSpec {
             .take(8)
             .map(|byte| format!("{byte:02x}"))
             .collect())
-    }
-}
-
-impl Spawn {
-    pub fn new(req: u64, spec: SpawnSpec) -> Self {
-        Self {
-            t: Type,
-            req,
-            session: spec.session,
-            mode: spec.mode,
-            argv: spec.argv,
-            env: spec.env,
-            add_env: spec.add_env,
-            dir: spec.dir,
-            cols: spec.cols,
-            rows: spec.rows,
-            stdin: spec.stdin,
-            close_stdin: spec.close_stdin,
-            tag: spec.tag,
-        }
-    }
-
-    pub fn spec(&self) -> SpawnSpec {
-        SpawnSpec {
-            session: self.session.clone(),
-            mode: self.mode.clone(),
-            argv: self.argv.clone(),
-            env: self.env.clone(),
-            add_env: self.add_env.clone(),
-            dir: self.dir.clone(),
-            cols: self.cols,
-            rows: self.rows,
-            stdin: self.stdin.clone(),
-            close_stdin: self.close_stdin,
-            tag: self.tag.clone(),
-        }
     }
 }
 
@@ -166,8 +133,8 @@ pub struct Spawned {
     pub pid: i64,
 }
 
-/// Opens a record stream from `from_seq`. A second `Attach` supersedes the first. `owner` names
-/// the client instance and `link_gen` counts its links: an `Attach` from a link older than the holding
+/// Opens a record stream from `from_seq`. A second `Attach` supersedes the first. `owner` names the
+/// client instance and `link_gen` counts its links: an `Attach` from a link older than the holding
 /// one is stale and never supersedes. Both are zero from a client that sends none.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]

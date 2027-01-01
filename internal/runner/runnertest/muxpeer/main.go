@@ -69,7 +69,7 @@ func run(sock, role, fault string, after int) error {
 		return err
 	}
 	go accept(sess)
-	return commands(sess, control)
+	return serveControl(sess, control)
 }
 
 // accept serves the streams the other side opens. Each starts with one line that says what to do.
@@ -176,7 +176,7 @@ var handlers = map[string]func(p *peer, args []int){
 	"sum": func(p *peer, a []int) { go p.sum(uint32(a[0])) },
 }
 
-func commands(sess *smux.Session, control *smux.Stream) error {
+func serveControl(sess *smux.Session, control *smux.Stream) error {
 	p := &peer{sess: sess, control: control}
 	br := bufio.NewReader(control)
 	for {

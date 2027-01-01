@@ -5,7 +5,8 @@ use serde::{Deserialize, Serialize};
 use super::{Type, id};
 use crate::wire::nil_bytes;
 
-// Error codes the daemon answers control requests with. `unavailable`: the peer a request needs is not there.
+// Error codes the daemon answers control requests with. `unavailable`: the peer a request needs is
+// not there.
 pub const CODE_NO_SESSION: &str = "noSession";
 pub const CODE_CONFLICT: &str = "conflict";
 pub const CODE_BAD_REQUEST: &str = "badRequest";

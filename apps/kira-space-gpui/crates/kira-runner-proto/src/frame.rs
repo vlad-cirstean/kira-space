@@ -3,7 +3,7 @@
 use std::fmt;
 use std::io;
 
-use kira_base::uvarint;
+use kira_base::uvarint::{self, PrefixError};
 use tokio::io::{AsyncRead, AsyncReadExt as _, AsyncWrite, AsyncWriteExt as _};
 
 use crate::message::Message;
@@ -47,12 +47,21 @@ impl std::error::Error for ProtoError {
     }
 }
 
+impl From<PrefixError> for ProtoError {
+    fn from(error: PrefixError) -> Self {
+        match error {
+            PrefixError::TooLarge => Self::TooLarge,
+            PrefixError::Malformed(why) => Self::Malformed(why.into()),
+            PrefixError::Truncated => Self::Truncated,
+            PrefixError::Io(error) => Self::Io(error),
+        }
+    }
+}
+
+/// An end of input inside a read is a cut frame, as for the length prefix.
 impl From<io::Error> for ProtoError {
     fn from(error: io::Error) -> Self {
-        match error.kind() {
-            io::ErrorKind::UnexpectedEof => Self::Truncated,
-            _ => Self::Io(error),
-        }
+        PrefixError::from(error).into()
     }
 }
 
@@ -120,10 +129,8 @@ where
             });
         }
         [prefix[end]] = byte;
-        match uvarint::decode(&prefix[..=end]) {
-            Ok(Some((value, _))) => return Ok(value),
-            Ok(None) => {}
-            Err(error) => return Err(ProtoError::Malformed(error.to_string())),
+        if let Some((value, _)) = uvarint::decode(&prefix[..=end])? {
+            return Ok(value);
         }
     }
     Err(ProtoError::Malformed("uvarint overflow".into()))

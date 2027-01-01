@@ -118,8 +118,8 @@ pub struct FileEntries {
 
 /// Replaces a file whole. A file over [`FILE_CHUNK`] goes in order as chunks sharing `upload`; the
 /// runner writes on the `last` one. `if_set` with an empty `if_version` requires absence, with a
-/// version that exact one; without `if_set` the write is unconditional. A chunk that is not the last
-/// answers `FileDone`, the last `FileStatus`.
+/// version that exact one; without `if_set` the write is unconditional. A chunk that is not the
+/// last answers `FileDone`, the last `FileStatus`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct FileWrite {

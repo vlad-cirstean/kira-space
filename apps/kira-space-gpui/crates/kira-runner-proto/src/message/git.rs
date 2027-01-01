@@ -1,5 +1,5 @@
-//! Git: one-off runs, pack streams and ops routed to the desktop. Each run and pack stream opens its
-//! own multiplexer stream, so a long one never blocks the control stream.
+//! Git: one-off runs, pack streams and ops routed to the desktop. Each run and pack stream opens
+//! its own multiplexer stream, so a long one never blocks the control stream.
 
 use serde::{Deserialize, Serialize};
 
