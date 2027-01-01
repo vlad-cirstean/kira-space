@@ -18,3 +18,4 @@ dbmcpflow.TestDbMcpListConnectionsExpensiveQuery: the app's check state is no lo
 gitflow.TestG8PerfBaseline: the inotify watches are counted in the backend process, so the /proc read error names its folder.
 gitflow.TestStalledStreamBlocksOnlyItsOwnConnection: the stream's hold of its walk is shown by its first chunk, not by a goroutine of the test process, so the other stream reads 600 rows, not 3.
 repoflow.TestRepoConfigFile: Compared with an earlier snapshot, not with `model.DefaultGitRepoSettings()`. Snapshot has the fields a client sees; the contract of `repoSettings.get` holds the values
+repoflow.TestShutdownClosesSessions: counts the cat-file processes through /proc, so it skips where there is none.

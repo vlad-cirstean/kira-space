@@ -62,6 +62,8 @@ func TestHostOffline(t *testing.T) {
 		sum, err := app.W.WorkSvc.Live(ctx, bridge.WorkHostArgs{Host: f.hostID})
 		return err == nil && sum.Agents == 1
 	})
+	// The seeded push is on the branch the agent works on.
+	sb := f.branch(t)
 	mark := app.Events.Mark()
 	hostLink(t, app, true)
 	app.Events.WaitAfter(t, mark, bridge.ChannelHostsChanged, func(e wireapp.Event) bool {
@@ -72,7 +74,7 @@ func TestHostOffline(t *testing.T) {
 	list, _ := app.W.HostsSvc.List()
 	app.Contract(t, "host-offline", "HostsService.List#offline", list)
 	ops, err := app.W.HostsSvc.Ops(bridge.HostIDArgs{ID: f.hostID})
-	if err != nil || len(ops) != 1 || ops[0].State != "blocked" || !ops[0].Replayed {
+	if err != nil || len(ops) != 1 || ops[0].State != "blocked" || !ops[0].Replayed || ops[0].Branch != sb.Name {
 		t.Fatalf("Ops = %+v, %v, want the one blocked replayed push", ops, err)
 	}
 	app.Contract(t, "host-offline", "HostsService.Ops#blocked", ops)

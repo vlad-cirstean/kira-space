@@ -300,7 +300,9 @@ func grantGit(t *testing.T, app *wireapp.App, id, taskID, cwd string) *mcp.Clien
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = app.Test.Release(context.Background(), testseam.HoldArgs{ID: grant.ID}) })
-	return app.DbTools(grant)
+	sess := dialSession(t, grant)
+	t.Cleanup(func() { _ = sess.Close() })
+	return sess
 }
 
 // git runs one command through exec and returns its result text and refusal or failure.

@@ -359,17 +359,14 @@ type repoWorktree struct {
 func setRepoFile(t *testing.T, app *wireapp.App, codeRepoID string, edit func(*repoFile)) {
 	t.Helper()
 	repos, err := app.W.CodeWorkspace.ListRepos()
-	if err != nil {
-		t.Fatalf("ListRepos: %v", err)
-	}
 	var path string
 	for _, r := range repos {
 		if r.ID == codeRepoID {
 			path = r.RepoID
 		}
 	}
-	if path == "" {
-		t.Fatalf("code repo %s: not listed", codeRepoID)
+	if err != nil || path == "" {
+		t.Fatalf("code repo %s: %v", codeRepoID, err)
 	}
 	view, err := app.W.RepoConfigSvc.File(repocfg.FileArgs{Path: path})
 	if err != nil {
