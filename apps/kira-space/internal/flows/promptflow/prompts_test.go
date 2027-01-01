@@ -5,15 +5,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeclock"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/prompts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/notifysink"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/internal/prompts"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -21,26 +23,31 @@ const wait = 20 * time.Second
 
 var start = time.Date(2030, 1, 7, 8, 59, 30, 0, time.UTC)
 
-func newApp(t *testing.T) (*flowharness.App, *notifysink.Sink, *fakeclock.Clock) {
+func newApp(t *testing.T) (*wireapp.App, *notifysink.Sink, *wireapp.Clock) {
 	t.Helper()
-	clock := fakeclock.New(start)
-	app := flowharness.New(t, flowharness.WithClock(clock))
 	sink := notifysink.New()
-	app.W.Prompts.SetSink(sink)
-	return app, sink, clock
+	app := wireapp.New(t, wireapp.WithClock(start),
+		wireapp.WithHost(hostcall.NotifyShow, sink.Show), wireapp.WithHost(hostcall.NotifyClear, sink.Clear))
+	// A prompt notifies only while its window is not focused.
+	app.Focus.Blur()
+	return app, sink, app.Clock(testseam.ClockScheduler)
+}
+
+// openWindow opens a further window behind another application.
+func openWindow(t *testing.T, app *wireapp.App) string {
+	t.Helper()
+	key := app.OpenWindow(t)
+	app.Focus.Blur()
+	return key
 }
 
 // advance waits for the scheduler loop to sleep, then moves the clock.
-func advance(t *testing.T, clock *fakeclock.Clock, d time.Duration) {
+func advance(t *testing.T, clock *wireapp.Clock, d time.Duration) {
 	t.Helper()
 	if !clock.BlockUntil(1, wait) {
 		t.Fatal("the scheduler never armed a timer")
 	}
 	clock.Advance(d)
-}
-
-func addWindow(app *flowharness.App, key string, order int) {
-	app.W.Windows.Add(key, order, nil, func() {})
 }
 
 func code(err error) string {
@@ -52,7 +59,7 @@ func code(err error) string {
 }
 
 // listed waits until the router lists exactly n prompts of kind and returns them.
-func listed(t *testing.T, app *flowharness.App, kind prompts.Kind, n int) []prompts.Routed {
+func listed(t *testing.T, app *wireapp.App, kind prompts.Kind, n int) []prompts.Routed {
 	t.Helper()
 	var got []prompts.Routed
 	testx.WaitUntil(t, wait, func() bool {
@@ -71,7 +78,7 @@ func listed(t *testing.T, app *flowharness.App, kind prompts.Kind, n int) []prom
 	return got
 }
 
-func count(t *testing.T, app *flowharness.App, kind prompts.Kind) int {
+func count(t *testing.T, app *wireapp.App, kind prompts.Kind) int {
 	t.Helper()
 	all, err := app.W.PromptsSvc.List()
 	if err != nil {
@@ -86,7 +93,7 @@ func count(t *testing.T, app *flowharness.App, kind prompts.Kind) int {
 	return n
 }
 
-func target(t *testing.T, app *flowharness.App, id string) string {
+func target(t *testing.T, app *wireapp.App, id string) string {
 	t.Helper()
 	all, err := app.W.PromptsSvc.List()
 	if err != nil {
@@ -101,9 +108,9 @@ func target(t *testing.T, app *flowharness.App, id string) string {
 	return ""
 }
 
-func confirmScript(t *testing.T, app *flowharness.App, name string) scripts.CustomScript {
+func confirmScript(t *testing.T, app *wireapp.App, name string) scripts.CustomScript {
 	t.Helper()
-	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
+	rec, err := app.W.CustomScripts.Create(scripts.CreateArgs{Fields: scripts.CustomScriptFields{
 		Name: name, Kind: scripts.KindScript, Command: "echo hi", Color: "blue",
 		Schedule: &scripts.Schedule{Cron: "* * * * *", Timezone: "UTC", Enabled: true, Confirm: true},
 	}})
@@ -115,9 +122,9 @@ func confirmScript(t *testing.T, app *flowharness.App, name string) scripts.Cust
 
 func TestScheduleConfirmRoutes(t *testing.T) {
 	app, sink, clock := newApp(t)
-	addWindow(app, "b", 0)
-	addWindow(app, "a", 1)
-	if key, err := app.W.PromptsSvc.MainWindow(); err != nil || key != "b" {
+	b := app.FirstWindow()
+	a := openWindow(t, app)
+	if key, err := app.W.PromptsSvc.MainWindow(); err != nil || key != b {
 		t.Fatalf("MainWindow = %q, %v; want b", key, err)
 	}
 
@@ -140,38 +147,38 @@ func TestScheduleConfirmRoutes(t *testing.T) {
 	}
 	entries := listed(t, app, prompts.KindSchedule, 2)
 	for _, e := range entries {
-		if e.Target != "b" {
+		if e.Target != b {
 			t.Fatalf("%s targets %q, want b", e.ID, e.Target)
 		}
 	}
-	app.Contract(t, "prompts-route", "PromptsService.List#two-waiting", entries, flowharness.Mask("createdAt"))
+	app.Contract(t, "prompts-route", "PromptsService.List#two-waiting", entries, flowtest.Mask("createdAt"), flowtest.Replace(b, "b"))
 	note, ok := sink.Shown("prompt:schedule")
 	if !ok || note.Title != "2 scripts wait for confirmation" {
 		t.Fatalf("shown note = %+v, %v; want the count title", note, ok)
 	}
 
 	first := entries[0].ID
-	app.W.Windows.RemoveAndCount("b")
-	if got := target(t, app, first); got != "a" {
+	app.WindowMgr.Vanish(t, b)
+	if got := target(t, app, first); got != a {
 		t.Fatalf("after b closed, target = %q, want a", got)
 	}
-	app.W.Windows.RemoveAndCount("a")
+	app.WindowMgr.Vanish(t, a)
 	if got := target(t, app, first); got != "" {
 		t.Fatalf("with no window, target = %q, want queued", got)
 	}
-	addWindow(app, "c", 2)
-	if got := target(t, app, first); got != "c" {
+	c := openWindow(t, app)
+	if got := target(t, app, first); got != c {
 		t.Fatalf("after c opened, target = %q, want c", got)
 	}
 
-	addWindow(app, "d", 3)
-	if err := app.W.PromptsSvc.Claim(prompts.ClaimArgs{ID: first, WindowKey: "d"}); err != nil {
+	d := openWindow(t, app)
+	if err := app.W.PromptsSvc.Claim(prompts.ClaimArgs{ID: first, WindowKey: d}); err != nil {
 		t.Fatal(err)
 	}
-	if got := target(t, app, first); got != "d" {
+	if got := target(t, app, first); got != d {
 		t.Fatalf("claimed target = %q, want d", got)
 	}
-	if err := app.W.PromptsSvc.Claim(prompts.ClaimArgs{ID: "schedule:nope", WindowKey: "d"}); code(err) != "E_NOT_FOUND" {
+	if err := app.W.PromptsSvc.Claim(prompts.ClaimArgs{ID: "schedule:nope", WindowKey: d}); code(err) != "E_NOT_FOUND" {
 		t.Fatalf("claim of an unknown id = %v, want E_NOT_FOUND", err)
 	}
 
@@ -195,7 +202,7 @@ func TestScheduleConfirmRoutes(t *testing.T) {
 	testx.WaitUntil(t, wait, func() bool { _, ok := sink.Shown("prompt:schedule"); return !ok })
 }
 
-func runScript(t *testing.T, app *flowharness.App, runID string) string {
+func runScript(t *testing.T, app *wireapp.App, runID string) string {
 	t.Helper()
 	runs, err := app.W.ScriptRuns.List(scriptruns.ListArgs{Limit: 50})
 	if err != nil {
@@ -212,7 +219,7 @@ func runScript(t *testing.T, app *flowharness.App, runID string) string {
 
 func TestUpdatePrompt(t *testing.T) {
 	app, sink, _ := newApp(t)
-	addWindow(app, "w1", 0)
+	w1 := app.FirstWindow()
 
 	if err := app.W.PromptsSvc.Raise(prompts.RaiseArgs{Kind: prompts.KindUpdate, Ref: "1.3.0"}); err != nil {
 		t.Fatal(err)
@@ -220,7 +227,7 @@ func TestUpdatePrompt(t *testing.T) {
 	if err := app.W.PromptsSvc.Raise(prompts.RaiseArgs{Kind: prompts.KindUpdate, Ref: "1.3.0"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := listed(t, app, prompts.KindUpdate, 1); got[0].Target != "w1" || got[0].ID != "update:1.3.0" {
+	if got := listed(t, app, prompts.KindUpdate, 1); got[0].Target != w1 || got[0].ID != "update:1.3.0" {
 		t.Fatalf("update entry = %+v", got[0])
 	}
 	if _, ok := sink.Shown("prompt:update"); !ok {
@@ -244,7 +251,6 @@ func TestUpdatePrompt(t *testing.T) {
 
 func TestNotifyPromptsSetting(t *testing.T) {
 	app, sink, _ := newApp(t)
-	addWindow(app, "w1", 0)
 
 	if err := app.W.PromptsSvc.SendTest(); err != nil {
 		t.Fatal(err)
@@ -275,12 +281,18 @@ func TestNotifyPromptsSetting(t *testing.T) {
 func TestPromptsFollowWindows(t *testing.T) {
 	app, _, _ := newApp(t)
 	live := map[string]bool{}
-	open := func(key string, order int) {
-		addWindow(app, key, order)
+	open := func() string {
+		var key string
+		if len(app.WindowMgr.Keys()) == 1 && len(live) == 0 {
+			key = app.FirstWindow()
+		} else {
+			key = openWindow(t, app)
+		}
 		live[key] = true
+		return key
 	}
 	closeWin := func(key string) {
-		app.W.Windows.RemoveAndCount(key)
+		app.WindowMgr.Vanish(t, key)
 		delete(live, key)
 	}
 	check := func(step string, want map[string]string) {
@@ -318,60 +330,56 @@ func TestPromptsFollowWindows(t *testing.T) {
 		}
 	}
 
-	open("w1", 0)
-	open("w2", 1)
+	w1 := open()
+	w2 := open()
 	raise("1.0.0")
 	raise("2.0.0")
 	listed(t, app, prompts.KindUpdate, 2)
-	check("two windows", map[string]string{"update:1.0.0": "w1", "update:2.0.0": "w1"})
+	check("two windows", map[string]string{"update:1.0.0": w1, "update:2.0.0": w1})
 
-	closeWin("w1")
-	check("main closed", map[string]string{"update:1.0.0": "w2", "update:2.0.0": "w2"})
+	closeWin(w1)
+	check("main closed", map[string]string{"update:1.0.0": w2, "update:2.0.0": w2})
 
-	open("w3", 2)
-	if err := app.W.PromptsSvc.Claim(prompts.ClaimArgs{ID: "update:2.0.0", WindowKey: "w3"}); err != nil {
+	w3 := open()
+	if err := app.W.PromptsSvc.Claim(prompts.ClaimArgs{ID: "update:2.0.0", WindowKey: w3}); err != nil {
 		t.Fatal(err)
 	}
-	check("one claimed", map[string]string{"update:1.0.0": "w2", "update:2.0.0": "w3"})
+	check("one claimed", map[string]string{"update:1.0.0": w2, "update:2.0.0": w3})
 
-	closeWin("w3")
-	check("claimant closed", map[string]string{"update:1.0.0": "w2", "update:2.0.0": "w2"})
+	closeWin(w3)
+	check("claimant closed", map[string]string{"update:1.0.0": w2, "update:2.0.0": w2})
 
 	if err := app.W.PromptsSvc.Dismiss(prompts.IDArgs{ID: "update:1.0.0"}); err != nil {
 		t.Fatal(err)
 	}
-	closeWin("w2")
+	closeWin(w2)
 	check("no window", map[string]string{"update:2.0.0": ""})
 
-	open("w4", 3)
-	check("window back", map[string]string{"update:2.0.0": "w4"})
-	open("w5", 4)
-	closeWin("w4")
-	check("churn", map[string]string{"update:2.0.0": "w5"})
+	w4 := open()
+	check("window back", map[string]string{"update:2.0.0": w4})
+	w5 := open()
+	closeWin(w4)
+	check("churn", map[string]string{"update:2.0.0": w5})
 }
 
 // A click on a prompt's note shows that kind's popup in the window it is routed to.
 func TestPromptNoteClickReveals(t *testing.T) {
 	app, sink, clock := newApp(t)
-	addWindow(app, "w", 0)
+	w := app.FirstWindow()
 	confirmScript(t, app, "first")
 	advance(t, clock, 30*time.Second)
 	entry := listed(t, app, prompts.KindSchedule, 1)[0]
-	var data map[string]string
+	var noteID string
 	testx.WaitUntil(t, wait, func() bool {
 		note, ok := sink.Shown("prompt:schedule")
-		data = note.Data
+		noteID = note.ID
 		return ok
 	})
 
 	mark := app.Events.Mark()
-	clicked := make(map[string]any, len(data))
-	for k, v := range data {
-		clicked[k] = v
-	}
-	app.W.NotificationClick(clicked)
+	app.Os(t, hostcall.OsEvent{Event: hostcall.OsNotificationClick, ID: noteID})
 	evs := app.Events.Since(mark, bridge.ChannelPromptsReveal)
-	if len(evs) != 1 || evs[0].Window != "w" {
+	if len(evs) != 1 || evs[0].Window != w {
 		t.Fatalf("reveal events = %+v, want one addressed to w", evs)
 	}
 	var payload bridge.PromptRevealEvent
