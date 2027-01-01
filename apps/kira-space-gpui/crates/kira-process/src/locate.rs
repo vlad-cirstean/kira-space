@@ -1,6 +1,7 @@
 //! Finds a program: `PATH` first, then fixed candidates.
 
 use std::ffi::OsStr;
+use std::io;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 
@@ -23,6 +24,23 @@ pub fn look_path(name: impl AsRef<OsStr>, path: Option<&OsStr>) -> Option<PathBu
         .ok()?
         .next()
         .filter(|found| found.is_absolute())
+}
+
+/// The program of `argv` as a start takes it: a name with a slash as it is (`None`), a bare name
+/// looked up in this process's `PATH`, not in the child's.
+pub(crate) fn program_path(program: &OsStr) -> io::Result<Option<PathBuf>> {
+    if program.as_encoded_bytes().contains(&b'/') {
+        return Ok(None);
+    }
+    let path = std::env::var_os("PATH");
+    look_path(program, path.as_deref())
+        .map(Some)
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::NotFound,
+                format!("exec: {program:?}: executable file not found in $PATH"),
+            )
+        })
 }
 
 /// `name` on `path`, else the first executable candidate. A miss lists `<name> (on PATH)` first.

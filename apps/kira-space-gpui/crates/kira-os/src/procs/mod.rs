@@ -37,6 +37,12 @@ pub fn sample(pid: i32) -> Option<Reading> {
     platform::sample(pid)
 }
 
+/// When `pid` started, in milliseconds since the Unix epoch: with the pid it names one process
+/// also over a restart of this one. `None` when the process is gone or cannot be read.
+pub fn start_ms(pid: i32) -> Option<i64> {
+    platform::start_ms(pid)
+}
+
 /// This process's id.
 pub fn own() -> i32 {
     std::process::id().cast_signed()

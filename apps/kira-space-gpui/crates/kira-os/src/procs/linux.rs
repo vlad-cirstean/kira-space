@@ -23,6 +23,14 @@ pub(super) fn list() -> io::Result<Vec<Entry>> {
         .collect())
 }
 
+/// Boot time plus start ticks: a step of the system clock moves the result.
+pub(super) fn start_ms(pid: i32) -> Option<i64> {
+    let stat = Process::new(pid).ok()?.stat().ok()?;
+    let since_boot = stat.starttime.saturating_mul(1000) / procfs::ticks_per_second();
+    let boot = procfs::boot_time_secs().ok()?.saturating_mul(1000);
+    i64::try_from(boot.saturating_add(since_boot)).ok()
+}
+
 pub(super) fn sample(pid: i32) -> Option<Reading> {
     let stat = Process::new(pid).ok()?.stat().ok()?;
     let ticks = procfs::ticks_per_second() as f64;

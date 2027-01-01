@@ -22,7 +22,8 @@ use tokio::process::ChildStdin;
 use tokio::time::{Instant, sleep_until};
 use tokio_util::sync::CancellationToken;
 
-use crate::locate::look_path;
+use crate::locate::program_path;
+use crate::start;
 
 /// The whole environment of a child; a later entry of a name wins.
 pub type Env = Vec<(OsString, OsString)>;
@@ -161,18 +162,7 @@ pub async fn run(
         ));
     }
 
-    // A bare name is looked up in this process's `PATH`, not in the child's.
-    let found = if program.as_encoded_bytes().contains(&b'/') {
-        None
-    } else {
-        let path = std::env::var_os("PATH");
-        Some(look_path(program, path.as_deref()).ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::NotFound,
-                format!("exec: {program:?}: executable file not found in $PATH"),
-            )
-        })?)
-    };
+    let found = program_path(program)?;
     let mut wrapped = CommandWrap::with_new(
         found
             .as_deref()
@@ -209,7 +199,10 @@ pub async fn run(
     if let Group::Session = group {
         wrapped.wrap(ProcessSession);
     }
-    let mut child = wrapped.spawn()?;
+    let mut child = {
+        let _starting = start::lock();
+        wrapped.spawn()?
+    };
     if let Group::Session = group {
         // The wrapper's `wait` reaps the whole group; the engine waits for the leader alone.
         child = child.into_inner();

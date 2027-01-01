@@ -753,6 +753,7 @@ export const FAMILIES: readonly Family[] = [
   {
     id: 'pty-master',
     go: { body: /pty\.Setsize\(/, notIn: /(?:^|\/)internal\/ptyfile\// },
+    rs: { body: /\bpty_process::/, notIn: /(?:^|\/)crates\/kira-process\/src\/pty\.rs$/ },
     lib: { go: /ptyfile\./ },
   },
   {

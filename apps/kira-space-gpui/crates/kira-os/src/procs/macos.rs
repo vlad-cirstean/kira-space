@@ -79,6 +79,13 @@ fn seconds(ticks: u64) -> f64 {
     ticks as f64 * *TIMEBASE / 1e9
 }
 
+pub(super) fn start_ms(pid: i32) -> Option<i64> {
+    let info = bsd_info(pid)?;
+    let seconds = i64::try_from(info.pbi_start_tvsec).ok()?;
+    let micros = i64::try_from(info.pbi_start_tvusec).ok()?;
+    Some(seconds.saturating_mul(1000).saturating_add(micros / 1000))
+}
+
 pub(super) fn sample(pid: i32) -> Option<Reading> {
     // SAFETY: a plain C struct, for which zeroes are a value.
     let mut usage: libc::rusage_info_v2 = unsafe { zeroed() };

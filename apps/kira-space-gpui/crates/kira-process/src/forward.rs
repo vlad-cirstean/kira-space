@@ -19,7 +19,7 @@ macro_rules! forward_read {
 /// `AsyncWrite` of `$name` is that of its field `$field`.
 #[macro_export]
 macro_rules! forward_write {
-    ($name:ty, $field:ident) => {
+    ($name:ty, $field:tt) => {
         impl tokio::io::AsyncWrite for $name {
             fn poll_write(
                 mut self: std::pin::Pin<&mut Self>,

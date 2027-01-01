@@ -13,19 +13,15 @@ use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::net::unix::pipe;
 use tokio::sync::oneshot;
-use tokio::task::coop::has_budget_remaining;
-use tokio::time::sleep;
 use tokio_util::sync::CancellationToken;
 
+use crate::drain::Drain;
 use crate::run::{Env, Exit, Group, Kill, Options, Sink, Stdin, run};
+use crate::start;
 
 /// Drives one child. The caller spawns it and keeps track of it: nothing moves until it runs, and
 /// dropping it kills the child's group.
 pub type Driver = Pin<Box<dyn Future<Output = ()> + Send>>;
-
-/// What still reads after the grace: at least what a pipe holds, so a finished child's tail is
-/// whole, and an end to a grandchild that writes on.
-const TAIL: usize = 1 << 20;
 
 /// Receives what a process writes to stderr. It must not block.
 pub type Stderr = Box<dyn FnMut(&[u8]) + Send>;
@@ -53,19 +49,17 @@ pub struct Pipes {
 /// The read end of a child's stdout. It ends once the child ended and the pipe is drained, also
 /// while a grandchild still holds it.
 pub struct Output {
-    stdout: Option<pipe::Receiver>,
-    /// Resolves `grace` after the process ended.
-    stale: Pin<Box<dyn Future<Output = ()> + Send>>,
-    /// Bytes still read once stale.
-    tail: Option<usize>,
+    stdout: Option<Drain<pipe::Receiver>>,
 }
 
 /// Starts the process and returns once it runs; a start failure is the error. The driver
 /// supervises it until it ends, `cancel` stops it the way `spec.kill` says, and dropping the
 /// driver kills its group.
 pub async fn start(cancel: CancellationToken, spec: Spec) -> io::Result<(Pipes, Exited, Driver)> {
-    let (child_in, ours_in) = io::pipe()?;
-    let (ours_out, child_out) = io::pipe()?;
+    let ((child_in, ours_in), (ours_out, child_out)) = {
+        let _starting = start::lock();
+        (io::pipe()?, io::pipe()?)
+    };
     let stdin = pipe::Sender::from_owned_fd(OwnedFd::from(ours_in))?;
     let stdout = pipe::Receiver::from_owned_fd(OwnedFd::from(ours_out))?;
     let ended = CancellationToken::new();
@@ -117,16 +111,10 @@ pub async fn start(cancel: CancellationToken, spec: Spec) -> io::Result<(Pipes, 
         // Done already; a completed future is not polled again.
         driver = Box::pin(std::future::ready(()));
     }
-    let stale = Box::pin(async move {
-        ended.cancelled_owned().await;
-        sleep(grace).await;
-    });
     let pipes = Pipes {
         stdin: Some(stdin),
         stdout: Output {
-            stdout: Some(stdout),
-            stale,
-            tail: None,
+            stdout: Some(Drain::new(stdout, Box::pin(ended.cancelled_owned()), grace)),
         },
     };
     Ok((pipes, exited, driver))
@@ -158,32 +146,9 @@ impl AsyncRead for Output {
         cx: &mut Context<'_>,
         buf: &mut ReadBuf<'_>,
     ) -> Poll<io::Result<()>> {
-        let this = &mut *self;
-        if this.tail.is_none() && this.stale.as_mut().poll(cx).is_ready() {
-            this.tail = Some(TAIL);
-        }
-        let Some(stdout) = this.stdout.as_mut() else {
-            return Poll::Ready(Ok(()));
-        };
-        if this.tail == Some(0) {
-            this.stdout = None;
-            return Poll::Ready(Ok(()));
-        }
-        let before = buf.filled().len();
-        match Pin::new(stdout).poll_read(cx, buf) {
-            Poll::Ready(result) => {
-                if let Some(left) = &mut this.tail {
-                    *left = left.saturating_sub(buf.filled().len() - before);
-                }
-                Poll::Ready(result)
-            }
-            // Nothing buffered and the grace is over: a grandchild holds the pipe.
-            // A task out of budget gets `Pending` with data still there.
-            Poll::Pending if this.tail.is_some() && has_budget_remaining() => {
-                this.stdout = None;
-                Poll::Ready(Ok(()))
-            }
-            Poll::Pending => Poll::Pending,
+        match self.stdout.as_mut() {
+            Some(stdout) => Pin::new(stdout).poll_read(cx, buf),
+            None => Poll::Ready(Ok(())),
         }
     }
 }

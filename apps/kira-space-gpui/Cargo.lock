@@ -4676,6 +4676,7 @@ dependencies = [
  "libc",
  "mach2",
  "procfs",
+ "rustix",
  "tracing",
 ]
 
@@ -4686,7 +4687,9 @@ dependencies = [
  "futures-util",
  "hmac 0.12.1",
  "kira-base",
+ "kira-os",
  "process-wrap",
+ "pty-process",
  "rustix",
  "sha2 0.10.9",
  "subtle",
@@ -7343,6 +7346,16 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "pty-process"
+version = "0.5.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5f0cff49b5194f464ce14bfaef7d6dba180889934e9bfa37ca5f2528ea515c0b"
+dependencies = [
+ "rustix",
+ "tokio",
 ]
 
 [[package]]

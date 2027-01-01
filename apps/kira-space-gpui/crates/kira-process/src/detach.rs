@@ -27,6 +27,7 @@ pub fn start_detached(argv: &[OsString], dir: Option<&Path>) -> io::Result<Pid> 
     }
     wrapped.wrap(ProcessSession);
     // The leader alone: tokio hands a dropped child that still runs to its reaper.
+    let _starting = crate::start::lock();
     let child = wrapped.spawn()?.into_inner();
     child
         .id()

@@ -4,14 +4,17 @@
 #![forbid(unsafe_code)]
 
 pub mod detach;
+pub mod drain;
 mod forward;
 pub mod lines;
 pub mod locate;
 pub mod probe;
+pub mod pty;
 pub mod roots;
 pub mod run;
 pub mod shell;
 pub mod socket;
+pub mod start;
 pub mod stream;
 pub mod tool;
 pub mod user_env;

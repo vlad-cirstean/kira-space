@@ -266,6 +266,9 @@
       "proptest": {
         "reviewed": "2027-01-01"
       },
+      "pty-process": {
+        "reviewed": "2027-01-01"
+      },
       "qrcode": {
         "reviewed": "2026-12-24"
       },
