@@ -423,16 +423,12 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: sh scripts/db-compat.sh --max --mirror --skip-pinned
 
-  # Temporary: the trials of apps/kira-space/tools/trials on the systems a Linux sandbox lacks. Only
-  # a manual run starts it. Removed with the trial code.
+  # Temporary: the owner's Mac check of apps/kira-space/tools/trials. Only a manual run starts it.
+  # Removed with the trial code.
   trials:
-    name: trials (${{ matrix.os }})
+    name: trials (macos-26)
     if: github.event_name == 'workflow_dispatch'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, ubuntu-24.04-arm]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-26
     timeout-minutes: 60
     env:
       TRIALS: ../kira-space/tools/trials/Cargo.toml
@@ -443,53 +439,12 @@ jobs:
         timeout-minutes: 10
         with:
           bun: "false"
-      - name: zsh for the shell trial
-        if: runner.os == 'Linux'
-        run: sh scripts/ci-apt-install.sh zsh
-      - name: SQLite
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: sh scripts/cargo.sh test --locked --manifest-path "$TRIALS" -p trial-sqlite -- --nocapture
-        timeout-minutes: 15
-      - name: Shells and process groups
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: sh scripts/cargo.sh run --release --locked --manifest-path "$TRIALS" -p trial-proc -- check
-        timeout-minutes: 15
       - name: Keychain and Touch ID, nobody at the screen
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: sh scripts/cargo.sh test --locked --manifest-path "$TRIALS" -p trial-mac -- --nocapture
-        timeout-minutes: 15
-      - name: Docker client compiles
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: sh scripts/cargo.sh test --no-run --locked --manifest-path "$TRIALS" -p trial-docker
-        timeout-minutes: 15
-      - name: Static runner tools
-        id: zig
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: |
-          python3 -m venv "$RUNNER_TEMP/zig"
-          "$RUNNER_TEMP/zig/bin/pip" install cargo-zigbuild==0.25.1 ziglang==0.17.1
-          echo "$RUNNER_TEMP/zig/bin" >> "$GITHUB_PATH"
-          cd apps/kira-space-gpui
-          rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
-        timeout-minutes: 10
-      - name: Static runner links for both targets
-        if: ${{ !cancelled() && runner.os == 'macOS' && steps.zig.outcome == 'success' }}
-        run: |
-          for target in x86_64-unknown-linux-musl aarch64-unknown-linux-musl; do
-            sh scripts/cargo.sh zigbuild --release --locked --target "$target" --manifest-path "$TRIALS" -p trial-static --features mimalloc
-          done
-        timeout-minutes: 15
-      - name: Static runner runs on arm64
-        if: ${{ !cancelled() && runner.os == 'Linux' && steps.zig.outcome == 'success' }}
-        run: |
-          sh scripts/cargo.sh zigbuild --release --locked --target aarch64-unknown-linux-musl --manifest-path "$TRIALS" -p trial-static --features mimalloc
-          bin="$(sh scripts/cargo.sh target-dir)/aarch64-unknown-linux-musl/release/trial-static"
-          "$bin"
-          "$bin" alloc
         timeout-minutes: 15
       - name: Build Kira Trial.app
         id: app
-        if: ${{ !cancelled() && runner.os == 'macOS' && steps.setup.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: sh apps/kira-space/tools/trials/mac/package.sh "$RUNNER_TEMP/trial"
         timeout-minutes: 20
       - uses: actions/upload-artifact@v7

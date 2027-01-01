@@ -15,10 +15,13 @@ One section per session, append only.
 - P1006, for P1018: a missing, refused, locked or wrong-length keychain item never leads to a new key while encrypted values
   exist. Today's Go code replaces an item of wrong length; do not port that. Key route: fallback (Go program passes the key over
   the private pipe) until the owner's answer, then the direct read through `security-framework` 3.7.0.
-- P1006, for P1018: opening a database fails after 5 s while another process holds the write lock.
+- P1006, for P1018: opening a database fails while another process holds the write lock, after a `busy_timeout` of 5 s.
+  That took up to 7.3 s by the clock on macOS: set an own deadline where a bound matters.
 - P1006, for the join before P1019: `pty-process` 0.5.4 (`async`), `rustix` 1.1.7, `sysinfo` 0.40.5.
 - P1006, for P1019: process start time needs unsafe code on macOS (`proc_pidinfo`); `sysinfo` gives whole seconds. Linux
   reads `/proc/<pid>/stat`.
+- P1006, for P1019 and P1040: start the login shell probe in a new session with no controlling terminal. With one, `zsh`
+  on the arm64 runner waits at a `compinit` prompt until the time limit.
 - P1006, for P1019 and packaging: `mimalloc` 3.7.3 for the musl targets. Add the musl targets only in the packaging script,
   which builds through `cargo-zigbuild`, not in `rust-toolchain.toml`.
 - P1006, for the join before P1026: `bollard` 0.22.0, `default-features = false`, feature `http`, with `hyper-util`,
