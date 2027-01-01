@@ -36,6 +36,45 @@ Confirmed: the Go data program takes no `app.lock` and opens no `kira.db` (only 
 - For P1026: add a container recreate test that compares the raw inspect before and after. Recreate sends the inspected
   `Config`, `HostConfig` and `NetworkingConfig` back, and P1006 never ran that through the `bollard` types. A field the
   types do not know would be lost.
+### Storage key through the Go program
+
+Design: `P1016.md`, "Key fallback". Messages and the Go side come with P1016 Part B. P1022 connects the Rust side. Asked of
+Session 1, for P1018 unless named, answered before P1022:
+
+1. `kira-svc-secrets` takes the key from a source that P1022 can plug in. The source is async, may wait on a person without a
+   time limit, and answers one of `ok` with 32 bytes, `missing`, `refused`, `locked`, `malformed`, `failed`. The direct
+   keychain read has the same shape, so changing the route changes one line.
+2. One read for all callers, kept until the app ends, also when the store is not available. Not kept: a call that failed with
+   `E_UNAVAILABLE` because the program was lost. The next use asks again.
+3. `kira-service`: `Ctx::door("DoorKey.Read", …)` works once the program said hello, before `DoorLife.Start` was sent, and has
+   no time limit. App calls still wait for Start. After a restart, Start is sent again with the kept key.
+4. A check "does `kira.db` hold a sealed value": `secret_values.value`, `connections.mask_correlation_key`,
+   `api_variable_history.secret_value`, `environment_variable_history.secret_value`; only tables that exist, so it still works
+   after P1023. Not empty counts. A failed check counts as yes. It becomes `mayCreate`.
+5. `P1018.md` says of an item with wrong length "deleted and made new". Not on either route: an existing item is never changed or
+   deleted. A new one is made only if none exists and no sealed value does.
+6. Keychain codes: -128 is `refused`, -25308 is `locked`, everything else, -25293 included, is `failed`.
+7. Reason text per state, in Rust, for both routes. It goes into `DoorLife.Start`'s `store.reason` too.
+8. Key stays in `Secret` from `kira-wire` or the zeroed type, and out of logs, errors and panics.
+9. Does P1018 still land a direct keychain reader? It has no caller while the fallback is the route. If it stays out, whoever
+   takes the direct route later writes it.
+10. Open, for the owner through the orchestrator: item missing while sealed values exist (home copied to a new Mac). Today the
+    user enters passwords again under a new key. With rule 5 the store stays unavailable and nothing can be entered. A way out
+    needs the user's yes to a new key, in the app. Name the phase that builds it, before owner trial 1.
+
+### P1006, owner's Mac session
+
+For the agent that edits `P1006.md`: add a step right after step 5 of the owner's list. Untested so far: `kira-data`, which reads
+the key in the fallback, may prompt too.
+
+- Step: button "Read key through Go". Click "Allow", not "Always Allow". Note how many prompts came and which name they
+  showed. Press it again and note whether it asks again. Quit the app, open it, press it once more and note the same.
+- Needs: a command of the trial's Go peer, a separate program signed ad hoc in the bundle as `kira-data` will be. It queries the
+  real item read-only with `go-keychain` and prints state, code and length only. No add, update or delete of the real item:
+  the source test that checks this for the app covers that command too. `secrets.New` must not be used: it can replace the item.
+- Needs a new CI run of job `trials` and a new artifact before the session.
+- Result table: a line "real item, read by a second Go program", open, Owner. If neither this nor the Rust read works, P1022
+  waits for the owner.
 
 ## Session 1
 

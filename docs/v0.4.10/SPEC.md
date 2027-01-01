@@ -231,7 +231,7 @@ S1 and S2 are the sessions. Every row is sized for one writer, ports at 3,000 to
 | Phase | S | Scope | Needs | Status |
 |---|---|---|---|---|
 | P1015: Route everything through the doors | S2 | Every call across goes through the doors, by one-line adapters in process. Guard strict, report mode deleted | P1014 | Open |
-| P1016: Go data program | S2 | Program that starts only the block: own small wiring, own data file and schema, doors over the wire, encryption key received at start. The block's own tests pass on it with a stand-in for Rust | P1014, door messages; own files, not P1015's; its real-block part needs P1015 | Open |
+| P1016: Go data program | S2 | Program that starts only the block: own small wiring, own data file and schema, doors over the wire, encryption key received at start. Part B adds door call `DoorKey.Read`, answered before Start: the program reads the keychain for the Rust app until the owner's Mac check allows the direct read (`plans/P1016.md`, "Key fallback"). The block's own tests pass on it with a stand-in for Rust | P1014, door messages; own files, not P1015's; its real-block part needs P1015 | Open |
 | P1017: Runner protocol and journal in Rust | S2 | `proto`, `journal`, `transport`, packing: about 3,000 lines | P1014 | Open |
 | P1018: Storage in Rust | S1 | Open, lock, backup, all upgrade steps, schema check, settings, operation log, windows and tabs, encryption and key: about 8,000 lines, a quarter of it generated table names. P1005 files upgrade | P1014 | Open |
 | P1019: Processes and small helpers in Rust | S1 | Starting programs, process groups, login shell, tool lookup, logging, local sockets, tokens, ids, errors, frames, texts: about 3,500 lines | P1014 | Open |
@@ -242,7 +242,7 @@ S1 and S2 are the sessions. Every row is sized for one writer, ports at 3,000 to
 
 | Phase | S | Scope | Needs | Status |
 |---|---|---|---|---|
-| P1022: Delete the Go core | S2 | App starts the Rust backend and the Go data program. All Go outside block, helpers, doors and tests deleted, adapters too. Wire types of deleted services become plain Rust source; the generator serves only the block. Test data files moved. Import check to its final form. Pending list: what fails now, by target phase | P1021 | Open |
+| P1022: Delete the Go core | S2 | App starts the Rust backend and the Go data program. Storage key on macOS: direct read if the owner's Mac check (P1006, T6) allows it, else `DoorKey.Read` of the data program before its Start; held only if that check shows that neither works. All Go outside block, helpers, doors and tests deleted, adapters too. Wire types of deleted services become plain Rust source; the generator serves only the block. Test data files moved. Import check to its final form. Pending list: what fails now, by target phase | P1021 | Open |
 | P1023: Move the block's data | S2 | 15 tables and `ade_db_audit` to the data file, as in "Upgrade". Three shared tables split by row (`secret_values`, `config_last_valid`, `runner_grants`). Three links across become "removed" messages plus a clean-up at start. All P1005 tests green | P1022 | Open |
 | P1024: Prompt texts, approvals, notices | S2 | Registry of agent texts, approvals, prompts, notifications: about 3,500 lines. The block's side of approvals over the doors | P1022 | Open |
 | P1025: Runner client and runner test suite | S2 | `client` (1,800 lines) and the suite (`runnertest`, 3,600 lines) in Rust, chaos and long-run tests included. Passes against the reference's Go runner program | P1021 | Open |
