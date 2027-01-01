@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
@@ -687,6 +688,9 @@ func (g *goGen) recordedTypes(in goInput) (map[string][]types.Type, error) {
 			return nil, err
 		}
 	}
+	if err := addDoorTypes(add, slices.Concat(in.wire.doorOut, in.wire.doorIn)); err != nil {
+		return nil, err
+	}
 	for _, v := range in.wire.hostReports {
 		t := reflect.TypeOf(v)
 		if err := add(shortName(t.PkgPath()+"."+t.Name()), "toGo", v); err != nil {
@@ -702,6 +706,26 @@ func (g *goGen) recordedTypes(in goInput) (map[string][]types.Type, error) {
 		out[shortName(s.name)+" "+s.dir] = []types.Type{t}
 	}
 	return out, nil
+}
+
+// addDoorTypes adds every door's values; a notice's argument is the payload of its channel.
+func addDoorTypes(add func(name, dir string, values ...any) error, rows []door.Row) error {
+	for _, r := range rows {
+		args := reflect.Zero(r.Args).Interface()
+		if r.Result == nil {
+			if err := add(r.Name, "payload", args); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := add(r.Name, "args", args); err != nil {
+			return err
+		}
+		if err := add(r.Name, "result", reflect.Zero(r.Result).Interface()); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // rowsFile renders the Go type of every recorded value, for the round trip test.

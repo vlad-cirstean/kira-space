@@ -18,6 +18,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/channeltypes"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/doorwire"
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
@@ -273,6 +274,14 @@ func (col *collector) offer(k key, ok, sample bool, root string, raw []byte) {
 	}
 }
 
+// fileOf is the recorded file of a bound method or a door.
+func fileOf(name string) string {
+	if doorwire.IsDoor(name) {
+		return doorsFile
+	}
+	return serviceFile(name)
+}
+
 func serviceFile(method string) string {
 	service, _, _ := strings.Cut(method, ".")
 	return service + ".json"
@@ -382,6 +391,9 @@ func wanted(methods []boundmethods.Method) []key {
 			out = append(out, key{hostFile, m.Name, dirResult})
 		}
 	}
+	for _, d := range doorValues() {
+		out = append(out, d.key)
+	}
 	out = append(out,
 		key{hostFile, "hostcall.WindowState", dirToGo},
 		key{hostFile, "hostcall.CloseAnswer", dirToGo},
@@ -422,12 +434,27 @@ func write(t *testing.T, root, raw string, methods []boundmethods.Method, only [
 		col.offer(k, true, true, "", b)
 	}
 
+	for _, d := range doorValues() {
+		// A flow's value wins; the split run is the only one that has any.
+		if have, found := col.best[d.key]; found && have.filled > 0 {
+			continue
+		}
+		delete(col.best, d.key)
+		b, err := json.Marshal(sample(d.typ))
+		if err != nil {
+			t.Fatalf("sample %s %s: %v", d.key.name, d.key.dir, err)
+		}
+		col.offer(d.key, true, true, "", b)
+	}
+
 	dir := filepath.Join(root, recordedDir)
 	files := map[string]file{}
 	if only != nil {
 		for _, name := range only {
-			f := serviceFile(name)
-			files[f] = readFile(t, filepath.Join(dir, f))
+			f := fileOf(name)
+			if files[f] == nil {
+				files[f] = readFile(t, filepath.Join(dir, f))
+			}
 			delete(files[f], name)
 		}
 	}

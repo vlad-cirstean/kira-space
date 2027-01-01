@@ -335,9 +335,10 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
   stream message, per direction. `kira-wire/tests/contract.rs` fails on a missing or stale one.
 - Re-record: `KIRA_WIRE_RECORD=write go test -tags server ./apps/kira-space/cmd/wirerecord -run TestRecord`. It runs the
   flow suites: 6 to 12 minutes. Container flows need a running Docker daemon.
-- One method or a few: add `KIRA_WIRE_METHODS=Service.Method,…`. `KIRA_WIRE_RAW=<dir>` keeps the reported values and
+- One method or a few: add `KIRA_WIRE_METHODS=Service.Method,…` (door calls too; `Door` is every door). `KIRA_WIRE_RAW=<dir>` keeps the reported values and
   `flows.log`. `KIRA_WIRE_RECORD=merge` with the same directory rebuilds the data without running flows.
 - What no flow reaches with a filled value is a typed Go value in `cmd/wirerecord/samples_test.go`.
+  Door values in `doors.json` are built from their Go types where no flow fills them.
 - Then check: `sh scripts/cargo.sh test --locked --all-features -p kira-wire@0.0.0 --test contract` and
   `go test -tags server ./apps/kira-space/cmd/wirerecord`.
 - Inspect the diff for secrets and machine paths.

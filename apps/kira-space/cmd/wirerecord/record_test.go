@@ -3,7 +3,8 @@
 //
 //	KIRA_WIRE_RECORD=write go test -tags server ./apps/kira-space/cmd/wirerecord -run TestRecord
 //
-// KIRA_WIRE_METHODS=Service.Method,… limits the run to those methods. KIRA_WIRE_RAW=<dir> keeps the
+// KIRA_WIRE_METHODS=Service.Method,… limits the run to those methods and door calls; "Door" is every
+// door. KIRA_WIRE_RAW=<dir> keeps the
 // reported values there; KIRA_WIRE_RECORD=merge rebuilds the data from them without running flows.
 package wirerecord
 
@@ -18,6 +19,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/doorwire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reporoot"
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
@@ -41,10 +43,15 @@ func TestRecord(t *testing.T) {
 	methods := boundServices()
 	var only []string
 	if list := os.Getenv("KIRA_WIRE_METHODS"); list != "" {
-		only = strings.Split(list, ",")
-		for _, name := range only {
-			if !slices.ContainsFunc(methods, func(m boundmethods.Method) bool { return m.FullName() == name }) {
-				t.Fatalf("KIRA_WIRE_METHODS: %s is not a bound method", name)
+		doors := doorNames()
+		for name := range strings.SplitSeq(list, ",") {
+			switch {
+			case name == doorwire.Prefix:
+				only = append(only, doors...)
+			case slices.Contains(doors, name), slices.ContainsFunc(methods, func(m boundmethods.Method) bool { return m.FullName() == name }):
+				only = append(only, name)
+			default:
+				t.Fatalf("KIRA_WIRE_METHODS: %s is not a bound method or a door", name)
 			}
 		}
 	}

@@ -1,0 +1,668 @@
+{
+  "DoorApprovals.Answer": {
+    "args": {
+      "approve": true,
+      "options": {
+        "sample": true
+      },
+      "ref": "Ref"
+    }
+  },
+  "DoorApprovals.Put": {
+    "payload": {
+      "agentNote": "AgentNote",
+      "createdAt": 1,
+      "expiresAt": 1,
+      "id": "ID",
+      "kind": "Kind",
+      "operation": {
+        "class": "Class",
+        "tone": "Tone"
+      },
+      "origin": {
+        "client": "Client",
+        "cwd": "Cwd",
+        "session": "Session",
+        "source": "Source",
+        "step": "Step",
+        "task": "Task",
+        "taskId": "TaskID"
+      },
+      "payload": {
+        "sample": true
+      },
+      "reason": "Reason",
+      "target": {
+        "color": "Color",
+        "kind": "Kind",
+        "location": "Location",
+        "name": "Name",
+        "readOnly": true
+      },
+      "title": "Title"
+    }
+  },
+  "DoorApprovals.Remove": {
+    "payload": {
+      "id": "ID"
+    }
+  },
+  "DoorAudit.ForTask": {
+    "args": {
+      "limit": 1,
+      "taskId": "TaskID"
+    },
+    "result": {
+      "calls": [
+        {
+          "approvals": [
+            {
+              "callId": "CallID",
+              "endedMs": 1,
+              "exemptionJson": "ExemptionJSON",
+              "id": "ID",
+              "outcome": "Outcome",
+              "reason": "Reason",
+              "runId": "RunID",
+              "sessionId": "SessionID",
+              "stage": "Stage",
+              "startedMs": 1,
+              "stepId": "StepID",
+              "subject": "Subject",
+              "taskId": "TaskID"
+            }
+          ],
+          "connectionId": "ConnectionID",
+          "connectionName": "ConnectionName",
+          "endedMs": 1,
+          "error": "Error",
+          "id": "ID",
+          "mode": "Mode",
+          "runId": "RunID",
+          "sessionId": "SessionID",
+          "startedMs": 1,
+          "statement": "Statement",
+          "statementLen": 1,
+          "statementTruncated": true,
+          "statementWithheld": true,
+          "status": "Status",
+          "stepId": "StepID",
+          "summary": "Summary",
+          "target": "Target",
+          "taskId": "TaskID",
+          "tool": "Tool"
+        }
+      ],
+      "total": 1
+    }
+  },
+  "DoorAuth.Authorize": {
+    "args": {
+      "confirmed": true,
+      "reason": "Reason"
+    },
+    "result": {
+      "outcome": "granted"
+    }
+  },
+  "DoorConnections.Removed": {
+    "payload": {
+      "ids": ["IDs"]
+    }
+  },
+  "DoorDbOps.Ended": {
+    "payload": {
+      "command": "Command",
+      "durationMs": 1,
+      "error": "Error",
+      "opId": "OpID",
+      "path": "Path",
+      "rows": 1,
+      "status": "Status"
+    }
+  },
+  "DoorDbOps.Started": {
+    "payload": {
+      "connectionId": "ConnectionID",
+      "connectionName": "ConnectionName",
+      "delayMs": 1,
+      "incognito": true,
+      "kind": "Kind",
+      "opId": "OpID",
+      "source": "Source",
+      "startedAt": "StartedAt",
+      "tabId": "TabID"
+    }
+  },
+  "DoorDocker.Contexts": {
+    "result": {
+      "hosts": {
+        "sample": "Hosts"
+      }
+    }
+  },
+  "DoorEnvironments.RunEnv": {
+    "args": {
+      "binding": "Binding",
+      "shell": true
+    },
+    "result": {
+      "hasSecret": true,
+      "name": "Name",
+      "skipped": ["Skipped"],
+      "vars": [
+        {
+          "name": "Name",
+          "secret": true,
+          "value": "sample-secret"
+        }
+      ]
+    }
+  },
+  "DoorGit.Plan": {
+    "args": {
+      "argv": ["Argv"],
+      "command": {
+        "argv": ["Argv"],
+        "branch": "Branch",
+        "dir": "Dir",
+        "effect": "Effect",
+        "flags": ["Flags"],
+        "from": "From",
+        "lease": true,
+        "op": "Op",
+        "path": "Path",
+        "plusRef": true,
+        "remote": "Remote",
+        "sub": "Sub",
+        "target": "Target",
+        "url": "URL",
+        "verb": "Verb"
+      },
+      "origin": {
+        "callId": "CallID",
+        "client": "Client",
+        "cwd": "Cwd",
+        "runId": "RunID",
+        "sessionId": "SessionID",
+        "stepId": "StepID",
+        "taskId": "TaskID"
+      }
+    },
+    "result": {
+      "dir": "Dir",
+      "repo": "Repo"
+    }
+  },
+  "DoorGit.ProtectedFiles": {
+    "args": {
+      "origin": {
+        "callId": "CallID",
+        "client": "Client",
+        "cwd": "Cwd",
+        "runId": "RunID",
+        "sessionId": "SessionID",
+        "stepId": "StepID",
+        "taskId": "TaskID"
+      }
+    },
+    "result": {
+      "paths": ["Paths"]
+    }
+  },
+  "DoorGit.Run": {
+    "args": {
+      "argv": ["Argv"],
+      "command": {
+        "argv": ["Argv"],
+        "branch": "Branch",
+        "dir": "Dir",
+        "effect": "Effect",
+        "flags": ["Flags"],
+        "from": "From",
+        "lease": true,
+        "op": "Op",
+        "path": "Path",
+        "plusRef": true,
+        "remote": "Remote",
+        "sub": "Sub",
+        "target": "Target",
+        "url": "URL",
+        "verb": "Verb"
+      },
+      "opId": "OpID",
+      "origin": {
+        "callId": "CallID",
+        "client": "Client",
+        "cwd": "Cwd",
+        "runId": "RunID",
+        "sessionId": "SessionID",
+        "stepId": "StepID",
+        "taskId": "TaskID"
+      }
+    },
+    "result": {
+      "exitCode": 1,
+      "notes": ["Notes"],
+      "stderr": "Stderr",
+      "stdout": "Stdout",
+      "truncated": true
+    }
+  },
+  "DoorGit.WriteProtected": {
+    "args": {
+      "path": "Path",
+      "root": "Root"
+    },
+    "result": {
+      "protected": true
+    }
+  },
+  "DoorInstaller.Command": {
+    "args": {
+      "helperPath": "HelperPath",
+      "name": "Name",
+      "url": "URL"
+    },
+    "result": {
+      "command": "Command"
+    }
+  },
+  "DoorInstaller.Install": {
+    "args": {
+      "helperPath": "HelperPath",
+      "name": "Name",
+      "url": "URL"
+    },
+    "result": {
+      "detail": "Detail",
+      "outcome": "Outcome",
+      "probed": ["Probed"]
+    }
+  },
+  "DoorInstaller.Status": {
+    "result": {
+      "path": "Path",
+      "probed": ["Probed"]
+    }
+  },
+  "DoorLife.Reconcile": {
+    "args": {
+      "tabIds": ["TabIDs"],
+      "taskIds": ["TaskIDs"]
+    },
+    "result": {
+      "connectionIds": ["ConnectionIDs"]
+    }
+  },
+  "DoorLife.Start": {
+    "args": {
+      "home": "Home",
+      "key": "sample-secret",
+      "store": {
+        "available": true,
+        "backend": "Backend",
+        "insecureFallback": true,
+        "reason": "Reason"
+      },
+      "texts": {
+        "overrides": {
+          "sample": "Overrides"
+        },
+        "revision": 1
+      }
+    }
+  },
+  "DoorOps.Cancel": {
+    "args": {
+      "opId": "OpID"
+    },
+    "result": {
+      "known": true
+    }
+  },
+  "DoorOps.Finish": {
+    "args": {
+      "error": "Error",
+      "id": "ID",
+      "status": "Status"
+    }
+  },
+  "DoorOps.Start": {
+    "args": {
+      "command": "Command",
+      "id": "ID",
+      "kind": "Kind",
+      "source": "Source",
+      "target": "Target",
+      "taskId": "TaskID"
+    }
+  },
+  "DoorProcesses.Track": {
+    "payload": {
+      "alive": true,
+      "pid": 1
+    }
+  },
+  "DoorPrompts.Close": {
+    "payload": {
+      "kind": "Kind",
+      "ref": "Ref"
+    }
+  },
+  "DoorPrompts.Open": {
+    "payload": {
+      "createdAt": 1,
+      "kind": "Kind",
+      "ref": "Ref",
+      "title": "Title"
+    }
+  },
+  "DoorRemoved.Tabs": {
+    "args": {
+      "ids": ["IDs"]
+    }
+  },
+  "DoorRemoved.Tasks": {
+    "args": {
+      "ids": ["IDs"]
+    }
+  },
+  "DoorScripts.Exposed": {
+    "result": {
+      "scripts": [
+        {
+          "description": "Description",
+          "id": "ID",
+          "mode": "Mode",
+          "name": "Name",
+          "params": [
+            {
+              "default": ["Default"],
+              "name": "Name",
+              "options": ["Options"],
+              "required": true,
+              "saved": true,
+              "secret": true,
+              "type": "Type"
+            }
+          ],
+          "run": "Run"
+        }
+      ]
+    }
+  },
+  "DoorScripts.Live": {
+    "result": {
+      "runs": [
+        {
+          "id": "ID",
+          "scriptName": "ScriptName",
+          "startedAt": 1,
+          "state": "State",
+          "trigger": "Trigger"
+        }
+      ]
+    }
+  },
+  "DoorScripts.Log": {
+    "args": {
+      "contains": "Contains",
+      "fromEnd": true,
+      "limit": 1,
+      "runId": "RunID"
+    },
+    "result": {
+      "lines": [
+        {
+          "seq": 1,
+          "stream": "Stream",
+          "text": "Text"
+        }
+      ],
+      "matched": 1,
+      "truncated": true
+    }
+  },
+  "DoorScripts.Plan": {
+    "args": {
+      "params": {
+        "sample": ["Params"]
+      },
+      "scriptId": "ScriptID"
+    },
+    "result": {
+      "blocker": "Blocker",
+      "command": "Command",
+      "cwd": "Cwd",
+      "env": [
+        {
+          "fromVar": "FromVar",
+          "name": "Name",
+          "saved": true,
+          "secret": true,
+          "value": "Value"
+        }
+      ],
+      "envSecret": true,
+      "hash": "Hash",
+      "missing": ["Missing"],
+      "params": [
+        {
+          "fromVar": "FromVar",
+          "name": "Name",
+          "saved": true,
+          "secret": true,
+          "value": "Value"
+        }
+      ]
+    }
+  },
+  "DoorScripts.Run": {
+    "args": {
+      "runId": "RunID"
+    },
+    "result": {
+      "found": true,
+      "run": {
+        "exitCode": 1,
+        "finishedAt": 1,
+        "headless": true,
+        "id": "ID",
+        "reason": "Reason",
+        "scriptId": "ScriptID",
+        "scriptName": "ScriptName",
+        "startedAt": 1,
+        "state": "State",
+        "trigger": "Trigger"
+      }
+    }
+  },
+  "DoorScripts.Start": {
+    "args": {
+      "hash": "Hash",
+      "params": {
+        "sample": ["Params"]
+      },
+      "scriptId": "ScriptID"
+    },
+    "result": {
+      "runId": "RunID"
+    }
+  },
+  "DoorScripts.Stop": {
+    "args": {
+      "runId": "RunID"
+    }
+  },
+  "DoorScripts.Wait": {
+    "args": {
+      "runId": "RunID"
+    },
+    "result": {
+      "run": {
+        "exitCode": 1,
+        "finishedAt": 1,
+        "headless": true,
+        "id": "ID",
+        "reason": "Reason",
+        "scriptId": "ScriptID",
+        "scriptName": "ScriptName",
+        "startedAt": 1,
+        "state": "State",
+        "trigger": "Trigger"
+      }
+    }
+  },
+  "DoorSessions.Grant": {
+    "args": {
+      "cwd": "Cwd",
+      "runId": "RunID",
+      "runnerPort": 1,
+      "scope": "Scope",
+      "sessionId": "SessionID",
+      "stepId": "StepID",
+      "taskId": "TaskID"
+    },
+    "result": {
+      "grantId": "GrantID",
+      "headers": {
+        "sample": "sample-secret"
+      },
+      "name": "Name",
+      "timeoutMs": 1,
+      "url": "URL"
+    }
+  },
+  "DoorSessions.Keep": {
+    "args": {
+      "sessionIds": ["SessionIDs"]
+    }
+  },
+  "DoorSessions.Port": {
+    "result": {
+      "port": 1
+    }
+  },
+  "DoorSessions.Release": {
+    "args": {
+      "grantId": "GrantID"
+    }
+  },
+  "DoorSessions.Restore": {
+    "args": {
+      "sessionId": "SessionID"
+    },
+    "result": {
+      "grantId": "GrantID"
+    }
+  },
+  "DoorSettings.Changed": {
+    "args": {
+      "api": {
+        "disableCookieJar": true,
+        "followRedirects": true,
+        "httpVersion": "HTTPVersion",
+        "maxRedirects": 1,
+        "maxResponseMb": 1,
+        "requestTimeoutMs": 1,
+        "sslVerify": true
+      },
+      "cacheBudgetMb": 1,
+      "dbMcp": {
+        "execDefaults": {
+          "sample": true
+        },
+        "execReview": {
+          "sample": true
+        },
+        "execRules": {
+          "sample": true
+        },
+        "execRulesInvalid": true,
+        "execTool": true,
+        "execUnknown": "ExecUnknown",
+        "focusOnApproval": true,
+        "keptRetentionMinutes": 1,
+        "previewResponses": true,
+        "serverEnabled": true
+      },
+      "expensiveQueryRows": 1,
+      "logLevel": "LogLevel"
+    }
+  },
+  "DoorSettings.Check": {
+    "args": {
+      "execDefaults": {
+        "sample": true
+      },
+      "execRules": {
+        "sample": true
+      },
+      "execUnknown": "ExecUnknown"
+    },
+    "result": {
+      "error": "Error"
+    }
+  },
+  "DoorSettings.Get": {
+    "result": {
+      "api": {
+        "disableCookieJar": true,
+        "followRedirects": true,
+        "httpVersion": "HTTPVersion",
+        "maxRedirects": 1,
+        "maxResponseMb": 1,
+        "requestTimeoutMs": 1,
+        "sslVerify": true
+      },
+      "cacheBudgetMb": 1,
+      "dbMcp": {
+        "execDefaults": {
+          "sample": true
+        },
+        "execReview": {
+          "sample": true
+        },
+        "execRules": {
+          "sample": true
+        },
+        "execRulesInvalid": true,
+        "execTool": true,
+        "execUnknown": "ExecUnknown",
+        "focusOnApproval": true,
+        "keptRetentionMinutes": 1,
+        "previewResponses": true,
+        "serverEnabled": true
+      },
+      "expensiveQueryRows": 1,
+      "logLevel": "LogLevel"
+    }
+  },
+  "DoorSettings.SetServerEnabled": {
+    "args": {
+      "enabled": true
+    }
+  },
+  "DoorTasks.Title": {
+    "args": {
+      "taskId": "TaskID"
+    },
+    "result": {
+      "title": "Title"
+    }
+  },
+  "DoorTexts.Changed": {
+    "args": {
+      "overrides": {
+        "sample": "Overrides"
+      },
+      "revision": 1
+    }
+  },
+  "DoorUserEnv.Get": {
+    "result": {
+      "vars": ["sample-secret"]
+    }
+  }
+}

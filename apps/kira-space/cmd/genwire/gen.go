@@ -28,7 +28,9 @@ import (
 
 const (
 	rustfmtTimeout = time.Minute
-	ipcerrPkg      = "github.com/kirathecat/kira-studio/internal/ipcerr"
+	// doorsFile holds the recorded values of every door.
+	doorsFile = "doors.json"
+	ipcerrPkg = "github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 // input is what the generated types cover.
@@ -168,6 +170,12 @@ func goRoots(u *universe, in input) ([]types.Type, error) {
 			values = append(values, r.Payload)
 		}
 	}
+	for _, r := range slices.Concat(in.doorOut, in.doorIn) {
+		values = append(values, reflect.Zero(r.Args).Interface())
+		if r.Result != nil {
+			values = append(values, reflect.Zero(r.Result).Interface())
+		}
+	}
 	for _, v := range values {
 		t, err := u.fromReflect(reflect.TypeOf(v))
 		if err != nil {
@@ -201,7 +209,8 @@ type generator struct {
 	bound   []methodConst
 	// hosts, reports and streams are kept for the registry's recorded values.
 	hosts []methodConst
-	// doorSent are the door values Go writes.
+	// doorRows are the doors' methods, and doorSent the door values Go writes.
+	doorRows []methodConst
 	doorSent []*rtype
 	reports  []message
 	streams  []message
@@ -333,6 +342,7 @@ func (g *generator) doors(mod string, rows []door.Row, sent func(methodConst) *r
 		if err != nil {
 			return err
 		}
+		g.doorRows = append(g.doorRows, c)
 		g.doorSent = append(g.doorSent, sent(c))
 	}
 	return nil
@@ -541,6 +551,19 @@ func (g *generator) recordedRows() []recordedRow {
 	}
 	for _, r := range g.reports {
 		row("host.json", r.name, r.dir, r.typ)
+	}
+	for _, c := range g.doorRows {
+		// A method without a result is a notice: its argument is the payload of its channel.
+		dir := "args"
+		if c.result == nil {
+			dir = "payload"
+		}
+		if carries(c.args[0]) {
+			row(doorsFile, c.wire, dir, c.args[0])
+		}
+		if carries(c.result) {
+			row(doorsFile, c.wire, "result", c.result)
+		}
 	}
 	for _, s := range g.streams {
 		row("streams.json", s.name, s.dir, s.typ)

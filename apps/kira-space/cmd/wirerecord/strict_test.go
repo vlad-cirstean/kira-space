@@ -12,6 +12,8 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/in"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/enginecache"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/graphplane"
@@ -42,6 +44,19 @@ func TestRecordedRequestsDecodeStrictly(t *testing.T) {
 	check := func(message, dir string, data json.RawMessage, into reflect.Type) {
 		if err := jsonx.Strict(data, reflect.New(into).Interface()); err != nil {
 			t.Errorf("%s %s: %v\nrecord again: %s", message, dir, err, recordCmd)
+		}
+	}
+
+	// Go reads what the core asks and what it answers.
+	doors := read(doorsFile)
+	for _, r := range in.Rows() {
+		if carries(r.Args) {
+			check(r.Name, dirArgs, doors[r.Name][dirArgs], r.Args)
+		}
+	}
+	for _, r := range out.Rows() {
+		if r.Result != nil && carries(r.Result) {
+			check(r.Name, dirResult, doors[r.Name][dirResult], r.Result)
 		}
 	}
 
