@@ -9,11 +9,11 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/door"
 )
 
 // allowGitExec lets the session write, edit, call state and call exec unasked.
-var allowGitExec = map[string]string{".claude/settings.json": `{"permissions":{"allow":["Bash","Write","Edit","mcp__kira-space__state","` + dbmcp.SessionAllowTool + `"]}}` + "\n"}
+var allowGitExec = map[string]string{".claude/settings.json": `{"permissions":{"allow":["Bash","Write","Edit","mcp__kira-space__state","mcp__` + door.SessionServerName + `"]}}` + "\n"}
 
 // TestAdeGitExec runs a session on a task branch: commits, a branch rename and a rebase go through
 // Bash and Kira follows the new name and base, and Bash push runs: Kira blocks no Bash command.

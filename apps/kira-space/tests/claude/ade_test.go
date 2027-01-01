@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -63,7 +63,7 @@ var allowShell = map[string]string{".claude/settings.json": `{"permissions":{"al
 
 // allowTrial lets the trial's sessions run shell, edit files and call both Kira MCP servers
 // unasked; a dialog that still shows is a finding (a tool shape the list missed).
-var allowTrial = map[string]string{".claude/settings.json": `{"permissions":{"allow":["Bash","Read","Write","Edit","mcp__kira-space__*","` + dbmcp.SessionAllowTool + `"]}}` + "\n"}
+var allowTrial = map[string]string{".claude/settings.json": `{"permissions":{"allow":["Bash","Read","Write","Edit","mcp__kira-space__*","mcp__` + door.SessionServerName + `"]}}` + "\n"}
 
 // createTask makes a task on the fixture's repo.
 func (f *adeFixture) createTask(t *testing.T, title string) adewire.Task {

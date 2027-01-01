@@ -23,7 +23,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/approvals"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 )
@@ -51,7 +51,7 @@ var trialChecklist = []string{
 const trialWorktreeAdd = "git worktree add"
 
 // trialExecTool is the session server's exec tool as the transcript names it.
-const trialExecTool = "mcp__" + dbmcp.SessionServerName + "__exec"
+const trialExecTool = "mcp__" + door.SessionServerName + "__exec"
 
 const trialPlaybook = `# Trial playbook
 
