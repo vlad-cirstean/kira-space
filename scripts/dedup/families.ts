@@ -156,6 +156,13 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\b(?:beautify::(?:indent|pretty)_json|json::indent)\b/ },
   },
   {
+    id: 'go-json',
+    rs: {
+      body: /\\u003c/i,
+      notIn: /(?:^|\/)crates\/kira-base\/src\/json\.rs$/,
+    },
+  },
+  {
     id: 'path-glob',
     go: {
       name: n('glob|normalizepath|relpath|iswithin|isunder|matchpath'),

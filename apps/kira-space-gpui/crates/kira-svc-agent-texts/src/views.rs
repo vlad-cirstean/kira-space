@@ -1,6 +1,7 @@
 //! The store's state as Settings read it.
 
 use kira_agent_texts::{Entry, Shape, Snapshot, entries, hash};
+use kira_base::json::go_text;
 use kira_messages::text::backend::LlmPromptsUnreadableBody;
 use kira_wire::llmprompts::{PromptList, PromptView, VarView};
 use serde_json::Value as Json;
@@ -44,16 +45,7 @@ fn json_text(shape: Shape, value: &Json, out: &mut String) {
 }
 
 fn quoted(text: &str, out: &mut String) {
-    for c in Json::from(text).to_string().chars() {
-        match c {
-            '<' => out.push_str("\\u003c"),
-            '>' => out.push_str("\\u003e"),
-            '&' => out.push_str("\\u0026"),
-            '\u{2028}' => out.push_str("\\u2028"),
-            '\u{2029}' => out.push_str("\\u2029"),
-            c => out.push(c),
-        }
-    }
+    out.push_str(&go_text(&Json::from(text)));
 }
 
 fn var_views(entry: &Entry) -> Vec<VarView> {

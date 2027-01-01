@@ -425,5 +425,9 @@ mod tests {
         let want = "{\"A\":0,\"a\\u003c\":[\"\\u0026\\u003e\\u2028\\u2029\\b\\f\\u0001\u{7f}\",\
                     1e-7,1.5,100,12,true,null],\"b\":1e+21}";
         assert_eq!(go_text(&value), want);
+        let text =
+            json!("q\"b\\s <>&\u{2028}\u{2029}\0\t\n\u{b}\r\u{1b}\u{85}é漢\u{feff}😀\\u003c");
+        let want = "\"q\\\"b\\\\s \\u003c\\u003e\\u0026\\u2028\\u2029\\u0000\\t\\n\\u000b\\r\\u001b\u{85}é漢\u{feff}😀\\\\u003c\"";
+        assert_eq!(go_text(&text), want);
     }
 }

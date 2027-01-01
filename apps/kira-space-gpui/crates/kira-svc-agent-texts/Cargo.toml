@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 kira-agent-texts.workspace = true
+kira-base.workspace = true
 kira-config.workspace = true
 kira-messages.workspace = true
 kira-service.workspace = true
@@ -16,7 +17,6 @@ tracing.workspace = true
 
 [dev-dependencies]
 kira-backend.workspace = true
-kira-base.workspace = true
 tempfile.workspace = true
 
 [lints]

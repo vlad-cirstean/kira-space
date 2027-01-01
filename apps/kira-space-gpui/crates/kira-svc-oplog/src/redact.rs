@@ -3,8 +3,9 @@
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
-use kira_base::json::go_readable;
+use kira_base::json::{go_readable, go_text};
 use regex::Regex;
+use serde_json::Value;
 use serde_json::value::RawValue;
 
 const REDACTED: &str = "***";
@@ -98,11 +99,11 @@ fn redact_value(key: &str, raw: &str) -> Option<String> {
             let mut fields = Vec::with_capacity(object.len());
             for (name, value) in object {
                 let value = if secret_key(&name) && value.get().starts_with('"') {
-                    quoted(REDACTED)?
+                    quoted(REDACTED)
                 } else {
                     redact_value(&name, value.get())?
                 };
-                fields.push(format!("{}:{value}", quoted(&name)?));
+                fields.push(format!("{}:{value}", quoted(&name)));
             }
             Some(format!("{{{}}}", fields.join(",")))
         }
@@ -117,7 +118,7 @@ fn redact_value(key: &str, raw: &str) -> Option<String> {
                 })
                 .flatten();
             let items: Option<Vec<String>> = match argv {
-                Some(argv) => redact_argv(&argv).iter().map(|arg| quoted(arg)).collect(),
+                Some(argv) => Some(redact_argv(&argv).iter().map(|arg| quoted(arg)).collect()),
                 None => items
                     .iter()
                     .map(|item| redact_value("", item.get()))
@@ -127,23 +128,14 @@ fn redact_value(key: &str, raw: &str) -> Option<String> {
         }
         b'"' => {
             let text: String = serde_json::from_str(raw).ok()?;
-            quoted(&redact_text(&text))
+            Some(quoted(&redact_text(&text)))
         }
         _ => Some(raw.to_owned()),
     }
 }
 
-/// A JSON string as Go writes it: HTML characters and line separators escaped.
-fn quoted(text: &str) -> Option<String> {
-    let plain = serde_json::to_string(text).ok()?;
-    Some(
-        plain
-            .replace('<', r"\u003c")
-            .replace('>', r"\u003e")
-            .replace('&', r"\u0026")
-            .replace('\u{2028}', r"\u2028")
-            .replace('\u{2029}', r"\u2029"),
-    )
+fn quoted(text: &str) -> String {
+    go_text(&Value::from(text))
 }
 
 /// Cuts to `max` bytes on a character boundary, plus an ellipsis.
