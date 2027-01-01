@@ -9,10 +9,12 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 )
 
 // Quoting follows the dialect: SQLite and Postgres double the quote only; MySQL, MariaDB and
@@ -62,29 +64,29 @@ func TestGridFilterByValue(t *testing.T) {
 		name      string
 		backticks bool
 		create    string
-		open      func(t *testing.T) (*flowharness.App, connections.Input)
+		open      func(t *testing.T) (*wireapp.App, connections.Input)
 	}
 	engines := []engine{
-		{"sqlite", false, `create table fbv (id integer primary key, v text)`, func(t *testing.T) (*flowharness.App, connections.Input) {
+		{"sqlite", false, `create table fbv (id integer primary key, v text)`, func(t *testing.T) (*wireapp.App, connections.Input) {
 			file := filepath.Join(t.TempDir(), "fbv.db")
 			sqliteExec(t, file, `create table seed (id integer primary key)`)
-			return flowharness.New(t), sqliteInput("fbv", file)
+			return wireapp.New(t), sqliteInput("fbv", file)
 		}},
-		{"postgres", false, `create table app.fbv (id integer primary key, v text)`, func(t *testing.T) (*flowharness.App, connections.Input) {
-			flowharness.RequireDocker(t)
+		{"postgres", false, `create table app.fbv (id integer primary key, v text)`, func(t *testing.T) (*wireapp.App, connections.Input) {
+			rig.RequireDocker(t)
 			fx := testsupport.StartPostgres(t)
 			pgExec(t, fx.URI, `drop table if exists app.fbv`)
-			return flowharness.New(t), startPgInput(fx)
+			return wireapp.New(t), startPgInput(fx)
 		}},
-		{"mariadb", true, "create table fbv (id int primary key, v varchar(100) character set utf8mb4)", func(t *testing.T) (*flowharness.App, connections.Input) {
-			flowharness.RequireDocker(t)
+		{"mariadb", true, "create table fbv (id int primary key, v varchar(100) character set utf8mb4)", func(t *testing.T) (*wireapp.App, connections.Input) {
+			rig.RequireDocker(t)
 			fx := testsupport.StartMariadb(t)
-			return flowharness.New(t), inputFromConfig(fx.Config)
+			return wireapp.New(t), inputFromConfig(fx.Config)
 		}},
-		{"clickhouse", true, "create table fbv (id Int32, v Nullable(String)) engine = MergeTree order by id", func(t *testing.T) (*flowharness.App, connections.Input) {
-			flowharness.RequireDocker(t)
+		{"clickhouse", true, "create table fbv (id Int32, v Nullable(String)) engine = MergeTree order by id", func(t *testing.T) (*wireapp.App, connections.Input) {
+			rig.RequireDocker(t)
 			fx := testsupport.StartClickHouse(t)
-			return flowharness.New(t), inputFromConfig(fx.Config)
+			return wireapp.New(t), inputFromConfig(fx.Config)
 		}},
 	}
 	filters := map[string]map[string]string{}
@@ -123,7 +125,7 @@ func TestGridFilterByValue(t *testing.T) {
 			filters[eng.name], matches[eng.name] = map[string]string{}, map[string][][]any{}
 			for i, c := range cases {
 				f := filterFor(eng.backticks, c.value)
-				page, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: conn.ID, Path: path, Filter: &f})
+				page, _, err := ds.Read(wirestream.ReadArgs{ConnectionID: conn.ID, Path: path, Filter: &f})
 				if err != nil {
 					t.Fatalf("%s: filter %s: %v", c.label, f, err)
 				}
@@ -144,7 +146,7 @@ func TestGridFilterByValue(t *testing.T) {
 	}
 	sort.Strings(names)
 	if len(names) == len(engines) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		app.Contract(t, "studio-filter-by-value", "cases", labelsOf(cases))
 		app.Contract(t, "studio-filter-by-value", "filters", filters)
 		app.Contract(t, "studio-filter-by-value", "matches", matches)

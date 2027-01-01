@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
 )
 
 // J-GRID-015 (contract studio-copy-insert): Copy as INSERT must rebuild every cell on the far end.
@@ -22,7 +23,7 @@ type insertColumn struct {
 func sqlQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
 
 // insertText mirrors rowsToInsert (clipboardFormats.ts) for the postgres and sqlite dialects.
-func insertText(dialect, qualified string, cols []flowharness.DataColumn, rows [][]any) string {
+func insertText(dialect, qualified string, cols []wirestream.DataColumn, rows [][]any) string {
 	names := make([]string, len(cols))
 	for i, c := range cols {
 		names[i] = `"` + strings.ReplaceAll(c.Name, `"`, `""`) + `"`
@@ -53,7 +54,7 @@ func insertText(dialect, qualified string, cols []flowharness.DataColumn, rows [
 	return "INSERT INTO " + qualified + " (" + strings.Join(names, ", ") + ")\nVALUES\n" + strings.Join(lines, ",\n") + ";"
 }
 
-func insertColumns(cols []flowharness.DataColumn) []insertColumn {
+func insertColumns(cols []wirestream.DataColumn) []insertColumn {
 	out := make([]insertColumn, len(cols))
 	for i, c := range cols {
 		out[i] = insertColumn{c.Name, c.DataType, c.TypeClass, c.Nullable, c.PK, c.Generated}
@@ -63,7 +64,7 @@ func insertColumns(cols []flowharness.DataColumn) []insertColumn {
 
 func TestGridCopyInsertReplayPostgres(t *testing.T) {
 	fx := testsupport.StartPostgres(t)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := pgFixtureConn(t, app, fx)
 	ddl := func(name string) string {
 		return `create table app.` + name + ` (id integer primary key, num numeric(38,10), big bigint, tstz timestamptz,
@@ -77,7 +78,7 @@ func TestGridCopyInsertReplayPostgres(t *testing.T) {
 		 (2, null, null, null, null, null, null, null, null),
 		 (3, 0, -9223372036854775808, '1970-01-01 00:00:00+00', false, '[]', '\x', '', E'tab\there\nnewline')`)
 	ds := app.DataStream(t)
-	page, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: conn.ID, Path: tableNodePath(t, app, conn.ID, "type_matrix")})
+	page, _, err := ds.Read(wirestream.ReadArgs{ConnectionID: conn.ID, Path: tableNodePath(t, app, conn.ID, "type_matrix")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +108,7 @@ func TestGridCopyInsertReplayPostgres(t *testing.T) {
 }
 
 func TestGridCopyInsertReplaySQLite(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	path := newSQLiteFile(t)
 	ddl := func(name string) string {
 		return `create table ` + name + ` (id integer primary key, n numeric, big integer, ts timestamp, flag boolean, js json, bin blob, txt text, uni text)`
@@ -120,7 +121,7 @@ func TestGridCopyInsertReplaySQLite(t *testing.T) {
 	conn := createConn(t, app, sqliteInput("types", path))
 	connect(t, app, conn.ID)
 	ds := app.DataStream(t)
-	page, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: conn.ID, Path: tableNodePath(t, app, conn.ID, "type_matrix")})
+	page, _, err := ds.Read(wirestream.ReadArgs{ConnectionID: conn.ID, Path: tableNodePath(t, app, conn.ID, "type_matrix")})
 	if err != nil {
 		t.Fatal(err)
 	}

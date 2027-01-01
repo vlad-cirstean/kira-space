@@ -7,10 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/prompts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/prompts"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 const heldFile = `name: Sessions
@@ -27,8 +28,8 @@ masks:
 // A file with mask rules on a kind without masking, as sync or a hand edit delivers it, keeps MCP
 // off until the user decides.
 func TestConnectionHeldWithoutMasking(t *testing.T) {
-	app := flowharness.New(t)
-	dir := app.W.ConnectionFiles.Dir()
+	app := wireapp.New(t)
+	dir := app.ConfigDir("connections")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +38,9 @@ func TestConnectionHeldWithoutMasking(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	app.W.ConnectionFiles.Reload()
+	if _, err := app.W.ConnectionConfig.View(); err != nil {
+		t.Fatal(err)
+	}
 
 	byFile := func(file string) model.ConnectionSummary {
 		t.Helper()
@@ -53,8 +56,16 @@ func TestConnectionHeldWithoutMasking(t *testing.T) {
 		t.Fatalf("no connection for %s", file)
 		return model.ConnectionSummary{}
 	}
+	listPrompts := func() []prompts.Routed {
+		t.Helper()
+		list, err := app.W.PromptsSvc.List()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return list
+	}
 	noticed := func(id string) bool {
-		for _, p := range app.W.Prompts.List() {
+		for _, p := range listPrompts() {
 			if p.Kind == prompts.KindMcpHeld && p.Ref == id {
 				return true
 			}
@@ -81,15 +92,26 @@ func TestConnectionHeldWithoutMasking(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.Contract(t, scenario, "ConnectionsService.List", list, flowharness.Mask("createdAt", "updatedAt"))
+	app.Contract(t, scenario, "ConnectionsService.List", list, flowtest.Mask("createdAt", "updatedAt"))
 	var notices []prompts.Routed
-	for _, p := range app.W.Prompts.List() {
+	for _, p := range listPrompts() {
 		if p.Kind == prompts.KindMcpHeld {
 			notices = append(notices, p)
 		}
 	}
 	slices.SortFunc(notices, func(a, b prompts.Routed) int { return strings.Compare(a.Ref, b.Ref) })
-	app.Contract(t, scenario, "PromptsService.List", notices, flowharness.Mask("createdAt"))
+	// The app has a window, so the notices are routed to it; the recording has no target.
+	window, err := app.W.PromptsSvc.MainWindow()
+	if err != nil || window == "" {
+		t.Fatalf("MainWindow = %q, %v", window, err)
+	}
+	for i := range notices {
+		if notices[i].Target != window {
+			t.Fatalf("notice target = %q, want the main window %q", notices[i].Target, window)
+		}
+		notices[i].Target = ""
+	}
+	app.Contract(t, scenario, "PromptsService.List", notices, flowtest.Mask("createdAt"))
 
 	args := bridge.ConnectionsIDArgs{ID: keep.ID}
 	app.Contract(t, scenario, "args:ConnectionsService.DismissMcpNotice", args)

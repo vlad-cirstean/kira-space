@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/queryplan"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/queryplan"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -100,7 +100,7 @@ func TestConsoleExplainRefusals(t *testing.T) {
 
 func TestConsoleExplainPostgres(t *testing.T) {
 	in := startPostgres(t)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := createConn(t, app, in)
 	if st := connect(t, app, conn.ID); st.Status != "connected" {
 		t.Fatalf("connect = %+v", st)

@@ -8,15 +8,17 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // stalePassword stands in for a rotated-away secret.
 const stalePassword = "stale-password-0e4"
 
 // connectState connects id and returns its state; a refused connect reads "error".
-func connectState(t *testing.T, app *flowharness.App, id string) string {
+func connectState(t *testing.T, app *wireapp.App, id string) string {
 	t.Helper()
 	st, err := app.W.Connections.Connect(bridge.ConnectionsIDArgs{ID: id})
 	if err != nil {
@@ -48,10 +50,10 @@ func leaks(t *testing.T, root, secret string) []string {
 // J-CONN-001 (contract paste-credentials): a pasted `.env` block becomes one UpdateCredentials
 // call; the file never holds the password, and a relaunch reconnects.
 func TestPasteCredentialsSurviveRestart(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)
 	in := startPgInput(fx)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 
 	stale := in
 	stale.Password = new(stalePassword)
@@ -65,7 +67,7 @@ func TestPasteCredentialsSurviveRestart(t *testing.T) {
 		"env": env, "username": *in.Username, "password": *in.Password,
 	})
 	args := bridge.ConnectionsCredentialsArgs{ID: conn.ID, Username: in.Username, Password: in.Password}
-	app.Contract(t, "paste-credentials", "args:ConnectionsService.UpdateCredentials", args, flowharness.Mask("id"))
+	app.Contract(t, "paste-credentials", "args:ConnectionsService.UpdateCredentials", args, flowtest.Mask("id"))
 	if err := app.W.Connections.UpdateCredentials(args); err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +75,7 @@ func TestPasteCredentialsSurviveRestart(t *testing.T) {
 		t.Fatalf("connect after the paste = %s, want connected", got)
 	}
 
-	file := filepath.Join(app.W.ConnectionFiles.Dir(), conn.File)
+	file := filepath.Join(app.ConfigDir("connections"), conn.File)
 	if b, err := os.ReadFile(file); err != nil || bytes.Contains(b, []byte(*in.Password)) || bytes.Contains(b, []byte(stalePassword)) {
 		t.Fatalf("connection file (%v) holds a password:\n%s", err, b)
 	}
@@ -93,10 +95,10 @@ func TestPasteCredentialsSurviveRestart(t *testing.T) {
 // J-CONN-002: a duplicate owns its password; rotating the copy's secret leaves the original
 // connecting.
 func TestDuplicateRotatesIndependently(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)
 	in := startPgInput(fx)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 
 	conn := createConn(t, app, in)
 	dup, err := app.W.Connections.Duplicate(bridge.ConnectionsIDArgs{ID: conn.ID})

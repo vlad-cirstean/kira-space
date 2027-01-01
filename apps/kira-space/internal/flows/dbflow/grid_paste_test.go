@@ -3,8 +3,7 @@ package dbflow
 import (
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 )
 
 // J-GRID-013, J-GRID-035 (OQ-GRID-1): the ops a pasted TSV block stages; contract
@@ -23,7 +22,7 @@ func TestGridPasteNullAndEmpty(t *testing.T) {
 		guarded(upd(vals("tenant_id", "2", "entity_id", "1"), vals("name", nil)), vals("name", "tenant 2 / entity 1")),
 		ins(vals("tenant_id", "3", "entity_id", "3", "name", nil)),
 	}
-	app.Contract(t, "studio-grid-paste", "mutate:ops", flowharness.MutateWire(conn.ID, cp, ops), contractMask)
+	app.Contract(t, "studio-grid-paste", "mutate:ops", mutateWire(conn.ID, cp, ops), contractMask)
 	if _, err := ds.Mutate(conn.ID, cp, ops); err != nil {
 		t.Fatal(err)
 	}

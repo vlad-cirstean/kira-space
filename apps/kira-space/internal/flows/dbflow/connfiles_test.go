@@ -10,13 +10,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connfiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -26,7 +27,7 @@ const (
 )
 
 // connectionNamed returns the listed connection with id.
-func connectionNamed(t *testing.T, app *flowharness.App, id string) (model.ConnectionSummary, bool) {
+func connectionNamed(t *testing.T, app *wireapp.App, id string) (model.ConnectionSummary, bool) {
 	t.Helper()
 	list, err := app.W.Connections.List()
 	if err != nil {
@@ -40,7 +41,7 @@ func connectionNamed(t *testing.T, app *flowharness.App, id string) (model.Conne
 	return model.ConnectionSummary{}, false
 }
 
-func fileProblem(t *testing.T, app *flowharness.App, file string) *configfs.ViewProblem {
+func fileProblem(t *testing.T, app *wireapp.App, file string) *configfs.ViewProblem {
 	t.Helper()
 	v, err := app.W.ConnectionConfig.View()
 	if err != nil {
@@ -56,20 +57,20 @@ func fileProblem(t *testing.T, app *flowharness.App, file string) *configfs.View
 
 // Contract connection-files, read by tests/ui/connection-files.spec.ts: a connection is a file.
 func TestConnectionConfigFile(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	const sc = "connection-files"
 	cfg := app.W.ConnectionConfig
-	paths := flowharness.Replace(app.SpaceHome, "<home>")
+	paths := flowtest.Replace(app.SpaceHome, "<home>")
 	dbPath := newSQLiteFile(t)
-	times := flowharness.Mask("createdAt", "updatedAt")
-	dbFile := flowharness.Replace(dbPath, "<db>")
+	times := flowtest.Mask("createdAt", "updatedAt")
+	dbFile := flowtest.Replace(dbPath, "<db>")
 
 	// 1. Creating a connection writes its file.
 	conn := createConn(t, app, sqliteInput("Local", dbPath))
 	if conn.File != "local.yaml" {
 		t.Fatalf("file = %q, want local.yaml", conn.File)
 	}
-	file := filepath.Join(app.W.ConnectionFiles.Dir(), conn.File)
+	file := filepath.Join(app.ConfigDir("connections"), conn.File)
 	if _, err := fileservice.Host().Stat(file); err != nil {
 		t.Fatalf("connection file missing: %v", err)
 	}
@@ -184,7 +185,7 @@ func TestConnectionConfigFile(t *testing.T) {
 	if err != nil || bin.Editable || bin.Text != "" || bin.Problem == nil || !bin.LastGood || bin.Hash == "" {
 		t.Fatalf("File on non-UTF-8 = %+v (%v), want read-only, no text, a problem, last good and a hash", bin, err)
 	}
-	app.Contract(t, sc, "ConnectionConfigService.File#nonUtf8", bin, paths, flowharness.Mask("hash"))
+	app.Contract(t, sc, "ConnectionConfigService.File#nonUtf8", bin, paths, flowtest.Mask("hash"))
 	if err := fileservice.Host().WriteFile(file, []byte(renamed), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +195,7 @@ func TestConnectionConfigFile(t *testing.T) {
 	if err != nil || dup.File != "local-copy.yaml" {
 		t.Fatalf("Duplicate = %+v (%v), want local-copy.yaml", dup, err)
 	}
-	if err := fileservice.Host().Remove(filepath.Join(app.W.ConnectionFiles.Dir(), dup.File)); err != nil {
+	if err := fileservice.Host().Remove(filepath.Join(app.ConfigDir("connections"), dup.File)); err != nil {
 		t.Fatal(err)
 	}
 	testx.WaitUntil(t, waitFor, func() bool { _, ok := connectionNamed(t, app, dup.ID); return !ok })
@@ -207,9 +208,9 @@ func TestConnectionConfigFile(t *testing.T) {
 }
 
 func TestConnectionFileSkyColor(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := createConn(t, app, sqliteInput("Sky", newSQLiteFile(t)))
-	file := filepath.Join(app.W.ConnectionFiles.Dir(), conn.File)
+	file := filepath.Join(app.ConfigDir("connections"), conn.File)
 	text, err := fileservice.Host().ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
@@ -233,10 +234,10 @@ func TestConnectionFileSkyColor(t *testing.T) {
 // Contract connection-files-removed-kind, read by tests/ui/connection-files.spec.ts: a dropped kind
 // loads as a file problem.
 func TestConnectionRemovedKindFile(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	const sc = "connection-files-removed-kind"
 	const name = "logs.yaml"
-	file := filepath.Join(app.W.ConnectionFiles.Dir(), name)
+	file := filepath.Join(app.ConfigDir("connections"), name)
 	text := "name: Logs\nkind: kibana\ncolor: blue\nhost: 127.0.0.1\nport: 5601\n"
 	if err := fileservice.Host().WriteFile(file, []byte(text), 0o644); err != nil {
 		t.Fatal(err)
@@ -253,7 +254,7 @@ func TestConnectionRemovedKindFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.Contract(t, sc, "ConnectionConfigService.View", view, flowharness.Replace(app.SpaceHome, "<home>"))
+	app.Contract(t, sc, "ConnectionConfigService.View", view, flowtest.Replace(app.SpaceHome, "<home>"))
 	if err := app.W.ConnectionConfig.DeleteFile(bridge.ConnectionFileArgs{File: name}); err != nil {
 		t.Fatalf("DeleteFile: %v", err)
 	}
@@ -265,7 +266,7 @@ func TestConnectionRemovedKindFile(t *testing.T) {
 // Contract connection-secrets, read by tests/ui/studio/secrets.spec.ts: only Reveal returns a
 // secret.
 func TestConnectionSecrets(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	const sc = "connection-secrets"
 	cfg := app.W.ConnectionConfig
 	in := sqliteInput("Pg", "")
@@ -274,7 +275,7 @@ func TestConnectionSecrets(t *testing.T) {
 	in.Password = new(fileSecret)
 	conn := createConn(t, app, in)
 
-	file := filepath.Join(app.W.ConnectionFiles.Dir(), conn.File)
+	file := filepath.Join(app.ConfigDir("connections"), conn.File)
 	b, err := fileservice.Host().ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
@@ -291,7 +292,7 @@ func TestConnectionSecrets(t *testing.T) {
 	if len(view.Secrets) != 1 || view.Secrets[0] != want {
 		t.Fatalf("secrets = %+v, want %+v", view.Secrets, want)
 	}
-	app.Contract(t, sc, "ConnectionConfigService.View", view, flowharness.Replace(app.SpaceHome, "<home>"))
+	app.Contract(t, sc, "ConnectionConfigService.View", view, flowtest.Replace(app.SpaceHome, "<home>"))
 	if j, _ := json.Marshal(view); strings.Contains(string(j), fileSecret) {
 		t.Fatal("View carries the secret value")
 	}
@@ -315,9 +316,7 @@ func TestConnectionSecrets(t *testing.T) {
 		t.Fatalf("Reveal after SetSecret = %+v, want rotated", r)
 	}
 
-	if err := app.W.ConnectionFiles.DeleteSecret(connfiles.KindPassword, "pg.password"); err != nil {
-		t.Fatal(err)
-	}
+	dropSecret(t, app, "pg.password")
 	view, err = cfg.View()
 	if err != nil {
 		t.Fatal(err)
@@ -325,7 +324,7 @@ func TestConnectionSecrets(t *testing.T) {
 	if len(view.Secrets) != 1 || view.Secrets[0].Set || !view.Secrets[0].Referenced {
 		t.Fatalf("secrets after delete = %+v, want pg.password unset but referenced", view.Secrets)
 	}
-	app.Contract(t, sc, "ConnectionConfigService.View#unset", view, flowharness.Replace(app.SpaceHome, "<home>"))
+	app.Contract(t, sc, "ConnectionConfigService.View#unset", view, flowtest.Replace(app.SpaceHome, "<home>"))
 	st, err := app.W.Connections.Connect(bridge.ConnectionsIDArgs{ID: conn.ID})
 	if err == nil && (st.Status != "error" || st.Error == nil || !strings.Contains(*st.Error, "pg.password")) {
 		t.Fatalf("Connect with an unset secret = %+v, want an error state naming pg.password", st)
@@ -341,7 +340,7 @@ func TestConnectionSecrets(t *testing.T) {
 
 // A duplicate owns its secret; the name outlives a file rename, so duplicating never overwrites it.
 func TestConnectionDuplicateKeepsRenamedFileSecret(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	in := sqliteInput("Pg", "")
 	in.Kind, in.Database = "postgres", new("app")
 	in.Host, in.Port, in.Username = new("127.0.0.1"), new(5432), new("kira")
@@ -370,7 +369,7 @@ func TestConnectionDuplicateKeepsRenamedFileSecret(t *testing.T) {
 	if got := password(dup.ID); got != "staging" {
 		t.Errorf("duplicate password = %q, want staging", got)
 	}
-	dir := app.W.ConnectionFiles.Dir()
+	dir := app.ConfigDir("connections")
 	if err := fileservice.Host().Rename(filepath.Join(dir, dup.File), filepath.Join(dir, "staging.yaml"), fileservice.RenameOptions{}); err != nil {
 		t.Fatal(err)
 	}

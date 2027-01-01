@@ -8,13 +8,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	mongodriver "go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
 const documentScenario = "studio-document"
@@ -31,7 +33,7 @@ func mongoSecondClient(t *testing.T, fx *testsupport.MongoFixture) *mongodriver.
 
 // keepDate stops the contract's timestamp mask rewriting the ISODate in the shell text; the UI half
 // swaps the space back for T.
-var keepDate = flowharness.Replace("1960-05-04T03:02:01.000Z", "1960-05-04 03:02:01.000Z")
+var keepDate = flowtest.Replace("1960-05-04T03:02:01.000Z", "1960-05-04 03:02:01.000Z")
 
 func docOp(id, body string) model.MutationRowOp {
 	return upd(vals("_id", id), vals("$document", body))
@@ -40,7 +42,7 @@ func docOp(id, body string) model.MutationRowOp {
 // Editing a rich-BSON document keeps each type and field order; an edited _id or a document changed
 // meanwhile is refused until confirmed.
 func TestDocumentEditKeepsTypesAndGuards(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartMongo(t)
 	second := mongoSecondClient(t, fx)
 	ctx := context.Background()
@@ -64,13 +66,13 @@ func TestDocumentEditKeepsTypesAndGuards(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := createConn(t, app, inputFromConfig(fx.Config))
 	connect(t, app, conn.ID)
 	tp := tableNodePath(t, app, conn.ID, "doc_edit")
 	ds := app.DataStream(t)
 
-	p, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: conn.ID, Path: tp})
+	p, _, err := ds.Read(wirestream.ReadArgs{ConnectionID: conn.ID, Path: tp})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +80,7 @@ func TestDocumentEditKeepsTypesAndGuards(t *testing.T) {
 		t.Fatalf("read = %s with %d rows", p.Kind, len(p.Rows))
 	}
 	id, loaded := p.Rows[0][0].(string), p.Rows[0][1].(string)
-	app.Contract(t, documentScenario, "read:row", map[string]any{"id": id, "body": loaded}, flowharness.Mask())
+	app.Contract(t, documentScenario, "read:row", map[string]any{"id": id, "body": loaded}, flowtest.Mask())
 	if !strings.Contains(loaded, `"$oid":"65f000000000000000000001"`) {
 		t.Fatalf("body %q does not hold the seeded _id", loaded)
 	}
@@ -92,7 +94,7 @@ func TestDocumentEditKeepsTypesAndGuards(t *testing.T) {
 		return op
 	}
 	ops := []model.MutationRowOp{guard(docOp(id, edited))}
-	app.Contract(t, documentScenario, "mutate:ops", flowharness.MutateWire(conn.ID, tp, ops), contractMask, keepDate)
+	app.Contract(t, documentScenario, "mutate:ops", mutateWire(conn.ID, tp, ops), contractMask, keepDate)
 	if n, err := ds.Mutate(conn.ID, tp, ops); err != nil || n != 1 {
 		t.Fatalf("Mutate = %d, %v", n, err)
 	}
@@ -106,13 +108,13 @@ func TestDocumentEditKeepsTypesAndGuards(t *testing.T) {
 
 	idEdit := strings.Replace(edited, `ObjectId("65f000000000000000000001")`, `ObjectId("000000000000000000000001")`, 1)
 	idEditOps := []model.MutationRowOp{guard(docOp(id, idEdit))}
-	app.Contract(t, documentScenario, "mutate:idEdit-ops", flowharness.MutateWire(conn.ID, tp, idEditOps), contractMask, keepDate)
+	app.Contract(t, documentScenario, "mutate:idEdit-ops", mutateWire(conn.ID, tp, idEditOps), contractMask, keepDate)
 	_, err = ds.Mutate(conn.ID, tp, idEditOps)
-	var derr *flowharness.DataError
+	var derr *wirestream.DataError
 	if !errors.As(err, &derr) || !strings.Contains(derr.Message, "_id") {
 		t.Fatalf("_id edit = %v, want a refusal naming _id", err)
 	}
-	app.Contract(t, documentScenario, "mutate:idEditError", derr, contractMask, flowharness.Mask("message"))
+	app.Contract(t, documentScenario, "mutate:idEditError", derr, contractMask, flowtest.Mask("message"))
 	if n, _ := coll.CountDocuments(ctx, bson.D{}); n != 1 {
 		t.Fatalf("%d documents after the refused _id edit, want 1", n)
 	}
@@ -127,12 +129,12 @@ func TestDocumentEditKeepsTypesAndGuards(t *testing.T) {
 	}
 	mine := shellBody("mine")
 	conflictOps := []model.MutationRowOp{guard(docOp(id, mine))}
-	app.Contract(t, documentScenario, "mutate:guarded-ops", flowharness.MutateWire(conn.ID, tp, conflictOps), contractMask, keepDate)
+	app.Contract(t, documentScenario, "mutate:guarded-ops", mutateWire(conn.ID, tp, conflictOps), contractMask, keepDate)
 	_, err = ds.Mutate(conn.ID, tp, conflictOps)
 	if !errors.As(err, &derr) || derr.Code != "E_CONFLICT" {
 		t.Fatalf("guarded replace of a changed document = %v, want E_CONFLICT", err)
 	}
-	app.Contract(t, documentScenario, "mutate:conflict", derr, contractMask, flowharness.Mask("message"))
+	app.Contract(t, documentScenario, "mutate:conflict", derr, contractMask, flowtest.Mask("message"))
 	if err := coll.FindOne(ctx, bson.D{{Key: "_id", Value: oid}}).Decode(&got); err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +145,7 @@ func TestDocumentEditKeepsTypesAndGuards(t *testing.T) {
 		t.Fatalf("name = %q after the refused replace, want it unchanged", v)
 	}
 	// Confirmed overwrite: the same replace without the guard lands.
-	app.Contract(t, documentScenario, "mutate:overwrite-ops", flowharness.MutateWire(conn.ID, tp, []model.MutationRowOp{docOp(id, mine)}), contractMask, keepDate)
+	app.Contract(t, documentScenario, "mutate:overwrite-ops", mutateWire(conn.ID, tp, []model.MutationRowOp{docOp(id, mine)}), contractMask, keepDate)
 	if _, err := ds.Mutate(conn.ID, tp, []model.MutationRowOp{docOp(id, mine)}); err != nil {
 		t.Fatal(err)
 	}
@@ -215,7 +217,7 @@ func field(d bson.D, name string) any {
 // A projected read carries only projected fields, so a copy cannot leak a hidden one; a 4 MiB
 // document reads in full and saves.
 func TestDocumentProjectionAndLargeDocument(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartMongo(t)
 	second := mongoSecondClient(t, fx)
 	ctx := context.Background()
@@ -228,13 +230,13 @@ func TestDocumentProjectionAndLargeDocument(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := createConn(t, app, inputFromConfig(fx.Config))
 	connect(t, app, conn.ID)
 	tp := tableNodePath(t, app, conn.ID, "doc_projection")
 	ds := app.DataStream(t)
 
-	p, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: conn.ID, Path: tp, Projection: []string{"a", "nested.k"}})
+	p, _, err := ds.Read(wirestream.ReadArgs{ConnectionID: conn.ID, Path: tp, Projection: []string{"a", "nested.k"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -251,7 +253,7 @@ func TestDocumentProjectionAndLargeDocument(t *testing.T) {
 		t.Fatalf("projected body %q lost a projected field", p.Rows[0][1])
 	}
 
-	full, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: conn.ID, Path: tp})
+	full, _, err := ds.Read(wirestream.ReadArgs{ConnectionID: conn.ID, Path: tp})
 	if err != nil {
 		t.Fatal(err)
 	}

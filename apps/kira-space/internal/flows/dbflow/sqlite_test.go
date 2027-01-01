@@ -9,20 +9,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/configfs"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 // journey drives one connection kind through its whole life: create to restart.
 type journey struct {
 	t         *testing.T
-	app       *flowharness.App
+	app       *wireapp.App
 	input     connections.Input
 	table     string // table name as the tree shows it
 	readSQL   string // returns rows from the table
@@ -62,7 +60,7 @@ func (j *journey) run() {
 	if len(pages) != 1 {
 		t.Fatalf("Execute returned %d pages, want 1", len(pages))
 	}
-	if tab, ok := pages[0].(page.TabularPage); !ok || tab.RowCount != j.rows {
+	if tab := pages[0]; tab.Kind != "tabular" || tab.RowCount != j.rows {
 		t.Fatalf("Execute page = %#v, want a tabular page with %d rows", pages[0], j.rows)
 	}
 
@@ -310,10 +308,19 @@ func (j *journey) manage(conn model.ConnectionSummary) {
 		t.Fatalf("Duplicate = %+v (%v)", dup, err)
 	}
 	renamed := j.input.Name + " renamed"
-	if err := app.W.ConnectionFiles.Patch(conn.ID,
-		configfs.NodeSet{Path: []string{"name"}, Value: renamed},
-		configfs.NodeSet{Path: []string{"color"}, Value: "green"},
-	); err != nil {
+	// The edit the connection dialog makes.
+	file, err := app.W.ConnectionConfig.File(bridge.ConnectionFileArgs{File: conn.File})
+	if err != nil {
+		t.Fatalf("Patch: %v", err)
+	}
+	form, err := app.W.ConnectionConfig.Form(bridge.ConnectionFormArgs{File: conn.File, Text: file.Text, Edits: []configfs.Edit{
+		{Path: []string{"name"}, Value: renamed},
+		{Path: []string{"color"}, Value: "green"},
+	}})
+	if err != nil || form.Problem != nil {
+		t.Fatalf("Patch: %+v, %v", form, err)
+	}
+	if _, err := app.W.ConnectionConfig.SaveFile(bridge.ConnectionSaveFileArgs{File: conn.File, Text: form.Text, BaseHash: file.Hash}); err != nil {
 		t.Fatalf("Patch: %v", err)
 	}
 	updated, err := app.W.Connections.List()
@@ -368,7 +375,7 @@ func (j *journey) snapshot(connID string) persisted {
 }
 
 func TestSQLiteJourney(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	path := newSQLiteFile(t)
 	bad := sqliteInput("missing", path+".missing")
 	j := &journey{t: t, app: app, input: sqliteInput("fixture", path), table: "users", readSQL: "select id, name, email from users order by id", rows: 3, bad: &bad}
@@ -376,7 +383,7 @@ func TestSQLiteJourney(t *testing.T) {
 }
 
 func TestSecretsStatusAndReveal(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	status, err := app.W.Connections.SecretsStatus()
 	if err != nil || !status.Available || !status.InsecureFallback || status.Backend != "basic_text" {
 		t.Fatalf("SecretsStatus = %+v (%v), want the insecure basic_text fallback", status, err)
@@ -431,14 +438,12 @@ func TestSecretsStatusAndReveal(t *testing.T) {
 	wantPassword("a value replaces it", "rotated")
 	app.Restart()
 	wantPassword("after a relaunch", "rotated")
-	if err := app.W.ConnectionFiles.DeleteSecret(connfiles.KindPassword, "pg.password"); err != nil {
-		t.Fatal(err)
-	}
+	dropSecret(t, app, "pg.password")
 	wantPassword("a removed secret reveals nothing", "")
 }
 
 func TestSchemaDDLSetGet(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn, err := app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
 		Name: "ddl", Kind: "sqlite", Color: "teal", Mode: "fields", Database: new(filepath.Join(t.TempDir(), "d.db")), Options: map[string]any{},
 		McpReadMode: "allow", McpWriteMode: "prompt", McpDdlMode: "deny",

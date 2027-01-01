@@ -8,7 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
 )
 
 // hostileCells is the clipboard table's `name` column: formula starters, control characters,
@@ -59,7 +60,7 @@ func jsonString(t *testing.T, v any) string {
 // J-GRID-010 / J-GRID-011 (contract studio-grid-clipboard): the engine returns every hostile value
 // byte-for-byte; the contract holds the grid's clipboard text.
 func TestGridClipboardBytesContract(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	path := filepath.Join(t.TempDir(), "clip.db")
 	sqliteExec(t, path, `create table composite_pk (tenant_id integer not null, entity_id integer not null, name text, primary key (tenant_id, entity_id))`)
 	for i, v := range hostileCells {
@@ -73,7 +74,7 @@ func TestGridClipboardBytesContract(t *testing.T) {
 	connect(t, app, conn.ID)
 	ds := app.DataStream(t)
 	tp := tableNodePath(t, app, conn.ID, "composite_pk")
-	page, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: conn.ID, Path: tp})
+	page, _, err := ds.Read(wirestream.ReadArgs{ConnectionID: conn.ID, Path: tp})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +107,7 @@ func TestGridClipboardBytesContract(t *testing.T) {
 // J-GRID-036 (OQ-GRID-2): a cell over the 64 KiB display cap comes back clipped and flagged, so the
 // grid can say a copy is shortened.
 func TestGridReadFlagsClippedCell(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	path := filepath.Join(t.TempDir(), "clip.db")
 	sqliteExec(t, path, `create table big (id integer primary key, body text)`)
 	sqliteExecArgs(t, path, `insert into big values (1, ?)`, strings.Repeat("x", 100*1024))
@@ -114,7 +115,7 @@ func TestGridReadFlagsClippedCell(t *testing.T) {
 	conn := createConn(t, app, sqliteInput("big", path))
 	connect(t, app, conn.ID)
 	ds := app.DataStream(t)
-	page, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: conn.ID, Path: tableNodePath(t, app, conn.ID, "big")})
+	page, _, err := ds.Read(wirestream.ReadArgs{ConnectionID: conn.ID, Path: tableNodePath(t, app, conn.ID, "big")})
 	if err != nil {
 		t.Fatal(err)
 	}

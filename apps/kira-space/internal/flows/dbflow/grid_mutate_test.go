@@ -6,8 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 const gridMutateScenario = "studio-grid-mutate"
@@ -28,9 +29,9 @@ func del(key model.RowValues) model.MutationRowOp {
 	return model.MutationRowOp{Kind: "delete", Key: key}
 }
 
-func readRows(t *testing.T, ds *flowharness.DataStream, connID, path string) [][]any {
+func readRows(t *testing.T, ds *wirestream.DataStream, connID, path string) [][]any {
 	t.Helper()
-	p, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: connID, Path: path, Sort: nil})
+	p, _, err := ds.Read(wirestream.ReadArgs{ConnectionID: connID, Path: path, Sort: nil})
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}
@@ -44,7 +45,7 @@ func wantRows(t *testing.T, label string, got, want [][]any) {
 	}
 }
 
-var contractMask = flowharness.Mask("opId", "tabId", "connectionId", "path")
+var contractMask = flowtest.Mask("opId", "tabId", "connectionId", "path")
 
 // J-GRID-020 (+ J-GRID-022, J-GRID-025, J-BC-051): a change set on a quoted table, proved by
 // another client.
@@ -66,7 +67,7 @@ func TestGridMutateChangeSet(t *testing.T) {
 		ins(vals("id", "4", "select", "ins", "ünï", "7", "note", multi)),
 		del(vals("id", "2")),
 	}
-	app.Contract(t, gridMutateScenario, "mutate:ops", flowharness.MutateWire(conn.ID, tp, ops), contractMask)
+	app.Contract(t, gridMutateScenario, "mutate:ops", mutateWire(conn.ID, tp, ops), contractMask)
 
 	stmts, err := ds.Preview(conn.ID, tp, ops)
 	if err != nil {
@@ -94,11 +95,11 @@ func TestGridMutateChangeSet(t *testing.T) {
 		ins(vals("id", "3", "select", "dup")),
 	}
 	_, err = ds.Mutate(conn.ID, tp, bad)
-	var derr *flowharness.DataError
+	var derr *wirestream.DataError
 	if !errors.As(err, &derr) {
 		t.Fatalf("Mutate of a violating plan = %v, want a wire error", err)
 	}
-	app.Contract(t, gridMutateScenario, "mutate:error", derr, contractMask, flowharness.Mask("message"))
+	app.Contract(t, gridMutateScenario, "mutate:error", derr, contractMask, flowtest.Mask("message"))
 	wantRows(t, "second client after failed plan", sqliteRows(t, path, `select id, "select", "ünï", note from "we""ird t" order by id`), want)
 
 	n, err = ds.Mutate(conn.ID, tableNodePath(t, app, conn.ID, "comp"), []model.MutationRowOp{
@@ -127,7 +128,7 @@ func TestGridMutateChangeSet(t *testing.T) {
 		guarded(upd(vals("id", "9"), vals("select", `x'y"z`, "ünï", nil)), vals("select", "again", "ünï", "3")),
 		ins(vals("id", "5", "select", "ins", "ünï", "7", "note", "typed note")),
 	}
-	app.Contract(t, gridMutateScenario, "mutate:typed-ops", flowharness.MutateWire(conn.ID, tp, typed), contractMask)
+	app.Contract(t, gridMutateScenario, "mutate:typed-ops", mutateWire(conn.ID, tp, typed), contractMask)
 	if n, err := ds.Mutate(conn.ID, tp, typed); err != nil || n != 2 {
 		t.Fatalf("typed Mutate = %d, %v", n, err)
 	}

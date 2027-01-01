@@ -11,9 +11,12 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -22,13 +25,13 @@ import (
 type pagingEngine struct {
 	name string
 	// setup returns a connected app, connection id, table path and a second-client exec.
-	setup func(t *testing.T) (app *flowharness.App, connID, path string, exec func(stmts ...string))
+	setup func(t *testing.T) (app *wireapp.App, connID, path string, exec func(stmts ...string))
 }
 
 func pagingEngines() []pagingEngine {
 	return []pagingEngine{
-		{"sqlite", func(t *testing.T) (*flowharness.App, string, string, func(...string)) {
-			app := flowharness.New(t)
+		{"sqlite", func(t *testing.T) (*wireapp.App, string, string, func(...string)) {
+			app := wireapp.New(t)
 			file := filepath.Join(t.TempDir(), "paging.db")
 			exec := func(s ...string) { sqliteExec(t, file, s...) }
 			exec(`create table items (id integer primary key, label text)`)
@@ -39,20 +42,20 @@ func pagingEngines() []pagingEngine {
 			connect(t, app, conn.ID)
 			return app, conn.ID, tableNodePath(t, app, conn.ID, "items"), exec
 		}},
-		{"postgres", func(t *testing.T) (*flowharness.App, string, string, func(...string)) {
-			flowharness.RequireDocker(t)
+		{"postgres", func(t *testing.T) (*wireapp.App, string, string, func(...string)) {
+			rig.RequireDocker(t)
 			fx := testsupport.StartPostgres(t)
 			exec := func(s ...string) { pgExec(t, fx.URI, s...) }
 			exec(`drop table if exists app.items`, `create table app.items (id int primary key, label text)`,
 				`insert into app.items select g, 'item ' || g from generate_series(1, 35) g`)
-			app := flowharness.New(t)
+			app := wireapp.New(t)
 			conn := pgFixtureConn(t, app, fx)
 			return app, conn.ID, tableNodePath(t, app, conn.ID, "items"), exec
 		}},
 	}
 }
 
-func pageIDs(t *testing.T, p flowharness.DataPage) []int {
+func pageIDs(t *testing.T, p wirestream.DataPage) []int {
 	t.Helper()
 	var ids []int
 	for _, r := range p.Rows {
@@ -65,9 +68,9 @@ func pageIDs(t *testing.T, p flowharness.DataPage) []int {
 	return ids
 }
 
-func readPage(t *testing.T, ds *flowharness.DataStream, connID, path string, size int, cur model.PageCursor) flowharness.DataPage {
+func readPage(t *testing.T, ds *wirestream.DataStream, connID, path string, size int, cur model.PageCursor) wirestream.DataPage {
 	t.Helper()
-	p, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: connID, Path: path, PageSize: size, Cursor: cur})
+	p, _, err := ds.Read(wirestream.ReadArgs{ConnectionID: connID, Path: path, PageSize: size, Cursor: cur})
 	if err != nil {
 		t.Fatalf("read %+v: %v", cur, err)
 	}
@@ -83,8 +86,8 @@ func TestGridPagingStableUnderSecondClientWrites(t *testing.T) {
 			tbl := qual(eng.name) + "items"
 
 			textSort := &model.SortSpec{Kind: "text", Text: "id"}
-			readText := func(cur model.PageCursor) flowharness.DataPage {
-				p, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: connID, Path: path, PageSize: 10, Sort: textSort, Cursor: cur})
+			readText := func(cur model.PageCursor) wirestream.DataPage {
+				p, _, err := ds.Read(wirestream.ReadArgs{ConnectionID: connID, Path: path, PageSize: 10, Sort: textSort, Cursor: cur})
 				if err != nil {
 					t.Fatalf("text-sort read %+v: %v", cur, err)
 				}
@@ -169,7 +172,7 @@ func TestGridPageTokenFingerprint(t *testing.T) {
 			ds := app.DataStream(t)
 			first := readPage(t, ds, connID, path, 10, model.PageCursor{Mode: "offset"})
 			token := model.PageCursor{Mode: "after", Token: first.NextToken}
-			other := map[string]flowharness.ReadArgs{
+			other := map[string]wirestream.ReadArgs{
 				"page size":  {PageSize: 100},
 				"filter":     {PageSize: 10, Filter: new("id > 3")},
 				"sort":       {PageSize: 10, Sort: &model.SortSpec{Kind: "structured", Terms: []model.SortTerm{{Column: "id", Direction: "asc"}}}},
@@ -178,7 +181,7 @@ func TestGridPageTokenFingerprint(t *testing.T) {
 			for name, args := range other {
 				args.ConnectionID, args.Path, args.Cursor = connID, path, token
 				_, _, err := ds.Read(args)
-				var derr *flowharness.DataError
+				var derr *wirestream.DataError
 				if !errors.As(err, &derr) || derr.Code != "E_QUERY" || !strings.Contains(derr.Message, "page") {
 					t.Fatalf("%s changed: err = %v, want E_QUERY naming the page", name, err)
 				}
@@ -187,8 +190,8 @@ func TestGridPageTokenFingerprint(t *testing.T) {
 			readPage(t, ds, connID, path, 10, token)
 
 			// Garbage is refused as malformed, never decoded into a position.
-			_, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: connID, Path: path, PageSize: 10, Cursor: model.PageCursor{Mode: "after", Token: "not-a-token"}})
-			var derr *flowharness.DataError
+			_, _, err := ds.Read(wirestream.ReadArgs{ConnectionID: connID, Path: path, PageSize: 10, Cursor: model.PageCursor{Mode: "after", Token: "not-a-token"}})
+			var derr *wirestream.DataError
 			if !errors.As(err, &derr) || derr.Code != "E_CONTRACT" {
 				t.Fatalf("garbage token: err = %v, want E_CONTRACT", err)
 			}
@@ -203,7 +206,7 @@ func TestGridPageTokenFingerprint(t *testing.T) {
 			}
 			connect(t, app, connID)
 			path = tableNodePath(t, app, connID, "items")
-			_, _, err = ds.Read(flowharness.ReadArgs{ConnectionID: connID, Path: path, PageSize: 10, Cursor: token})
+			_, _, err = ds.Read(wirestream.ReadArgs{ConnectionID: connID, Path: path, PageSize: 10, Cursor: token})
 			if !errors.As(err, &derr) || derr.Code != "E_QUERY" || !strings.Contains(derr.Message, "table key") {
 				t.Fatalf("token after the key changed: err = %v, want E_QUERY", err)
 			}
@@ -214,27 +217,27 @@ func TestGridPageTokenFingerprint(t *testing.T) {
 // J-BC-020: a replaced page click is cancelled with no leftover engine query; the last request
 // returns its page.
 func TestGridRapidPageClicksCancelSupersededReads(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)
 	pgExec(t, fx.URI, `drop table if exists app.items`, `create table app.items (id int primary key, label text)`,
 		`insert into app.items select g, 'item ' || g from generate_series(1, 35) g`)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := pgFixtureConn(t, app, fx)
 	path := tableNodePath(t, app, conn.ID, "items")
 	ds := app.DataStream(t)
 
 	slow := "pg_sleep(60) is not null"
-	var waits []func() (flowharness.DataPage, error)
+	var waits []func() (wirestream.DataPage, error)
 	var opIDs []string
 	for i := 0; i < 3; i++ {
-		id, wait := ds.ReadFire(flowharness.ReadArgs{ConnectionID: conn.ID, Path: path, PageSize: 10, Filter: &slow, Cursor: model.PageCursor{Mode: "offset", Offset: i * 10}})
+		id, wait := ds.ReadFire(wirestream.ReadArgs{ConnectionID: conn.ID, Path: path, PageSize: 10, Filter: &slow, Cursor: model.PageCursor{Mode: "offset", Offset: i * 10}})
 		opIDs, waits = append(opIDs, id), append(waits, wait)
 	}
 	const running = `select 1 from pg_stat_activity where state = 'active' and query like '%pg_sleep(60)%' and query not like '%pg_stat_activity%'`
 	testx.WaitUntil(t, 20*time.Second, func() bool { return len(pgRows(t, fx.URI, running)) > 0 })
 	for _, id := range opIDs {
-		if ok, err := app.W.Router.Cancel(ctx, id); err != nil || !ok {
-			t.Fatalf("Cancel(%s) = %v, %v", id, ok, err)
+		if res, err := app.Test.CancelOperation(ctx, testseam.CancelOperationArgs{OpID: id}); err != nil || !res.Found {
+			t.Fatalf("Cancel(%s) = %v, %v", id, res.Found, err)
 		}
 	}
 	for i, wait := range waits {
@@ -242,7 +245,7 @@ func TestGridRapidPageClicksCancelSupersededReads(t *testing.T) {
 		go func() { _, err := wait(); done <- err }()
 		select {
 		case err := <-done:
-			var derr *flowharness.DataError
+			var derr *wirestream.DataError
 			if !errors.As(err, &derr) || derr.Code != "E_CANCELLED" {
 				t.Fatalf("cancelled read %d: err = %v, want E_CANCELLED", i, err)
 			}

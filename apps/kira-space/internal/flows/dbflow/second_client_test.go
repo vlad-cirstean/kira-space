@@ -7,12 +7,12 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5"
-
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	coremodel "github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
 // Second clients: connections opened outside the app, so the far end proves a write, never app
@@ -130,7 +130,7 @@ func pgExec(t *testing.T, uri string, stmts ...string) {
 	}
 }
 
-func pgFixtureConn(t *testing.T, app *flowharness.App, fx *testsupport.PgFixture) model.ConnectionSummary {
+func pgFixtureConn(t *testing.T, app *wireapp.App, fx *testsupport.PgFixture) model.ConnectionSummary {
 	t.Helper()
 	in := startPgInput(fx)
 	c := createConn(t, app, in)
@@ -140,7 +140,7 @@ func pgFixtureConn(t *testing.T, app *flowharness.App, fx *testsupport.PgFixture
 	return c
 }
 
-func tableNodePath(t *testing.T, app *flowharness.App, connID, name string) string {
+func tableNodePath(t *testing.T, app *wireapp.App, connID, name string) string {
 	t.Helper()
 	var found string
 	var walk func(path string, depth int)
@@ -186,10 +186,11 @@ func startPgInput(fx *testsupport.PgFixture) connections.Input {
 	return pgInputFor(fx.Config)
 }
 
-// pgInputFor is startPgInput for any resolved config, such as one re-pointed at a proxy.
-func pgInputFor(c model.ResolvedConnectionConfig) connections.Input { return inputFromConfig(c) }
+// pgInputFor is startPgInput for any resolved config, such as one re-pointed at a proxy. The config is the
+// core type: testsupport hands it out.
+func pgInputFor(c coremodel.ResolvedConnectionConfig) connections.Input { return inputFromConfig(c) }
 
-func inputFromConfig(c model.ResolvedConnectionConfig) connections.Input {
+func inputFromConfig(c coremodel.ResolvedConnectionConfig) connections.Input {
 	opts := map[string]any{}
 	for k, v := range c.Options {
 		opts[k] = v

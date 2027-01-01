@@ -5,9 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 func connOrder(t *testing.T, list []model.ConnectionSummary, want ...string) {
@@ -23,7 +24,7 @@ func connOrder(t *testing.T, list []model.ConnectionSummary, want ...string) {
 }
 
 func TestConnectionOrder(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	path := newSQLiteFile(t)
 	a := createConn(t, app, sqliteInput("a", path))
 	b := createConn(t, app, sqliteInput("b", path))
@@ -49,7 +50,7 @@ func TestConnectionOrder(t *testing.T) {
 
 	// Contract connection-order: tests/ui/connection-order.spec.ts drags and sends these args.
 	app.Contract(t, "connection-order", "args:ConnectionsService.Reorder", args)
-	app.Contract(t, "connection-order", "ConnectionsService.Reorder", got, flowharness.Mask("createdAt", "updatedAt"), flowharness.Replace(filepath.Dir(path), "<fixture>"))
+	app.Contract(t, "connection-order", "ConnectionsService.Reorder", got, flowtest.Mask("createdAt", "updatedAt"), flowtest.Replace(filepath.Dir(path), "<fixture>"))
 
 	if _, err := app.W.Connections.Reorder(bridge.ConnectionsReorderArgs{IDs: []string{a.ID, a.ID}}); err == nil {
 		t.Fatal("Reorder with a duplicate id succeeded")

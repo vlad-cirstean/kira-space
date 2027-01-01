@@ -5,20 +5,22 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 )
 
 // The first commit fails on a unique violation and changes nothing; after the fix the retry touches
 // exactly the intended rows once.
 func TestGridMutatePgKeysetRetry(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)
 	pgExec(t, fx.URI,
 		`drop table if exists app.keyset_retry`,
 		`create table app.keyset_retry (id int primary key, n int not null, tag text unique)`,
 		`insert into app.keyset_retry select g, 0, 't' || g from generate_series(1, 2000) g`)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := pgFixtureConn(t, app, fx)
 	tp := tableNodePath(t, app, conn.ID, "keyset_retry")
 	ds := app.DataStream(t)
@@ -26,7 +28,7 @@ func TestGridMutatePgKeysetRetry(t *testing.T) {
 	// Page by keyset cursor and stage an update for every multiple of 400, which sit on different
 	// pages.
 	var stagedIDs []string
-	args := flowharness.ReadArgs{ConnectionID: conn.ID, Path: tp, PageSize: 100}
+	args := wirestream.ReadArgs{ConnectionID: conn.ID, Path: tp, PageSize: 100}
 	pages := 0
 	for {
 		p, _, err := ds.Read(args)

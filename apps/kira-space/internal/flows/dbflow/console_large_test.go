@@ -3,14 +3,12 @@ package dbflow
 import (
 	"errors"
 	"path/filepath"
-	"slices"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 )
 
 // backend half: a console result is bounded (rows, bytes, cell bytes) and a slow data op never
@@ -31,30 +29,30 @@ select i, hex(zeroblob(40000)) as body from n`)
 	if !p.PosTruncated {
 		t.Fatalf("page of %d rows is not reported truncated", p.RowCount)
 	}
-	if p.RowCount == 0 || p.RowCount > adapters.DefaultConsoleCap.Rows || p.RowCount >= 12000 {
-		t.Fatalf("RowCount = %d, want 0 < rows < 12000 and <= %d", p.RowCount, adapters.DefaultConsoleCap.Rows)
+	if p.RowCount == 0 || p.RowCount > consoleCapRows || p.RowCount >= 12000 {
+		t.Fatalf("RowCount = %d, want 0 < rows < 12000 and <= %d", p.RowCount, consoleCapRows)
 	}
 	t.Logf("capped page: %d rows", p.RowCount)
 	total := 0
 	for i, row := range p.Rows {
 		body, _ := row[1].(string)
-		if len(body) > page.MaxCellBytes {
-			t.Fatalf("row %d cell is %d bytes, want <= %d", i, len(body), page.MaxCellBytes)
+		if len(body) > maxCellBytes {
+			t.Fatalf("row %d cell is %d bytes, want <= %d", i, len(body), maxCellBytes)
 		}
 		if !p.Truncated[i] {
 			t.Fatalf("row %d: an 80,000-char cell is not flagged truncated", i)
 		}
 		total += len(body)
 	}
-	if total > adapters.DefaultConsoleCap.Bytes {
-		t.Fatalf("page holds %d cell bytes, want <= %d", total, adapters.DefaultConsoleCap.Bytes)
+	if total > consoleCapBytes {
+		t.Fatalf("page holds %d cell bytes, want <= %d", total, consoleCapBytes)
 	}
 }
 
 // A slow statement runs on its own op: a second connection's read still answers, Cancel reaches it,
 // the execute ends E_CANCELLED.
 func TestConsoleSlowQueryResponsiveAndCancellable(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	path := filepath.Join(t.TempDir(), "slow.db")
 	sqliteExec(t, path, "create table items (id integer primary key, label text)", "insert into items (label) values ('a'), ('b')")
 	slow := createConn(t, app, sqliteInput("slow", path))
@@ -67,7 +65,7 @@ func TestConsoleSlowQueryResponsiveAndCancellable(t *testing.T) {
 
 	read := make(chan error, 1)
 	go func() {
-		_, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: other.ID, Path: tableNodePath(t, app, other.ID, "items"), PageSize: 10})
+		_, _, err := ds.Read(wirestream.ReadArgs{ConnectionID: other.ID, Path: tableNodePath(t, app, other.ID, "items"), PageSize: 10})
 		read <- err
 	}()
 	select {
@@ -81,20 +79,20 @@ func TestConsoleSlowQueryResponsiveAndCancellable(t *testing.T) {
 
 	// The fire is async: Cancel before the op registers answers false, remembering the cancel.
 	deadline := time.Now().Add(5 * time.Second)
-	for !slices.ContainsFunc(app.W.Router.RunningOps(), func(o adapterhost.RunningOp) bool { return o.OpID == opID }) {
+	for !opRunning(t, app, opID) {
 		if time.Now().After(deadline) {
 			t.Fatal("slow statement never registered as a running op within 5s")
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	if ok, err := app.W.Router.Cancel(ctx, opID); err != nil || !ok {
-		t.Fatalf("Cancel(%s) = %v, %v", opID, ok, err)
+	if res, err := app.Test.CancelOperation(ctx, testseam.CancelOperationArgs{OpID: opID}); err != nil || !res.Found {
+		t.Fatalf("Cancel(%s) = %v, %v", opID, res.Found, err)
 	}
 	done := make(chan error, 1)
 	go func() { _, err := wait(); done <- err }()
 	select {
 	case err := <-done:
-		var derr *flowharness.DataError
+		var derr *wirestream.DataError
 		if !errors.As(err, &derr) || derr.Code != "E_CANCELLED" {
 			t.Fatalf("cancelled execute: err = %v, want E_CANCELLED", err)
 		}

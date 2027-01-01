@@ -8,12 +8,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/twmb/franz-go/pkg/kadm"
 	"github.com/twmb/franz-go/pkg/kgo"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
 const kafkaProduceScenario = "studio-kafka-produce"
@@ -70,9 +71,9 @@ func produceOp(key *string, body *string, headers string) model.MutationRowOp {
 // J-STR-011 (contract studio-kafka-produce): a composed message reaches the broker as written; bad
 // input is refused before it.
 func TestKafkaProduceKeepsHeadersKeysAndBodies(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartKafka(t)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := createConn(t, app, inputFromConfig(fx.Config))
 	if st := connect(t, app, conn.ID); st.Error != nil {
 		t.Fatalf("connect: %s", *st.Error)
@@ -88,7 +89,7 @@ func TestKafkaProduceKeepsHeadersKeysAndBodies(t *testing.T) {
 		produceOp(nil, &body, ""),
 		produceOp(&key, &empty, ""),
 	}
-	app.Contract(t, kafkaProduceScenario, "mutate:ops", flowharness.MutateWire(conn.ID, path, ops), contractMask)
+	app.Contract(t, kafkaProduceScenario, "mutate:ops", mutateWire(conn.ID, path, ops), contractMask)
 	if n, err := ds.Mutate(conn.ID, path, ops); err != nil || n != 3 {
 		t.Fatalf("produce = %d, %v; want 3 landed", n, err)
 	}
@@ -122,7 +123,7 @@ func TestKafkaProduceKeepsHeadersKeysAndBodies(t *testing.T) {
 		"header not string": produceOp(&key, &body, `{"a":1}`),
 	} {
 		_, err := ds.Mutate(conn.ID, path, []model.MutationRowOp{bad})
-		var derr *flowharness.DataError
+		var derr *wirestream.DataError
 		if !errors.As(err, &derr) {
 			t.Fatalf("%s: err = %v, want a refusal", name, err)
 		}
@@ -141,9 +142,9 @@ func TestKafkaProduceKeepsHeadersKeysAndBodies(t *testing.T) {
 // J-STR-011: a 5-message batch with an oversize 3rd lands 4 and names position 3; resending leaves
 // exactly 5.
 func TestKafkaProducePartialBatchAndResend(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartKafka(t)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := createConn(t, app, inputFromConfig(fx.Config))
 	if st := connect(t, app, conn.ID); st.Error != nil {
 		t.Fatalf("connect: %s", *st.Error)
@@ -160,7 +161,7 @@ func TestKafkaProducePartialBatchAndResend(t *testing.T) {
 		ops[i] = produceOp(&k, &bodies[i], "")
 	}
 	n, err := ds.Mutate(conn.ID, path, ops)
-	var derr *flowharness.DataError
+	var derr *wirestream.DataError
 	if !errors.As(err, &derr) {
 		t.Fatalf("batch with an oversized message = %d, %v; want a partial-produce error", n, err)
 	}
@@ -188,9 +189,9 @@ func TestKafkaProducePartialBatchAndResend(t *testing.T) {
 
 // J-STR-011: a read-only connection refuses a message and the broker sees no request.
 func TestKafkaProduceRefusedOnReadOnlyConnection(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartKafka(t)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	in := inputFromConfig(fx.Config)
 	in.ReadOnly = true
 	conn := createConn(t, app, in)
@@ -202,7 +203,7 @@ func TestKafkaProduceRefusedOnReadOnlyConnection(t *testing.T) {
 	path := kafkaTopic(t, fx, topic, 1)
 	body := "nope"
 	_, err := ds.Mutate(conn.ID, path, []model.MutationRowOp{produceOp(nil, &body, "")})
-	var derr *flowharness.DataError
+	var derr *wirestream.DataError
 	if !errors.As(err, &derr) {
 		t.Fatalf("produce on a read-only connection = %v, want a refusal", err)
 	}

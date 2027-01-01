@@ -10,17 +10,18 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 )
 
 func s3ObjectPath(bucket, key string) string {
-	return model.EncodePath([]model.PathSegment{{Kind: "bucket", Name: bucket}, {Kind: "object", Name: key}})
+	return nodePath("bucket", bucket, "object", key)
 }
 
-func s3FlowConn(t *testing.T, app *flowharness.App, fx *testsupport.S3Fixture, endpoint string) model.ConnectionSummary {
+func s3FlowConn(t *testing.T, app *wireapp.App, fx *testsupport.S3Fixture, endpoint string) model.ConnectionSummary {
 	t.Helper()
 	in := inputFromConfig(fx.Config)
 	in.URI = aws.String(*fx.Config.URI + "?endpoint=" + url.QueryEscape(endpoint))
@@ -42,9 +43,9 @@ func noPartials(t *testing.T, dir string) {
 // J-KV-013 download half: bytes equal the object, replace happens at the final rename, a hostile
 // key stays inside.
 func TestS3DownloadSafety(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartS3(t)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	const bucket = testsupport.S3MutableBucket
 	proxy := testsupport.StartPausableProxyTo(t, strings.TrimPrefix(fx.Endpoint, "http://"), fx.Config)
 	conn := s3FlowConn(t, app, fx, "http://"+proxy.Addr())
@@ -90,8 +91,8 @@ func TestS3DownloadSafety(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	if ok, err := app.W.Router.Cancel(ctx, opID); err != nil || !ok {
-		t.Fatalf("Cancel = %v, %v", ok, err)
+	if res, err := app.Test.CancelOperation(ctx, testseam.CancelOperationArgs{OpID: opID}); err != nil || !res.Found {
+		t.Fatalf("Cancel = %v, %v", res.Found, err)
 	}
 	proxy.Resume()
 	if _, err := wait(); err == nil {
@@ -141,9 +142,9 @@ func TestS3DownloadSafety(t *testing.T) {
 // J-KV-013 upload half: odd keys land verbatim, an existing key is refused, bad sources fail before
 // any request.
 func TestS3UploadKeysAndRefusals(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartS3(t)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	const bucket = testsupport.S3MutableBucket
 	conn := s3FlowConn(t, app, fx, fx.Endpoint)
 	ds := app.DataStream(t)

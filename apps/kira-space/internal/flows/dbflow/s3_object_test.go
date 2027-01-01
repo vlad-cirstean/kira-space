@@ -13,10 +13,12 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
-
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 func s3Put(t *testing.T, fx *testsupport.S3Fixture, bucket, key, body string, in *s3.PutObjectInput) string {
@@ -46,9 +48,9 @@ func s3Body(t *testing.T, fx *testsupport.S3Fixture, bucket, key string) string 
 // J-KV-012 (contract studio-s3-edit): a save keeps content type and metadata, versions, and refuses
 // a replaced object (OQ-KV-1).
 func TestS3EditKeepsMetadataAndRefusesChangedObject(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartS3(t)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	in := inputFromConfig(fx.Config)
 	// URI mode derives options from the URI query, so the LocalStack endpoint rides there.
 	in.URI = aws.String(*fx.Config.URI + "?endpoint=" + url.QueryEscape(fx.Endpoint))
@@ -65,7 +67,7 @@ func TestS3EditKeepsMetadataAndRefusesChangedObject(t *testing.T) {
 		Metadata: map[string]string{"owner": "kira"},
 	})
 	ops := []model.MutationRowOp{upd(vals("_key", "flow/edit.json", "$etag", etag), vals("$value", `{"a":2}`))}
-	app.Contract(t, "studio-s3-edit", "mutate:ops", flowharness.MutateWire(conn.ID, path, ops), contractMask, flowharness.Mask("$etag"))
+	app.Contract(t, "studio-s3-edit", "mutate:ops", mutateWire(conn.ID, path, ops), contractMask, flowtest.Mask("$etag"))
 	if _, err := ds.Mutate(conn.ID, path, ops); err != nil {
 		t.Fatal(err)
 	}
@@ -139,9 +141,9 @@ func aclDenyingProxy(t *testing.T, endpoint string) string {
 // Decision 6, J-KV-012: an unreadable ACL refuses the save with E_CONFLICT until confirmed (plus
 // $aclReset).
 func TestS3EditWarnsWhenACLUnreadable(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartS3(t)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	in := inputFromConfig(fx.Config)
 	in.URI = aws.String(*fx.Config.URI + "?endpoint=" + url.QueryEscape(aclDenyingProxy(t, fx.Endpoint)))
 	conn := createConn(t, app, in)
@@ -154,9 +156,9 @@ func TestS3EditWarnsWhenACLUnreadable(t *testing.T) {
 	etag := s3Put(t, fx, bucket, "flow/acl.txt", "old", nil)
 
 	guardedOps := []model.MutationRowOp{upd(vals("_key", "flow/acl.txt", "$etag", etag), vals("$value", "new"))}
-	app.Contract(t, "studio-s3-edit", "mutate:acl-guarded-ops", flowharness.MutateWire(conn.ID, path, guardedOps), contractMask, flowharness.Mask("$etag"))
+	app.Contract(t, "studio-s3-edit", "mutate:acl-guarded-ops", mutateWire(conn.ID, path, guardedOps), contractMask, flowtest.Mask("$etag"))
 	_, err := ds.Mutate(conn.ID, path, guardedOps)
-	var derr *flowharness.DataError
+	var derr *wirestream.DataError
 	if !errors.As(err, &derr) || derr.Code != "E_CONFLICT" {
 		t.Fatalf("save with an unreadable ACL = %v, want E_CONFLICT", err)
 	}
@@ -166,7 +168,7 @@ func TestS3EditWarnsWhenACLUnreadable(t *testing.T) {
 	}
 
 	confirmedOps := []model.MutationRowOp{upd(vals("_key", "flow/acl.txt", "$etag", etag, "$aclReset", "1"), vals("$value", "new"))}
-	app.Contract(t, "studio-s3-edit", "mutate:acl-confirmed-ops", flowharness.MutateWire(conn.ID, path, confirmedOps), contractMask, flowharness.Mask("$etag"))
+	app.Contract(t, "studio-s3-edit", "mutate:acl-confirmed-ops", mutateWire(conn.ID, path, confirmedOps), contractMask, flowtest.Mask("$etag"))
 	if _, err := ds.Mutate(conn.ID, path, confirmedOps); err != nil {
 		t.Fatalf("confirmed save: %v", err)
 	}

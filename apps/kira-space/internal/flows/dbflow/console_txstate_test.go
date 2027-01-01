@@ -5,9 +5,11 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adapters"
 )
 
 // One real server per engine; MySQL 8.4 has no such state, and TestConsoleMySQLTransactionEnds
@@ -22,7 +24,7 @@ type txStep struct {
 	failIndex int
 }
 
-func runTxSteps(t *testing.T, ds *flowharness.DataStream, connID string, steps []txStep) {
+func runTxSteps(t *testing.T, ds *wirestream.DataStream, connID string, steps []txStep) {
 	t.Helper()
 	for _, st := range steps {
 		_, tx, err := ds.ExecuteTx(connID, "", st.stmts...)
@@ -35,7 +37,7 @@ func runTxSteps(t *testing.T, ds *flowharness.DataStream, connID string, steps [
 			}
 			continue
 		}
-		var de *flowharness.DataError
+		var de *wirestream.DataError
 		if !errors.As(err, &de) {
 			t.Fatalf("%s: err = %v, want a data error", st.label, err)
 		}
@@ -53,10 +55,10 @@ func runTxSteps(t *testing.T, ds *flowharness.DataStream, connID string, steps [
 }
 
 func TestConsolePostgresTransactionState(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)
 	pgExec(t, fx.URI, `drop table if exists app.tx_state`, `create table app.tx_state (n int unique deferrable initially deferred)`)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := pgFixtureConn(t, app, fx)
 	ds := app.DataStream(t)
 	runTxSteps(t, ds, conn.ID, []txStep{
@@ -76,9 +78,9 @@ func TestConsolePostgresTransactionState(t *testing.T) {
 }
 
 func TestConsoleMariaDBTransactionState(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartMariadb(t)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := createConn(t, app, inputFromConfig(fx.Config))
 	connect(t, app, conn.ID)
 	ds := app.DataStream(t)

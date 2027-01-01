@@ -6,7 +6,9 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
 )
 
 const consoleRedisScenario = "studio-console-redis"
@@ -14,18 +16,18 @@ const consoleRedisScenario = "studio-console-redis"
 // J-CONS-025 (contract studio-console-redis): command set, nil reply, tokenizer quoting, binary
 // marker, refused state commands, server errors.
 func TestConsoleRedis(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartRedis(t)
 	raw := "a\x00b\xff\xfec"
 	if err := redisClient(t, fx).Set(ctx, "cons:bin", raw, 0).Err(); err != nil {
 		t.Fatal(err)
 	}
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := createConn(t, app, inputFromConfig(fx.Config))
 	connect(t, app, conn.ID)
 	ds := app.DataStream(t)
 
-	run := func(st string) flowharness.DataPage {
+	run := func(st string) wirestream.DataPage {
 		t.Helper()
 		pages, err := ds.Execute(conn.ID, "database:db0", st)
 		if err != nil || len(pages) != 1 {
@@ -77,7 +79,7 @@ func TestConsoleRedis(t *testing.T) {
 		"blpop":     `BLPOP l 0`,
 	} {
 		_, err := ds.Execute(conn.ID, "database:db0", st)
-		var de *flowharness.DataError
+		var de *wirestream.DataError
 		if !errors.As(err, &de) {
 			t.Fatalf("%s: want DataError, got %v", st, err)
 		}

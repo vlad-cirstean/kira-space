@@ -8,12 +8,13 @@ import (
 	"testing"
 	"time"
 
-	goredis "github.com/redis/go-redis/v9"
-
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/testx"
+	goredis "github.com/redis/go-redis/v9"
 )
 
 func redisClient(t *testing.T, fx *testsupport.RedisFixture) *goredis.Client {
@@ -28,10 +29,10 @@ func redisSet(key, value string) model.RowValues { return vals("_key", key, "$va
 // J-KV-010 (contract studio-redis-edit): a string save keeps the TTL, writes exact bytes, never
 // recreates a gone key.
 func TestRedisEditKeepsTTLAndNeverResurrects(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartRedis(t)
 	second := redisClient(t, fx)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := createConn(t, app, inputFromConfig(fx.Config))
 	connect(t, app, conn.ID)
 	ds := app.DataStream(t)
@@ -40,7 +41,7 @@ func TestRedisEditKeepsTTLAndNeverResurrects(t *testing.T) {
 	exact := "line1\r\nline2\t\"q\" ünï 😀 "
 	second.Set(ctx, "flow:ttl", "old", 300*time.Second)
 	ops := []model.MutationRowOp{upd(vals("_key", "flow:ttl"), vals("$value", exact))}
-	app.Contract(t, "studio-redis-edit", "mutate:ops", flowharness.MutateWire(conn.ID, db, ops), contractMask)
+	app.Contract(t, "studio-redis-edit", "mutate:ops", mutateWire(conn.ID, db, ops), contractMask)
 	stmts, err := ds.Preview(conn.ID, db, ops)
 	if err != nil {
 		t.Fatal(err)
@@ -58,7 +59,7 @@ func TestRedisEditKeepsTTLAndNeverResurrects(t *testing.T) {
 
 	// The popover's single-line input cannot carry CR/LF, so the UI half sends this text.
 	uiOps := []model.MutationRowOp{upd(vals("_key", "flow:ttl"), vals("$value", "tab\t\"q\" ünï 😀 "))}
-	app.Contract(t, "studio-redis-edit", "mutate:ui-ops", flowharness.MutateWire(conn.ID, db, uiOps), contractMask)
+	app.Contract(t, "studio-redis-edit", "mutate:ui-ops", mutateWire(conn.ID, db, uiOps), contractMask)
 
 	// The key expires between read and save: the save fails, the key stays gone.
 	second.Set(ctx, "flow:gone", "v", 0)
@@ -68,9 +69,9 @@ func TestRedisEditKeepsTTLAndNeverResurrects(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "no longer exists") {
 		t.Fatalf("save of an expired key = %v, want a no-longer-exists failure", err)
 	}
-	var gone *flowharness.DataError
+	var gone *wirestream.DataError
 	if !errors.As(err, &gone) {
-		t.Fatalf("expired-key error %T, want *flowharness.DataError", err)
+		t.Fatalf("expired-key error %T, want *wirestream.DataError", err)
 	}
 	app.Contract(t, "studio-redis-edit", "mutate:expiredError", gone, contractMask)
 	if n, _ := second.Exists(ctx, "flow:gone").Result(); n != 0 {
@@ -92,16 +93,16 @@ func TestRedisEditKeepsTTLAndNeverResurrects(t *testing.T) {
 
 // redisKeyPath is the node path of a key in db0.
 func redisKeyPath(name string) string {
-	return model.EncodePath([]model.PathSegment{{Kind: "database", Name: "db0"}, {Kind: "key", Name: name}})
+	return nodePath("database", "db0", "key", name)
 }
 
 // J-KV-010: non-string edits are refused naming the type; a huge hash pages by cursor without
 // losing fields.
 func TestRedisKeyTypesReadAndRefuseEdit(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartRedis(t)
 	second := redisClient(t, fx)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := createConn(t, app, inputFromConfig(fx.Config))
 	connect(t, app, conn.ID)
 	ds := app.DataStream(t)
@@ -115,7 +116,7 @@ func TestRedisKeyTypesReadAndRefuseEdit(t *testing.T) {
 	}
 	for _, c := range []struct{ key, typ string }{{"kt:list", "list"}, {"kt:set", "set"}, {"kt:zset", "zset"}, {"kt:hash", "hash"}} {
 		path := redisKeyPath(c.key)
-		p, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: conn.ID, Path: path})
+		p, _, err := ds.Read(wirestream.ReadArgs{ConnectionID: conn.ID, Path: path})
 		if err != nil || p.Kind != "keyvalue" || len(p.Rows) == 0 {
 			t.Fatalf("read of %s = %s, %d rows, %v", c.key, p.Kind, len(p.Rows), err)
 		}
@@ -124,9 +125,9 @@ func TestRedisKeyTypesReadAndRefuseEdit(t *testing.T) {
 			t.Fatalf("edit of a %s = %v, want a refusal naming %q", c.typ, err, c.typ)
 		}
 		if c.typ == "hash" {
-			var derr *flowharness.DataError
+			var derr *wirestream.DataError
 			if !errors.As(err, &derr) {
-				t.Fatalf("hash refusal %T, want *flowharness.DataError", err)
+				t.Fatalf("hash refusal %T, want *wirestream.DataError", err)
 			}
 			app.Contract(t, "studio-redis-edit", "mutate:typeError", derr, contractMask)
 		}
@@ -148,7 +149,7 @@ func TestRedisKeyTypesReadAndRefuseEdit(t *testing.T) {
 	second.HSet(ctx, "kt:bighash", pairs...)
 	path := redisKeyPath("kt:bighash")
 	seen := map[string]int{}
-	args := flowharness.ReadArgs{ConnectionID: conn.ID, Path: path}
+	args := wirestream.ReadArgs{ConnectionID: conn.ID, Path: path}
 	pages := 0
 	for {
 		p, _, err := ds.Read(args)

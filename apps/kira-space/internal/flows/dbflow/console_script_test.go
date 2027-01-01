@@ -7,7 +7,9 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
 )
 
 const consoleScriptScenario = "studio-console-script"
@@ -32,7 +34,7 @@ var sqliteScriptStatements = []string{
 	"SELECT body FROM notes ORDER BY id",
 }
 
-func pageSummary(p flowharness.DataPage) map[string]any {
+func pageSummary(p wirestream.DataPage) map[string]any {
 	cols := make([]string, len(p.Columns))
 	for i, c := range p.Columns {
 		cols[i] = c.Name
@@ -40,7 +42,7 @@ func pageSummary(p flowharness.DataPage) map[string]any {
 	return map[string]any{"kind": p.Kind, "columns": cols, "rows": p.Rows, "hasMore": p.HasMore, "truncated": p.PosTruncated}
 }
 
-func summaries(pages []flowharness.DataPage) []map[string]any {
+func summaries(pages []wirestream.DataPage) []map[string]any {
 	out := make([]map[string]any, len(pages))
 	for i, p := range pages {
 		out[i] = pageSummary(p)
@@ -71,7 +73,7 @@ func TestConsoleScriptSQLite(t *testing.T) {
 }
 
 func TestConsoleSQLiteAttachPragmaBusy(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	dir := t.TempDir()
 	path, other := filepath.Join(dir, "main.db"), filepath.Join(dir, "other.db")
 	sqliteExec(t, path, "create table t (n integer)")
@@ -102,7 +104,7 @@ func TestConsoleSQLiteAttachPragmaBusy(t *testing.T) {
 
 	lock := openLocker(t, path)
 	_, err = ds.Execute(conn.ID, "", "INSERT INTO t VALUES (1)", "INSERT INTO t VALUES (2)")
-	var de *flowharness.DataError
+	var de *wirestream.DataError
 	if !errors.As(err, &de) {
 		t.Fatalf("Execute on a locked file = %v, want a data error", err)
 	}
@@ -128,15 +130,15 @@ var pgMigration = []string{
 // A failing statement stops a migration transaction and rolls back; it spans executes, so BEGIN
 // then ROLLBACK leaves no row for a second client.
 func TestConsolePostgresTransactionAndCap(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)
 	pgExec(t, fx.URI, `drop table if exists app.mig`, `drop table if exists app.tx_rows`, `create table app.tx_rows (n int)`)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := pgFixtureConn(t, app, fx)
 	ds := app.DataStream(t)
 
 	_, err := ds.Execute(conn.ID, "", pgMigration...)
-	var de *flowharness.DataError
+	var de *wirestream.DataError
 	if !errors.As(err, &de) {
 		t.Fatalf("migration = %v, want a data error", err)
 	}

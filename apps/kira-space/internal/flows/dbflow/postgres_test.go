@@ -4,17 +4,19 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 // startPostgres runs a throwaway Postgres on a random port, which the journey seeds through the
 // app.
 func startPostgres(t *testing.T) connections.Input {
 	t.Helper()
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	const pass, dbName = "flowpass", "flowdb"
 	host, port := testsupport.RunPostgres(t, pass, dbName)
 	return connections.Input{ConnectionFields: model.ConnectionFields{
@@ -25,9 +27,9 @@ func startPostgres(t *testing.T) connections.Input {
 }
 
 func TestPostgresJourney(t *testing.T) {
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	in := startPostgres(t)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	seed := createConn(t, app, in)
 	if st := connect(t, app, seed.ID); st.Status != "connected" {
 		t.Fatalf("seed connect = %+v", st)
@@ -48,9 +50,9 @@ func TestPostgresJourney(t *testing.T) {
 // Contract paste-credentials: tests/ui/connection-paste-credentials.spec.ts "Update credentials
 // with a password only reconnects a live connection" answers connects with these states.
 func TestPostgresUpdateCredentials(t *testing.T) {
-	flowharness.Complete(t)
+	flowtest.Complete(t)
 	in := startPostgres(t)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	stale := in
 	stale.Password = new("stale-password")
 	conn := createConn(t, app, stale)
@@ -67,5 +69,5 @@ func TestPostgresUpdateCredentials(t *testing.T) {
 		t.Fatalf("connect after UpdateCredentials = %+v, want connected", fixed)
 	}
 	app.Contract(t, "paste-credentials", "ConnectionsService.Connect#connected", fixed,
-		flowharness.Mask("since", "serverVersion"), flowharness.Omit("caps"))
+		flowtest.Mask("since", "serverVersion"), flowtest.Omit("caps"))
 }

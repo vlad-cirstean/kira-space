@@ -5,10 +5,11 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
@@ -16,14 +17,14 @@ const savedConflictScenario = "saved-query-two-windows"
 
 // Contract saved-query-two-windows: tests/ui/studio/saved-queries-conflict.spec.ts replays it.
 func TestSavedQueryTwoWindows(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := createConn(t, app, connections.Input{ConnectionFields: model.ConnectionFields{
 		Name: "two windows", Kind: "postgres", Color: "indigo", Mode: "fields",
 		Host: new("127.0.0.1"), Port: new(5432), Options: map[string]any{},
 		McpReadMode: "deny", McpWriteMode: "deny", McpDdlMode: "deny",
 	}})
 	q := app.W.Queries
-	mask := flowharness.Mask("id", "connectionId", "createdAt", "usedAt")
+	mask := flowtest.Mask("id", "connectionId", "createdAt", "usedAt")
 
 	changed := func(err error) map[string]any {
 		t.Helper()

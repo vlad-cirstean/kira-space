@@ -9,9 +9,10 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 )
 
 // J-DEF-010 / J-DEF-001 (contract studio-definition): the DDL the Definition tab shows recreates
@@ -19,7 +20,7 @@ import (
 
 // describeOf returns a table's metadata and definition with database-naming fields blanked, so two
 // databases compare equal.
-func describeOf(t *testing.T, app *flowharness.App, connID, name string) (model.ObjectMeta, model.ObjectDefinition) {
+func describeOf(t *testing.T, app *wireapp.App, connID, name string) (model.ObjectMeta, model.ObjectDefinition) {
 	t.Helper()
 	path := tableNodePath(t, app, connID, name)
 	d, err := app.W.Tree.Describe(bridge.TreeDescribeArgs{ConnectionID: connID, Path: path, Refresh: true})
@@ -82,7 +83,7 @@ create index def_child_expr_idx on def_child (lower(label));
 `
 
 func TestDefinitionDDLRecreatesTableSQLite(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	src := filepath.Join(t.TempDir(), "src.db")
 	sqliteExec(t, src, strings.Split(strings.TrimSpace(sqliteDefDDL), ";\n")...)
 	srcConn := createConn(t, app, sqliteInput("src", src))
@@ -148,12 +149,12 @@ comment on column app.def_child.label is 'display label';
 `
 
 func TestDefinitionDDLRecreatesTablePostgres(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)
 	pgExec(t, fx.URI, `drop table if exists app.def_child`, `drop table if exists app.def_parent`)
 	pgExec(t, fx.URI, strings.Split(strings.TrimSpace(pgDefDDL), ";\n")...)
 	t.Cleanup(func() { pgExec(t, fx.URI, `drop table if exists app.def_child`, `drop table if exists app.def_parent`) })
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	srcConn := pgFixtureConn(t, app, fx)
 	parentMeta, parentDef := describeOf(t, app, srcConn.ID, "def_parent")
 	childMeta, childDef := describeOf(t, app, srcConn.ID, "def_child")

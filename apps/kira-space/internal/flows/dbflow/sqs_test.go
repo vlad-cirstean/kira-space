@@ -11,27 +11,28 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	sqstypes "github.com/aws/aws-sdk-go-v2/service/sqs/types"
-
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 )
 
 const sqsScenario = "studio-sqs"
 
 type sqsRig struct {
 	fx   *testsupport.SqsFixture
-	app  *flowharness.App
+	app  *wireapp.App
 	conn model.ConnectionSummary
-	ds   *flowharness.DataStream
+	ds   *wirestream.DataStream
 }
 
 func newSqsRig(t *testing.T) *sqsRig {
 	t.Helper()
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartSqs(t)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	in := inputFromConfig(fx.Config)
 	// URI mode derives options from the URI query, so the LocalStack endpoint rides there.
 	in.URI = aws.String(*fx.Config.URI + "?endpoint=" + url.QueryEscape(fx.Config.Options["endpoint"].(string)))
@@ -48,7 +49,7 @@ func (r *sqsRig) queue(t *testing.T, name string, attrs map[string]string) (queu
 	if err != nil {
 		t.Fatalf("create queue %s: %v", name, err)
 	}
-	return aws.ToString(out.QueueUrl), model.EncodePath([]model.PathSegment{{Kind: "queue", Name: name}})
+	return aws.ToString(out.QueueUrl), nodePath("queue", name)
 }
 
 func (r *sqsRig) send(t *testing.T, url, body string) string {
@@ -81,20 +82,20 @@ func (r *sqsRig) depth(t *testing.T, url string) int {
 	return total
 }
 
-func (r *sqsRig) poll(t *testing.T, path string) flowharness.DataPage {
+func (r *sqsRig) poll(t *testing.T, path string) wirestream.DataPage {
 	t.Helper()
 	// The tab's Poll invalidates the cached page first, so each poll reaches the queue.
 	if err := r.ds.Invalidate(r.conn.ID, path, "pages"); err != nil {
 		t.Fatal(err)
 	}
-	p, _, err := r.ds.Read(flowharness.ReadArgs{ConnectionID: r.conn.ID, Path: path})
+	p, _, err := r.ds.Read(wirestream.ReadArgs{ConnectionID: r.conn.ID, Path: path})
 	if err != nil {
 		t.Fatalf("poll: %v", err)
 	}
 	return p
 }
 
-func receiveCounts(t *testing.T, p flowharness.DataPage) map[string]string {
+func receiveCounts(t *testing.T, p wirestream.DataPage) map[string]string {
 	t.Helper()
 	out := map[string]string{}
 	for _, row := range p.Rows {
@@ -107,9 +108,9 @@ func receiveCounts(t *testing.T, p flowharness.DataPage) map[string]string {
 	return out
 }
 
-func asDataError(t *testing.T, err error, what string) *flowharness.DataError {
+func asDataError(t *testing.T, err error, what string) *wirestream.DataError {
 	t.Helper()
-	var derr *flowharness.DataError
+	var derr *wirestream.DataError
 	if !errors.As(err, &derr) {
 		t.Fatalf("%s: err = %v, want a refusal", what, err)
 	}
@@ -242,7 +243,7 @@ func TestSqsDuplicateAttributeNameRefusesCompose(t *testing.T) {
 	}
 
 	dup := insert(`{"trace":"a","trace":"b"}`)
-	r.app.Contract(t, sqsScenario, "mutate:duplicateAttributeOps", flowharness.MutateWire(r.conn.ID, path, dup), contractMask)
+	r.app.Contract(t, sqsScenario, "mutate:duplicateAttributeOps", mutateWire(r.conn.ID, path, dup), contractMask)
 	_, err := r.ds.Mutate(r.conn.ID, path, dup)
 	derr := asDataError(t, err, "duplicate attribute name")
 	if !strings.Contains(derr.Message, "trace") {

@@ -7,19 +7,20 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // Contract connection-lifecycle (tests/ui/connection-lifecycle.spec.ts): Duplicate copies the file
 // with its own password reference, Delete removes file and row.
 func TestConnectionLifecycle(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	const sc = "connection-lifecycle"
 	cfg := app.W.ConnectionConfig
-	mask := flowharness.Mask("hash", "baseHash", "createdAt", "updatedAt")
-	paths := flowharness.Replace(app.SpaceHome, "<home>")
+	mask := flowtest.Mask("hash", "baseHash", "createdAt", "updatedAt")
+	paths := flowtest.Replace(app.SpaceHome, "<home>")
 
 	in := sqliteInput("Pg", "")
 	in.Kind, in.Database = "postgres", new("app")
@@ -59,7 +60,7 @@ func TestConnectionLifecycle(t *testing.T) {
 	if err := app.W.Connections.Delete(bridge.ConnectionsIDArgs{ID: dup.ID}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(app.W.ConnectionFiles.Dir(), dup.File)); !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(filepath.Join(app.ConfigDir("connections"), dup.File)); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("copy file after Delete: %v, want it removed", err)
 	}
 	testx.WaitUntil(t, waitFor, func() bool { _, ok := connectionNamed(t, app, dup.ID); return !ok })
@@ -67,7 +68,7 @@ func TestConnectionLifecycle(t *testing.T) {
 		t.Fatal("Delete of the copy removed the source row")
 	}
 
-	broken := filepath.Join(app.W.ConnectionFiles.Dir(), "broken.yaml")
+	broken := filepath.Join(app.ConfigDir("connections"), "broken.yaml")
 	if err := os.WriteFile(broken, []byte("kind: nope\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +83,7 @@ func TestConnectionLifecycle(t *testing.T) {
 	if err := cfg.DeleteFile(bridge.ConnectionFileArgs{File: conn.File}); err == nil {
 		t.Fatal("DeleteFile of a file with a connection succeeded")
 	}
-	if _, err := os.Stat(filepath.Join(app.W.ConnectionFiles.Dir(), conn.File)); err != nil {
+	if _, err := os.Stat(filepath.Join(app.ConfigDir("connections"), conn.File)); err != nil {
 		t.Fatalf("DeleteFile refusal removed the file: %v", err)
 	}
 	if err := cfg.DeleteFile(bf); err != nil {

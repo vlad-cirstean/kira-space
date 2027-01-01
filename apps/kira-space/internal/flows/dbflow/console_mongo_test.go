@@ -9,17 +9,19 @@ import (
 	"testing"
 	"time"
 
-	"go.mongodb.org/mongo-driver/v2/bson"
-
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 const consoleMongoScenario = "studio-console-mongo"
 
 // keepConsoleDate stops the timestamp mask rewriting dates in copy text; the UI half swaps the
 // space back for T.
-var keepConsoleDate = flowharness.Replace("2001-02-03T04:05:06.000Z", "2001-02-03 04:05:06.000Z")
+var keepConsoleDate = flowtest.Replace("2001-02-03T04:05:06.000Z", "2001-02-03 04:05:06.000Z")
 
 // The two seeded documents as the console returns them (canonical extended JSON) and as each Copy
 // all format spells them.
@@ -62,7 +64,7 @@ func jsonArray(t *testing.T, docs ...string) string {
 // Contract studio-console-mongo: console statements return canonical extended JSON; the four Copy
 // all formats are recorded for the UI half.
 func TestConsoleMongo(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartMongo(t)
 	second := mongoSecondClient(t, fx)
 	ctx := context.Background()
@@ -81,7 +83,7 @@ func TestConsoleMongo(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := createConn(t, app, inputFromConfig(fx.Config))
 	connect(t, app, conn.ID)
 	tp := tableNodePath(t, app, conn.ID, "cons_docs")
@@ -130,7 +132,7 @@ func TestConsoleMongo(t *testing.T) {
 	}
 	for key, stmt := range map[string]string{"chain": `db.cons_docs.find({}).sort({_id: 1})`, "unterminated": `db.cons_docs.find({status: "open"`} {
 		_, err := ds.Execute(conn.ID, tp, stmt)
-		var de *flowharness.DataError
+		var de *wirestream.DataError
 		if !errors.As(err, &de) || de.Code != "E_QUERY" {
 			t.Fatalf("%s: %v, want E_QUERY", key, err)
 		}

@@ -7,13 +7,13 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-
 	sqldriver "github.com/go-sql-driver/mysql"
-
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adapters"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 )
 
 func mysqlRows(t *testing.T, fx *testsupport.MysqlFixture, query string) [][]any {
@@ -35,16 +35,16 @@ func mysqlRows(t *testing.T, fx *testsupport.MysqlFixture, query string) [][]any
 // A compound CREATE PROCEDURE is one statement; a multi-result CALL shows the first set (follow-up
 // F-A13).
 func TestConsoleMySQLScript(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartMysql(t)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := createConn(t, app, inputFromConfig(fx.Config))
 	connect(t, app, conn.ID)
 	ds := app.DataStream(t)
 	t.Cleanup(func() { _, _ = ds.Execute(conn.ID, "", "DROP PROCEDURE IF EXISTS kira_script") })
 
 	_, err := ds.Execute(conn.ID, "", "DELIMITER //")
-	var de *flowharness.DataError
+	var de *wirestream.DataError
 	if !errors.As(err, &de) || de.Code != "E_QUERY" {
 		t.Fatalf("DELIMITER = %v, want an E_QUERY syntax error", err)
 	}
@@ -87,7 +87,7 @@ func TestConsoleMySQLScript(t *testing.T) {
 
 func errnoOf(t *testing.T, err error) (errno, index int) {
 	t.Helper()
-	var de *flowharness.DataError
+	var de *wirestream.DataError
 	if !errors.As(err, &de) {
 		t.Fatalf("err = %v, want a data error", err)
 	}
@@ -104,9 +104,9 @@ func errnoOf(t *testing.T, err error) (errno, index int) {
 // Decision 8 (contract studio-console-script): what ends a MySQL transaction, pinned live since 8.4
 // reports no state.
 func TestConsoleMySQLTransactionEnds(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartMysql(t)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := createConn(t, app, inputFromConfig(fx.Config))
 	connect(t, app, conn.ID)
 	ds := app.DataStream(t)

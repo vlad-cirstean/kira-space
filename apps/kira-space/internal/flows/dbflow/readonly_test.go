@@ -5,11 +5,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"go.mongodb.org/mongo-driver/v2/bson"
-
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 const readonlyScenario = "studio-readonly"
@@ -17,7 +18,7 @@ const readonlyScenario = "studio-readonly"
 // refusal is the wire error a read-only connection answers a write with.
 func refusal(t *testing.T, label string, err error) map[string]string {
 	t.Helper()
-	var de *flowharness.DataError
+	var de *wirestream.DataError
 	if !errors.As(err, &de) {
 		t.Fatalf("%s: want a refusal, got %v", label, err)
 	}
@@ -27,7 +28,7 @@ func refusal(t *testing.T, label string, err error) map[string]string {
 // J-CONN-006 (+ J-GRID-037, J-DOC-012; contract studio-readonly): a read-only connection refuses a
 // grid mutation and a console write in the backend.
 func TestReadOnlySQLiteRefusesWrites(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	path := filepath.Join(t.TempDir(), "ro.db")
 	sqliteExec(t, path, `create table notes (id integer primary key, body text)`, `insert into notes values (1,'one'),(2,'two')`)
 	in := sqliteInput("ro", path)
@@ -61,7 +62,7 @@ func TestReadOnlySQLiteRefusesWrites(t *testing.T) {
 }
 
 func TestReadOnlyMongoRefusesEdit(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartMongo(t)
 	coll := mongoSecondClient(t, fx).Collection("ro_docs")
 	_ = coll.Drop(ctx)
@@ -69,7 +70,7 @@ func TestReadOnlyMongoRefusesEdit(t *testing.T) {
 	if _, err := coll.InsertOne(ctx, bson.D{{Key: "_id", Value: oid}, {Key: "status", Value: "open"}}); err != nil {
 		t.Fatal(err)
 	}
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	in := inputFromConfig(fx.Config)
 	in.ReadOnly = true
 	conn := createConn(t, app, in)
@@ -88,11 +89,11 @@ func TestReadOnlyMongoRefusesEdit(t *testing.T) {
 }
 
 func TestReadOnlyRedisRefusesEdit(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	fx := testsupport.StartRedis(t)
 	second := redisClient(t, fx)
 	second.Set(ctx, "ro:key", "before", 0)
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	in := inputFromConfig(fx.Config)
 	in.ReadOnly = true
 	conn := createConn(t, app, in)

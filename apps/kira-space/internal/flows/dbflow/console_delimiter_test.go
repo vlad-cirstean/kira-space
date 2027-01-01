@@ -7,9 +7,9 @@ import (
 	"testing"
 
 	sqldriver "github.com/go-sql-driver/mysql"
-
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 )
 
 const delimiterScript = `-- P636: trigger and function bodies under custom delimiters
@@ -94,12 +94,12 @@ func rootRows(t *testing.T, db *sql.DB, query string) [][]any {
 // J-CONS-028 (contract studio-console-script): a DELIMITER script runs as the splitter's statement
 // list, proved by a second client.
 func TestConsoleMySQLDelimiter(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	runConsoleDelimiter(t, testsupport.StartMysql(t), true)
 }
 
 func TestConsoleMariaDBDelimiter(t *testing.T) {
-	flowharness.RequireDocker(t)
+	rig.RequireDocker(t)
 	runConsoleDelimiter(t, testsupport.StartMariadb(t), false)
 }
 
@@ -113,7 +113,7 @@ func runConsoleDelimiter(t *testing.T, fx *testsupport.MysqlFixture, writeContra
 	cfg := fx.Config
 	user, pass := "root", testsupport.FixturePassword
 	cfg.Username, cfg.Password = &user, &pass
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	conn := createConn(t, app, inputFromConfig(cfg))
 	connect(t, app, conn.ID)
 	ds := app.DataStream(t)

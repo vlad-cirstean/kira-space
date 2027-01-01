@@ -1,7 +1,6 @@
 package dbflow
 
 import (
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -10,30 +9,34 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/metrics"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/metrics"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
-func opUpdates(app *flowharness.App, mark int) []oplog.Record {
+func opUpdates(t *testing.T, app *wireapp.App, mark int) []oplog.Record {
+	t.Helper()
 	var out []oplog.Record
 	for _, ev := range app.Events.Since(mark, bridge.ChannelOpUpdate) {
-		if rec, ok := ev.Data.(oplog.Record); ok {
-			out = append(out, rec)
-		}
+		var rec oplog.Record
+		ev.Decode(t, &rec)
+		out = append(out, rec)
 	}
 	return out
 }
 
 // waitOp blocks until an op update of kind and status arrives after mark; the op log consumes
 // events asynchronously.
-func waitOp(t *testing.T, app *flowharness.App, mark int, kind, status string) {
+func waitOp(t *testing.T, app *wireapp.App, mark int, kind, status string) {
 	t.Helper()
-	app.Events.WaitAfter(t, mark, bridge.ChannelOpUpdate, func(ev flowharness.Event) bool {
-		rec, ok := ev.Data.(oplog.Record)
-		return ok && rec.Kind == kind && rec.Status == status
+	app.Events.WaitAfter(t, mark, bridge.ChannelOpUpdate, func(ev flowtest.Event) bool {
+		var rec oplog.Record
+		ev.Decode(t, &rec)
+		return rec.Kind == kind && rec.Status == status
 	}, 5*time.Second)
 }
 
@@ -48,7 +51,7 @@ func indexOf(recs []oplog.Record, kind, status string) int {
 
 func TestSQLitePreconnectOp(t *testing.T) {
 	t.Run("script shows as an op that ends before connect starts", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		in := sqliteInput("tunnel", newSQLiteFile(t))
 		in.Preconnect = new("sleep 0.3")
 		conn := createConn(t, app, in)
@@ -60,7 +63,7 @@ func TestSQLitePreconnectOp(t *testing.T) {
 
 		waitOp(t, app, mark, "preconnect", "ok")
 		waitOp(t, app, mark, "connect", "ok")
-		recs := opUpdates(app, mark)
+		recs := opUpdates(t, app, mark)
 		running, done, connectRunning := indexOf(recs, "preconnect", "running"), indexOf(recs, "preconnect", "ok"), indexOf(recs, "connect", "running")
 		if running < 0 || done < 0 || connectRunning < 0 {
 			t.Fatalf("op updates = %+v, want preconnect running+ok and connect running", recs)
@@ -79,13 +82,13 @@ func TestSQLitePreconnectOp(t *testing.T) {
 			t.Errorf("preconnect durationMs = %v, want >= 300", pre.DurationMs)
 		}
 
-		mask := flowharness.Mask("id", "durationMs")
+		mask := flowtest.Mask("id", "durationMs")
 		app.Contract(t, "preconnect-op", "event:preconnect-running", recs[running], mask)
 		app.Contract(t, "preconnect-op", "event:preconnect-ok", pre, mask)
 	})
 
 	t.Run("failing script errors the connection with no connect op", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		in := sqliteInput("broken", newSQLiteFile(t))
 		in.Preconnect = new("echo boom >&2; exit 3")
 		conn := createConn(t, app, in)
@@ -97,7 +100,7 @@ func TestSQLitePreconnectOp(t *testing.T) {
 		}
 
 		waitOp(t, app, mark, "preconnect", "error")
-		recs := opUpdates(app, mark)
+		recs := opUpdates(t, app, mark)
 		pre := recs[indexOf(recs, "preconnect", "error")]
 		if pre.Error == nil || !strings.Contains(*pre.Error, "boom") {
 			t.Errorf("preconnect error = %v, want it to carry the script's stderr", pre.Error)
@@ -112,7 +115,7 @@ func TestSQLitePreconnectOp(t *testing.T) {
 
 func TestSQLitePreconnectDelay(t *testing.T) {
 	t.Run("delay holds connect and is counted in the op", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		in := sqliteInput("slow-tunnel", newSQLiteFile(t))
 		in.Preconnect = new("true")
 		in.PreconnectDelaySec = 1
@@ -134,7 +137,7 @@ func TestSQLitePreconnectDelay(t *testing.T) {
 
 		waitOp(t, app, mark, "preconnect", "ok")
 		waitOp(t, app, mark, "connect", "running")
-		recs := opUpdates(app, mark)
+		recs := opUpdates(t, app, mark)
 		running, done, connectRunning := indexOf(recs, "preconnect", "running"), indexOf(recs, "preconnect", "ok"), indexOf(recs, "connect", "running")
 		if running < 0 || done < 0 || connectRunning < 0 || done > connectRunning {
 			t.Fatalf("op updates = %+v, want preconnect running, preconnect ok, then connect running", recs)
@@ -145,11 +148,11 @@ func TestSQLitePreconnectDelay(t *testing.T) {
 		if d := recs[done].DurationMs; d == nil || *d < 1000 {
 			t.Errorf("preconnect durationMs = %v, want >= 1000", d)
 		}
-		app.Contract(t, "preconnect-delay", "event:preconnect-delay-running", recs[running], flowharness.Mask("id", "durationMs"))
+		app.Contract(t, "preconnect-delay", "event:preconnect-delay-running", recs[running], flowtest.Mask("id", "durationMs"))
 	})
 
 	t.Run("cancel during the delay", func(t *testing.T) {
-		app := flowharness.New(t)
+		app := wireapp.New(t)
 		in := sqliteInput("cancelled-tunnel", newSQLiteFile(t))
 		in.Preconnect = new("exec sleep 30")
 		in.PreconnectDelaySec = 30
@@ -167,7 +170,7 @@ func TestSQLitePreconnectDelay(t *testing.T) {
 		}()
 
 		waitOp(t, app, mark, "preconnect", "running")
-		recs := opUpdates(app, mark)
+		recs := opUpdates(t, app, mark)
 		opID := recs[indexOf(recs, "preconnect", "running")].ID
 		if err := app.W.Ops.Cancel(bridge.OpsCancelArgs{OpID: opID}); err != nil {
 			t.Fatalf("Ops.Cancel: %v", err)
@@ -191,7 +194,7 @@ func TestSQLitePreconnectDelay(t *testing.T) {
 				t.Errorf("state after cancel = %+v, want disconnected", st)
 			}
 		}
-		for _, r := range opUpdates(app, mark) {
+		for _, r := range opUpdates(t, app, mark) {
 			if r.Kind == "connect" {
 				t.Errorf("connect op %+v ran after the preconnect was cancelled", r)
 			}
@@ -201,7 +204,7 @@ func TestSQLitePreconnectDelay(t *testing.T) {
 
 // Quit mid-delay of a dialog Test must kill its script: the process is not tracked by StopAll yet.
 func TestSQLiteTestPreconnectKilledOnQuit(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	pidFile := filepath.Join(t.TempDir(), "pid")
 	in := sqliteInput("dialog-test", newSQLiteFile(t))
 	in.Preconnect = new("echo $$ > " + pidFile + "; exec sleep 30")
@@ -210,8 +213,17 @@ func TestSQLiteTestPreconnectKilledOnQuit(t *testing.T) {
 	conn := createConn(t, app, in)
 
 	mark := app.Events.Mark()
-	done := make(chan connections.TestResult, 1)
-	go func() { done <- app.W.Connections.Test(bridge.ConnectionsIDArgs{ID: conn.ID}) }()
+	type outcome struct {
+		result connections.TestResult
+		err    error
+	}
+	done := make(chan outcome, 1)
+	go func() {
+		// Not app.W.Connections.Test: the quit can end the call before an answer.
+		var o outcome
+		o.err = app.Call(ctx, "ConnectionsService.Test", []any{bridge.ConnectionsIDArgs{ID: conn.ID}}, &o.result)
+		done <- o
+	}()
 	waitOp(t, app, mark, "preconnect", "running")
 
 	var pid int
@@ -230,8 +242,8 @@ func TestSQLiteTestPreconnectKilledOnQuit(t *testing.T) {
 
 	select {
 	case r := <-done:
-		if r.OK {
-			t.Errorf("Test = %+v, want failure after quit", r)
+		if r.err == nil && r.result.OK {
+			t.Errorf("Test = %+v, want failure after quit", r.result)
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("Test still waiting 5s after quit")
@@ -249,7 +261,7 @@ func TestSQLiteTestPreconnectKilledOnQuit(t *testing.T) {
 // window-chrome.spec.ts): a sidecar shows under Scripts, not Agents.
 func TestSQLitePreconnectCountsAsScript(t *testing.T) {
 	const timeout = 15 * time.Second // >= 3 metric intervals
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	in := sqliteInput("tunnel", newSQLiteFile(t))
 	in.Preconnect = new("exec sleep 30")
 	conn := createConn(t, app, in)
@@ -264,7 +276,7 @@ func TestSQLitePreconnectCountsAsScript(t *testing.T) {
 	if s.Agents.ProcessCount != 0 {
 		t.Fatalf("pre-connect script filed under Agents: %+v", s)
 	}
-	flowharness.CheckMetricsTotals(t, s)
+	wireapp.CheckMetricsTotals(t, s)
 
 	if st, err := app.W.Connections.Disconnect(bridge.ConnectionsIDArgs{ID: conn.ID}); err != nil || st.Status == "connected" {
 		t.Fatalf("Disconnect = %+v (%v)", st, err)
