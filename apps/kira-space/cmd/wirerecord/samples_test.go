@@ -17,8 +17,8 @@ func methodResult(method string) key { return key{serviceFile(method), method, d
 func hostArgs(method string) key     { return key{hostFile, method, dirArgs} }
 func hostResult(method string) key   { return key{hostFile, method, dirResult} }
 
-// samples stands in for the messages no flow test produces. Host calls all do: flows fake the shell
-// behind its Go interfaces, so nothing crosses as a message.
+// samples stands in for the messages no flow test produces. Host messages are all among them: the
+// harness's recorder does not read the host lane.
 var samples = map[key]any{
 	methodArgs("ApiConfigService.DeleteSecret"): []any{bridge.ApiSecretNameArgs{Name: "apiKey", Owner: "api"}},
 	methodResult("ApiConfigService.DeleteSecret"): bridge.ApiConfigView{

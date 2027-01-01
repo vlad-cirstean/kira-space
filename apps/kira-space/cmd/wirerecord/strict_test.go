@@ -45,7 +45,7 @@ func TestRecordedRequestsDecodeStrictly(t *testing.T) {
 		}
 	}
 
-	methods, _ := boundServices()
+	methods := boundServices()
 	files := map[string]map[string]map[string]json.RawMessage{}
 	for _, m := range methods {
 		if len(m.Params) == 0 {

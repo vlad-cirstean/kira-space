@@ -1,5 +1,5 @@
-// Package wirerecord records one value of every wire message by running the flow tests with a build
-// overlay that reports bound calls, events and stream frames. No shipped code knows about it.
+// Package wirerecord records one value of every wire message by running the flow tests, whose harness
+// reports the bound calls, events and stream frames that cross the backend's pipes.
 //
 //	KIRA_WIRE_RECORD=write go test -tags server ./apps/kira-space/cmd/wirerecord -run TestRecord
 //
@@ -12,7 +12,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -30,15 +29,7 @@ const (
 	recordCmd    = "KIRA_WIRE_RECORD=write go test -tags server ./apps/kira-space/cmd/wirerecord -run TestRecord"
 )
 
-func boundServices() ([]boundmethods.Method, map[string]reflect.Type) {
-	services := (&appwire.Wired{}).Bound()
-	receivers := map[string]reflect.Type{}
-	for _, s := range services {
-		t := reflect.TypeOf(s)
-		receivers[t.Elem().Name()] = t
-	}
-	return boundmethods.Of(services), receivers
-}
+func boundServices() []boundmethods.Method { return boundmethods.Of((&appwire.Wired{}).Bound()) }
 
 func TestRecord(t *testing.T) {
 	mode := os.Getenv("KIRA_WIRE_RECORD")
@@ -47,7 +38,7 @@ func TestRecord(t *testing.T) {
 		return
 	}
 	root := reporoot.Dir(t)
-	methods, receivers := boundServices()
+	methods := boundServices()
 	var only []string
 	if list := os.Getenv("KIRA_WIRE_METHODS"); list != "" {
 		only = strings.Split(list, ",")
@@ -63,7 +54,7 @@ func TestRecord(t *testing.T) {
 	}
 	var flowsFailed string
 	if mode == "write" {
-		flowsFailed = runFlows(t, root, raw, methods, receivers, only)
+		flowsFailed = runFlows(t, root, raw)
 	}
 	write(t, root, raw, methods, only)
 	if flowsFailed != "" {
@@ -72,7 +63,7 @@ func TestRecord(t *testing.T) {
 }
 
 // runFlows returns the tail of the output when a flow test failed.
-func runFlows(t *testing.T, root, raw string, methods []boundmethods.Method, receivers map[string]reflect.Type, only []string) string {
+func runFlows(t *testing.T, root, raw string) string {
 	t.Helper()
 	if err := os.MkdirAll(raw, 0o700); err != nil {
 		t.Fatal(err)
@@ -86,19 +77,12 @@ func runFlows(t *testing.T, root, raw string, methods []boundmethods.Method, rec
 			t.Fatal(err)
 		}
 	}
-	rewritten := methods
-	if only != nil {
-		rewritten = slices.DeleteFunc(slices.Clone(methods), func(m boundmethods.Method) bool {
-			return !slices.Contains(only, m.FullName())
-		})
-	}
-	overlay := writeOverlay(t, root, t.TempDir(), rewritten, receivers)
 	log, err := os.Create(filepath.Join(raw, "flows.log"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = log.Close() }()
-	argv := []string{"go", "test", "-tags", "server", "-overlay", overlay, "-vet=off", "-count=1", "-timeout", "30m", flowPackages}
+	argv := []string{"go", "test", "-tags", "server", "-vet=off", "-count=1", "-timeout", "30m", flowPackages}
 	env := append(os.Environ(), "KIRA_WIRE_OUT="+raw, "KIRA_CONTRACT=")
 	exit, err := procgroup.RunSession(context.Background(), argv, procgroup.Opts{
 		Dir: root, Env: env, Stdout: log, Stderr: log, Timeout: time.Hour, Grace: 5 * time.Second,

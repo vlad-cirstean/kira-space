@@ -13,8 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/wirereport"
 )
 
-// recorder reports to cmd/wirerecord what crosses one backend's pipes: the values its overlay
-// reports for a test that runs the app in its own process.
+// recorder reports to cmd/wirerecord what crosses one backend's pipes.
 type recorder struct {
 	sink wirereport.Sink
 

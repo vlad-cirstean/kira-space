@@ -326,8 +326,8 @@ var requestPayloads = map[string]func() interface{ Validate() error }{
 	"data:objectDownload": func() interface{ Validate() error } { return &adapterhost.ObjectDownloadRequestWire{} },
 }
 
-// offerPayload takes a request frame's payload as its decoded type: the overlay reports that from
-// inside the router, which a backend run as a program gives no hook into.
+// offerPayload takes a request frame's payload as its decoded type, since only the frame crosses the
+// backend's pipes.
 func (col *collector) offerPayload(root string, frame []byte) {
 	var f struct {
 		Op      string          `json:"op"`

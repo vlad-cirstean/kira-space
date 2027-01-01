@@ -1,7 +1,6 @@
 // Package wirereport writes every wire value a test produces to a raw file for cmd/wirerecord.
-// Two producers: the recorder's build overlay, which adds the entry points it calls from inside the
-// app's functions, and the flow harness that drives the backend as a program, which calls it with
-// what crosses the pipes. Nothing shipped imports it.
+// The flow harness calls it with what crosses the pipes of the backend it drives as a program.
+// Nothing shipped imports it.
 package wirereport
 
 import (
