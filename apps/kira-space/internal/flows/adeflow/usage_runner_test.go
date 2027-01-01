@@ -98,8 +98,8 @@ func TestUsageAfterRestart(t *testing.T) {
 		t.Fatalf("after stale replay snapshot = %+v (%v), want 23.5%% and 41.2%%", got, err)
 	}
 
-	// The command returns before the desktop reads it: each replay rides with a newer reading of the
-	// other window, so the wait for that one shows the replay was read.
+	// The command returns before the desktop reads it: each replay rides with a newer reading of
+	// the other window, so the wait for that one shows the replay was read.
 	reading := func(five float64, fiveAt int64, seven float64, sevenAt int64) agentusage.Snapshot {
 		t.Helper()
 		report(fmt.Sprintf(`{"model":{"id":"x"},"rate_limits":{"five_hour":{"used_percentage":%g,"resets_at":%d},"seven_day":{"used_percentage":%g,"resets_at":%d}}}`, five, fiveAt, seven, sevenAt))
