@@ -299,7 +299,12 @@ func replayAfterRestart(t *testing.T, state string) []string {
 			return false
 		}
 	})
-	if why := led.Check(false); why != "" {
+	// Junk behind the exit record reads as corruption, which recovery marks with one gap.
+	es := led.Entries()
+	if n := len(es); n > 1 && es[n-1].Gap != nil && es[n-2].Exit != nil && es[n-1].Seq > es[n-2].Seq {
+		es = es[:n-1]
+	}
+	if why := (&Ledger{entries: es}).Check(false); why != "" {
 		t.Fatal(why)
 	}
 	return led.Texts(journal.KindLine)
