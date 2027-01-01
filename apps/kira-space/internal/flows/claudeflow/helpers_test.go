@@ -13,11 +13,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -100,13 +100,13 @@ func diff(before, after map[string]string) []string {
 	return d
 }
 
-func claude(app *flowharness.App, byRepo map[string][]fakeagent.Action) {
+func claude(app *wireapp.App, byRepo map[string][]fakeagent.Action) {
 	app.Scenario(fakeagent.Scenario{Claude: byRepo})
 }
 
 // agentArgv returns the argv of the next agent launch: the first new fake claude record, not the
 // mcp emulation's.
-func agentArgv(t *testing.T, app *flowharness.App, open func()) []string {
+func agentArgv(t *testing.T, app *wireapp.App, open func()) []string {
 	t.Helper()
 	known := map[string]bool{}
 	list := func() []string {
@@ -152,7 +152,7 @@ func flagValues(argv []string, flag string) []string {
 	return out
 }
 
-func openAgent(t *testing.T, app *flowharness.App, id, cwd string) {
+func openAgent(t *testing.T, app *wireapp.App, id, cwd string) {
 	t.Helper()
 	if _, err := app.W.Terminal.Open(terminal.OpenArgs{
 		TerminalID: id, WindowKey: window, Cwd: cwd, Cols: 100, Rows: 30,
@@ -162,7 +162,7 @@ func openAgent(t *testing.T, app *flowharness.App, id, cwd string) {
 	}
 }
 
-func importRepo(t *testing.T, app *flowharness.App, dir string) model.CodeRepo {
+func importRepo(t *testing.T, app *wireapp.App, dir string) model.CodeRepo {
 	t.Helper()
 	rec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: dir})
 	if err != nil {

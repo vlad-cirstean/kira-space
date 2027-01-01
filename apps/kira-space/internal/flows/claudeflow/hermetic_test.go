@@ -7,16 +7,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/agentcfg"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentcfg"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/scripts/scriptstest"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -27,7 +28,7 @@ const hermeticYAML = `mcp_servers:
       Authorization: Bearer ${secret:tok}
 `
 
-func saveAgentSettings(t *testing.T, app *flowharness.App, text string) {
+func saveAgentSettings(t *testing.T, app *wireapp.App, text string) {
 	t.Helper()
 	svc := app.W.AgentSettingsSvc
 	cur, err := svc.Get()
@@ -43,8 +44,7 @@ func saveAgentSettings(t *testing.T, app *flowharness.App, text string) {
 // connectors and auto memory, and ticks the app's agent MCP servers.
 func TestHermeticClaude(t *testing.T) {
 	const secret = "hermetic-secret-value"
-	t.Setenv(fakeagent.EnvRecordEnv, "ENABLE_CLAUDEAI_MCP_SERVERS,CLAUDE_CODE_DISABLE_AUTO_MEMORY")
-	app := flowharness.New(t)
+	app := wireapp.New(t, wireapp.WithEnv(fakeagent.EnvRecordEnv, "ENABLE_CLAUDEAI_MCP_SERVERS,CLAUDE_CODE_DISABLE_AUTO_MEMORY"))
 	app.SetHermetic(t, true) // hermetic is off by default
 	repo := app.NewRepo("proj")
 	repo.Commit("base", map[string]string{"a.txt": "a\n"})
@@ -169,7 +169,7 @@ func TestHermeticClaude(t *testing.T) {
 	})
 
 	t.Run("user_server_blocks", func(t *testing.T) {
-		scriptstest.Update(t, app.W.CustomScripts, script.ID, scripts.CustomScriptFields{
+		wiretest.Update(t, app.W.CustomScripts, script.ID, scripts.CustomScriptFields{
 			Name: "ask", Kind: scripts.KindSmart, Command: "Reply ok.", Color: "blue",
 			Smart: &scripts.Smart{MCP: []scripts.MCPChoice{{Server: "user-srv", Tools: []string{"echo"}}}},
 		})
@@ -177,7 +177,7 @@ func TestHermeticClaude(t *testing.T) {
 		if err != nil || pv.Blocker == "" || !strings.Contains(pv.Blocker, "user-srv") {
 			t.Fatalf("Preview = %+v, %v, want a blocker naming user-srv", pv, err)
 		}
-		app.Contract(t, "automations-mcp-app", "ScriptRunsService.Preview#blocked", pv, flowharness.Mask("hash"))
+		app.Contract(t, "automations-mcp-app", "ScriptRunsService.Preview#blocked", pv, flowtest.Mask("hash"))
 	})
 
 	t.Run("hermetic_off", func(t *testing.T) {
@@ -194,7 +194,7 @@ func TestHermeticClaude(t *testing.T) {
 }
 
 // launchArgv starts a task session on the repo and returns the claude TUI argv it opens.
-func launchArgv(t *testing.T, app *flowharness.App, rec model.CodeRepo, flow string) []string {
+func launchArgv(t *testing.T, app *wireapp.App, rec model.CodeRepo, flow string) []string {
 	t.Helper()
 	tk, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix " + flow, CodeRepoIDs: []string{rec.ID}})
 	if err != nil {
