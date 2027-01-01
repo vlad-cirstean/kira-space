@@ -350,6 +350,9 @@ Measured on one machine, 2026-12-31: 12 GB free, Rust build folder 12 GB, Go bui
 - Touch ID: only "no passcode", "no biometry" and "not enrolled" fall back to the in-app confirm; any other system error
   refuses. Check the logged code at the first Mac trial (an ad hoc signed build may report another).
 - `llm-prompts.json` and the prompt-size snapshot are written as compact JSON, not indented; Go reads both.
+- Data move: a filled `data.db` found before the move is set aside in `backups/data-<time>/`, not refused, so a hand
+  restore of v0.4.9 still starts; block data changed in v0.4.10 then exists only in that folder.
+- Data move: the history of an unsaved request goes when its tab closes, not at the next launch.
 
 ## Risks
 
