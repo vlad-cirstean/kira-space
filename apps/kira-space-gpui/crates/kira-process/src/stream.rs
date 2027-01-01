@@ -150,15 +150,7 @@ impl Pipes {
     }
 }
 
-impl AsyncRead for Pipes {
-    fn poll_read(
-        mut self: Pin<&mut Self>,
-        cx: &mut Context<'_>,
-        buf: &mut ReadBuf<'_>,
-    ) -> Poll<io::Result<()>> {
-        Pin::new(&mut self.stdout).poll_read(cx, buf)
-    }
-}
+crate::forward_read!(Pipes, stdout);
 
 impl AsyncRead for Output {
     fn poll_read(

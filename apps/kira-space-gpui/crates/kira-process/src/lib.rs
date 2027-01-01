@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 
 pub mod detach;
+mod forward;
 pub mod lines;
 pub mod locate;
 pub mod probe;

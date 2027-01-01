@@ -14,7 +14,7 @@ use tokio::time::timeout;
 use tokio_util::sync::{CancellationToken, DropGuard};
 
 use super::{ByteStream, Closing, Dial, Dialed, Transport, cancelled};
-use crate::child::{Stderr, byte_stream};
+use crate::child::Stderr;
 
 /// Bounds the stderr a link passes on; the rest is read and dropped.
 pub const STDERR_CAP: usize = 64 << 10;
@@ -107,7 +107,7 @@ struct ProcessStream {
     kill: DropGuard,
 }
 
-byte_stream!(ProcessStream);
+kira_process::forward_io!(ProcessStream, pipes);
 
 impl ByteStream for ProcessStream {
     /// Ends stdin so the process leaves, kills its group when it does not in time, and waits. The

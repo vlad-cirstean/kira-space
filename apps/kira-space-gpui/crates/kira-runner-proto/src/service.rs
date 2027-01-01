@@ -11,7 +11,7 @@ use kira_process::{Env, Group, Kill};
 use tokio_util::sync::CancellationToken;
 
 use crate::Driver;
-use crate::child::{Stderr, byte_stream};
+use crate::child::Stderr;
 use crate::transport::cancelled;
 
 /// Bounds one service process: a fetch or push of an enormous history.
@@ -22,7 +22,7 @@ pub struct Service {
     exited: Exited,
 }
 
-byte_stream!(Service);
+kira_process::forward_io!(Service, pipes);
 
 impl Service {
     /// Runs `argv` in its own session with exactly `env`. `cancel` stops it with SIGTERM, then
