@@ -1,53 +1,53 @@
 # Test ledger, area githost. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
-apps/kira-space/internal/bridge.TestGitHostService_OpenChangeRequestURL: P1031 port
-apps/kira-space/internal/githost/azure.TestChecksState: P1031 port
-apps/kira-space/internal/githost/azure.TestClassify: P1031 port
-apps/kira-space/internal/githost/azure.TestMapPR: P1031 port
-apps/kira-space/internal/githost/azure.TestMapRESTMatchesProjection: P1031 port
-apps/kira-space/internal/githost/azure.TestParseLinks: P1031 port
-apps/kira-space/internal/githost/azure.TestParseRemote: P1031 port
-apps/kira-space/internal/githost/azure.TestParseVersionAndDefaults: P1031 port
-apps/kira-space/internal/githost/azure.TestReviewDecision: P1031 port
-apps/kira-space/internal/githost/azure.TestURLRoundTrip: P1031 port
-apps/kira-space/internal/githost/github.TestBoundedWriter_ReportsFullLengthOnOverflow: P1031 port
-apps/kira-space/internal/githost/github.TestBuildEnv_AppendsHygieneOntoBase: P1031 port
-apps/kira-space/internal/githost/github.TestClassify_D5Table: P1031 port
-apps/kira-space/internal/githost/github.TestClientGet_NonOKPropagatesClassifiedStatus: P1031 port
-apps/kira-space/internal/githost/github.TestClientGet_NotOKDiscoveryNeverSpawnsTheApiCall: P1031 port
-apps/kira-space/internal/githost/github.TestClientGet_UndecodableBodyIsForbidden: P1031 port
-apps/kira-space/internal/githost/github.TestCommentOnLinesArgv: P1031 port
-apps/kira-space/internal/githost/github.TestDeriveState_FourOutcomes: P1031 port
-apps/kira-space/internal/githost/github.TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable: P1031 port
-apps/kira-space/internal/githost/github.TestDiscovery_NotFound: P1031 port
-apps/kira-space/internal/githost/github.TestDiscovery_OK: P1031 port
-apps/kira-space/internal/githost/github.TestDiscovery_ProbeOrder_VersionBeforeAuth: P1031 port
-apps/kira-space/internal/githost/github.TestDiscovery_Unauthenticated: P1031 port
-apps/kira-space/internal/githost/github.TestDiscovery_UnparseableVersionIsNotFound: P1031 port
-apps/kira-space/internal/githost/github.TestExecRunner_Run: P1031 port
-apps/kira-space/internal/githost/github.TestExecRunner_TimeoutKillsGroupOnceAndStopsEscalation: P1031 port
-apps/kira-space/internal/githost/github.TestExecRunner_TimeoutKillsProcess: P1031 port
-apps/kira-space/internal/githost/github.TestGhHygieneEnv_NeverSetsAGitHubCredential: P1031 port
-apps/kira-space/internal/githost/github.TestGraphQLDocumentsValidate: P1031 port
-apps/kira-space/internal/githost/github.TestHttpStatusFromStderr: P1031 port
-apps/kira-space/internal/githost/github.TestIsRateLimited: P1031 port
-apps/kira-space/internal/githost/github.TestOpenPulls_ArgvGoldenAndEarlyStop: P1031 port
-apps/kira-space/internal/githost/github.TestOpenPulls_LargePage: P1031 port
-apps/kira-space/internal/githost/github.TestOpenPulls_StopsAtMaxSnapshotPages: P1031 port
-apps/kira-space/internal/githost/github.TestParseBranchLink: P1031 port
-apps/kira-space/internal/githost/github.TestParseLinkOffline: P1031 port
-apps/kira-space/internal/githost/github.TestParseProbe: P1031 port
-apps/kira-space/internal/githost/github.TestParseRemote_DocumentedForms: P1031 port
-apps/kira-space/internal/githost/github.TestParseRemote_RejectsMalformed: P1031 port
-apps/kira-space/internal/githost/github.TestParseRemote_SCPFormStripsQueryAndFragment: P1031 port
-apps/kira-space/internal/githost/github.TestPullsForBranch_ArgvGolden: P1031 port
-apps/kira-space/internal/githost/github.TestPullsForBranch_EscapesSpecialCharsInBranchName: P1031 port
-apps/kira-space/internal/githost/github.TestPullsForCommit_ArgvGolden: P1031 port
-apps/kira-space/internal/githost/github.TestPullsForCommit_EscapesSpecialCharsInSha: P1031 port
-apps/kira-space/internal/githost/github.TestRegistryNormalizeLink: P1031 port
-apps/kira-space/internal/githost/github.TestRepo_Path_EscapesUnexpectedCharacters: P1031 port
-apps/kira-space/internal/githost/github.TestReviewArgv: P1031 port
-apps/kira-space/internal/storage/repos.TestChangeRequestHotPlans: P1031 port
-apps/kira-space/internal/storage/repos.TestGitHostChangeRequestsRepo_PruneIdleKeepsActiveBackfill: P1031 port
+apps/kira-space/internal/bridge.TestGitHostService_OpenChangeRequestURL: P1031 ported kira-svc-githost only_a_change_request_address_of_a_known_host_opens
+apps/kira-space/internal/githost/azure.TestChecksState: P1031 ported kira-svc-githost only_build_and_status_policies_are_checks
+apps/kira-space/internal/githost/azure.TestClassify: P1031 ported kira-svc-githost each_az_failure_has_its_status
+apps/kira-space/internal/githost/azure.TestMapPR: P1031 ported kira-svc-githost a_listed_pull_request_maps_to_the_neutral_shape
+apps/kira-space/internal/githost/azure.TestMapRESTMatchesProjection: P1031 ported kira-svc-githost the_rest_shape_maps_like_the_projection
+apps/kira-space/internal/githost/azure.TestParseLinks: P1031 ported kira-svc-githost azure_links
+apps/kira-space/internal/githost/azure.TestParseRemote: P1031 ported kira-svc-githost azure_remote_forms
+apps/kira-space/internal/githost/azure.TestParseVersionAndDefaults: P1031 ported kira-svc-githost version_and_defaults_are_read
+apps/kira-space/internal/githost/azure.TestReviewDecision: P1031 ported kira-svc-githost the_review_decision_orders_the_votes
+apps/kira-space/internal/githost/azure.TestURLRoundTrip: P1031 ported kira-svc-githost azure_links
+apps/kira-space/internal/githost/github.TestBoundedWriter_ReportsFullLengthOnOverflow: P1031 ported kira-svc-githost output_over_the_cap_is_cut_and_marked
+apps/kira-space/internal/githost/github.TestBuildEnv_AppendsHygieneOntoBase: P1031 ported kira-svc-githost the_hygiene_names_are_appended_to_the_environment
+apps/kira-space/internal/githost/github.TestClassify_D5Table: P1031 ported kira-svc-githost each_row_of_the_status_table
+apps/kira-space/internal/githost/github.TestClientGet_NonOKPropagatesClassifiedStatus: P1031 ported kira-svc-githost a_bad_answer_reaches_the_caller_as_its_status
+apps/kira-space/internal/githost/github.TestClientGet_NotOKDiscoveryNeverSpawnsTheApiCall: P1031 ported kira-svc-githost a_gh_that_is_not_ready_is_never_asked
+apps/kira-space/internal/githost/github.TestClientGet_UndecodableBodyIsForbidden: P1031 ported kira-svc-githost a_bad_answer_reaches_the_caller_as_its_status
+apps/kira-space/internal/githost/github.TestCommentOnLinesArgv: P1031 ported kira-svc-githost writes_keep_text_away_from_the_file_reading_flag
+apps/kira-space/internal/githost/github.TestDeriveState_FourOutcomes: P1031 ported kira-svc-githost a_merge_time_wins_over_state_and_draft
+apps/kira-space/internal/githost/github.TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable: P1031 ported kira-svc-githost a_cancelled_probe_is_not_kept
+apps/kira-space/internal/githost/github.TestDiscovery_NotFound: P1031 ported kira-svc-githost the_probe_classifies_and_keeps_the_answer
+apps/kira-space/internal/githost/github.TestDiscovery_OK: P1031 ported kira-svc-githost the_probe_classifies_and_keeps_the_answer
+apps/kira-space/internal/githost/github.TestDiscovery_ProbeOrder_VersionBeforeAuth: P1031 ported kira-svc-githost the_probe_classifies_and_keeps_the_answer
+apps/kira-space/internal/githost/github.TestDiscovery_Unauthenticated: P1031 ported kira-svc-githost the_probe_classifies_and_keeps_the_answer
+apps/kira-space/internal/githost/github.TestDiscovery_UnparseableVersionIsNotFound: P1031 ported kira-svc-githost the_probe_classifies_and_keeps_the_answer
+apps/kira-space/internal/githost/github.TestExecRunner_Run: P1031 ported kira-svc-githost the_real_runner_passes_the_environment_and_the_exit
+apps/kira-space/internal/githost/github.TestExecRunner_TimeoutKillsGroupOnceAndStopsEscalation: P1031 ported kira-svc-githost a_timeout_kills_the_whole_group
+apps/kira-space/internal/githost/github.TestExecRunner_TimeoutKillsProcess: P1031 ported kira-svc-githost a_timeout_kills_the_whole_group
+apps/kira-space/internal/githost/github.TestGhHygieneEnv_NeverSetsAGitHubCredential: P1031 ported kira-svc-githost no_credential_name_is_ever_set
+apps/kira-space/internal/githost/github.TestGraphQLDocumentsValidate: P1031 ported kira-svc-githost the_documents_validate_against_githubs_schema
+apps/kira-space/internal/githost/github.TestHttpStatusFromStderr: P1031 ported kira-svc-githost the_http_status_comes_from_the_trailer
+apps/kira-space/internal/githost/github.TestIsRateLimited: P1031 ported kira-svc-githost only_a_rate_limit_arms_the_breaker
+apps/kira-space/internal/githost/github.TestOpenPulls_ArgvGoldenAndEarlyStop: P1031 ported kira-svc-githost reads_send_the_exact_argv
+apps/kira-space/internal/githost/github.TestOpenPulls_LargePage: P1031 ported kira-svc-githost a_page_over_the_cap_is_refused_as_too_large
+apps/kira-space/internal/githost/github.TestOpenPulls_StopsAtMaxSnapshotPages: P1031 ported kira-svc-githost the_open_list_stops_at_three_pages_and_keeps_what_it_has
+apps/kira-space/internal/githost/github.TestParseBranchLink: P1031 ported kira-svc-githost github_branch_links
+apps/kira-space/internal/githost/github.TestParseLinkOffline: P1031 ported kira-svc-githost an_enterprise_link_is_read_once_gh_has_listed_the_host
+apps/kira-space/internal/githost/github.TestParseProbe: P1031 ported kira-svc-githost the_probe_reads_the_status_line
+apps/kira-space/internal/githost/github.TestParseRemote_DocumentedForms: P1031 ported kira-svc-githost github_remote_forms
+apps/kira-space/internal/githost/github.TestParseRemote_RejectsMalformed: P1031 ported kira-svc-githost github_remote_forms
+apps/kira-space/internal/githost/github.TestParseRemote_SCPFormStripsQueryAndFragment: P1031 ported kira-svc-githost github_remote_forms
+apps/kira-space/internal/githost/github.TestPullsForBranch_ArgvGolden: P1031 ported kira-svc-githost reads_send_the_exact_argv
+apps/kira-space/internal/githost/github.TestPullsForBranch_EscapesSpecialCharsInBranchName: P1031 ported kira-svc-githost a_branch_or_commit_cannot_reshape_the_path
+apps/kira-space/internal/githost/github.TestPullsForCommit_ArgvGolden: P1031 ported kira-svc-githost reads_send_the_exact_argv
+apps/kira-space/internal/githost/github.TestPullsForCommit_EscapesSpecialCharsInSha: P1031 ported kira-svc-githost a_branch_or_commit_cannot_reshape_the_path
+apps/kira-space/internal/githost/github.TestRegistryNormalizeLink: P1031 ported kira-svc-githost a_pasted_link_has_one_spelling
+apps/kira-space/internal/githost/github.TestRepo_Path_EscapesUnexpectedCharacters: P1031 ported kira-svc-githost an_owner_or_name_cannot_reshape_the_path
+apps/kira-space/internal/githost/github.TestReviewArgv: P1031 ported kira-svc-githost writes_keep_text_away_from_the_file_reading_flag
+apps/kira-space/internal/storage/repos.TestChangeRequestHotPlans: P1031 ported kira-svc-changerequests the_hot_reads_use_their_indexes
+apps/kira-space/internal/storage/repos.TestGitHostChangeRequestsRepo_PruneIdleKeepsActiveBackfill: P1031 ported kira-svc-changerequests pruning_keeps_an_active_backfill
 
 # testdata folders, with the phase that moves them
 apps/kira-space/internal/githost/azure/testdata: P1031

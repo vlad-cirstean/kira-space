@@ -1343,6 +1343,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bsearch_pattern\(/ },
   },
   {
+    // `gh` or `az` located outside the crate that owns the code hosts.
+    id: 'code-host-cli',
+    rs: {
+      body: /\b(?:homebrew_paths|PathLocator::new)\(\s*"(?:gh|az)"/,
+      notIn: /(?:^|\/)crates\/kira-svc-githost\//,
+    },
+    lib: { rs: /\bkira_svc_githost::/ },
+  },
+  {
     // A column grip by hand. The one of `resize_grip` takes arrow keys and shows its focus.
     id: 'gpui-hand-grip',
     rs: {

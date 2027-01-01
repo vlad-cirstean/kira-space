@@ -15,6 +15,7 @@ import {
   fileNameHit,
   folderHits,
   historyCommentHits,
+  hostCredentialHits,
   idRegistryHits,
   messageHits,
   migrationHits,
@@ -914,6 +915,37 @@ describe('N34 credentials of an agent CLI', () => {
     ]) {
       expect(agentCredentialHits(shim, `  --header ${header} \\`)).toHaveLength(1);
     }
+  });
+});
+
+describe('N35 credentials of the Rust code hosts', () => {
+  const src = 'apps/kira-space-gpui/crates/kira-svc-githost/src';
+
+  test('no token command, variable or file, no auth header, no HTTP client', () => {
+    for (const line of [
+      'let args = ["auth token"];',
+      'run(&["auth", "status", "--show-token"])',
+      'let args = ["account", "get-access-token"];',
+      'env.push("GH_TOKEN");',
+      'std::env::var("GITHUB_TOKEN")',
+      'env("GH_ENTERPRISE_TOKEN")',
+      'env("AZURE_DEVOPS_EXT_PAT")',
+      'header("Authorization: Bearer")',
+      'join("gh/hosts.yml")',
+      'home.join(".azure/config")',
+      'use reqwest::Client;',
+      'use hyper::Request;',
+    ]) {
+      expect(hostCredentialHits(`${src}/github/runner.rs`, line)).toHaveLength(1);
+    }
+  });
+
+  test('comments, the copied setup steps and other crates may', () => {
+    expect(hostCredentialHits(`${src}/lib.rs`, '// never reads GH_TOKEN')).toEqual([]);
+    const step = '"az devops login with AZURE_DEVOPS_EXT_PAT"';
+    expect(hostCredentialHits(`${src}/azure/setup.rs`, step)).toEqual([]);
+    const other = 'apps/kira-space-gpui/crates/kira-svc-docker/src/lib.rs';
+    expect(hostCredentialHits(other, 'use hyper::Request;')).toEqual([]);
   });
 });
 

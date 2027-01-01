@@ -271,6 +271,7 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 #### Azure Repos (P423)
 
 - `githost/azure` is the `az` provider with `az devops` (extension azure-devops). Same roles as GitHub: Remotes, Auth, ChangeRequests, URLs, ChangeRequestSync, ChangeRequestReviews, BranchLinks, CLISetup.
+- Rust port of the code host: `kira-svc-githost` (contract, registry, both providers, `GitHostService`) and `kira-svc-changerequests` (`Store` over `git_host_change_requests` and `git_host_sync_state`). Not yet wired into the Rust app; the Go packages above still run.
 - Repo mapping: `Repo{Host: "dev.azure.com", Owner: "<org>/<project>", Name: "<repo>"}`. Remotes parsed: `dev.azure.com`, `{org}.visualstudio.com` (optional collection segment), ssh `v3/` forms. Links parsed: PR, work item, `?version=GB<branch>`.
 - Every org-scoped call goes through one `argv()` helper: `--org <url> --detect false --only-show-errors -o json`. Env sets `AZURE_EXTENSION_USE_DYNAMIC_INSTALL=no` and `AZURE_CORE_ONLY_SHOW_ERRORS=true`. `--detect false` stops az reading the cwd git remote.
 - Discovery: tool probe (az version and extension) cached apart from the per-org probe (`az devops project list --top 1`) and the cached `az devops configure --list` defaults. TTL 5 min when ok, 30 s when not. A refresh forgets the defaults. Cache: `cliprobe.Cache`.

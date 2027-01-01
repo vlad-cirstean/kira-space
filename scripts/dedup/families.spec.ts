@@ -62,6 +62,12 @@ describe('Rust backend families', () => {
     ]);
   });
 
+  test('gh and az are located by the code host crate only', () => {
+    const src = 'fn go() {\n    PathLocator::new("gh", homebrew_paths("gh"));\n}';
+    expect(found(service, src)).toEqual(['code-host-cli:go']);
+    expect(found('apps/kira-space-gpui/crates/kira-svc-githost/src/lib.rs', src)).toEqual([]);
+  });
+
   test('a service builds no wire error and no event', () => {
     const error = 'fn go() {\n    send(WireError {\n        code,\n    });\n}';
     const event = 'fn go() {\n    send(Event {\n        channel,\n    });\n}';

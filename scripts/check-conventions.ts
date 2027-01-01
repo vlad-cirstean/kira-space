@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N34. Every hit fails; only N28 has a lower-only baseline.
+ * Code convention guard N1-N35. Every hit fails; only N28 has a lower-only baseline.
  *
  * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
  * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
@@ -96,6 +96,10 @@
  * shim's `"Authorization: Bearer $KIRA_AGENT_HOOK_TOKEN"`, Kira's own token. `kira-svc-agentmcp`
  * is exempt from the header rule alone: it writes Kira's own bearer. A file named `sandbox.rs` may
  * name those files, to deny or allow them, and reads nothing at all. The CLI owns its credentials.
+ *
+ * N35 the Rust code host crates (`kira-svc-githost/src`, `kira-svc-changerequests/src`) touch no
+ * credential of `gh` or `az`: no token command, variable or file, no auth header and no HTTP client
+ * of their own. `azure/setup.rs` holds setup steps the user copies.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -134,7 +138,8 @@ export type Rule =
   | 'N31'
   | 'N32'
   | 'N33'
-  | 'N34';
+  | 'N34'
+  | 'N35';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -1700,6 +1705,26 @@ export function agentCredentialHits(path: string, source: string): Hit[] {
   });
 }
 
+const N35_RUST = /^apps\/kira-space-gpui\/crates\/kira-svc-(?:githost|changerequests)\/src\//;
+const N35_SETUP = /\/kira-svc-githost\/src\/azure\/setup\.rs$/;
+const N35_ANY =
+  /auth token|--show-token|get-access-token|\bGH_TOKEN\b|\bGITHUB_TOKEN\b|\bGH_ENTERPRISE_TOKEN\b|\bAZURE_DEVOPS_EXT_PAT\b|\bAuthorization\b|hosts\.yml|\.azure\/|\breqwest\b|\bhyper\b/;
+
+export function hostCredentialHits(path: string, source: string): Hit[] {
+  if (!N35_RUST.test(path) || N35_SETUP.test(path)) return [];
+  return source.split('\n').flatMap((line, i) =>
+    /^\s*\/\//.test(line) || !N35_ANY.test(line)
+      ? []
+      : [
+          {
+            rule: 'N35',
+            path: `${path}:${i + 1}`,
+            message: 'gh and az own their credentials: run the CLI and read its output',
+          },
+        ],
+  );
+}
+
 export function underTestHits(path: string, source: string): Hit[] {
   const rust = N26_RUST.test(path) && !N26_HOOK_OWNERS.test(path);
   if (!rust && !N26_SPEC.test(path)) return [];
@@ -1750,6 +1775,7 @@ function historyHits(): Hit[] {
     hits.push(...rustFileAccessHits(path, source));
     hits.push(...dockerCredentialHits(path, source));
     hits.push(...agentCredentialHits(path, source));
+    hits.push(...hostCredentialHits(path, source));
     hits.push(...clockReadHits(path, source));
   }
   return hits;

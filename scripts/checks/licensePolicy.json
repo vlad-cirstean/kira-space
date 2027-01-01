@@ -37,7 +37,12 @@
         "note": "v1.2.1 LICENSE is MIT No Attribution (verified in the module cache); the classifier reports Unknown. No NOTICES.md entry needed."
       }
     },
-    "rust": {},
+    "rust": {
+      "jsonpath-rust": {
+        "license": "MIT",
+        "note": "Cargo.toml has `license-file` only; v0.3.5 LICENSE is the MIT License (verified). Reached through apollo-compiler, a dev dependency."
+      }
+    },
     "js": {
       "khroma": {
         "license": "MIT",
@@ -86,6 +91,7 @@
       "anyhow": {
         "reviewed": "2026-12-22"
       },
+      "apollo-compiler": { "reviewed": "2027-01-01" },
       "arc-swap": {
         "reviewed": "2026-12-24"
       },
