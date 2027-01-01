@@ -2,7 +2,11 @@
 // Keychain, a kira:v3: envelope in connections.password, and the SecretStorageStatus probe.
 package secrets
 
-import "github.com/kirathecat/kira-studio/packages/theme/src/i18n"
+import (
+	"runtime"
+
+	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
+)
 
 // Backend values mirror packages/shared/domain/secrets.ts's secretStorageStatusSchema.
 const (
@@ -32,4 +36,16 @@ func linuxUnavailableReason() string {
 
 func otherPlatformReason() string {
 	return i18n.T("backend.core.secrets.otherPlatformUnavailable.body", nil)
+}
+
+// unavailableReason is this platform's reason, for a status that came without one.
+func unavailableReason() string {
+	switch runtime.GOOS {
+	case "darwin":
+		return darwinUnavailableReason()
+	case "linux":
+		return linuxUnavailableReason()
+	default:
+		return otherPlatformReason()
+	}
 }

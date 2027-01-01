@@ -19,6 +19,9 @@ import (
 // dual-read, kira:v1: and kira:v2: are refused.
 const envelopePrefix = "kira:v3:"
 
+// keySize is the AES-256 key length.
+const keySize = 32
+
 // Hardcoded on purpose: obfuscation under a key anyone can read, not encryption, as Chromium's
 // basic_text. A file-backed keyring would look more secure than it is and would need a passphrase
 // prompt in a headless container.
@@ -43,6 +46,22 @@ func NewInsecure(available bool) *Cipher {
 		env = "1"
 	}
 	return build(probe("linux", env, nil))
+}
+
+// FromKey builds the cipher of a process that gets the key from another instead of reading it. An
+// available status takes a 32-byte key, an unavailable one none. It never touches a keychain.
+func FromKey(status Status, key []byte) (*Cipher, error) {
+	want := 0
+	if status.Available {
+		want = keySize
+	}
+	if len(key) != want {
+		return nil, fmt.Errorf("secrets: a key of %d bytes where %d are needed", len(key), want)
+	}
+	if !status.Available && status.Reason == nil {
+		status.Reason = reason(unavailableReason())
+	}
+	return build(status, key), nil
 }
 
 func build(status Status, key []byte) *Cipher {

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"reflect"
 	"runtime/debug"
+	"strings"
 
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -23,8 +24,13 @@ type boundMethod struct {
 
 // Bindings calls bound service methods by "Service.Method" with JSON arguments.
 type Bindings struct {
-	methods map[string]boundMethod
+	methods  map[string]boundMethod
+	forwards map[string]Forwarder
 }
+
+// Forwarder answers every method of one service with the arguments still encoded, for a service
+// another process holds. method is the full "Service.Method".
+type Forwarder func(ctx context.Context, method string, args []json.RawMessage) (any, error)
 
 // NewBindings binds every method boundmethods finds on services.
 func NewBindings(services []any) *Bindings {
@@ -35,12 +41,30 @@ func NewBindings(services []any) *Bindings {
 	return d
 }
 
+// Forward sends the methods of service, unless bound here, to fn. Set up before Serve.
+func (d *Bindings) Forward(service string, fn Forwarder) {
+	if d.forwards == nil {
+		d.forwards = map[string]Forwarder{}
+	}
+	d.forwards[service] = fn
+}
+
+// bound reports whether name is a method bound here, forwarded services excluded.
+func (d *Bindings) bound(name string) bool {
+	_, ok := d.methods[name]
+	return ok
+}
+
 // Call runs name with args, each decoded on its own. A method's error, a bad argument and a panic
 // come back as *ipcerr.Error. Arguments are never logged: they can hold secrets.
 func (d *Bindings) Call(ctx context.Context, name string, args []json.RawMessage) (result any, err error) {
 	m, ok := d.methods[name]
+	var forward Forwarder
 	if !ok {
-		return nil, devError(ipcerr.CodeUnknownMethod, "unknown method %s", name)
+		service, _, _ := strings.Cut(name, ".")
+		if forward = d.forwards[service]; forward == nil {
+			return nil, devError(ipcerr.CodeUnknownMethod, "unknown method %s", name)
+		}
 	}
 	defer func() {
 		if v := recover(); v != nil {
@@ -48,6 +72,12 @@ func (d *Bindings) Call(ctx context.Context, name string, args []json.RawMessage
 			result, err = nil, devError(ipcerr.CodeInternal, "%s: panic: %v", name, v)
 		}
 	}()
+	if forward != nil {
+		if result, err = forward(ctx, name, args); err != nil {
+			return nil, ipcerr.Wrap(err)
+		}
+		return result, nil
+	}
 
 	ft := m.fn.Type()
 	offset := 0

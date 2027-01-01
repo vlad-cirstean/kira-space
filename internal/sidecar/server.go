@@ -42,6 +42,8 @@ type Handlers struct {
 	Os func(event hostcall.OsEvent)
 	// Quit is the shell's quit request.
 	Quit func()
+	// Refuse answers every call with this error when set: a backend that failed to start.
+	Refuse error
 }
 
 // windowReport is a window report, or an OS event when os is set.
@@ -76,6 +78,9 @@ type Server struct {
 
 	ready    chan struct{}
 	handlers Handlers
+	// early calls are answered before Serve; answered runs after each such answer is queued.
+	early    *Bindings
+	answered func()
 	// quitAsked closes on the first quit request, served or not.
 	quitAsked chan struct{}
 	quitOnce  sync.Once
@@ -114,6 +119,12 @@ func NewServer(o Options) *Server {
 func (s *Server) Start() {
 	go s.read()
 	go s.reportLoop()
+}
+
+// Early answers the methods of b without waiting for Serve; answered, if set, runs after each
+// answer is queued. Call it before Start.
+func (s *Server) Early(b *Bindings, answered func()) {
+	s.early, s.answered = b, answered
 }
 
 // Serve releases the calls, streams and window reports held since Start.
@@ -353,8 +364,12 @@ func (s *Server) startCall(id uint64, m inbound) {
 			s.mu.Unlock()
 			cancel()
 		}()
-		if !s.awaitReady() {
+		early := s.early != nil && s.early.bound(m.Method)
+		if !early && !s.awaitReady() {
 			return
+		}
+		if early && s.answered != nil {
+			defer s.answered()
 		}
 		if s.root.Err() != nil {
 			s.sendError(id, devError(ipcerr.CodeCancelled, "%s: the backend is shutting down", m.Method))
@@ -367,7 +382,15 @@ func (s *Server) startCall(id uint64, m inbound) {
 				return
 			}
 		}
-		result, err := s.handlers.Bindings.Call(ctx, m.Method, args)
+		bindings := s.early
+		if !early {
+			if s.handlers.Refuse != nil {
+				s.sendError(id, s.handlers.Refuse)
+				return
+			}
+			bindings = s.handlers.Bindings
+		}
+		result, err := bindings.Call(ctx, m.Method, args)
 		if err != nil {
 			s.sendError(id, err)
 			return

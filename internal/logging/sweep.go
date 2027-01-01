@@ -14,6 +14,11 @@ const LogRetentionDays = 30
 // Sweep is best-effort: a logs directory or file failure never blocks startup. dir is an argument,
 // as in Init.
 func Sweep(dir string) {
+	SweepNamed(dir, appName)
+}
+
+// SweepNamed is Sweep for the files of InitNamed.
+func SweepNamed(dir, prefix string) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return
@@ -21,7 +26,7 @@ func Sweep(dir string) {
 	cutoff := time.Now().Add(-LogRetentionDays * 24 * time.Hour)
 	for _, entry := range entries {
 		name := entry.Name()
-		if entry.IsDir() || !strings.HasPrefix(name, "kira-") || !strings.HasSuffix(name, ".log") {
+		if entry.IsDir() || !strings.HasPrefix(name, prefix+"-") || !strings.HasSuffix(name, ".log") {
 			continue
 		}
 		path := filepath.Join(dir, name)
