@@ -29,6 +29,14 @@ One section per session, append only.
 Confirmed: the Go data program takes no `app.lock` and opens no `kira.db` (only the `kiratest` split mode attaches
 `kira.db` for test reads).
 
+### From the review of P1006
+
+- For P1018: a keychain read with prompts off gives `-25293`, the same code group as a person pressing Deny (`-128`). It
+  does not prove a refusal by a person. Do not tell the user they refused, and do not give up for good on it.
+- For P1026: add a container recreate test that compares the raw inspect before and after. Recreate sends the inspected
+  `Config`, `HostConfig` and `NetworkingConfig` back, and P1006 never ran that through the `bollard` types. A field the
+  types do not know would be lost.
+
 ## Session 1
 
 Cross-plan resolutions for P1018, P1019 and P1020. They win over the plan text.

@@ -40,7 +40,8 @@ impl Key {
 #[derive(Debug, PartialEq, Eq)]
 pub enum ReadError {
     Missing,
-    /// The person refused, or the item's access list did.
+    /// The person refused, or the item's access list did. A read with prompts off also gets this,
+    /// so it does not prove that anyone was asked.
     Refused(i32),
     /// A prompt was needed and could not be shown: locked keychain, or prompts switched off.
     Locked(i32),

@@ -8,6 +8,7 @@ name = "trial-shell"
 path = "src/main.rs"
 
 [dependencies]
-pty-process = { version = "=0.5.4", features = ["async"] }
-rustix = { version = "=1.1.7", features = ["process"] }
-tokio = { version = "1.55.0", features = ["io-util", "macros", "process", "rt-multi-thread", "time"] }
+# The product's own probe, so the owner's answer is about what ships.
+kira-process = { path = "../../../../kira-space-gpui/crates/kira-process" }
+tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread"] }
+tokio-util = "0.7.20"

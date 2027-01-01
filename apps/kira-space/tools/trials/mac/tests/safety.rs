@@ -37,6 +37,25 @@ fn rust_has_no_keychain_write() {
 }
 
 #[test]
+fn rust_tests_write_only_trial_items() {
+    for (path, text) in sources("tests") {
+        if path.ends_with("safety.rs") {
+            continue;
+        }
+        for line in text.lines() {
+            let write = ["set_generic_password(", "delete_generic_password("]
+                .iter()
+                .any(|call| line.contains(call));
+            assert!(
+                !write || line.contains("(TRIAL_SERVICE, OWN_ACCOUNT"),
+                "{path}: {line}"
+            );
+        }
+        assert!(!text.contains("APP_SERVICE"), "{path} names the app's item");
+    }
+}
+
+#[test]
 fn go_writes_only_the_trial_item() {
     for (path, text) in sources("peer") {
         assert!(
