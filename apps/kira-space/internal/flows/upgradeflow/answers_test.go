@@ -16,7 +16,7 @@ func TestUpgradeAnswers(t *testing.T) {
 	for _, tag := range []string{"v0.3.40", "v0.4.9"} {
 		t.Run(tag, func(t *testing.T) {
 			app := wireapp.New(t)
-			h := staged(t, app, tag)
+			h := staged(t, app.Dirs, tag)
 			app.CrashTo(h.Snapshot)
 			record := func(key string, got any, err error) {
 				t.Helper()

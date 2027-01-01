@@ -63,7 +63,7 @@ func statedFields(t *testing.T, app *wireapp.App, taskID, branchID string) []str
 func TestTaskYamlGone(t *testing.T) {
 	t.Run("start", func(t *testing.T) {
 		app := wireapp.New(t)
-		h := staged(t, app, "v0.3.40")
+		h := staged(t, app.Dirs, "v0.3.40")
 		before := read(t, h.Space)
 		app.CrashTo(h.Snapshot)
 		app.Quit(t)
@@ -109,7 +109,7 @@ func TestTaskYamlGone(t *testing.T) {
 	// A kill between the file's removal and the row's leaves the row and the write intent.
 	t.Run("killed in between", func(t *testing.T) {
 		app := wireapp.New(t)
-		h := staged(t, app, "v0.3.40")
+		h := staged(t, app.Dirs, "v0.3.40")
 		had, _, _ := copies(t, read(t, h.Space), h.Space)
 		db, err := sqlitex.Open(filepath.Join(h.Space, "kira.db"))
 		if err != nil {
@@ -134,7 +134,7 @@ func TestTaskYamlGone(t *testing.T) {
 	// A task on a host that cannot start keeps its row for a later start; the rest go.
 	t.Run("stopped host", func(t *testing.T) {
 		app := wireapp.New(t)
-		h := staged(t, app, "v0.3.40")
+		h := staged(t, app.Dirs, "v0.3.40")
 		had, _, _ := copies(t, read(t, h.Space), h.Space)
 		db, err := sqlitex.Open(filepath.Join(h.Space, "kira.db"))
 		if err != nil {

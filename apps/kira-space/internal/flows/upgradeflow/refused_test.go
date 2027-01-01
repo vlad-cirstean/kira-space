@@ -16,8 +16,15 @@ import (
 )
 
 func TestUpgradeRefused(t *testing.T) {
-	for _, version := range []int{999, 139} {
-		t.Run(strconv.Itoa(version), func(t *testing.T) {
+	for _, c := range []struct {
+		version  int
+		headline string
+	}{
+		{999, "This copy of Kira Space is older than your data."},
+		{139, "Your Kira Space data predates v0.3.40."},
+	} {
+		version := strconv.Itoa(c.version)
+		t.Run(version, func(t *testing.T) {
 			var file string
 			var before []byte
 			var state *oldhome.State
@@ -29,7 +36,7 @@ func TestUpgradeRefused(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if _, err := db.Exec(`UPDATE schema_version SET version = ?`, version); err != nil {
+				if _, err := db.Exec(`UPDATE schema_version SET version = ?`, c.version); err != nil {
 					t.Fatal(err)
 				}
 				if err := db.Close(); err != nil {
@@ -41,12 +48,19 @@ func TestUpgradeRefused(t *testing.T) {
 				if before, err = os.ReadFile(file); err != nil {
 					t.Fatal(err)
 				}
-			}))
-			if refusal.Code == 0 {
-				t.Error("the backend ended with code 0")
+			}), wireapp.WithEnv("KIRA_NO_STARTUP_ALERT", "1"))
+			if refusal.Code != 1 {
+				t.Errorf("exit code %d, want 1", refusal.Code)
 			}
-			if !strings.Contains(refusal.Stderr, "schema_version ("+strconv.Itoa(version)+")") {
-				t.Errorf("the message does not name the version: %s", refusal.Stderr)
+			for _, want := range []string{
+				c.headline,
+				"data is at format version " + version + ";",
+				"Your data has not been changed.",
+				"schema_version (" + version + ")",
+			} {
+				if !strings.Contains(refusal.Stderr, want) {
+					t.Errorf("stderr does not say %q:\n%s", want, refusal.Stderr)
+				}
 			}
 			after, err := os.ReadFile(file)
 			if err != nil {

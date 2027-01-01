@@ -69,7 +69,7 @@ func TestHeldConnections(t *testing.T) {
 	for _, state := range []string{"start", "killed"} {
 		t.Run(state, func(t *testing.T) {
 			app := wireapp.New(t)
-			h := staged(t, app, "v0.3.40")
+			h := staged(t, app.Dirs, "v0.3.40")
 			broken := connFile(h.Space, brokenName)
 			good := readFile(t, broken)
 			write(t, broken, good+"\n: [\n")

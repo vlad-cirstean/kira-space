@@ -11,13 +11,19 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 )
 
-func TestMain(m *testing.M) { os.Exit(rig.Main(m)) }
+// A machine's own Docker engine would have the backend write restore rows no upgrade made.
+func TestMain(m *testing.M) {
+	if err := os.Setenv("DOCKER_HOST", "unix:///nonexistent/docker.sock"); err != nil {
+		panic(err)
+	}
+	os.Exit(rig.Main(m))
+}
 
-// staged unpacks the home of tag beside app's own, ready for app.CrashTo.
-func staged(t *testing.T, app *wireapp.App, tag string) *oldhome.Home {
+// staged unpacks the home of tag into d, beside an app's own, ready for app.CrashTo.
+func staged(t *testing.T, d *rig.Dirs, tag string) *oldhome.Home {
 	t.Helper()
 	return oldhome.Unpack(t, tag, oldhome.Dirs{
-		Root: app.Root, Space: filepath.Join(app.Root, "old-space"), User: app.Home, Work: app.Work,
+		Root: d.Root, Space: filepath.Join(d.Root, "old-space"), User: d.Home, Work: d.Work,
 	})
 }
 
@@ -33,7 +39,7 @@ func read(t *testing.T, space string) *oldhome.State {
 // upgrade starts the backend on the home of tag and quits it, returning the state before and after.
 func upgrade(t *testing.T, app *wireapp.App, tag string) (before, after *oldhome.State) {
 	t.Helper()
-	h := staged(t, app, tag)
+	h := staged(t, app.Dirs, tag)
 	before = read(t, h.Space)
 	app.CrashTo(h.Snapshot)
 	settled(t, app.SpaceHome)

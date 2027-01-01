@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/oldhome"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 )
 
 func TestHomesComplete(t *testing.T) {
@@ -24,7 +24,7 @@ func TestHomesComplete(t *testing.T) {
 					t.Error(found)
 				}
 			}
-			h := staged(t, wireapp.New(t), tag)
+			h := staged(t, rig.NewHome(t, rig.HomeOptions{}), tag)
 			s := read(t, h.Space)
 			if manifest.Tag != tag || !maps.Equal(s.Versions, manifest.Versions) {
 				t.Errorf("manifest %s %v, home %v", manifest.Tag, manifest.Versions, s.Versions)

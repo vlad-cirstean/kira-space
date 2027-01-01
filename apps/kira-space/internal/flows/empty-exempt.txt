@@ -5,3 +5,4 @@ wireapp.TestEveryHostCallIsAnswered: it asks the harness's own fakes to answer, 
 wireapp.TestNormalBuildHasNoTestService: it builds its own normal backend and ignores the picked one.
 wireapp.TestOptionsSampleMatchesTheDocument: it compares a sample document with testopts and starts no backend.
 wireapp.TestKillHookWaitsForItsRequest: it feeds the harness's tap and writer its own frames and starts no backend.
+upgradeflow.TestHomesComplete: it checks the committed old homes and starts no backend.

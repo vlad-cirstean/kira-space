@@ -41,7 +41,7 @@ func TestUpgradeFromEachStep(t *testing.T) {
 	for version := 141; version <= 154; version++ {
 		t.Run(strconv.Itoa(version), func(t *testing.T) {
 			app := wireapp.New(t)
-			h := staged(t, app, "v0.3.40")
+			h := staged(t, app.Dirs, "v0.3.40")
 			before := read(t, h.Space)
 			app.CrashTo(stoppedAt(t, h.Space, version))
 			settled(t, app.SpaceHome)
@@ -57,7 +57,7 @@ func TestUpgradeKilled(t *testing.T) {
 	for _, tag := range []string{"v0.3.40", "v0.4.6"} {
 		t.Run(tag, func(t *testing.T) {
 			app := wireapp.New(t)
-			h := staged(t, app, tag)
+			h := staged(t, app.Dirs, tag)
 			before := read(t, h.Space)
 			app.Quit(t)
 

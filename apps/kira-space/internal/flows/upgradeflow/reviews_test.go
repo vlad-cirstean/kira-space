@@ -36,7 +36,7 @@ func comments(t *testing.T, app *wireapp.App) string {
 
 func TestReviewReplies(t *testing.T) {
 	app := wireapp.New(t)
-	h := staged(t, app, "v0.3.40")
+	h := staged(t, app.Dirs, "v0.3.40")
 	before := read(t, h.Space)
 	app.CrashTo(h.Snapshot)
 	first := comments(t, app)
