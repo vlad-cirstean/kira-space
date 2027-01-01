@@ -5005,6 +5005,7 @@ name = "kira-svc-agents"
 version = "0.0.0"
 dependencies = [
  "futures-util",
+ "kira-backend",
  "kira-base",
  "kira-files",
  "kira-messages",
