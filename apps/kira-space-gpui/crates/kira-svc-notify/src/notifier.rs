@@ -1,10 +1,10 @@
 //! Which events become a note, and what a click on one does.
 
 use std::collections::BTreeMap;
-use std::num::NonZeroUsize;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
+use kira_base::byte_lru::{ByteLru, Options};
 use kira_base::clock::Clock;
 use kira_base::sync::lock;
 use kira_base::text::cut_to;
@@ -22,7 +22,6 @@ use kira_wire::bridge::ReportFocusArgs;
 use kira_wire::hostcall::Notification;
 use kira_wire::model::AgentSettings;
 use kira_wire::prompts::Kind;
-use lru::LruCache;
 
 use crate::subjects::{AgentEvent, Clicked, EventKind, RunState, ScriptRun, Subjects};
 
@@ -30,7 +29,7 @@ use crate::subjects::{AgentEvent, Clicked, EventKind, RunState, ScriptRun, Subje
 const COOLDOWN: Duration = Duration::from_secs(10);
 const MAX_BODY_BYTES: usize = 200;
 /// Of each map by terminal, run, window or note; the least used goes first.
-const MAX_TRACKED: NonZeroUsize = NonZeroUsize::new(4096).unwrap();
+const MAX_TRACKED: u64 = 4096;
 const THREAD: &str = "kira-agents";
 
 const FINISHED: &str = "finished";
@@ -55,33 +54,63 @@ const PROMPTS: [Kind; 11] = [
 
 struct State {
     /// What each window shows.
-    focus: LruCache<String, ReportFocusArgs>,
+    focus: Tracked<ReportFocusArgs>,
     /// Terminals with an armed wake.
-    wake: LruCache<String, ()>,
+    wake: Tracked<()>,
     /// Script runs seen running.
-    running: LruCache<String, ()>,
-    last: LruCache<String, Instant>,
+    running: Tracked<()>,
+    /// When each note went out.
+    last: Tracked<Instant>,
+}
+
+/// A map of at most [`MAX_TRACKED`] entries, each of size one.
+struct Tracked<V>(ByteLru<String, V>);
+
+impl<V> Tracked<V> {
+    fn new(clock: &Arc<dyn Clock>) -> Self {
+        let options = Options {
+            budget: MAX_TRACKED,
+            ..Options::default()
+        };
+        Self(ByteLru::new(options, clock.clone()))
+    }
+
+    fn set(&mut self, key: String, value: V) {
+        self.0.set(key, value, 1, ());
+    }
+
+    fn get(&mut self, key: &str) -> Option<&V> {
+        self.0.get(&key.to_owned())
+    }
+
+    fn take(&mut self, key: &str) -> bool {
+        self.0.delete(&key.to_owned())
+    }
+
+    fn entries(&self) -> impl Iterator<Item = (&String, &V)> {
+        self.0.entries().map(|(key, entry)| (key, &entry.value))
+    }
 }
 
 impl State {
-    fn new() -> Self {
+    fn new(clock: &Arc<dyn Clock>) -> Self {
         Self {
-            focus: LruCache::new(MAX_TRACKED),
-            wake: LruCache::new(MAX_TRACKED),
-            running: LruCache::new(MAX_TRACKED),
-            last: LruCache::new(MAX_TRACKED),
+            focus: Tracked::new(clock),
+            wake: Tracked::new(clock),
+            running: Tracked::new(clock),
+            last: Tracked::new(clock),
         }
     }
 
     fn admit(&mut self, key: &str, now: Instant) -> bool {
         if self
             .last
-            .peek(key)
+            .get(key)
             .is_some_and(|at| now.duration_since(*at) < COOLDOWN)
         {
             return false;
         }
-        self.last.put(key.to_owned(), now);
+        self.last.set(key.to_owned(), now);
         true
     }
 }
@@ -106,6 +135,7 @@ impl Notifier {
         settings: Arc<SettingsService>,
         clock: Arc<dyn Clock>,
     ) -> Arc<Self> {
+        let state = Mutex::new(State::new(&clock));
         Arc::new(Self {
             windows,
             subjects,
@@ -113,7 +143,7 @@ impl Notifier {
             router,
             settings,
             clock,
-            state: Mutex::new(State::new()),
+            state,
         })
     }
 
@@ -126,7 +156,7 @@ impl Notifier {
     }
 
     pub(crate) fn report_focus(&self, report: ReportFocusArgs) {
-        self.state().focus.put(report.window_key.clone(), report);
+        self.state().focus.set(report.window_key.clone(), report);
     }
 
     /// May block: it asks [`Subjects`] about the terminal.
@@ -141,15 +171,15 @@ impl Notifier {
             match event.kind {
                 EventKind::ToolStart => {
                     if event.wakes {
-                        state.wake.put(event.terminal_id.clone(), ());
+                        state.wake.set(event.terminal_id.clone(), ());
                     }
                     false
                 }
                 EventKind::Prompt | EventKind::SessionStart | EventKind::SessionEnd => {
-                    state.wake.pop(&event.terminal_id);
+                    state.wake.take(&event.terminal_id);
                     false
                 }
-                EventKind::TurnEnd => state.wake.pop(&event.terminal_id).is_some(),
+                EventKind::TurnEnd => state.wake.take(&event.terminal_id),
                 EventKind::Notification | EventKind::Other => false,
             }
         };
@@ -169,7 +199,7 @@ impl Notifier {
         let keys: Vec<String> = self
             .state()
             .focus
-            .iter()
+            .entries()
             .map(|(key, _)| key.clone())
             .collect();
         keys.iter().any(|key| self.windows.focused(key))
@@ -210,7 +240,7 @@ impl Notifier {
         let now = self.clock.instant();
         {
             let mut state = self.state();
-            let watched = state.focus.peek(&target.window_key).is_some_and(|shown| {
+            let watched = state.focus.get(&target.window_key).is_some_and(|shown| {
                 shown.focused
                     && ((!shown.active_terminal_id.is_empty()
                         && shown.active_terminal_id == event.terminal_id)
@@ -246,10 +276,10 @@ impl Notifier {
         {
             let mut state = self.state();
             if run.state == RunState::Running {
-                state.running.put(run.id, ());
+                state.running.set(run.id, ());
                 return;
             }
-            if state.running.pop(&run.id).is_none() {
+            if !state.running.take(&run.id) {
                 return;
             }
         }
@@ -281,7 +311,7 @@ impl Notifier {
         let reports: Vec<String> = self
             .state()
             .focus
-            .iter()
+            .entries()
             .filter(|(_, shown)| shown.focused && shown.active_script_run_id == run.id)
             .map(|(key, _)| key.clone())
             .collect();

@@ -11,6 +11,7 @@ mod numbers;
 mod read;
 mod service;
 mod sql;
+pub mod testkit;
 mod validate;
 mod write;
 

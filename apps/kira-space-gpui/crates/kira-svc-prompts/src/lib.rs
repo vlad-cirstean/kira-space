@@ -8,6 +8,8 @@ mod note;
 mod pending;
 mod router;
 mod service;
+#[cfg(any(test, feature = "testkit"))]
+pub mod testkit;
 mod windows;
 
 #[cfg(test)]

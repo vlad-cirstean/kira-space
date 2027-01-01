@@ -1,110 +1,23 @@
 //! The router over a real backend: fake windows and host calls, settings on a fresh database.
 
-use std::collections::{BTreeMap, HashMap};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
+use std::collections::HashMap;
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
-use crate::{Notes, Opened, Pending, PromptsService, Router, Windows};
+use crate::testkit::{Recorder, Screen, Sent};
+use crate::{Notes, Opened, Pending, PromptsService, Router};
 use kira_backend::Backend;
-use kira_backend::fake::FakeHost;
 use kira_base::clock::ManualClock;
 use kira_base::sync::lock;
 use kira_service::testkit;
-use kira_service::{BoxFuture, Ctx, Service, ServiceError};
-use kira_svc_settings::{Block, SettingsService};
-use kira_svc_store::{Db, steps, testkit as store};
-use kira_wire::door;
-use kira_wire::hostcall::{self, Empty, Notification};
+use kira_service::{Ctx, Service};
+use kira_wire::hostcall::Notification;
 use kira_wire::prompts::{Kind, Routed};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 const WAIT: Duration = Duration::from_secs(5);
-
-struct NoBlock;
-
-impl Block for NoBlock {
-    fn check<'a>(
-        &'a self,
-        _: &'a Ctx,
-        _: door::ExecSettings,
-    ) -> BoxFuture<'a, Result<door::ExecVerdict, ServiceError>> {
-        Box::pin(async { Ok(door::ExecVerdict::default()) })
-    }
-
-    fn changed<'a>(
-        &'a self,
-        _: &'a Ctx,
-        _: door::Settings,
-    ) -> BoxFuture<'a, Result<(), ServiceError>> {
-        Box::pin(async { Ok(()) })
-    }
-}
-
-/// Windows by key with their order. `reopen` opens `reopened`, after `gate` when one is set.
-#[derive(Default)]
-struct Screen {
-    open: Arc<Mutex<BTreeMap<String, i64>>>,
-    focused: Mutex<String>,
-    focus: Mutex<Vec<String>>,
-    reopens: AtomicUsize,
-    gate: Mutex<Option<mpsc::Receiver<()>>>,
-}
-
-impl Screen {
-    fn add(&self, key: &str, order: i64) {
-        lock(&self.open).insert(key.to_owned(), order);
-    }
-
-    fn drop_window(&self, key: &str) {
-        lock(&self.open).remove(key);
-    }
-
-    fn focus_of(&self) -> Vec<String> {
-        lock(&self.focus).clone()
-    }
-}
-
-impl Windows for Screen {
-    fn registered(&self, key: &str) -> bool {
-        lock(&self.open).contains_key(key)
-    }
-
-    fn main(&self) -> Option<String> {
-        lock(&self.open)
-            .iter()
-            .min_by_key(|(key, order)| (**order, (*key).clone()))
-            .map(|(key, _)| key.clone())
-    }
-
-    fn focused(&self, key: &str) -> bool {
-        *lock(&self.focused) == key
-    }
-
-    fn focus(&self, key: &str) {
-        lock(&self.focus).push(key.to_owned());
-    }
-
-    fn reopen(&self) -> BoxFuture<'static, Option<String>> {
-        self.reopens.fetch_add(1, Ordering::SeqCst);
-        let gate = lock(&self.gate).take();
-        let open = self.open.clone();
-        Box::pin(async move {
-            if let Some(gate) = gate {
-                gate.recv_timeout(WAIT).ok();
-            }
-            lock(&open).insert("reopened".to_owned(), 0);
-            Some("reopened".to_owned())
-        })
-    }
-}
-
-#[derive(Debug, PartialEq)]
-enum Sent {
-    Show(Notification),
-    Clear(String),
-}
 
 struct Rig {
     backend: Arc<dyn Backend>,
@@ -113,7 +26,7 @@ struct Rig {
     router: Arc<Router>,
     notes: Arc<Notes>,
     clock: Arc<ManualClock>,
-    sent: mpsc::Receiver<Sent>,
+    sent: Recorder,
 }
 
 impl Rig {
@@ -123,18 +36,13 @@ impl Rig {
 
     /// `before` runs on the router before the backend starts; the first note shown takes `slow`.
     fn with(before: impl FnOnce(&Router), slow: Duration) -> Self {
-        let db = Db::new(store::fresh(steps::KIRA).unwrap());
-        let loaded = db.blocking_read(kira_svc_settings::load).unwrap();
-        let settings = SettingsService::new(db, loaded, Arc::new(NoBlock));
-        let screen = Arc::new(Screen::default());
-        let notes = Notes::new();
-        let clock = ManualClock::new();
-        let router = Router::new(
-            screen.clone(),
-            notes.clone(),
-            settings.clone(),
-            clock.clone(),
-        );
+        let crate::testkit::Rig {
+            settings,
+            screen,
+            notes,
+            clock,
+            router,
+        } = crate::testkit::rig().unwrap();
         before(&router);
         let (backend, ctx) = testkit::start(vec![
             settings as Arc<dyn Service>,
@@ -142,21 +50,7 @@ impl Rig {
         ])
         .unwrap();
 
-        let (to, sent) = mpsc::channel();
-        let host = Arc::new(FakeHost::default());
-        let shows = to.clone();
-        let slow = Mutex::new(slow);
-        host.on(hostcall::NOTIFY_SHOW, move |note| {
-            let wait = std::mem::take(&mut *lock(&slow));
-            std::thread::sleep(wait);
-            shows.send(Sent::Show(note)).ok();
-            Ok(Empty::default())
-        });
-        host.on(hostcall::NOTIFY_CLEAR, move |args| {
-            to.send(Sent::Clear(args.id)).ok();
-            Ok(Empty::default())
-        });
-        backend.serve_host(host);
+        let sent = Recorder::serve(&*backend, slow);
         Self {
             backend,
             ctx,
@@ -168,16 +62,8 @@ impl Rig {
         }
     }
 
-    /// The notes sent since the last call. A marker through the same lane ends the wait.
     fn notes_sent(&self) -> Vec<Sent> {
-        self.notes.clear("mark");
-        let mut out = Vec::new();
-        loop {
-            match self.sent.recv_timeout(WAIT).unwrap() {
-                Sent::Clear(id) if id == "mark" => return out,
-                sent => out.push(sent),
-            }
-        }
+        self.sent.sent(&self.notes)
     }
 
     /// The events queued since the last call, per channel.

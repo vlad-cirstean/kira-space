@@ -4,7 +4,12 @@ version = "0.0.0"
 edition.workspace = true
 publish.workspace = true
 
+[features]
+# The note-recording host of `testkit`, for other crates' tests.
+testkit = ["dep:kira-backend"]
+
 [dependencies]
+kira-backend = { workspace = true, features = ["fake"], optional = true }
 kira-base.workspace = true
 kira-messages.workspace = true
 kira-service.workspace = true
@@ -15,7 +20,6 @@ tracing.workspace = true
 
 [dev-dependencies]
 kira-backend = { workspace = true, features = ["fake"] }
-kira-svc-store.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 

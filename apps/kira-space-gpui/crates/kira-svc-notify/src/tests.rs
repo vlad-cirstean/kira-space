@@ -1,73 +1,23 @@
 //! The decisions of the notifier, with fake windows, a manual clock and the real note lane.
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use kira_backend::Backend;
-use kira_backend::fake::FakeHost;
 use kira_base::clock::ManualClock;
 use kira_base::sync::lock;
 use kira_service::testkit;
-use kira_service::{BoxFuture, Ctx, Service, ServiceError};
-use kira_svc_prompts::{Notes, PromptsService, Router, Windows};
-use kira_svc_settings::{Block, SettingsService};
-use kira_svc_store::{Db, steps, testkit as store};
-use kira_wire::door;
-use kira_wire::hostcall::{self, Empty, Notification};
+use kira_service::{Ctx, Service};
+use kira_svc_prompts::testkit::{self as prompts, Recorder, Screen};
+use kira_svc_prompts::{Notes, PromptsService};
+use kira_wire::hostcall::Notification;
 use serde_json::{Value, json};
 
 use crate::{
     AgentEvent, AgentNotifyService, Clicked, EventKind, Notifier, RunState, ScriptRun, Subjects,
     Target,
 };
-
-const WAIT: Duration = Duration::from_secs(5);
-
-struct NoBlock;
-
-impl Block for NoBlock {
-    fn check<'a>(
-        &'a self,
-        _: &'a Ctx,
-        _: door::ExecSettings,
-    ) -> BoxFuture<'a, Result<door::ExecVerdict, ServiceError>> {
-        Box::pin(async { Ok(door::ExecVerdict::default()) })
-    }
-
-    fn changed<'a>(
-        &'a self,
-        _: &'a Ctx,
-        _: door::Settings,
-    ) -> BoxFuture<'a, Result<(), ServiceError>> {
-        Box::pin(async { Ok(()) })
-    }
-}
-
-/// Window `w` exists; whether it is focused is set by the test.
-#[derive(Default)]
-struct Screen {
-    focused: Mutex<bool>,
-    raised: Mutex<u32>,
-}
-
-impl Windows for Screen {
-    fn registered(&self, key: &str) -> bool {
-        key == "w"
-    }
-    fn main(&self) -> Option<String> {
-        Some("w".to_owned())
-    }
-    fn focused(&self, key: &str) -> bool {
-        key == "w" && *lock(&self.focused)
-    }
-    fn focus(&self, _: &str) {
-        *lock(&self.raised) += 1;
-    }
-    fn reopen(&self) -> BoxFuture<'static, Option<String>> {
-        Box::pin(async { None })
-    }
-}
 
 /// Every terminal is in window `w`, on task `k`.
 #[derive(Default)]
@@ -97,24 +47,20 @@ struct Rig {
     notifier: Arc<Notifier>,
     notes: Arc<Notes>,
     clock: Arc<ManualClock>,
-    sent: mpsc::Receiver<Notification>,
+    sent: Recorder,
 }
 
 impl Rig {
     fn new() -> Self {
-        let db = Db::new(store::fresh(steps::KIRA).unwrap());
-        let loaded = db.blocking_read(kira_svc_settings::load).unwrap();
-        let settings = SettingsService::new(db, loaded, Arc::new(NoBlock));
-        let screen = Arc::new(Screen::default());
+        let prompts::Rig {
+            settings,
+            screen,
+            notes,
+            clock,
+            router,
+        } = prompts::rig().unwrap();
+        screen.add("w", 0);
         let sessions = Arc::new(Sessions::default());
-        let notes = Notes::new();
-        let clock = ManualClock::new();
-        let router = Router::new(
-            screen.clone(),
-            notes.clone(),
-            settings.clone(),
-            clock.clone(),
-        );
         let notifier = Notifier::new(
             screen.clone(),
             sessions.clone(),
@@ -129,23 +75,7 @@ impl Rig {
             AgentNotifyService::new(notifier.clone()),
         ])
         .unwrap();
-        let (to, sent) = mpsc::channel();
-        let host = Arc::new(FakeHost::default());
-        let marks = to.clone();
-        host.on(hostcall::NOTIFY_SHOW, move |note| {
-            to.send(note).ok();
-            Ok(Empty::default())
-        });
-        host.on(hostcall::NOTIFY_CLEAR, move |args| {
-            marks
-                .send(Notification {
-                    id: args.id,
-                    ..Notification::default()
-                })
-                .ok();
-            Ok(Empty::default())
-        });
-        backend.serve_host(host);
+        let sent = Recorder::serve(&*backend, Duration::ZERO);
         Self {
             backend,
             ctx,
@@ -158,12 +88,8 @@ impl Rig {
         }
     }
 
-    /// The notes since the last call. A marker through the same lane ends the wait.
     fn sent(&self) -> Vec<Notification> {
-        self.notes.clear("mark");
-        std::iter::from_fn(|| self.sent.recv_timeout(WAIT).ok())
-            .take_while(|note| note.id != "mark")
-            .collect()
+        self.sent.shown(&self.notes)
     }
 
     fn ids(&self) -> Vec<String> {
@@ -175,7 +101,8 @@ impl Rig {
     }
 
     fn report(&self, focused: bool, module: &str, terminal: &str, task: &str, run: &str) {
-        *lock(&self.screen.focused) = focused;
+        let holder = if focused { "w" } else { "" };
+        holder.clone_into(&mut lock(&self.screen.focused));
         self.call(
             "AgentNotifyService.ReportFocus",
             json!([{
@@ -294,11 +221,11 @@ fn a_click_outside_what_it_knows_only_raises() {
     click(&[("source", "prompt"), ("kind", "nothing")]);
     click(&[("kind", "test")]);
     click(&[]);
-    assert_eq!(*lock(&rig.screen.raised), 3);
+    assert_eq!(rig.screen.focus_of(), ["w"; 3]);
     assert!(lock(&rig.sessions.0).is_empty());
     click(&[("kind", "finished"), ("terminalId", "t")]);
     // A known kind of prompt with none waiting does nothing.
     click(&[("source", "prompt"), ("kind", "update")]);
-    assert_eq!(*lock(&rig.screen.raised), 3);
+    assert_eq!(rig.screen.focus_of(), ["w"; 3]);
     assert_eq!(lock(&rig.sessions.0)[0].terminal_id, "t");
 }

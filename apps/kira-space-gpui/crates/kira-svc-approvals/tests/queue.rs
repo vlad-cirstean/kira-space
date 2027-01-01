@@ -11,9 +11,8 @@ mod cases {
     use kira_backend::{Backend, codes};
     use kira_service::{BoxFuture, Config, Service, ServiceError, Upstream, start};
     use kira_svc_approvals::{ApprovalsService, Owner};
-    use kira_svc_prompts::{Notes, PromptsService, Router, Windows};
-    use kira_svc_settings::{Block, SettingsService};
-    use kira_svc_store::{Db, steps, testkit as store};
+    use kira_svc_prompts::testkit as prompts;
+    use kira_svc_prompts::{PromptsService, Router};
     use kira_wire::{Json, door};
     use serde_json::json;
 
@@ -21,44 +20,6 @@ mod cases {
     use tracing as _;
 
     const WAIT: Duration = Duration::from_secs(5);
-
-    struct NoBlock;
-
-    impl Block for NoBlock {
-        fn check<'a>(
-            &'a self,
-            _: &'a kira_service::Ctx,
-            _: door::ExecSettings,
-        ) -> BoxFuture<'a, Result<door::ExecVerdict, ServiceError>> {
-            Box::pin(async { Ok(door::ExecVerdict::default()) })
-        }
-
-        fn changed<'a>(
-            &'a self,
-            _: &'a kira_service::Ctx,
-            _: door::Settings,
-        ) -> BoxFuture<'a, Result<(), ServiceError>> {
-            Box::pin(async { Ok(()) })
-        }
-    }
-
-    struct NoWindows;
-
-    impl Windows for NoWindows {
-        fn registered(&self, _: &str) -> bool {
-            false
-        }
-        fn main(&self) -> Option<String> {
-            None
-        }
-        fn focused(&self, _: &str) -> bool {
-            false
-        }
-        fn focus(&self, _: &str) {}
-        fn reopen(&self) -> BoxFuture<'static, Option<String>> {
-            Box::pin(async { None })
-        }
-    }
 
     /// An owner outside the data program, as the later ADE kinds are.
     struct Local(mpsc::Sender<(String, bool, Json)>);
@@ -84,15 +45,9 @@ mod cases {
 
     impl Rig {
         fn new() -> Self {
-            let db = Db::new(store::fresh(steps::KIRA).unwrap());
-            let loaded = db.blocking_read(kira_svc_settings::load).unwrap();
-            let settings = SettingsService::new(db, loaded, Arc::new(NoBlock));
-            let router = Router::new(
-                Arc::new(NoWindows),
-                Notes::new(),
-                settings.clone(),
-                Arc::new(kira_base::clock::SystemClock),
-            );
+            let prompts::Rig {
+                settings, router, ..
+            } = prompts::rig().unwrap();
             let approvals = ApprovalsService::new(router.clone());
             let program = Fake::new();
             let backend = start(Config {
@@ -156,6 +111,20 @@ mod cases {
             list.into_iter().map(|i| (i.id, i.reason)).collect()
         }
 
+        /// An item `task.create:t` of a local owner, and what that owner is asked.
+        fn put_local(&self) -> mpsc::Receiver<(String, bool, Json)> {
+            let (to, answers) = mpsc::channel();
+            self.approvals
+                .register_owner("task.create", Arc::new(Local(to)));
+            let item = kira_wire::approvals::Item {
+                id: "task.create:t".to_owned(),
+                kind: "task.create".to_owned(),
+                ..Default::default()
+            };
+            self.approvals.put(item, "t".to_owned());
+            answers
+        }
+
         fn open(&self, kind: &str, reference: &str) {
             let prompt = door::PromptOpen {
                 kind: kind.to_owned(),
@@ -207,17 +176,7 @@ mod cases {
         );
         assert_eq!(rig.prompts(), ["approval:db.query:1", "masking:m"]);
         // A notice for a foreign id removes nothing.
-        let (to, _from) = mpsc::channel();
-        rig.approvals
-            .register_owner("task.create", Arc::new(Local(to)));
-        rig.approvals.put(
-            kira_wire::approvals::Item {
-                id: "task.create:t".to_owned(),
-                kind: "task.create".to_owned(),
-                ..Default::default()
-            },
-            "t".to_owned(),
-        );
+        let _answers = rig.put_local();
         rig.notice("DoorApprovals.Remove", json!({ "id": "task.create:t" }));
         assert_eq!(rig.settled().len(), 2);
         rig.backend.shutdown();
@@ -230,17 +189,7 @@ mod cases {
         // Put and answer at once: the prompt is closed by the removal, not before it opened.
         rig.put("exec.run", "1", "r");
         rig.settled();
-        let (to, local) = mpsc::channel();
-        rig.approvals
-            .register_owner("task.create", Arc::new(Local(to)));
-        rig.approvals.put(
-            kira_wire::approvals::Item {
-                id: "task.create:t".to_owned(),
-                kind: "task.create".to_owned(),
-                ..Default::default()
-            },
-            "t".to_owned(),
-        );
+        let local = rig.put_local();
         let first = rig.answer(&["exec.run:1", "exec.run:gone", "task.create:t"]);
         let second = rig.answer(&["exec.run:1"]);
         let mut calls = Vec::new();
@@ -282,14 +231,7 @@ mod cases {
         rig.put("db.exemption", "1", "r");
         rig.open("mcp-held", "h");
         rig.settled();
-        rig.approvals.put(
-            kira_wire::approvals::Item {
-                id: "task.create:t".to_owned(),
-                kind: "task.create".to_owned(),
-                ..Default::default()
-            },
-            "t".to_owned(),
-        );
+        let _answers = rig.put_local();
         let under_way = rig.answer(&["db.exemption:1"]);
         while rig.program.take_calls().is_empty() {
             std::thread::yield_now();
