@@ -22,9 +22,10 @@ import (
 )
 
 const (
-	// EnvBackend picks the backend under test: unset or "go" builds kira-backend, "split" builds it
-	// with the block in kira-data, "rust" builds kira-headless, "reference" builds kira-backend from
-	// rig.EnvReferenceDir, "empty" is rig's backend that does nothing, an absolute path is that program.
+	// EnvBackend picks the backend under test: unset or "go" builds kira-backend, "split"
+	// builds it with the block in kira-data, "rust" builds kira-headless, "reference" builds
+	// kira-backend from rig.EnvReferenceDir, "empty" is rig's backend that does nothing, an
+	// absolute path is that program.
 	EnvBackend = "KIRA_TEST_BACKEND"
 	// EnvOptions tells a test build of the backend where its options document is.
 	EnvOptions = "KIRA_TEST_OPTIONS"
