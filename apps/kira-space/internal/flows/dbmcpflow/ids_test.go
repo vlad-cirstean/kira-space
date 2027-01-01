@@ -9,6 +9,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
@@ -25,14 +26,15 @@ func TestOpIDs(t *testing.T) {
 	if ok, err := f.cancelOperation(t, legacy); ok || err != nil {
 		t.Fatalf("Cancel(v4 id) = %v, %v; want false, nil", ok, err)
 	}
-	// The engine stream refuses an Execute with no id, so the id-less wire call is a disconnect.
-	if _, err := f.app.W.Connections.Disconnect(bridge.ConnectionsIDArgs{ID: f.connID}); err != nil {
+	// The engine stream refuses an Execute with no id, so the test call runs it on the host.
+	args := testseam.ExecuteWithoutOpIDArgs{ConnectionID: f.connID, Statements: []string{"select 1"}}
+	if err := f.app.Test.ExecuteWithoutOpID(ctx, args); err != nil {
 		t.Fatal(err)
 	}
 	// Db events reach the op log through an async subscriber.
 	var recent []oplog.Record
 	deadline := time.Now().Add(5 * time.Second)
-	for !slices.ContainsFunc(recent, func(r oplog.Record) bool { return r.Kind == "disconnect" }) {
+	for !slices.ContainsFunc(recent, func(r oplog.Record) bool { return r.Kind == "execute" }) {
 		var err error
 		if recent, err = f.app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 50}); err != nil {
 			t.Fatal(err)
