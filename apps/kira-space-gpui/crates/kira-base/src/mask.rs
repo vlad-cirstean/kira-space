@@ -6,6 +6,8 @@ use std::fmt;
 
 use aho_corasick::{AhoCorasick, MatchKind};
 
+use crate::json::go_text;
+
 pub const MASK: &str = "••••";
 
 /// The masker of one set of values. `Debug` shows none of them.
@@ -78,23 +80,16 @@ impl fmt::Debug for Masker {
     }
 }
 
-/// `value`, and how a JSON encoder would write it inside a string: as it is, and with `<`, `>`, `&`
-/// and the line separators escaped too, as Go's encoder does.
+/// `value`, and how a JSON encoder writes it inside a string: plainly, and as Go does.
 fn add(patterns: &mut Vec<String>, value: &str) {
     if value.is_empty() {
         return;
     }
     patterns.push(value.to_owned());
-    let quoted = serde_json::Value::from(value).to_string();
-    let plain = &quoted[1..quoted.len() - 1];
-    let html = plain
-        .replace('<', "\\u003c")
-        .replace('>', "\\u003e")
-        .replace('&', "\\u0026")
-        .replace('\u{2028}', "\\u2028")
-        .replace('\u{2029}', "\\u2029");
-    patterns.push(plain.to_owned());
-    patterns.push(html);
+    let json = serde_json::Value::from(value);
+    for quoted in [json.to_string(), go_text(&json)] {
+        patterns.push(quoted[1..quoted.len() - 1].to_owned());
+    }
 }
 
 #[cfg(test)]
