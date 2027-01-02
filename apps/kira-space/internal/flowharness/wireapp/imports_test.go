@@ -13,7 +13,7 @@ func TestImportsNothingOfTheApp(t *testing.T) {
 	layeringtest.RunOnly(t, "github.com/kirathecat/kira-studio/", own+"flowharness/wireapp", []string{
 		own + "flowharness/fakeaz", own + "flowharness/rig", own + "flowharness/servers/...", own + "flowharness/wireapp/...",
 		own + "flowharness/wiretypes/...", own + "flowharness/wirestream/...",
-		own + "page/wire", own + "gitwire",
+		own + "page/wire", own + "flowharness/gitwire",
 		"internal/sidecar/...", "internal/wirereport",
 		// What the sidecar protocol's own types come from.
 		"internal/appevent", "internal/appstorage", "internal/boundmethods", "internal/ids",

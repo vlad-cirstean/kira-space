@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/in"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reporoot"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 const (
@@ -132,7 +132,7 @@ func secretsIn(v reflect.Value) []string {
 }
 
 func TestRecordedDoorSecretsAreTheSampleWord(t *testing.T) {
-	recorded := readFile(t, filepath.Join(reporoot.Dir(t), recordedDir, doorsFile))
+	recorded := readFile(t, filepath.Join(testx.RepoRoot(t), recordedDir, doorsFile))
 	seen := 0
 	for _, d := range doorValues() {
 		data, err := json.Marshal(recorded[d.key.name][d.key.dir])

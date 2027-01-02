@@ -105,11 +105,17 @@ type running struct {
 // start runs the program in mode with a core that answers every door with an empty value.
 func start(t *testing.T, mode string, hold bool) *running {
 	t.Helper()
+	return startProgram(t, os.Args[0], mode, hold)
+}
+
+// startProgram runs the program file as start runs the test binary.
+func startProgram(t *testing.T, program, mode string, hold bool) *running {
+	t.Helper()
 	r := &running{t: t, stderr: &bytes.Buffer{}, mark: filepath.Join(t.TempDir(), "mark"), exited: make(chan error, 1), hold: make(chan struct{})}
 	if !hold {
 		close(r.hold)
 	}
-	r.cmd = exec.Command(os.Args[0])
+	r.cmd = exec.Command(program)
 	r.cmd.Env = append(os.Environ(), modeEnv+"="+mode, markEnv+"="+r.mark)
 	r.cmd.Stderr = r.stderr
 	in, err := r.cmd.StdinPipe()

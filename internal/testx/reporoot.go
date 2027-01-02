@@ -1,5 +1,4 @@
-// Package reporoot finds the repository root for tests that read or write files in the tree.
-package reporoot
+package testx
 
 import (
 	"os"
@@ -9,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// Dir is the nearest directory holding go.mod, at or above the test's working directory.
-func Dir(t testing.TB) string {
+// RepoRoot is the nearest directory holding go.mod, at or above the test's working directory.
+func RepoRoot(t testing.TB) string {
 	t.Helper()
 	dir, err := os.Getwd()
 	if err != nil {

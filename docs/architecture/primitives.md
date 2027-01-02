@@ -89,7 +89,7 @@ the phone app (TypeScript, rows marked "(phone)").
 | Push channel table | `apps/kira-space/internal/bridge/channeltypes` | - | A new push channel or git event: one row in `Rows` with its payload type; a test fails without it |
 | Strict decode of a request from the UI (Go) | `internal/jsonx` | - | Any sidecar lane or stream that decodes what the UI sends: `Strict` (unknown field and trailing data fail), `Reason` for the error text, `KeyChecker` for a type with its own `UnmarshalJSON` |
 | Recorded wire values | `internal/wirereport` | - | A test producer of the raw values `cmd/wirerecord` reads: the wire harness; never a second raw-file format |
-| Repository root in Go tools and tests | `apps/kira-space/internal/reporoot` | - | A Go test or tool that reads or writes files of the tree: `reporoot.Dir`; never a `../..` path |
+| Repository root in Go tools and tests | `internal/testx` | - | A Go test or tool that reads or writes files of the tree: `testx.RepoRoot`; never a `../..` path |
 | YAML edit keeping comments | `internal/configfs` | `yaml-edit` | Change YAML keys in place: `ParseMapping`, `SetKey`, `RemoveKey`, `EncodeYAML` |
 | Compile gate (compiles never beside a timed test batch) | `scripts/build-gate.sh` | - | Any command that compiles or a batch that times tests: `batch` or `build`; `scripts/cargo.sh` takes it itself; never a second lock |
 | Patched library crate | `scripts/patched-crates.sh` | - | Any change to a published crate is a patch file under `apps/kira-space-gpui/patches/`; never a tracked copy |

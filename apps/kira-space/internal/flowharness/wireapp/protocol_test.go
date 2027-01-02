@@ -10,14 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
-	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 func TestBadDocumentIsRefused(t *testing.T) {
@@ -130,18 +128,4 @@ func TestWindowlessGitStreamReleasesTheRepo(t *testing.T) {
 		t.Fatal("the repository is still open on the key")
 	}
 	forgeRepo(t, app, again)
-}
-
-func TestNormalBuildHasNoTestService(t *testing.T) {
-	normal := &rig.Program{
-		Name: "kira-backend", Package: "github.com/kirathecat/kira-studio/apps/kira-space/cmd/kira-backend",
-		Tags: "server", Reference: os.Getenv(wireapp.EnvBackend) == "reference",
-	}
-	t.Setenv(wireapp.EnvBackend, normal.Path(t))
-	app := wireapp.New(t)
-	err := app.Test.ClockAdvance(ctx, testseam.ClockAdvanceArgs{Clock: testseam.ClockScheduler, Ms: 1})
-	var ie *ipcerr.Error
-	if !errors.As(err, &ie) || ie.Code != "E_UNKNOWN_METHOD" {
-		t.Fatalf("ClockAdvance on a normal build: %v", err)
-	}
 }

@@ -13,15 +13,15 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/in"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/enginecache"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reporoot"
 	"github.com/kirathecat/kira-studio/internal/jsonx"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // TestRecordedRequestsDecodeStrictly passes every value the UI sends into Go through the strict
 // decoder. kira-wire checks that Rust encodes each back to the same JSON, so together the two prove
 // that Go accepts what Rust sends.
 func TestRecordedRequestsDecodeStrictly(t *testing.T) {
-	root := reporoot.Dir(t)
+	root := testx.RepoRoot(t)
 	read := func(name string) map[string]map[string]json.RawMessage {
 		f := map[string]map[string]json.RawMessage{}
 		for message, directions := range readFile(t, filepath.Join(root, recordedDir, name)) {

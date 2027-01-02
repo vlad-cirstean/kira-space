@@ -91,6 +91,8 @@ echo "generate-wire: using $FLATC (version $ACTUAL_VERSION)"
 "$FLATC" --ts -o "$ROOT_DIR/packages/shared/protocol" "$SCHEMA"
 
 "$FLATC" --go -o "$ROOT_DIR/apps/kira-space/internal" "$GIT_SCHEMA"
+# The flow tests decode graph chunks with a copy of their own.
+"$FLATC" --go -o "$ROOT_DIR/apps/kira-space/internal/flowharness" "$GIT_SCHEMA"
 "$FLATC" --ts -o "$ROOT_DIR/packages/git-ipc/src/generated" "$GIT_SCHEMA"
 
 RUST_DIR="$ROOT_DIR/apps/kira-space-gpui/crates/kira-wire/src/generated"

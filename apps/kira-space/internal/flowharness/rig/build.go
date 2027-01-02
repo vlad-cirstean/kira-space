@@ -33,25 +33,22 @@ type Program struct {
 // EnvReferenceDir is the path of a worktree of the pinned commit.
 const EnvReferenceDir = "KIRA_REFERENCE_DIR"
 
-const runnerPackage = "github.com/kirathecat/kira-studio/apps/kira-space/cmd/kira-runner"
-
-var (
-	runner          = &Program{Name: "kira-runner", Package: runnerPackage, Env: []string{"CGO_ENABLED=0"}}
-	referenceRunner = &Program{Name: "kira-runner", Package: runnerPackage, Env: []string{"CGO_ENABLED=0"}, Reference: true}
+const (
+	modulePath    = "github.com/kirathecat/kira-studio/"
+	runnerPackage = modulePath + "apps/kira-space/cmd/kira-runner"
 )
 
-// BuildRunner compiles kira-runner, from the reference tree when reference is set. Call it before
-// rewriting HOME, so the build cache holds.
-func BuildRunner(t testing.TB, reference bool) string {
+var runner = &Program{Name: "kira-runner", Package: runnerPackage, Env: []string{"CGO_ENABLED=0"}, Reference: true}
+
+// BuildRunner compiles kira-runner from the reference tree. Call it before rewriting HOME, so the
+// build cache holds.
+func BuildRunner(t testing.TB) string {
 	t.Helper()
-	if reference {
-		return referenceRunner.Path(t)
-	}
 	return runner.Path(t)
 }
 
-// referenceDir is the checked value of EnvReferenceDir.
-func referenceDir() (string, error) {
+// referenceDir is the reference checkout, holding what a build of pkg needs.
+func referenceDir(pkg string) (string, error) {
 	dir := os.Getenv(EnvReferenceDir)
 	if dir == "" {
 		return "", fmt.Errorf("%s is unset: set it to a worktree of the pinned reference commit (docs/DEV_ENVIRONMENT.md)", EnvReferenceDir)
@@ -59,10 +56,13 @@ func referenceDir() (string, error) {
 	if !filepath.IsAbs(dir) {
 		return "", fmt.Errorf("%s=%q: want an absolute path", EnvReferenceDir, dir)
 	}
-	for _, need := range []string{"go.mod", filepath.Join("apps", "kira-space", "cmd", "kira-backend")} {
+	for _, need := range []string{"go.mod", filepath.FromSlash(strings.TrimPrefix(pkg, modulePath))} {
 		if _, err := os.Stat(filepath.Join(dir, need)); err != nil {
-			return "", fmt.Errorf("%s=%q is not a checkout with the Go backend: %w", EnvReferenceDir, dir, err)
+			return "", fmt.Errorf("%s=%q is not a checkout with %s: %w", EnvReferenceDir, dir, pkg, err)
 		}
+	}
+	if !strings.HasSuffix(pkg, "/cmd/kira-backend") {
+		return dir, nil
 	}
 	// The Go backend embeds this untracked folder, and nothing is written here to make it.
 	if _, err := os.Stat(filepath.Join(dir, "apps", "kira-space", "frontend", "dist-mobile")); err != nil {
@@ -117,7 +117,7 @@ func (p *Program) goBuild(out string) error {
 	cmd := exec.Command("go", append(args, p.Package)...)
 	cmd.Env = p.env()
 	if p.Reference {
-		dir, err := referenceDir()
+		dir, err := referenceDir(p.Package)
 		if err != nil {
 			return err
 		}

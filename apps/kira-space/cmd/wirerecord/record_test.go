@@ -21,9 +21,9 @@ import (
 
 	goblock "github.com/kirathecat/kira-studio/apps/kira-space/internal/block"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/doorwire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reporoot"
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 const (
@@ -40,7 +40,7 @@ func TestRecord(t *testing.T) {
 		t.Logf("nothing to record: %s", recordCmd)
 		return
 	}
-	root := reporoot.Dir(t)
+	root := testx.RepoRoot(t)
 	methods := boundServices()
 	var only []string
 	if list := os.Getenv("KIRA_WIRE_METHODS"); list != "" {

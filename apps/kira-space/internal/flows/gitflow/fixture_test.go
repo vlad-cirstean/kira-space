@@ -11,7 +11,7 @@ import (
 
 	flatbuffers "github.com/google/flatbuffers/go"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitwire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/gitwire"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
