@@ -230,6 +230,7 @@ Kira runs the user's `git`; it links no git library. Push, rebase, stash, merge,
 - The chosen Repos/Review tab persists under `kira.git.panelTab` and defaults to Repos.
 - The thirteen review.* methods never touch the user's repository: their only persistence is review.db (INSERT/UPDATE/DELETE on review_session/review_file/review_range/review_comment), and internal/gitreview has no exec.Command, os.WriteFile or git invocation.
 - The git work review.* handlers perform is read-only porcelain (cat-file, merge-base --is-ancestor, diff), with no update-index, write-tree, commit-tree or ref update.
+- In the Rust backend the same work is `kira-svc-gitreview`, attached to every open repository through `EntryExtension`: it reads git only through `RepoEntry`, takes a per-file `KeyedLock` around every mark and promotion, and runs each of those writes to its end even when the caller leaves, so captured removed lines and the replacing record stay together.
 - "Open in graph" from a review row is answered by the app and never reaches the Go server; the status-bar blame item click reuses it.
 - review.session.save/.load are not Go methods: review session resume is stored on the pinned graph tab's state.
 - Review comment anchoring needs no client-side line mapping: the diff's right side is <branchTip>:<path>, ranges are in those coordinates, and cross-revision drift is resolved server-side in gitsession/comments.go anchorOne (blob-oid equality, then git diff projection, then stale/removed label).

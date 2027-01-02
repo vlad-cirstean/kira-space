@@ -393,29 +393,29 @@ apps/kira-space/internal/gitprepare.TestRun_ExitCodeAndStdout: P1030 port
 apps/kira-space/internal/gitprepare.TestRun_OnBatchDeliveredDuringRun: P1030 port
 apps/kira-space/internal/gitprepare.TestRun_RunsInSpecifiedDir: P1030 port
 apps/kira-space/internal/gitprepare.TestRun_StdinClosed: P1030 port
-apps/kira-space/internal/gitreview.TestCountLines: P1037 port
-apps/kira-space/internal/gitreview.TestDecompress_RejectsOversizedStreamWithoutFullInflate: P1037 port
-apps/kira-space/internal/gitreview.TestDeletedRanges: P1037 port
-apps/kira-space/internal/gitreview.TestExpand: P1037 port
-apps/kira-space/internal/gitreview.TestKeyedMutexSerializesSameKeyOnly: P1037 port
-apps/kira-space/internal/gitreview.TestMarkSentSkipsCommentRepliedSinceRead: P1037 port
+apps/kira-space/internal/gitreview.TestCountLines: P1037 ported kira-svc-gitreview count_lines_counts_each_line_once
+apps/kira-space/internal/gitreview.TestDecompress_RejectsOversizedStreamWithoutFullInflate: P1037 ported kira-svc-gitreview decompress_rejects_oversized_stream_without_full_inflate
+apps/kira-space/internal/gitreview.TestDeletedRanges: P1037 ported kira-svc-gitreview deleted_lines_of_the_reviewed_ranges
+apps/kira-space/internal/gitreview.TestExpand: P1037 ported kira-svc-gitreview expand_covers_the_file
+apps/kira-space/internal/gitreview.TestKeyedMutexSerializesSameKeyOnly: P1037 ported kira-service one_key_never_overlaps_and_two_keys_do
+apps/kira-space/internal/gitreview.TestMarkSentSkipsCommentRepliedSinceRead: P1037 ported kira-svc-gitreview mark_sent_skips_comment_replied_since_read
 # upgrades a version 8 review.db and compares every reply and comment row
 apps/kira-space/internal/gitreview.TestMigrateCopiesReplies: P1037 covered upgradeflow.TestReviewReplies
-apps/kira-space/internal/gitreview.TestNormalize: P1037 port
-apps/kira-space/internal/gitreview.TestPinnedSessionSurvivesSweepAndPurge: P1037 port
-apps/kira-space/internal/gitreview.TestProjectRanges: P1037 port
-apps/kira-space/internal/gitreview.TestProjectRangesEmptyInput: P1037 port
-apps/kira-space/internal/gitreview.TestResolveBase: P1037 port
-apps/kira-space/internal/gitreview.TestStoreBranches: P1037 port
-apps/kira-space/internal/gitreview.TestStoreClose_ConcurrentCloseIsSafeAndStoreStaysClosed: P1037 port
-apps/kira-space/internal/gitreview.TestStoreDeleteLeavesSessionRowAlone: P1037 port
-apps/kira-space/internal/gitreview.TestStorePurgeCascades: P1037 port
-apps/kira-space/internal/gitreview.TestStorePutRecordRoundTrip: P1037 port
-apps/kira-space/internal/gitreview.TestStoreSweepDeletesOnlyExpiredSessions: P1037 port
-apps/kira-space/internal/gitreview.TestStoreTouchNeverCreatesASession: P1037 port
-apps/kira-space/internal/gitreview.TestStoreUnmarkingPartOfAFullFileDemotesIt: P1037 port
-apps/kira-space/internal/gitreview.TestSubtract: P1037 port
-apps/kira-space/internal/gitreview.TestUnion: P1037 port
+apps/kira-space/internal/gitreview.TestNormalize: P1037 ported kira-svc-gitreview normalize_merges_and_drops
+apps/kira-space/internal/gitreview.TestPinnedSessionSurvivesSweepAndPurge: P1037 ported kira-svc-gitreview pinned_session_survives_sweep_and_purge
+apps/kira-space/internal/gitreview.TestProjectRanges: P1037 ported kira-svc-gitreview ranges_project_through_hunks
+apps/kira-space/internal/gitreview.TestProjectRangesEmptyInput: P1037 ported kira-svc-gitreview nothing_projects_to_nothing
+apps/kira-space/internal/gitreview.TestResolveBase: P1037 ported kira-svc-gitreview the_base_of_a_branch
+apps/kira-space/internal/gitreview.TestStoreBranches: P1037 ported kira-svc-gitreview store_branches
+apps/kira-space/internal/gitreview.TestStoreClose_ConcurrentCloseIsSafeAndStoreStaysClosed: P1037 ported kira-svc-gitreview store_close_twice_is_safe_and_store_stays_closed
+apps/kira-space/internal/gitreview.TestStoreDeleteLeavesSessionRowAlone: P1037 ported kira-svc-gitreview store_delete_leaves_session_row_alone
+apps/kira-space/internal/gitreview.TestStorePurgeCascades: P1037 ported kira-svc-gitreview store_purge_cascades
+apps/kira-space/internal/gitreview.TestStorePutRecordRoundTrip: P1037 ported kira-svc-gitreview store_put_record_round_trip
+apps/kira-space/internal/gitreview.TestStoreSweepDeletesOnlyExpiredSessions: P1037 ported kira-svc-gitreview store_sweep_deletes_only_expired_sessions
+apps/kira-space/internal/gitreview.TestStoreTouchNeverCreatesASession: P1037 ported kira-svc-gitreview store_touch_never_creates_a_session
+apps/kira-space/internal/gitreview.TestStoreUnmarkingPartOfAFullFileDemotesIt: P1037 ported kira-svc-gitreview store_unmarking_part_of_a_full_file_demotes_it
+apps/kira-space/internal/gitreview.TestSubtract: P1037 ported kira-svc-gitreview subtract_cuts_holes
+apps/kira-space/internal/gitreview.TestUnion: P1037 ported kira-svc-gitreview union_joins_touching_ranges
 apps/kira-space/internal/gitrpc.TestActivation_ZeroHostSpawnsUntilResolveChangeRequest: P1038 port
 apps/kira-space/internal/gitrpc.TestBlameLine_DispatchReachesTheHandler: P1038 ported kira-svc-git a_repository_is_opened_read_and_closed
 apps/kira-space/internal/gitrpc.TestBlameLine_RejectsMissingParams: P1038 ported kira-svc-git a_bad_request_is_refused_before_git_runs
@@ -470,12 +470,12 @@ apps/kira-space/internal/gitsearch.TestScan_CancelledContextStopsPromptlyAndKill
 apps/kira-space/internal/gitsearch.TestScan_DefaultsApplyWhenUnset: P1038 port
 apps/kira-space/internal/gitsearch.TestScan_GitFailureOutranksUnterminatedRecord: P1038 ported kira-svc-gitsession gits_own_failure_outranks_the_record_it_left
 apps/kira-space/internal/gitsearch.TestScan_LimitCapsHitsButKeepsExactTotal: P1038 ported kira-svc-gitsession a_search_reaches_past_what_is_loaded_and_caps_hits_but_not_the_total
-apps/kira-space/internal/gitsession.TestAnchorOne_ExactAfterUnrelatedCommits: P1037 port
-apps/kira-space/internal/gitsession.TestAnchorOne_ExactAtExplicitOlderRevision: P1037 port
-apps/kira-space/internal/gitsession.TestAnchorOne_ProjectedWhenLinesShiftAbove: P1037 port
-apps/kira-space/internal/gitsession.TestAnchorOne_RemovedWhenCommentedLinesDeleted: P1037 port
-apps/kira-space/internal/gitsession.TestAnchorOne_StaleAfterAmend: P1037 port
-apps/kira-space/internal/gitsession.TestAnchorOne_StaleAfterPrune: P1037 port
+apps/kira-space/internal/gitsession.TestAnchorOne_ExactAfterUnrelatedCommits: P1037 ported kira-svc-gitreview a_comment_stays_exact_after_unrelated_commits
+apps/kira-space/internal/gitsession.TestAnchorOne_ExactAtExplicitOlderRevision: P1037 ported kira-svc-gitreview a_comment_is_exact_at_an_older_revision_asked_for
+apps/kira-space/internal/gitsession.TestAnchorOne_ProjectedWhenLinesShiftAbove: P1037 ported kira-svc-gitreview a_comment_is_projected_when_lines_shift_above
+apps/kira-space/internal/gitsession.TestAnchorOne_RemovedWhenCommentedLinesDeleted: P1037 ported kira-svc-gitreview a_comment_is_removed_when_its_lines_are_deleted
+apps/kira-space/internal/gitsession.TestAnchorOne_StaleAfterAmend: P1037 ported kira-svc-gitreview a_comment_is_stale_after_an_amend
+apps/kira-space/internal/gitsession.TestAnchorOne_StaleAfterPrune: P1037 ported kira-svc-gitreview a_comment_is_stale_after_a_prune
 apps/kira-space/internal/gitsession.TestAutoFetchOutcome: P1030 port
 apps/kira-space/internal/gitsession.TestAutoFetch_NetworkFailureBacksOff: P1030 port
 apps/kira-space/internal/gitsession.TestAutoFetch_NeverPromptsAndStopsAfterAuthFailure: P1030 port
@@ -518,12 +518,12 @@ apps/kira-space/internal/gitsession.TestDiffCache_OversizedPatchKeepsOthers: P10
 apps/kira-space/internal/gitsession.TestDiffCache_ReSettingAnExistingKeyMovesItToMostRecentlyUsed: P1030 port
 apps/kira-space/internal/gitsession.TestEnsureSnapshot_SingleFlightOnColdCache: P1030 port
 apps/kira-space/internal/gitsession.TestEntryMeta_TTLDropAndErrors: P1030 port
-apps/kira-space/internal/gitsession.TestFileDelta_FastAfterANormalEdit: P1037 port
-apps/kira-space/internal/gitsession.TestFileDelta_FastPathTooLargePatch_StillReportsTheRealCurrentLineCount: P1037 port
-apps/kira-space/internal/gitsession.TestFileDelta_SlowAfterAmend: P1037 port
-apps/kira-space/internal/gitsession.TestFileDelta_SlowAfterPrune: P1037 port
-apps/kira-space/internal/gitsession.TestFileDelta_SnapshotUnavailableForRewrittenBinary: P1037 port
-apps/kira-space/internal/gitsession.TestFileDelta_UnchangedAfterUnrelatedCommits: P1037 port
+apps/kira-space/internal/gitsession.TestFileDelta_FastAfterANormalEdit: P1037 ported kira-svc-gitreview an_ordinary_edit_takes_the_fast_tier
+apps/kira-space/internal/gitsession.TestFileDelta_FastPathTooLargePatch_StillReportsTheRealCurrentLineCount: P1037 ported kira-svc-gitreview a_fast_patch_over_the_limit_still_reports_the_line_count
+apps/kira-space/internal/gitsession.TestFileDelta_SlowAfterAmend: P1037 ported kira-svc-gitreview a_rewritten_commit_takes_the_slow_tier
+apps/kira-space/internal/gitsession.TestFileDelta_SlowAfterPrune: P1037 ported kira-svc-gitreview a_pruned_commit_takes_the_slow_tier
+apps/kira-space/internal/gitsession.TestFileDelta_SnapshotUnavailableForRewrittenBinary: P1037 ported kira-svc-gitreview a_rewritten_binary_has_no_snapshot_to_compare
+apps/kira-space/internal/gitsession.TestFileDelta_UnchangedAfterUnrelatedCommits: P1037 ported kira-svc-gitreview a_file_is_unchanged_after_unrelated_commits
 apps/kira-space/internal/gitsession.TestGhState_EagerPurgeAllowed_ThrottlesRapidCalls: P1030 port
 apps/kira-space/internal/gitsession.TestGoToTarget_BareRepoAlwaysTakesTheHistoricalBranch: P1030 port
 apps/kira-space/internal/gitsession.TestGoToTarget_HistoricalPathNotOnDiskButBlobExists: P1030 port
@@ -533,8 +533,8 @@ apps/kira-space/internal/gitsession.TestGoToTarget_LivePresentAndUnchanged: P103
 apps/kira-space/internal/gitsession.TestGoToTarget_PathEscapingRootIsRefused: P1030 port
 apps/kira-space/internal/gitsession.TestGoToTarget_UnavailableNeitherOnDiskNorInRevision: P1030 port
 apps/kira-space/internal/gitsession.TestHostStateDropsPutsFromBeforeAReset: P1030 port
-apps/kira-space/internal/gitsession.TestMarkFile_RangedMarkAfterTooLargeFileShrinks: P1037 port
-apps/kira-space/internal/gitsession.TestMarkFile_StoredBlobOIDMatchesGit: P1037 port
+apps/kira-space/internal/gitsession.TestMarkFile_RangedMarkAfterTooLargeFileShrinks: P1037 ported kira-svc-gitreview a_ranged_mark_works_after_a_too_large_file_shrinks
+apps/kira-space/internal/gitsession.TestMarkFile_StoredBlobOIDMatchesGit: P1037 ported kira-svc-gitreview a_mark_stores_the_blob_git_names
 apps/kira-space/internal/gitsession.TestNextAutoFetchDelay: P1030 port
 apps/kira-space/internal/gitsession.TestOpLog_AutoFetchRemoteIsBackground: P1030 port
 apps/kira-space/internal/gitsession.TestOpLog_CancelledFetchEndsCancelled: P1030 port
@@ -548,14 +548,14 @@ apps/kira-space/internal/gitsession.TestPrepareCheckout_AutoStash_CleanTreeOneAr
 apps/kira-space/internal/gitsession.TestPrepareCheckout_AutoStash_DirtyProducesStashThenSwitch: P1030 port
 apps/kira-space/internal/gitsession.TestPrepareCheckout_AutoStash_InProgressRefusesWithNoArgv: P1030 port
 apps/kira-space/internal/gitsession.TestPrepareCheckout_AutoStash_UntrackedOnly_IncludesDashU: P1030 port
-apps/kira-space/internal/gitsession.TestPromoteExactCommitMovesRangesAndDeletesRecord: P1037 port
-apps/kira-space/internal/gitsession.TestPromotePartialCommitKeepsUncommittedRanges: P1037 port
-apps/kira-space/internal/gitsession.TestPromoteWorkingComments: P1037 port
+apps/kira-space/internal/gitsession.TestPromoteExactCommitMovesRangesAndDeletesRecord: P1037 ported kira-svc-gitreview a_commit_of_the_whole_work_moves_the_marks_and_drops_the_record
+apps/kira-space/internal/gitsession.TestPromotePartialCommitKeepsUncommittedRanges: P1037 ported kira-svc-gitreview a_partial_commit_keeps_the_uncommitted_ranges
+apps/kira-space/internal/gitsession.TestPromoteWorkingComments: P1037 ported kira-svc-gitreview a_commit_moves_the_comments_it_contains
 apps/kira-space/internal/gitsession.TestPushPreflight_DifferentlyNamedUpstreamIsNotWouldSetUpstream: P1030 port
 apps/kira-space/internal/gitsession.TestPushPreflight_ProtectedByChecksUpstreamName: P1030 port
 apps/kira-space/internal/gitsession.TestPushPreflight_ResolvedBranchIsUpstreamName: P1030 port
-apps/kira-space/internal/gitsession.TestRangeFiles_MergeBaseIsCachedAcrossRequests: P1037 port
-apps/kira-space/internal/gitsession.TestRangeFiles_RenamedUnchangedKeepsReview: P1037 port
+apps/kira-space/internal/gitsession.TestRangeFiles_MergeBaseIsCachedAcrossRequests: P1037 ported kira-svc-gitreview the_merge_base_is_asked_once_until_the_refs_move
+apps/kira-space/internal/gitsession.TestRangeFiles_RenamedUnchangedKeepsReview: P1037 ported kira-svc-gitreview a_rename_without_an_edit_keeps_its_review
 apps/kira-space/internal/gitsession.TestRecheckWorktreeRemove: P1030 port
 apps/kira-space/internal/gitsession.TestRefsChanged_KeepsCommitFactsAndRefreshesInBackground: P1030 port
 apps/kira-space/internal/gitsession.TestRefsChanged_StaleRefreshIsSingleFlight: P1030 port
@@ -576,7 +576,7 @@ apps/kira-space/internal/gitsession.TestRemoteOpSlot_CancelOnKillablePhaseCancel
 apps/kira-space/internal/gitsession.TestRemoteOpSlot_CancelOnNonKillablePhaseReportsFalseAndNeverCancels: P1030 port
 apps/kira-space/internal/gitsession.TestRemoteOpSlot_ForceCancelIgnoresKillable: P1030 port
 apps/kira-space/internal/gitsession.TestRemoteOpSlot_SecondClaimIsRefused: P1030 port
-apps/kira-space/internal/gitsession.TestReplyComment_SucceedsWhenBranchIsGone: P1037 port
+apps/kira-space/internal/gitsession.TestReplyComment_SucceedsWhenBranchIsGone: P1037 ported kira-svc-gitreview a_reply_succeeds_when_the_branch_is_gone
 apps/kira-space/internal/gitsession.TestResolveBranchPr_ColdCacheCostsOneBulkFetchForManyBranches: P1030 port
 apps/kira-space/internal/gitsession.TestResolveBranchPr_NeverPurgesOnOpen: P1030 port
 apps/kira-space/internal/gitsession.TestResolveBranchPr_PurgesOnClosed: P1030 port
@@ -586,7 +586,7 @@ apps/kira-space/internal/gitsession.TestResolveCommitPr_CachesWithinTTL: P1030 p
 apps/kira-space/internal/gitsession.TestResolveCommitPr_DifferentShaMisses: P1030 port
 apps/kira-space/internal/gitsession.TestResolveCommitPr_NonGitHubRemoteNeverSpawns: P1030 port
 apps/kira-space/internal/gitsession.TestResolveUpstreamRemoteBranch: P1030 port
-apps/kira-space/internal/gitsession.TestReviewFileDiff_NoSnapshotForAFileWithNoRecord: P1037 port
+apps/kira-space/internal/gitsession.TestReviewFileDiff_NoSnapshotForAFileWithNoRecord: P1037 ported kira-svc-gitreview a_file_without_a_record_shows_the_whole_range
 apps/kira-space/internal/gitsession.TestRunOp_AutoStashCheckout_SwitchFailureMentionsTheStash: P1030 port
 apps/kira-space/internal/gitsession.TestRunOp_AutoStash_DoesNotPopBack: P1030 port
 apps/kira-space/internal/gitsession.TestRunOp_StashPopConflict_Reclassifies: P1030 port
@@ -621,7 +621,7 @@ apps/kira-space/internal/gitsession.TestWorkingDetail_CleanTree: P1030 port
 apps/kira-space/internal/gitsession.TestWorkingDetail_StagedUnstagedAndUntracked: P1030 port
 apps/kira-space/internal/gitsession.TestWorkingDetail_UnbornHead: P1030 port
 apps/kira-space/internal/gitsession.TestWorkingDetail_UnstagedRename: P1030 port
-apps/kira-space/internal/gitsession.TestWorkingMarkProjection: P1037 port
+apps/kira-space/internal/gitsession.TestWorkingMarkProjection: P1037 ported kira-svc-gitreview uncommitted_marks_move_with_the_lines
 apps/kira-space/internal/gitsession.TestWorktreeAddPreflight_BranchCheckedOutElsewhere: P1030 port
 apps/kira-space/internal/gitsession.TestWorktreeAddPreflight_Clean: P1030 port
 apps/kira-space/internal/gitsession.TestWorktreeRemovePreflight_MainAndCurrentBlocked: P1030 port
