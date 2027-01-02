@@ -375,6 +375,8 @@ Measured on one machine, 2026-12-31: 12 GB free, Rust build folder 12 GB, Go bui
   dropped the blocker and ran without the environment.
 - Adopted script runs: when the run's mask cannot be read, the agent's summary and reason text are not stored (Go stored
   them unmasked). Adoption reclaims the worktree claim of a script with `use_ade_dir`; Go's condition never matched.
+- Check rules: seven wire type files moved from `kira-wire/src/generated/` to `core/` are exempt from the duplication
+  check (E5), as they were while generated. Hand edits there are not checked for copies.
 
 ## Risks
 

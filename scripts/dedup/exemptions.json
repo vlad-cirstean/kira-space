@@ -22,5 +22,19 @@
     "kind": "path",
     "paths": ["apps/kira-space/internal/flowharness/wiretypes/**"],
     "reason": "test copy by design: genwire and hand-written copies of core wire types, so flow tests import no core code"
+  },
+  {
+    "id": "E5",
+    "kind": "path",
+    "paths": [
+      "apps/kira-space-gpui/crates/kira-wire/src/core/ade.rs",
+      "apps/kira-space-gpui/crates/kira-wire/src/core/adewire.rs",
+      "apps/kira-space-gpui/crates/kira-wire/src/core/bridge.rs",
+      "apps/kira-space-gpui/crates/kira-wire/src/core/gitrpc.rs",
+      "apps/kira-space-gpui/crates/kira-wire/src/core/gitsession.rs",
+      "apps/kira-space-gpui/crates/kira-wire/src/core/scriptruns.rs",
+      "apps/kira-space-gpui/crates/kira-wire/src/core/scripts.rs"
+    ],
+    "reason": "wire types of services not yet ported, moved unchanged out of the generated folder, which the check already skips"
   }
 ]
