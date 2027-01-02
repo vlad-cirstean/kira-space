@@ -292,7 +292,7 @@ impl LinkForms for GitHub {
 
 impl CliSetup for GitHub {
     fn setup(&self) -> clisetup::Setup {
-        let step = |purpose: &str, command: &str| clisetup::Step {
+        let setup_step = |purpose: &str, command: &str| clisetup::Step {
             purpose: purpose.into(),
             command: command.into(),
             os: String::new(),
@@ -300,9 +300,9 @@ impl CliSetup for GitHub {
         clisetup::Setup {
             docs_url: "https://cli.github.com".into(),
             steps: vec![
-                step("install", "brew install gh"),
-                step("login", "gh auth login"),
-                step("check", "gh auth status"),
+                setup_step("install", "brew install gh"),
+                setup_step("login", "gh auth login"),
+                setup_step("check", "gh auth status"),
             ],
         }
     }
