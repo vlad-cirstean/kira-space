@@ -12,6 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/appevent"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/appstorage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/docker"
 	spacemodel "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
@@ -210,6 +211,20 @@ func TestDockerStatsEndWithTheirWindow(t *testing.T) {
 	testx.WaitUntil(t, wait, func() bool { return samples(mark, "B") > 1 })
 	if n := samples(mark, "A"); n != 0 {
 		t.Fatalf("closed window A still gets %d stats samples", n)
+	}
+}
+
+// A move just before a quit is written before the app ends.
+func TestQuitWritesLastBounds(t *testing.T) {
+	app := wireapp.New(t)
+	app.SeedWindows("A")
+	want := appstorage.WindowBounds{X: 41, Y: 52, Width: 900, Height: 700}
+	app.WindowMgr.Move(t, "A", want)
+	app.Restart()
+	opened := app.WindowMgr.Log().Opened
+	last := opened[len(opened)-1]
+	if last.Key != "A" || last.Bounds == nil || *last.Bounds != want {
+		t.Fatalf("restored window = %+v bounds %+v, want A at %+v", last, last.Bounds, want)
 	}
 }
 
