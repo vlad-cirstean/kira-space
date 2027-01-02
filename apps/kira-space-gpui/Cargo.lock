@@ -5542,6 +5542,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-svc-scriptruns"
+version = "0.0.0"
+dependencies = [
+ "futures-util",
+ "jiff 1.1.1",
+ "kira-base",
+ "kira-messages",
+ "kira-process",
+ "kira-svc-agentmcp",
+ "kira-svc-agents",
+ "kira-svc-runner",
+ "kira-svc-scripts",
+ "kira-wire",
+ "serde_json",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
 name = "kira-svc-scripts"
 version = "0.0.0"
 dependencies = [

@@ -17,6 +17,7 @@ kira-app = { path = "crates/kira-app" }
 kira-agent-texts = { path = "crates/kira-agent-texts" }
 kira-svc-agents = { path = "crates/kira-svc-agents" }
 kira-svc-agentcfg = { path = "crates/kira-svc-agentcfg" }
+kira-svc-agentmcp = { path = "crates/kira-svc-agentmcp" }
 kira-assembly = { path = "crates/kira-assembly" }
 kira-backend = { path = "crates/kira-backend" }
 kira-base = { path = "crates/kira-base" }
@@ -53,6 +54,8 @@ kira-svc-githost = { path = "crates/kira-svc-githost" }
 kira-svc-gitclient = { path = "crates/kira-svc-gitclient" }
 kira-svc-oplog = { path = "crates/kira-svc-oplog" }
 kira-svc-prompts = { path = "crates/kira-svc-prompts" }
+kira-svc-runner = { path = "crates/kira-svc-runner" }
+kira-svc-scripts = { path = "crates/kira-svc-scripts" }
 kira-svc-secrets = { path = "crates/kira-svc-secrets" }
 kira-svc-settings = { path = "crates/kira-svc-settings" }
 kira-svc-store = { path = "crates/kira-svc-store" }
