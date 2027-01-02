@@ -1,9 +1,6 @@
-//! A query as a matcher. A regular expression is read as the desktop always read it: `\b`, `\w`,
-//! `\d` and `\s` are ASCII, `\Q…\E` is text, and a brace or bracket that makes no sense as syntax
-//! is itself.
-//!
-//! The commit matcher below is apart from that: history search and the search over loaded commits
-//! share it, with lookaround and back references.
+//! A query as a matcher, for file search and, further down, for commits: history search and the
+//! search over loaded commits share that one, with lookaround and back references. `translate`
+//! gives each the dialect it reads.
 
 use std::ops::Range;
 
@@ -11,7 +8,7 @@ use memchr::memmem::Finder;
 use regex::bytes::{Regex, RegexBuilder};
 
 use crate::query::{Query, SearchError};
-use crate::utf16;
+use crate::{translate, utf16};
 
 /// Each reader clones it: one shared `Regex` makes the readers wait on its scratch space.
 #[derive(Clone)]
@@ -31,7 +28,7 @@ impl Pattern {
             return Ok(Self::Literal(Box::new(finder)));
         }
         let mut pattern = if query.regex {
-            translate(&query.query)?
+            translate::go(&query.query)?
         } else {
             regex::escape(&query.query)
         };
@@ -102,175 +99,6 @@ fn map_back(line: &[u8], found: &mut [(usize, usize)]) {
     }
 }
 
-const DIGIT: &str = "0-9";
-const WORD: &str = "0-9A-Za-z_";
-const SPACE: &str = r"\t\n\f\r ";
-
-/// One pass over a user's expression into the dialect of `regex`.
-fn translate(pattern: &str) -> Result<String, SearchError> {
-    let mut out = String::with_capacity(pattern.len());
-    let mut rest = pattern;
-    while let Some(c) = rest.chars().next() {
-        rest = &rest[c.len_utf8()..];
-        match c {
-            '\\' => rest = escape(&mut out, rest, false),
-            '[' => rest = class(&mut out, rest)?,
-            '{' if !repetition(rest) => out.push_str(r"\{"),
-            c => out.push(c),
-        }
-    }
-    Ok(out)
-}
-
-/// Writes the class whose `[` was just read and returns what follows it. Items are read as Go reads
-/// them and every literal is escaped, so no `-`, `&&` or `~~` becomes an operator of `regex`.
-fn class<'a>(out: &mut String, mut rest: &'a str) -> Result<&'a str, SearchError> {
-    out.push('[');
-    if let Some(after) = rest.strip_prefix('^') {
-        out.push('^');
-        rest = after;
-    }
-    // A `]` first in a class is itself.
-    let mut first = true;
-    while !rest.is_empty() {
-        if !first && let Some(after) = rest.strip_prefix(']') {
-            out.push(']');
-            return Ok(after);
-        }
-        first = false;
-        if let Some(length) = rest.strip_prefix('[').and_then(named_class) {
-            out.push_str(&rest[..=length]);
-            rest = &rest[length + 1..];
-            continue;
-        }
-        if is_set(rest) {
-            rest = escape(out, &rest[1..], true);
-            continue;
-        }
-        rest = member(out, rest);
-        // A `-` before the closing `]` is itself.
-        let Some(high) = rest
-            .strip_prefix('-')
-            .filter(|high| !high.is_empty() && !high.starts_with(']'))
-        else {
-            continue;
-        };
-        if is_set(high) {
-            return Err(SearchError::Pattern(
-                "invalid character class range".to_owned(),
-            ));
-        }
-        out.push('-');
-        rest = member(out, high);
-    }
-    // Never closed: the library refuses it.
-    Ok(rest)
-}
-
-/// Whether `rest` starts with an escape for a set of characters.
-fn is_set(rest: &str) -> bool {
-    rest.strip_prefix('\\')
-        .is_some_and(|tail| tail.starts_with(['d', 'D', 'w', 'W', 's', 'S', 'p', 'P']))
-}
-
-/// Writes one character of a class, escaped or not, and returns what follows it.
-fn member<'a>(out: &mut String, rest: &'a str) -> &'a str {
-    if let Some(escaped) = rest.strip_prefix('\\') {
-        return escape(out, escaped, true);
-    }
-    let mut chars = rest.chars();
-    if let Some(c) = chars.next() {
-        if "[]^-&~".contains(c) {
-            out.push('\\');
-        }
-        out.push(c);
-    }
-    chars.as_str()
-}
-
-/// The length of a `:name:]` at the start of `rest`.
-fn named_class(rest: &str) -> Option<usize> {
-    let body = rest.strip_prefix(':')?;
-    let end = body.find(":]")?;
-    let name = body[..end].strip_prefix('^').unwrap_or(&body[..end]);
-    (!name.is_empty() && name.bytes().all(|b| b.is_ascii_lowercase())).then_some(end + 3)
-}
-
-/// Whether `rest`, after a `{`, is `n}`, `n,}` or `n,m}`.
-fn repetition(rest: &str) -> bool {
-    let digits = |s: &str| s.len() - s.trim_start_matches(|c: char| c.is_ascii_digit()).len();
-    let first = digits(rest);
-    if first == 0 {
-        return false;
-    }
-    let mut after = &rest[first..];
-    if let Some(upper) = after.strip_prefix(',') {
-        after = &upper[digits(upper)..];
-    }
-    after.starts_with('}')
-}
-
-/// Writes the escape whose `\` was just read and returns what follows it.
-fn escape<'a>(out: &mut String, rest: &'a str, in_class: bool) -> &'a str {
-    let Some(c) = rest.chars().next() else {
-        out.push('\\');
-        return rest;
-    };
-    let after = &rest[c.len_utf8()..];
-    // Brackets around a set also make it one item inside a class. A negated set is written in
-    // Unicode mode, so it never matches part of a character.
-    let class = |out: &mut String, set: &str, negated: bool| {
-        out.push_str(if negated { "[^" } else { "[" });
-        out.push_str(set);
-        out.push(']');
-    };
-    match c {
-        'd' | 'D' => class(out, DIGIT, c == 'D'),
-        'w' | 'W' => class(out, WORD, c == 'W'),
-        's' | 'S' => class(out, SPACE, c == 'S'),
-        'b' | 'B' if !in_class => {
-            out.extend(['(', '?', '-', 'u', ':', '\\', c, ')']);
-        }
-        'Q' => {
-            let (text, tail) = after.split_once(r"\E").unwrap_or((after, ""));
-            out.push_str(&regex::escape(text));
-            return tail;
-        }
-        // `\<` and `\>` are word edges to the library, text to the user.
-        '<' | '>' => out.push(c),
-        '0'..='7' => return octal(out, rest),
-        // The brace of `\x{…}` or `\p{…}` belongs to the escape.
-        'x' | 'p' | 'P' if after.starts_with('{') => {
-            let end = after.find('}').map_or(after.len(), |at| at + 1);
-            out.extend(['\\', c]);
-            out.push_str(&after[..end]);
-            return &after[end..];
-        }
-        c => out.extend(['\\', c]),
-    }
-    after
-}
-
-/// `\0`, `\12` or `\123`. A lone `\1` to `\7` would be a back reference, which is refused.
-fn octal<'a>(out: &mut String, rest: &'a str) -> &'a str {
-    let length = rest
-        .bytes()
-        .take(3)
-        .take_while(|b| (b'0'..=b'7').contains(b))
-        .count();
-    let (digits, after) = rest.split_at(length);
-    match u32::from_str_radix(digits, 8) {
-        Ok(value) if length > 1 || digits == "0" => {
-            out.push_str(&format!(r"\x{{{value:x}}}"));
-        }
-        _ => {
-            out.push('\\');
-            out.push_str(digits);
-        }
-    }
-    after
-}
-
 const MIN_SHA_PREFIX: usize = 4;
 const MAX_SHA_PREFIX: usize = 40;
 
@@ -330,10 +158,16 @@ pub fn compile_commit_query(query: CommitQuery<'_>) -> CompiledQuery {
         regex::escape(text)
     };
     if query.whole_word {
-        source = format!("(?<![0-9A-Za-z_])(?:{source})(?![0-9A-Za-z_])");
+        source = format!(r"(?<!\w)(?:{source})(?!\w)");
     }
+    let fold = !query.case_sensitive;
+    let source = match translate::ecma(&source, fold) {
+        Ok(source) => source,
+        Err(message) => return CompiledQuery::Invalid(message),
+    };
+    // Letter case is already spelled out in `source`; only back references still need the fold.
     match fancy_regex::RegexBuilder::new(&source)
-        .case_insensitive(!query.case_sensitive)
+        .backref_fold(Some(translate::ecma_upper))
         .build()
     {
         Ok(regex) => {

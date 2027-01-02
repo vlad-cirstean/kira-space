@@ -11,6 +11,7 @@ mod query;
 mod scan;
 #[cfg(test)]
 mod tests;
+mod translate;
 mod utf16;
 
 pub use find::{FoundPath, FoundPaths, MAX_FOUND, find};
