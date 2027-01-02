@@ -24,6 +24,16 @@ impl PromptsService {
         Arc::new(Self { router })
     }
 
+    /// Makes a change and answers once the notes it posted or cleared reached the host.
+    async fn posted(
+        &self,
+        change: impl FnOnce(&Self) -> Result<(), ServiceError>,
+    ) -> Result<(), ServiceError> {
+        change(self)?;
+        self.router.notes_sent().await;
+        Ok(())
+    }
+
     /// Only the update popup is opened from a window; idempotent per reference.
     fn raise(&self, args: RaiseArgs) -> Result<(), ServiceError> {
         if args.kind != Kind::UPDATE {
@@ -92,17 +102,23 @@ impl Service for PromptsService {
         );
         to.method(
             PROMPTS_SERVICE_RAISE,
-            |service: Arc<Self>, _, (args,)| async move { service.raise(args) },
+            |service: Arc<Self>, _, (args,)| async move { service.posted(|s| s.raise(args)).await },
         );
         to.method(
             PROMPTS_SERVICE_DISMISS,
-            |service: Arc<Self>, _, (args,)| async move { service.dismiss(&args.id) },
+            |service: Arc<Self>, _, (args,)| async move {
+                service.posted(|s| s.dismiss(&args.id)).await
+            },
         );
         to.method(
             PROMPTS_SERVICE_SEND_TEST,
             |service: Arc<Self>, _, _| async move {
-                service.router.send_test();
-                Ok(())
+                service
+                    .posted(|s| {
+                        s.router.send_test();
+                        Ok(())
+                    })
+                    .await
             },
         );
     }

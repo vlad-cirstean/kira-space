@@ -12,6 +12,7 @@ use kira_base::sync::lock;
 use kira_service::{Clock, Ctx, ServiceError};
 use kira_wire::hostcall::{Notification, NotifyClearArgs};
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
+use tokio::sync::oneshot;
 
 /// A hanging call holds the ones after it no longer than this.
 const LIMIT: Duration = Duration::from_secs(10);
@@ -21,6 +22,8 @@ const MAX_SENT: u64 = 256;
 enum Order {
     Show(Notification),
     Clear(String),
+    /// Answered once the orders before it were made.
+    Reached(oneshot::Sender<()>),
 }
 
 /// `show` and `clear` only queue an order and never block, so a caller may hold its lock. Orders
@@ -61,6 +64,16 @@ impl Notes {
         self.orders.send(Order::Clear(id)).ok();
     }
 
+    /// Ends once the host was asked for everything queued before, or the lane has ended. It does
+    /// not end before [`Notes::run`].
+    pub fn sent(&self) -> impl Future<Output = ()> + Send + 'static {
+        let (reached, wait) = oneshot::channel();
+        self.orders.send(Order::Reached(reached)).ok();
+        async {
+            wait.await.ok();
+        }
+    }
+
     /// What the note `id` was sent with; empty for one this process did not send.
     pub fn data(&self, id: &str) -> BTreeMap<String, String> {
         lock(&self.sent)
@@ -91,22 +104,26 @@ impl Notes {
 async fn send(ctx: &Ctx, order: Order) {
     let call = async {
         match order {
-            Order::Show(note) => {
-                ctx.host()
-                    .call("notify.show", move |host| host.notify_show(note))
-                    .await
+            Order::Reached(reached) => {
+                reached.send(()).ok();
+                Ok(())
             }
-            Order::Clear(id) => {
-                ctx.host()
-                    .call("notify.clear", move |host| {
-                        host.notify_clear(NotifyClearArgs { id })
-                    })
-                    .await
-            }
+            Order::Show(note) => ctx
+                .host()
+                .call("notify.show", move |host| host.notify_show(note))
+                .await
+                .map(drop),
+            Order::Clear(id) => ctx
+                .host()
+                .call("notify.clear", move |host| {
+                    host.notify_clear(NotifyClearArgs { id })
+                })
+                .await
+                .map(drop),
         }
     };
     let failed = match tokio::time::timeout(LIMIT, call).await {
-        Ok(Ok(_)) => return,
+        Ok(Ok(())) => return,
         Ok(Err(ServiceError { code, .. })) => code,
         Err(_) => "timed out".to_owned(),
     };

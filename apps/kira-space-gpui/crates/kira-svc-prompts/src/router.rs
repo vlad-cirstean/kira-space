@@ -310,6 +310,11 @@ impl Router {
         }
     }
 
+    /// Ends once the notes queued so far reached the host.
+    pub(crate) fn notes_sent(&self) -> impl Future<Output = ()> + Send + 'static {
+        self.notes.sent()
+    }
+
     /// Posts the note that shows notes work, whatever has focus.
     pub fn send_test(&self) {
         if !self.settings.current().advanced.notify_prompts {

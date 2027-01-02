@@ -55,6 +55,8 @@ impl Service for AgentNotifyService {
             AGENT_NOTIFY_SERVICE_SEND_TEST,
             |service: Arc<Self>, _, _| async move {
                 service.notifier.send_test();
+                // The answer says the note was posted.
+                service.notifier.notes_sent().await;
                 Ok(())
             },
         );
