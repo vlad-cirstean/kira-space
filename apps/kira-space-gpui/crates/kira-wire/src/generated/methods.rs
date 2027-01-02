@@ -116,3 +116,28 @@ pub const METHODS: &[&str] = &[
     "VariablesService.Reveal",
     "VariablesService.RevealHistory",
 ];
+
+/// The services the Go program serves: the data half of the app.
+pub const DATA_SERVICES: &[&str] = &[
+    "ApiConfigService",
+    "CollectionsService",
+    "ConnectionConfigService",
+    "ConnectionsService",
+    "ConsoleService",
+    "DataGripService",
+    "DbMcpService",
+    "EnvironmentsService",
+    "FiltersService",
+    "GrpcHistoryService",
+    "GrpcService",
+    "HttpService",
+    "KeptVarsService",
+    "MaskRulesService",
+    "PreparedService",
+    "QueriesService",
+    "ResponseHistoryService",
+    "SchemaService",
+    "TreeService",
+    "VariablesEditService",
+    "VariablesService",
+];

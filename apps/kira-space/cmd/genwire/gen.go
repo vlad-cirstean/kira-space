@@ -435,11 +435,22 @@ func (g *generator) render(exprs map[string]*rtype) (*output, error) {
 	return out, nil
 }
 
-// methodList names every bound method, sorted as g.bound is.
+// methodList names every bound method, sorted as g.bound is, and the services that have them.
 func methodList(m *module, bound []methodConst) {
 	m.body.WriteString("\n/// Every method of the app.\npub const METHODS: &[&str] = &[\n")
 	for _, c := range bound {
 		fmt.Fprintf(&m.body, "    %q,\n", c.wire)
+	}
+	m.body.WriteString("];\n")
+	services := make([]string, 0, len(bound))
+	for _, c := range bound {
+		service, _, _ := strings.Cut(c.wire, ".")
+		services = append(services, service)
+	}
+	slices.Sort(services)
+	m.body.WriteString("\n/// The services the Go program serves: the data half of the app.\npub const DATA_SERVICES: &[&str] = &[\n")
+	for _, service := range slices.Compact(services) {
+		fmt.Fprintf(&m.body, "    %q,\n", service)
 	}
 	m.body.WriteString("];\n")
 }

@@ -4,4 +4,4 @@
 package wireschema
 
 // Hash is kira-wire's SCHEMA_HASH.
-const Hash = "603bbe9caf10f8f6df103dc9b6cbf856dee06e0a8106072314720364f960160b"
+const Hash = "922f82f18c185c7be321f3503a9b3c89e2d01ca22e181f2de1523e115d86723c"

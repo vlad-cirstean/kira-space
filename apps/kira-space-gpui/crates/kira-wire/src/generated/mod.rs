@@ -42,4 +42,4 @@ pub mod tree;
 pub mod wire_generated;
 
 /// Both sides send it in their hello; a difference ends the process.
-pub const SCHEMA_HASH: &str = "603bbe9caf10f8f6df103dc9b6cbf856dee06e0a8106072314720364f960160b";
+pub const SCHEMA_HASH: &str = "922f82f18c185c7be321f3503a9b3c89e2d01ca22e181f2de1523e115d86723c";

@@ -172,7 +172,8 @@ mod cases {
         let said = logs(&home.root.join("space/logs"));
         assert!(!said.is_empty());
         let hex: String = key.iter().map(|byte| format!("{byte:02x}")).collect();
-        for form in [STANDARD.encode(&key), hex] {
+        let text = String::from_utf8(key.clone())?;
+        for form in [STANDARD.encode(&key), hex, text] {
             assert!(!said.contains(&form), "a log file holds the key");
         }
         Ok(())
