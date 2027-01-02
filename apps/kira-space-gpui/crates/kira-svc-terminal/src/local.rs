@@ -118,8 +118,19 @@ impl Backend for LocalPty {
         Box::pin(std::future::ready(resized))
     }
 
+    /// The foreground group's folder, else the shell's: a running tool prints paths relative to
+    /// its own.
     fn folder(&self) -> BoxFuture<'_, Option<PathBuf>> {
-        Box::pin(std::future::ready(None))
+        let folder = (!self.exited.is_cancelled())
+            .then(|| {
+                let foreground = lock(&self.handles.resizer)
+                    .as_ref()
+                    .and_then(Resizer::foreground);
+                let of = |pid: Pid| kira_os::procs::folder(pid.as_raw_nonzero().get());
+                foreground.and_then(of).or_else(|| of(self.pid))
+            })
+            .flatten();
+        Box::pin(std::future::ready(folder))
     }
 
     fn pump(&self, mut on_data: OnData) -> BoxFuture<'static, Exit> {

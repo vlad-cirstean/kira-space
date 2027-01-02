@@ -66,6 +66,9 @@ mod cases {
         let home = fixture.home.path().canonicalize().unwrap();
         events.until(home.to_str().unwrap()).await;
         events.until("30 100").await;
+        type_in(&fixture, "t", "mkdir sub && cd sub && echo MOVED-$((1+1))").await;
+        events.until("MOVED-2").await;
+        assert_eq!(session.folder().await, home.join("sub"));
         type_in(&fixture, "t", "exit").await;
         super::common::until(|| fixture.registry.session("t").is_none()).await;
         sleep(Duration::from_millis(100)).await;

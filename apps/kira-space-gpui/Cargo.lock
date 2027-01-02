@@ -5767,6 +5767,7 @@ dependencies = [
  "bytes",
  "futures-util",
  "kira-base",
+ "kira-os",
  "kira-process",
  "kira-wire",
  "rustix",

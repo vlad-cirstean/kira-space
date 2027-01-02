@@ -9,6 +9,7 @@ base64.workspace = true
 bytes.workspace = true
 futures-util.workspace = true
 kira-base.workspace = true
+kira-os.workspace = true
 kira-process.workspace = true
 kira-wire.workspace = true
 rustix = { workspace = true, features = ["process"] }
