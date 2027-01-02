@@ -10,7 +10,9 @@ use crate::{Kind, Status};
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct ErrorBody {
+    #[serde(deserialize_with = "crate::null_default")]
     message: String,
+    #[serde(deserialize_with = "crate::null_default")]
     errors: Vec<Value>,
 }
 

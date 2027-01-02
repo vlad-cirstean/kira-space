@@ -122,7 +122,10 @@ impl Client {
         repo: &Repo,
         branch: &str,
     ) -> Answer<Vec<ChangeRequest>> {
-        let extra = ["--source-branch", branch, "--status", "all", "--top", "5"];
+        // `az` reads the file an argument starting with `@` names, and anyone who pushes a
+        // branch picks its name. A value after `=` is safe once it does not start with `@`.
+        let source = format!("--source-branch=refs/heads/{branch}");
+        let extra = [&*source, "--status", "all", "--top", "5"];
         let raw = self.pr_list(ctx, repo, &extra).await?;
         let mut found: Vec<ChangeRequest> = raw
             .into_iter()

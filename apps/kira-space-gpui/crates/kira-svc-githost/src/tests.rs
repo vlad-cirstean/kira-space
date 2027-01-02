@@ -776,6 +776,11 @@ fn a_pasted_link_has_one_spelling() {
         ("feat/login", "feat/login"),
         ("a b/c#1", "a b/c#1"),
         (azure, azure),
+        // A pasted project name keeps its space; a host takes none.
+        (
+            " <https://dev.azure.com/org/My Project/_git/repo/pullrequest/5> ",
+            "https://dev.azure.com/org/My Project/_git/repo/pullrequest/5",
+        ),
         ("https://%zz", "https://%zz"),
     ] {
         assert_eq!(registry.normalize_link(raw), want, "{raw}");
@@ -945,10 +950,64 @@ fn az_calls_name_their_organization() {
     );
     assert!(
         list.ends_with(&format!(
-            " --source-branch feature/login --status all --top 5{tail}"
+            " --source-branch=refs/heads/feature/login --status all --top 5{tail}"
         )),
         "{list}"
     );
+}
+
+/// `az` would read the file `notes/todo` for a bare `@notes/todo`.
+#[test]
+fn az_never_gets_a_branch_it_reads_as_a_file() {
+    let (_backend, ctx) = backend();
+    let runner = Arc::new(Az::default());
+    let host = azure_host(runner.clone());
+    let call = ctx.child();
+    wait(&ctx, async move {
+        let r = Repo {
+            host: "dev.azure.com".into(),
+            owner: "acme/Web App".into(),
+            name: "api".into(),
+        };
+        host.for_branch(&call, &r, "@notes/todo").await
+    })
+    .unwrap();
+    let calls = runner.0.lock().unwrap().clone();
+    let list = calls.last().unwrap();
+    assert!(
+        list.contains(" --source-branch=refs/heads/@notes/todo "),
+        "{list}"
+    );
+}
+
+/// GitHub nulls what it cannot read beside its errors.
+#[test]
+fn a_null_review_or_commit_does_not_lose_the_page() {
+    let (_backend, ctx) = backend();
+    let pull = |number: i64, reviews: &str, commits: &str| {
+        format!(
+            r#"{{"number":{number},"state":"OPEN","latestOpinionatedReviews":{{"nodes":{reviews}}},"commits":{{"nodes":{commits}}}}}"#
+        )
+    };
+    let body = format!(
+        r#"{{"data":{{"repository":{{"pullRequests":{{"pageInfo":{{"endCursor":"c","hasNextPage":false}},"nodes":[{},{}]}}}}}},"errors":[{{"message":"timeout"}}]}}"#,
+        pull(1, r#"[null,{"state":"APPROVED"}]"#, "[null]"),
+        pull(2, "null", "null"),
+    );
+    let host = github(Some(GH), signed_in(move |_| text(&body)));
+    let call = ctx.child();
+    let page = wait(&ctx, async move {
+        let sync = host.sync().unwrap();
+        sync.page(&call, &repo("o", "r"), "", 100).await
+    })
+    .unwrap();
+    let got: Vec<_> = page
+        .items
+        .iter()
+        .map(|c| (c.number, &*c.review_decision, &*c.checks_state))
+        .collect();
+    assert_eq!(got, [(1, "APPROVED", ""), (2, "", "")]);
+    assert_eq!(page.end_cursor, "c");
 }
 
 #[test]

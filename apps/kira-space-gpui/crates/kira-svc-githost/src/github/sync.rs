@@ -39,9 +39,11 @@ pub(super) const CHECKS_QUERY: &str = concat!(
 );
 
 #[derive(Deserialize)]
+#[serde(bound(deserialize = "T: Deserialize<'de>"))]
 struct Nodes<T> {
-    #[serde(default = "Vec::new")]
-    nodes: Vec<T>,
+    // A partial answer nulls what could not be read: the list or one of its items.
+    #[serde(default = "Vec::new", deserialize_with = "crate::null_default")]
+    nodes: Vec<Option<T>>,
 }
 
 #[derive(Deserialize)]
@@ -106,7 +108,7 @@ impl GqlPr {
         let states = self
             .latest_opinionated_reviews
             .iter()
-            .flat_map(|r| &r.nodes);
+            .flat_map(|r| r.nodes.iter().flatten());
         let mut approved = String::new();
         for review in states {
             match review.state.as_str() {
@@ -144,7 +146,7 @@ impl GqlPr {
                 out.state = if self.is_draft { "draft" } else { "open" }.into();
                 out.checks_state = self
                     .commits
-                    .and_then(|c| c.nodes.into_iter().next())
+                    .and_then(|c| c.nodes.into_iter().flatten().next())
                     .and_then(|n| n.commit.status_check_rollup)
                     .map_or_else(String::new, |r| r.state);
                 out.mergeable = match self.mergeable.as_deref() {
