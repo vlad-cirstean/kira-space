@@ -6,9 +6,10 @@ mod data;
 pub mod failure;
 mod home;
 mod oplog;
+mod program;
 mod settings;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use kira_backend::Backend;
@@ -16,12 +17,13 @@ pub use kira_service::{BuildError, Clock, Doors, Running, Service, SystemClock, 
 use kira_service::{Config, log};
 use kira_svc_oplog::OpLogService;
 pub use kira_svc_secrets::Keyring;
-use kira_svc_secrets::Secrets;
+use kira_svc_secrets::{KeySource, ProgramKeys, Secrets};
 use kira_svc_settings::{Loaded, SettingsService};
 pub use kira_svc_store::{Db, OpenError, ensure_layout, points as upgrade_points};
 use kira_svc_tabs::TabsService;
 
 use crate::home::Home;
+use crate::program::DataProgram;
 
 /// Every method of the app.
 const KNOWN: &[&str] = kira_wire::METHODS;
@@ -33,7 +35,16 @@ pub struct Seams {
     /// Called after each point of an upgrade ([`upgrade_points`]).
     pub upgraded: Arc<dyn Fn(&str) + Send + Sync>,
     /// Where the storage key comes from.
-    pub keyring: Keyring,
+    pub keyring: KeyPlace,
+}
+
+/// Where the storage key comes from.
+pub enum KeyPlace {
+    /// This system's: on macOS read through the data program.
+    System,
+    /// Read through the data program on any system. For test programs.
+    Program,
+    Fixed(Keyring),
 }
 
 impl Default for Seams {
@@ -41,8 +52,7 @@ impl Default for Seams {
         Self {
             clock: Arc::new(SystemClock),
             upgraded: Arc::new(|_| {}),
-            // No program reads the Keychain yet.
-            keyring: Keyring::system(None),
+            keyring: KeyPlace::System,
         }
     }
 }
@@ -50,6 +60,7 @@ impl Default for Seams {
 /// The home, locked and upgraded, and what was read from it.
 pub struct Opened {
     pub db: Db,
+    home: PathBuf,
     settings: Loaded,
 }
 
@@ -67,7 +78,11 @@ pub fn open(home: &Path, app_version: &str, seams: &Seams) -> Result<Opened, Ope
         .blocking_read(kira_svc_settings::load)
         .map_err(|error| OpenError::Settings(Box::new(error)))?;
     log::set_level(settings.log_level());
-    Ok(Opened { db, settings })
+    Ok(Opened {
+        db,
+        home: home.to_owned(),
+        settings,
+    })
 }
 
 pub struct Options {
@@ -104,10 +119,24 @@ pub fn start(options: Options) -> Result<Arc<dyn Backend>, BuildError> {
 
 fn config(options: Options, known: &'static [&'static str]) -> Config {
     // First, so that it stops last. Then the app's services, one line each.
-    let Opened { db, settings } = options.opened;
+    let Opened { db, home, settings } = options.opened;
+    // Without a data program nothing reads the system's store.
+    let source = || -> Option<Arc<dyn KeySource>> {
+        options.upstream.as_ref()?;
+        Some(Arc::new(ProgramKeys::new(&home, db.clone())))
+    };
+    let keyring = match options.seams.keyring {
+        KeyPlace::System => Keyring::system(source()),
+        KeyPlace::Program => Keyring::probe("macos", "", source()),
+        KeyPlace::Fixed(keyring) => keyring,
+    };
     // Read on first use only.
-    let secrets = Arc::new(Secrets::new(options.seams.keyring));
-    let home: Arc<dyn Service> = Arc::new(Home::new(db.clone(), secrets));
+    let secrets = Arc::new(Secrets::new(keyring));
+    let data_program = options
+        .upstream
+        .is_some()
+        .then(|| DataProgram::new(&home, secrets.clone()));
+    let held: Arc<dyn Service> = Arc::new(Home::new(db.clone(), secrets));
     let settings = SettingsService::new(db.clone(), settings, Arc::new(settings::ProgramBlock));
     let tabs: Arc<dyn Service> = TabsService::new(db.clone());
     let oplog: Arc<dyn Service> = OpLogService::new(
@@ -116,7 +145,9 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
         Arc::new(oplog::Days(settings.clone())),
         Arc::new(oplog::ProgramCancel),
     );
-    let mut services = vec![home, settings, tabs, oplog];
+    let mut services = vec![held, settings, tabs, oplog];
+    // After what it is answered from, so that its start finds them ready.
+    services.extend(data_program.map(|program| program as Arc<dyn Service>));
     services.extend(options.services);
     Config {
         services,

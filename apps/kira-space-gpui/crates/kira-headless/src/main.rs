@@ -19,7 +19,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use kira_assembly::{Doors, Keyring, OpenError, Options, Seams};
+use kira_assembly::{Doors, KeyPlace, Keyring, OpenError, Options, Seams};
 use kira_backend::StartOptions;
 use kira_base::path::space_home;
 use kira_service::{Clock, Running, SystemClock, Upstream, log};
@@ -91,9 +91,10 @@ fn run(args: Args) -> Result<(), (u8, String)> {
     let seams = Seams {
         upgraded: upgrade::stop_after(&document.upgrade),
         keyring: match document.secrets.as_str() {
-            "insecure" => Keyring::insecure(true),
-            "unavailable" => Keyring::insecure(false),
-            _ => Keyring::system(None),
+            "insecure" => KeyPlace::Fixed(Keyring::insecure(true)),
+            "unavailable" => KeyPlace::Fixed(Keyring::insecure(false)),
+            "program" => KeyPlace::Program,
+            _ => KeyPlace::System,
         },
         ..Seams::default()
     };

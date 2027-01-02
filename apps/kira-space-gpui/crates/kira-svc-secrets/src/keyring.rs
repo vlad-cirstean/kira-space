@@ -88,6 +88,11 @@ fn unavailable(reason: String) -> Loaded {
     }
 }
 
+/// The status of a store that could not be asked.
+pub fn unread_status() -> Status {
+    unavailable(CORE_SECRETS_DARWIN_UNAVAILABLE_BODY.text().to_owned()).status
+}
+
 enum Place {
     Program(Arc<dyn KeySource>),
     Insecure,

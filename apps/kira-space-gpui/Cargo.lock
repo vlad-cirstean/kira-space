@@ -4450,6 +4450,8 @@ dependencies = [
  "kira-svc-tabs",
  "kira-wire",
  "tempfile",
+ "tokio-util",
+ "tracing",
 ]
 
 [[package]]

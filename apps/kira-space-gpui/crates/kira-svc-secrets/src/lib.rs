@@ -17,7 +17,7 @@ use tokio::sync::{OnceCell, oneshot};
 
 pub use cipher::{Cipher, ENVELOPE_PREFIX, Plain};
 pub use key::{KEY_BYTES, Key};
-pub use keyring::{KeyAnswer, KeySource, Keyring, Loaded};
+pub use keyring::{KeyAnswer, KeySource, Keyring, Loaded, unread_status};
 pub use program::ProgramKeys;
 pub use scope::Scope;
 
