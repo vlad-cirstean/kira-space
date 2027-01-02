@@ -5431,11 +5431,13 @@ dependencies = [
 name = "kira-svc-gitsession"
 version = "0.0.0"
 dependencies = [
+ "futures-util",
  "kira-base",
  "kira-files",
  "kira-git-porcelain",
  "kira-service",
  "kira-svc-gitclient",
+ "kira-svc-gitcred",
  "kira-svc-oplog",
  "kira-wire",
  "sha2 0.10.9",

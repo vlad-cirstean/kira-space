@@ -7,18 +7,22 @@ use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Instant;
 
 use kira_base::sync::lock;
-use kira_service::Ctx;
+use kira_service::{Clock, Ctx};
 use kira_svc_gitclient::catfile::Session;
 use kira_svc_gitclient::{Call, Repo, Signal, resolve_head};
-use kira_svc_oplog::Log;
+use kira_svc_gitcred::Broker;
+use kira_svc_oplog::{Log, Origin};
 use kira_wire::gitclient::HeadState;
 use kira_wire::gitsession::RefsResult;
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{OnceCell, mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
+use crate::auto_fetch;
 use crate::cache::Slot;
 use crate::error::GitError;
 use crate::extension::{Attached, EntryExtension};
+use crate::remote;
+use crate::settings::GitSettings;
 use crate::subscriber::{ChangeKind, Subscriber};
 
 #[derive(Default)]
@@ -40,6 +44,8 @@ pub(crate) struct Caches {
 #[derive(Clone)]
 pub(crate) struct Wiring {
     pub(crate) log: Option<Log>,
+    pub(crate) broker: Option<Arc<Broker>>,
+    pub(crate) settings: Arc<dyn GitSettings>,
     /// Whether another holder has the repository at a path open.
     pub(crate) is_open: Arc<dyn Fn(&str) -> bool + Send + Sync>,
 }
@@ -48,6 +54,10 @@ pub struct RepoEntry {
     pub repo: Repo,
     pub(crate) wiring: Wiring,
     pub(crate) caches: Caches,
+    pub(crate) remote: remote::slot::Slot,
+    pub(crate) auto_fetch: Mutex<auto_fetch::State>,
+    /// `core.askPass`.
+    pub(crate) ask_pass: OnceCell<String>,
     ctx: Ctx,
     /// Cancelled first in teardown: work that outlives its caller ends with it.
     life: CancellationToken,
@@ -108,6 +118,9 @@ impl RepoEntry {
             caches: Caches {
                 refs: Slot::new(None),
             },
+            remote: Default::default(),
+            auto_fetch: Mutex::default(),
+            ask_pass: OnceCell::new(),
             ctx,
             life,
             torn: AtomicBool::new(false),
@@ -184,7 +197,7 @@ impl RepoEntry {
         self.publish(kind);
     }
 
-    fn publish(&self, kind: ChangeKind) {
+    pub(crate) fn publish(&self, kind: ChangeKind) {
         for subscriber in lock(&self.subscribers).live.values() {
             subscriber.note(kind);
         }
@@ -196,6 +209,34 @@ impl RepoEntry {
 
     pub(crate) fn is_open_elsewhere(&self, path: &str) -> bool {
         (self.wiring.is_open)(path)
+    }
+
+    pub(crate) fn clock(&self) -> &dyn Clock {
+        self.ctx.clock()
+    }
+
+    pub(crate) fn life(&self) -> &CancellationToken {
+        &self.life
+    }
+
+    /// A task of the entry. It watches [`RepoEntry::life`].
+    pub(crate) fn spawn(
+        &self,
+        name: &'static str,
+        work: impl Future<Output = ()> + Send + 'static,
+    ) {
+        self.ctx.spawn(name, async move {
+            work.await;
+            Ok(())
+        });
+    }
+
+    /// A call of the entry's own, for work no caller asked for.
+    pub(crate) fn own_call(&self, origin: Origin) -> Call {
+        Call {
+            origin: Some(origin),
+            ..Call::new(self.ctx.child())
+        }
     }
 
     pub(crate) fn now(&self) -> Instant {
@@ -312,9 +353,11 @@ impl RepoEntry {
             return;
         }
         self.life.cancel();
+        self.disable_auto_fetch();
         for attached in self.attached.get().into_iter().flatten() {
             attached.stop().await;
         }
+        self.remote.force_cancel();
         self.watch_done.cancelled().await;
         if let Some(session) = self.detach_cat_file() {
             session.close().await;

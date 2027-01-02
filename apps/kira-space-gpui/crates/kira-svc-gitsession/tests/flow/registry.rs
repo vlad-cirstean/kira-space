@@ -89,7 +89,7 @@ fn close_ends_every_entry_and_refuses_later_holds() {
         assert_eq!(fixture.registry.held(), 0);
         let refused = fixture
             .registry
-            .acquire(&fixture.call, Path::new("git"), &fixture.path(""))
+            .acquire(&fixture.call, Path::new("git"), &fixture.path(""), false)
             .await;
         assert_eq!(refused.err().map(|error| error.code()), Some("E_CONFLICT"));
     });

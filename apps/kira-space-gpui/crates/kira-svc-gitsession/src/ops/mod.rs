@@ -103,12 +103,7 @@ impl RepoEntry {
         self.own_task("git op", async move {
             let call = entry.recorded(&call, &request.kind);
             let result = entry.operate(&call, &request, extras).await;
-            let failed = result.as_ref().ok().and_then(|done| done.error.as_ref());
-            finish(
-                call.op.as_deref(),
-                failed.map(|e| (e.kind.as_str(), e.message.as_str())),
-                result.as_ref().err(),
-            );
+            finish(&call, &result);
             result
         })
         .await
@@ -159,7 +154,7 @@ impl RepoEntry {
             });
         }
         // Dropped on every way out once a write was tried: a half done write changes as much.
-        let _stale = self.invalidate_on_drop();
+        let stale = self.invalidate_on_drop();
         let (mut error, failed_at) = self.write(call, &prepared).await?;
         if let Some(error) = &mut error
             && failed_at > 0
@@ -174,21 +169,8 @@ impl RepoEntry {
                 );
             }
         }
-        // The write happened, so a failed read of what it left is no failure of the operation.
-        let (status, in_progress) = match self.status_and_in_progress(call).await {
-            Ok((status, in_progress)) => (Some(status), in_progress),
-            Err(error) => {
-                tracing::warn!(scope = "gitsession", %error, "read-back after a write failed");
-                (None, None)
-            }
-        };
-        let head = match self.head(call).await {
-            Ok(head) => head,
-            Err(error) => {
-                tracing::warn!(scope = "gitsession", %error, "head read-back after a write failed");
-                self.last_head()
-            }
-        };
+        drop(stale);
+        let (status, in_progress, head) = self.read_back(call).await;
         if matches!(request.kind.as_str(), "stashApply" | "stashPop")
             && let Some(status) = &status
         {

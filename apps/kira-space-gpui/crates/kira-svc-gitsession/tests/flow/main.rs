@@ -4,3 +4,5 @@ mod fixture;
 mod ops;
 #[cfg(test)]
 mod registry;
+#[cfg(test)]
+mod remote;

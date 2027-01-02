@@ -49,7 +49,30 @@ impl RepoEntry {
         let mut summary = summarize_status(&status, in_progress);
         summary.dirty_truncated = summary.dirty_paths.len() > DIRTY_PATHS_DISPLAY_CAP;
         summary.dirty_paths.truncate(DIRTY_PATHS_DISPLAY_CAP);
+        summary.auto_fetch = self.auto_fetch_status();
         Ok(summary)
+    }
+
+    /// What a write left. The write happened, so a failed read is logged and no failure of it.
+    pub(crate) async fn read_back(
+        &self,
+        call: &Call,
+    ) -> (Option<StatusResult>, Option<InProgressOperation>, HeadState) {
+        let (status, in_progress) = match self.status_and_in_progress(call).await {
+            Ok((status, in_progress)) => (Some(status), in_progress),
+            Err(error) => {
+                tracing::warn!(scope = "gitsession", %error, "read-back after a write failed");
+                (None, None)
+            }
+        };
+        let head = match self.head(call).await {
+            Ok(head) => head,
+            Err(error) => {
+                tracing::warn!(scope = "gitsession", %error, "head read-back after a write failed");
+                self.last_head()
+            }
+        };
+        (status, in_progress, head)
     }
 
     /// The status of the worktree at `path`, under a read permit.

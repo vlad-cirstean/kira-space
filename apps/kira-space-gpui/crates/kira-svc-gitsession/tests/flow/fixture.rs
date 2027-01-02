@@ -6,7 +6,9 @@ use std::time::Duration;
 
 use kira_service::{BoxFuture, Ctx, SystemClock, testkit};
 use kira_svc_gitclient::{Call, Runner, Spec, UserRunner};
-use kira_svc_gitsession::{Attached, Deps, EntryExtension, Hold, Registry, RepoEntry};
+use kira_svc_gitsession::{
+    AppGit, Attached, Deps, EntryExtension, GitSettings, Hold, Registry, RepoEntry, RepoGit,
+};
 use kira_svc_oplog::Log;
 
 pub(crate) const SOON: Duration = Duration::from_secs(10);
@@ -31,6 +33,21 @@ async fn git_in(ctx: &Ctx, runner: &dyn Runner, dir: &Path, args: &[&str]) {
         .run(&Call::new(ctx.clone()), Path::new("git"), spec)
         .await;
     assert!(output.is_ok_and(|out| out.code == 0), "git {args:?}");
+}
+
+struct Protecting;
+
+impl GitSettings for Protecting {
+    fn app(&self) -> AppGit {
+        AppGit {
+            protected_branches: vec!["main".to_owned()],
+            auto_fetch_minutes: 0,
+        }
+    }
+
+    fn repo(&self, _root: &Path) -> RepoGit {
+        RepoGit::default()
+    }
 }
 
 #[derive(Default)]
@@ -91,6 +108,8 @@ impl Fixture {
             ctx: ctx.clone(),
             runner: runner.clone(),
             log: Some(log.clone()),
+            broker: None,
+            settings: Arc::new(Protecting),
             extensions: vec![counting.clone()],
             linger,
         });
@@ -107,7 +126,7 @@ impl Fixture {
     pub(crate) async fn hold(&self) -> Hold {
         let held = self
             .registry
-            .acquire(&self.call, Path::new("git"), self.folder.path())
+            .acquire(&self.call, Path::new("git"), self.folder.path(), false)
             .await;
         held.unwrap()
     }

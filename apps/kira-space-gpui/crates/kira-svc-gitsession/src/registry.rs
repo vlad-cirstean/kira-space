@@ -9,6 +9,7 @@ use std::time::Duration;
 use kira_base::sync::lock;
 use kira_service::Ctx;
 use kira_svc_gitclient::{Call, Identity, Repo, Runner, identify, pin_common_dir, watch};
+use kira_svc_gitcred::Broker;
 use kira_svc_oplog::Log;
 use kira_wire::codes;
 use tokio_util::sync::CancellationToken;
@@ -16,6 +17,7 @@ use tokio_util::sync::CancellationToken;
 use crate::entry::{RepoEntry, Wiring};
 use crate::error::GitError;
 use crate::extension::EntryExtension;
+use crate::settings::GitSettings;
 
 /// How long an entry with no holder stays, so that a reload reuses it.
 pub const LINGER: Duration = Duration::from_secs(5 * 60);
@@ -25,6 +27,9 @@ pub struct Deps {
     pub runner: Arc<dyn Runner>,
     /// The log of operations; `runner` records the runs themselves.
     pub log: Option<Log>,
+    /// `None` leaves every credential prompt to git's own configuration.
+    pub broker: Option<Arc<Broker>>,
+    pub settings: Arc<dyn GitSettings>,
     pub extensions: Vec<Arc<dyn EntryExtension>>,
     pub linger: Duration,
 }
@@ -80,8 +85,36 @@ impl Registry {
         })
     }
 
-    /// Holds the repository at `path`, opening it unless it already is.
+    /// Holds the repository at `path`, opening it unless it already is. A `quiet` holder never
+    /// starts the background fetch.
     pub async fn acquire(
+        self: &Arc<Self>,
+        call: &Call,
+        git: &Path,
+        path: &Path,
+        quiet: bool,
+    ) -> Result<Hold, GitError> {
+        let hold = self.hold(call, git, path).await?;
+        if !quiet {
+            hold.want_auto_fetch();
+            hold.ensure_auto_fetch();
+        }
+        Ok(hold)
+    }
+
+    /// Starts the background fetches that a changed setting asks for.
+    pub fn reconcile_auto_fetch(&self) {
+        let entries: Vec<_> = lock(&self.state)
+            .open
+            .values()
+            .map(|open| open.entry.clone())
+            .collect();
+        for entry in entries {
+            entry.ensure_auto_fetch();
+        }
+    }
+
+    async fn hold(
         self: &Arc<Self>,
         call: &Call,
         git: &Path,
@@ -166,6 +199,8 @@ impl Registry {
         let registry = Arc::downgrade(self);
         Wiring {
             log: self.deps.log.clone(),
+            broker: self.deps.broker.clone(),
+            settings: self.deps.settings.clone(),
             is_open: Arc::new(move |path| {
                 registry
                     .upgrade()

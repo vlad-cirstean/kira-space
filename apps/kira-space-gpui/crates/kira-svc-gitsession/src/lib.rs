@@ -3,6 +3,7 @@
 
 #![forbid(unsafe_code)]
 
+mod auto_fetch;
 mod cache;
 mod checks;
 mod entry;
@@ -14,7 +15,9 @@ mod ops;
 pub mod preflight;
 mod refs;
 mod registry;
+mod remote;
 mod run_git;
+mod settings;
 mod stash;
 pub mod state_files;
 mod status;
@@ -27,6 +30,8 @@ pub use error::GitError;
 pub use extension::{Attached, EntryExtension};
 pub use ops::{OpExtras, TRASH_KEEP_MARKER, remove_blocked};
 pub use registry::{Deps, Hold, LINGER, Registry};
+pub use remote::RemoteClient;
 pub use run_git::GitRunKind;
+pub use settings::{AppGit, GitSettings, RepoGit};
 pub use subscriber::ChangeKind;
 pub use worktree::{NewWorktree, dirty_token};

@@ -3,14 +3,15 @@
 use std::sync::Arc;
 
 use kira_svc_gitclient::Call;
-use kira_svc_oplog::{Meta, Op, category, status};
+use kira_svc_oplog::{Meta, category, status};
 use kira_wire::codes;
+use kira_wire::gitsession::{OpResult, RemoteOpResult};
 
 use crate::entry::RepoEntry;
 use crate::error::GitError;
 
 impl RepoEntry {
-    fn meta(&self, kind: &str) -> Meta {
+    pub(crate) fn meta(&self, kind: &str) -> Meta {
         let root = self.dir();
         let name = root.file_name().unwrap_or_default();
         Meta {
@@ -33,16 +34,33 @@ impl RepoEntry {
     }
 }
 
-/// `failed` is the refusal the result carries: its kind and text.
-pub(crate) fn finish(op: Option<&Op>, failed: Option<(&str, &str)>, error: Option<&GitError>) {
-    let Some(op) = op else { return };
-    match (error, failed) {
-        (Some(error), _) if error.code() == codes::GIT_CANCELLED => {
-            op.finish(status::CANCELLED, "");
-        }
-        (Some(error), _) => op.finish(status::ERROR, error.message()),
-        (None, Some(("Cancelled", _))) => op.finish(status::CANCELLED, ""),
-        (None, Some((_, message))) => op.finish(status::ERROR, message),
-        (None, None) => op.finish(status::OK, ""),
+/// A result that carries its own refusal.
+pub(crate) trait Refusable {
+    /// Its kind and text.
+    fn refusal(&self) -> Option<(&str, &str)>;
+}
+
+impl Refusable for OpResult {
+    fn refusal(&self) -> Option<(&str, &str)> {
+        let error = self.error.as_ref()?;
+        Some((&error.kind, &error.message))
+    }
+}
+
+impl Refusable for RemoteOpResult {
+    fn refusal(&self) -> Option<(&str, &str)> {
+        let error = self.error.as_ref()?;
+        Some((&error.kind, &error.message))
+    }
+}
+
+pub(crate) fn finish(call: &Call, result: &Result<impl Refusable, GitError>) {
+    let Some(op) = &call.op else { return };
+    match result.as_ref().map(Refusable::refusal) {
+        Err(error) if error.code() == codes::GIT_CANCELLED => op.finish(status::CANCELLED, ""),
+        Err(error) => op.finish(status::ERROR, error.message()),
+        Ok(Some(("Cancelled", _))) => op.finish(status::CANCELLED, ""),
+        Ok(Some((_, message))) => op.finish(status::ERROR, message),
+        Ok(None) => op.finish(status::OK, ""),
     }
 }

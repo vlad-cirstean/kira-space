@@ -14,10 +14,17 @@ pub enum ChangeKind {
     Refs,
     Worktree,
     ChangeRequests,
+    /// The background fetch stopped, or a stop was lifted.
+    AutoFetch,
 }
 
 impl ChangeKind {
-    const ALL: [Self; 3] = [Self::Refs, Self::Worktree, Self::ChangeRequests];
+    const ALL: [Self; 4] = [
+        Self::Refs,
+        Self::Worktree,
+        Self::ChangeRequests,
+        Self::AutoFetch,
+    ];
 
     /// The wire's word for it.
     pub fn as_str(self) -> &'static str {
@@ -25,6 +32,7 @@ impl ChangeKind {
             Self::Refs => "refsChanged",
             Self::Worktree => "worktreeChanged",
             Self::ChangeRequests => "changeRequestsChanged",
+            Self::AutoFetch => "autoFetch.changed",
         }
     }
 
