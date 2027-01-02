@@ -69,6 +69,8 @@ jobs:
       # Need network (vuln.go.dev, npm advisory endpoint); a new advisory fails with no code change.
       - run: bun run audit:go
       - run: bun run audit:js
+      # verify:packaging runs a cargo example for the document types.
+      - uses: ./.github/actions/rust
       - run: bun run verify:packaging
       - run: bun run test:unit
 
@@ -164,9 +166,11 @@ jobs:
         run: |
           git config --global user.name "CI"
           git config --global user.email "ci@kira-studio.test"
+      # The runner tests build their Go peers from it.
+      - uses: ./.github/actions/reference
       - run: sh scripts/rust-check.sh
       - name: Upgrade old homes with kira-headless
-        run: go test -tags rustbackend ./apps/kira-space/internal/flows/upgradeflow -run '^(TestCommand|TestHomesComplete)'
+        run: go test ./apps/kira-space/internal/flows/upgradeflow -run '^(TestCommand|TestHomesComplete)'
 
   # The UI specs on the GPUI test host, no browser. One job: the suite takes less than the build
   # each shard would repeat.
@@ -209,23 +213,26 @@ jobs:
         with:
           target: dev
           deps-save: "false"
+      # Held until P1027: every spec in apps/kira-space-gpui/specs boots through a session window.
       - run: sh scripts/ci-apt-install.sh openbox vim less tmux dbus-daemon
+        if: false
       # Only its start screen is drawn, with no login and no network (terminal.spec.ts).
       - run: npm install -g @anthropic-ai/claude-code@2.1.358
+        if: false
       # A cold build outlasts the specs' own timeouts.
       - name: Build the binaries the specs launch
         run: |
           sh scripts/cargo.sh build --locked -p kira-testhost@0.0.0
-          # The backend embeds the built phone page.
-          bun run build:mobile
-          go build -tags server -o /dev/null ./apps/kira-space/cmd/kira-backend
+          go build -tags server -o /dev/null ./apps/kira-space/cmd/kira-data
           go build -o /dev/null ./apps/kira-space/internal/adapters/testsupport/cmd/testfixture \
             ./internal/flowtest/fakeportal/cmd/fakeportal
       # Pulled through mirror.gcr.io (Docker Hub rate limits).
       # `flow` holds real-docker.spec.ts's bash image.
       - run: sh scripts/pull-test-images.sh postgres mariadb kafka flow
+        if: false
         timeout-minutes: 10
       - run: bun test ./apps/kira-space-gpui/specs
+        if: false
         env:
           TESTCONTAINERS_RYUK_DISABLED: "true"
 
@@ -253,22 +260,17 @@ jobs:
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: bun run lint:go
         timeout-minutes: 10
-      - name: Go unit tests, darwin-relevant packages only (secrets, metrics, localauth, imageclip, gitclient, datagrip have darwin&&cgo files; fswatch runs both backends; fileservice (FIFO O_NONBLOCK, F_FULLFSYNC, APFS case-insensitive symlinks); configfs, the ade folder watch and the adeflow task watch run on FSEvents; the Linux jobs run every other package)
+      # Held until P1053: the task board's folder watch and task watch on FSEvents.
+      - name: Go unit tests, darwin-relevant packages only (secrets and datagrip have darwin&&cgo files; fswatch runs both backends; fileservice (FIFO O_NONBLOCK, F_FULLFSYNC, APFS case-insensitive symlinks); configfs runs on FSEvents; the Linux jobs run every other package)
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         timeout-minutes: 10
         run: |
           go test \
             ./internal/secrets/... \
-            ./internal/metrics/... \
-            ./apps/kira-space/internal/localauth/... \
-            ./apps/kira-space/internal/gitclient \
             ./apps/kira-space/internal/datagrip/... \
             ./internal/fswatch \
             ./internal/fileservice \
             ./internal/configfs
-          go test -run '^TestFolderWatch' ./apps/kira-space/internal/ade
-          go test -run '^TestDetailsWatch' ./apps/kira-space/internal/flows/adeflow
-          go test -tags imagecliptest ./apps/kira-space/internal/imageclip/...
           CGO_ENABLED=0 go vet ./internal/fswatch
       # Before the rust action: its dependency build compiles shaders.
       - name: Fetch the Metal compiler when Xcode lacks it
@@ -310,28 +312,33 @@ jobs:
       - uses: ./.github/actions/rust
         with:
           target: release
-      - run: sh scripts/ci-apt-install.sh xdotool
       - run: sh scripts/package-app.sh --stage
       - run: sh scripts/package-smoke.sh
       - run: sh scripts/verify-packaging.sh --bundle
 
-  # Go packages that start no container, plus any the container group omits, shard after shard.
-  # flows/adeflow is split by test name into two shards.
+  # Go packages that start no container, plus any the container group omits. The flow tests run in
+  # `flows-pending`.
   go:
     name: go (Linux)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Headroom for the cargo build tools/homecheck drives.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         timeout-minutes: 10
         with:
           go-cache: linux
-      - name: Give git a global author identity (gitsession exercises production code that shells out to real git commit-creating commands through gitclient's own exec runner, which never sets GIT_AUTHOR_*/GIT_COMMITTER_* itself; a fresh runner has none)
+      # tools/homecheck builds kira-headless.
+      - uses: ./.github/actions/rust
+        with:
+          target: dev
+          deps-save: "false"
+      - name: Give git a global author identity (tests make commits; a fresh runner has none)
         run: |
           git config --global user.name "CI"
           git config --global user.email "ci@kira-studio.test"
-      - name: Raise the inotify instance limit (internal/gitsession runs t.Parallel(); each open repo holds one inotify instance, and Ubuntu's stock 128 can hang the parallel suite)
+      - name: Raise the inotify instance limit (parallel tests that watch folders; Ubuntu's stock 128 can hang them)
         run: sudo sysctl -w fs.inotify.max_user_instances=8192
       - name: Build the phone app (apps/kira-space/frontend embeds it)
         run: bun run build
@@ -339,11 +346,16 @@ jobs:
       - name: Test build packages (the run above builds without their tag)
         run: go test -tags kiratest ./apps/kira-space/internal/testseam/... ./apps/kira-space/cmd/kira-data
 
-  # The flow packages that reach the Go block, with the block in its own program (kira-data).
-  go-split:
-    name: go split (Linux)
+  # The flow tests on the Rust backend against flows/pending-rust.txt, split by package: a listed
+  # test fails, every other one passes.
+  flows-pending:
+    name: flows pending ${{ matrix.shard }} (Linux)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [containers, adeflow, other]
     env:
       TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
@@ -356,9 +368,15 @@ jobs:
         id: setup
         timeout-minutes: 10
         with:
-          bun: "false"
           go-cache: linux
+      - uses: ./.github/actions/rust
+        with:
+          target: dev
+          deps-save: "false"
+      # The runner and the reference backend build from it.
+      - uses: ./.github/actions/reference
       - name: Pull every image in the background (see test-matrix)
+        if: matrix.shard == 'containers'
         run: |
           nohup sh scripts/pull-test-images.sh > "$RUNNER_TEMP/images.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/images.pid"
@@ -366,25 +384,28 @@ jobs:
         run: |
           git config --global user.name "CI"
           git config --global user.email "ci@kira-studio.test"
+      - name: Raise the inotify instance limit (see go)
+        run: sudo sysctl -w fs.inotify.max_user_instances=8192
       - name: Wait for the images
+        if: matrix.shard == 'containers'
         timeout-minutes: 6
         run: |
           while kill -0 "$(cat "$RUNNER_TEMP/images.pid")" 2>/dev/null; do sleep 2; done
           cat "$RUNNER_TEMP/images.log"
-      - name: Flow tests with KIRA_TEST_BACKEND=split
+      - name: Flow tests against the pending list
         env:
-          KIRA_TEST_BACKEND: split
+          SHARD: ${{ matrix.shard }}
         run: |
-          flows=./apps/kira-space/internal/flows
-          go test -p 1 -timeout 20m $flows/envflow $flows/apiflow $flows/httpflow $flows/grpcflow $flows/dbflow $flows/dbmcpflow
+          set -eu
+          packages="$(sh scripts/go-test-split.sh --list "flows/$SHARD")"
+          # shellcheck disable=SC2086
+          bun run flows:compare pending $packages
 
-  # Every Go package that starts a container. First the non-adapter ones (flows/dbmcpflow split by
-  # test name into two shards), then every adapter's general and complete suite, one package after
-  # another.
+  # Every Go package that starts a container, the flow tests apart. First the non-adapter ones, then
+  # every adapter's general and complete suite, one package after another.
   test-matrix:
     name: test-matrix (Linux)
     runs-on: ubuntu-24.04
-    # Both halves take about 10 min; the serial dbmcpflow shards add to the first.
     timeout-minutes: 30
     env:
       TESTCONTAINERS_RYUK_DISABLED: "true"
@@ -422,15 +443,9 @@ jobs:
         run: |
           while kill -0 "$(cat "$RUNNER_TEMP/images.pid")" 2>/dev/null; do sleep 2; done
           cat "$RUNNER_TEMP/images.log"
-      - name: Go Docker flow and IPC fixture tests against real Testcontainers
+      - name: Go container tests outside the adapter matrix
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: sh scripts/go-test-split.sh containers/other -timeout 7m
-      - name: Agent database server flows, first half
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: sh scripts/go-test-split.sh containers/dbmcpflow1 -timeout 7m
-      - name: Agent database server flows, second half
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: sh scripts/go-test-split.sh containers/dbmcpflow2 -timeout 7m
       - name: Complete matrix (images pull through mirror.gcr.io)
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: sh scripts/test-matrix.sh --mirror

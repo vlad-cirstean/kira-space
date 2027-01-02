@@ -1,0 +1,18 @@
+name: Reference
+description: Makes a worktree of the commit in scripts/reference-commit, the tree old programs are built from, and sets KIRA_REFERENCE_DIR to it.
+
+runs:
+  using: composite
+  steps:
+    # The checkout is shallow, so the commit is fetched by name.
+    - shell: bash
+      run: |
+        set -eu
+        sha="$(cat scripts/reference-commit)"
+        dir="$RUNNER_TEMP/reference"
+        git fetch --no-tags --depth=1 origin "$sha"
+        git worktree add --detach "$dir" "$sha"
+        # The old backend embeds this untracked folder; no test reads it.
+        mkdir -p "$dir/apps/kira-space/frontend/dist-mobile"
+        touch "$dir/apps/kira-space/frontend/dist-mobile/.keep"
+        echo "KIRA_REFERENCE_DIR=$dir" >> "$GITHUB_ENV"

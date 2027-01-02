@@ -352,7 +352,10 @@ jobs:
           set -eu
           LOGS="$HOME/Library/Logs/Kira Space"
           ALERT='osascript.*display alert'
-          running() { pgrep -x "Kira Space" >/dev/null || pgrep -x kira-backend >/dev/null; }
+          # Older releases of the minor run kira-backend and a runner, so those names stay.
+          running() {
+            pgrep -x "Kira Space" >/dev/null || pgrep -x kira-data >/dev/null || pgrep -x kira-backend >/dev/null
+          }
           # Prints what the runner knows about a launch that went wrong, then fails.
           fail() {
             set +e
@@ -376,15 +379,16 @@ jobs:
           check() {
             test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "/Applications/Kira Space.app/Contents/Info.plist")" = com.kirathecat.kira-space
             codesign --verify --deep --strict "/Applications/Kira Space.app"
-            # An older patch in the minor may be a build with no backend binary.
-            if [ -e "/Applications/Kira Space.app/Contents/MacOS/kira-backend" ]; then
+            # An older patch in the minor may be a build with another program, or none.
+            for program in kira-data kira-backend; do
+              [ -e "/Applications/Kira Space.app/Contents/MacOS/$program" ] || continue
               n=0
-              until pgrep -x kira-backend >/dev/null; do
+              until pgrep -x "$program" >/dev/null; do
                 n=$((n + 1))
-                [ "$n" -lt 30 ] || fail "kira-backend did not start"
+                [ "$n" -lt 30 ] || fail "$program did not start"
                 sleep 1
               done
-            fi
+            done
             sleep 3
             # A build that refuses to boot exits, or stays up behind its startup alert.
             pgrep -x "Kira Space" >/dev/null || fail "the app is not running"
@@ -393,13 +397,14 @@ jobs:
             n=0
             while running; do
               n=$((n + 1))
-              [ "$n" -lt 40 ] || { echo "the app did not stop" >&2; pgrep -fl "Kira Space|kira-backend" >&2; exit 1; }
+              [ "$n" -lt 40 ] || { echo "the app did not stop" >&2; pgrep -fl "Kira Space|kira-data|kira-backend" >&2; exit 1; }
               sleep 1
             done
           }
           # An older build refuses a newer build's data, so it starts from an empty home.
           clean_home() {
             pkill -x "Kira Space" || true
+            pkill -x kira-data || true
             pkill -x kira-backend || true
             pkill -x kira-runner || true
             pkill -f "$ALERT" || true
@@ -416,7 +421,7 @@ jobs:
           }
           sh scripts/install.sh
           test "$(version)" = "${TAG#v}"
-          test -x "/Applications/Kira Space.app/Contents/MacOS/kira-backend"
+          test -x "/Applications/Kira Space.app/Contents/MacOS/kira-data"
           check
           sh scripts/install.sh --tag="$TAG"
           check

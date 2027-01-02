@@ -59,29 +59,19 @@ jobs:
         run: |
           go test -run '^$' -exec true \
             ./internal/secrets/... \
-            ./internal/metrics/... \
-            ./apps/kira-space/internal/localauth/... \
-            ./apps/kira-space/internal/gitclient \
             ./apps/kira-space/internal/datagrip/... \
             ./internal/fswatch \
             ./internal/fileservice \
-            ./internal/configfs \
-            ./apps/kira-space/internal/ade \
-            ./apps/kira-space/internal/flows/adeflow
-          go test -tags imagecliptest -run '^$' -exec true ./apps/kira-space/internal/imageclip/...
+            ./internal/configfs
           CGO_ENABLED=0 go vet ./internal/fswatch
       # The flags of scripts/package-app.sh: they are part of the cgo cache keys.
-      - name: Compile the bundle's Go binaries
+      - name: Compile the bundle's Go binary
         env:
           MACOSX_DEPLOYMENT_TARGET: "26.0"
           CGO_CFLAGS: -mmacosx-version-min=26.0
           CGO_LDFLAGS: -mmacosx-version-min=26.0
         run: |
-          CGO_ENABLED=1 go build -tags production -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-backend
-          for target in darwin-arm64 linux-amd64 linux-arm64; do
-            GOOS="${target%-*}" GOARCH="${target#*-}" CGO_ENABLED=0 \
-              go build -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-runner
-          done
+          CGO_ENABLED=1 go build -tags production -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-data
 
   # The compiled dependency sets pr.yml and pages.yml restore on Linux, and the download cache. Each
   # job fetches every crate and installs both cargo tools, so whichever saves that entry saves it
@@ -119,22 +109,18 @@ jobs:
       - run: bun run build
       - run: sh scripts/go-test-split.sh rest -run '^$' -exec true
       - run: sh scripts/go-test-split.sh containers -run '^$' -exec true
+      - run: sh scripts/go-test-split.sh flows -run '^$' -exec true
       - run: go build -o /dev/null ./internal/llmprompts/cmd/checkprompts
       # The server tag of scripts/rust-check.sh and of pr.yml `gpui-window`, and the programs its
       # specs run. The sidecar tests add a tag of their own, which recompiles only the main package.
       - run: go build -tags server -o /dev/null ./apps/kira-space/cmd/genwire
-      - run: go build -tags server -o /dev/null ./apps/kira-space/cmd/kira-backend
+      - run: go build -tags server -o /dev/null ./apps/kira-space/cmd/kira-data
       - run: |
           go build -o /dev/null ./apps/kira-space/internal/adapters/testsupport/cmd/testfixture \
             ./internal/flowtest/fakeportal/cmd/fakeportal
       # The flags of scripts/package-app.sh --stage, as pr.yml `app-stage` runs it.
-      - name: Compile the staged bundle's Go binaries
-        run: |
-          CGO_ENABLED=1 go build -tags production,server -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-backend
-          for target in darwin-arm64 linux-amd64 linux-arm64; do
-            GOOS="${target%-*}" GOARCH="${target#*-}" CGO_ENABLED=0 \
-              go build -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-runner
-          done
+      - name: Compile the staged bundle's Go binary
+        run: CGO_ENABLED=1 go build -tags production -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-data
 
   # Mirrors the bun and tsbuildinfo caches of pr.yml `checks (Linux)`, plus the browser caches of
   # `visual` (webkit, chromium) and pages.yml (webkit); apt system libraries are not cached, so not
