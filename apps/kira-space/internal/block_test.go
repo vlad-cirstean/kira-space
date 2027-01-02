@@ -50,16 +50,6 @@ func blockRules(t *testing.T) layeringtest.BlockRules {
 		BlockTables: areas.BlockTables,
 		SplitTables: areas.SplitTables,
 		RustDir:     "apps/kira-space-gpui/crates",
-		RustExempt: []layeringtest.Exempt{{
-			File: "apps/kira-space-gpui/crates/kira-svc-store/src/sealed.rs",
-			Why:  "holds_sealed asks whether kira.db holds a sealed value; P1023 narrows it to what stays there",
-			Statements: []string{
-				"SELECT EXISTS(SELECT 1 FROM secret_values WHERE value != '')",
-				"SELECT EXISTS(SELECT 1 FROM connections WHERE mask_correlation_key != '')",
-				"SELECT EXISTS(SELECT 1 FROM api_variable_history WHERE secret_value != '')",
-				"SELECT EXISTS(SELECT 1 FROM environment_variable_history WHERE secret_value != '')",
-			},
-		}},
 	}
 }
 

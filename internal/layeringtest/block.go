@@ -55,15 +55,6 @@ type BlockRules struct {
 	BlockTables, SplitTables []string
 	// RustDir is searched for BlockTables; empty for none.
 	RustDir string
-	// RustExempt are statements of the Rust side that may name a table of the block.
-	RustExempt []Exempt
-}
-
-// Exempt is the statements of one file that Violations does not read. One the file no longer holds
-// is a violation.
-type Exempt struct {
-	File, Why  string
-	Statements []string
 }
 
 // Block asserts that rules find no violation.
@@ -252,19 +243,7 @@ func (c *checker) rustFile(file string) error {
 	if err != nil {
 		return err
 	}
-	src := string(text)
-	for _, e := range c.RustExempt {
-		if e.File != file {
-			continue
-		}
-		for _, statement := range e.Statements {
-			if !strings.Contains(src, statement) {
-				c.add(file, "a stale exemption: "+statement)
-			}
-			src = strings.ReplaceAll(src, statement, "")
-		}
-	}
-	for _, m := range tableUse.FindAllStringSubmatch(src, -1) {
+	for _, m := range tableUse.FindAllStringSubmatch(string(text), -1) {
 		if slices.Contains(c.BlockTables, m[1]) {
 			c.add(file, m[1])
 		}
