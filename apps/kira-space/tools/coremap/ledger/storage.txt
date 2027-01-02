@@ -1,6 +1,5 @@
 apps/kira-space/internal/datastore.TestFileHoldsTheBlockTablesOnly: P1022 keep the Go data program stays and owns its data file
 apps/kira-space/internal/datastore.TestKiraSchemaGenerated: P1022 keep the Go block builds its statements from the generated names
-apps/kira-space/internal/datastore.TestSchemaEqualsTheCoreFiles: P1022 keep the Go data program stays and owns its data file
 # Test ledger, area storage. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
 apps/kira-space/internal/oplog.TestBackgroundFailureDedupe: P1018 ported kira-svc-oplog a_repeated_background_failure_folds_into_the_first
 apps/kira-space/internal/oplog.TestCancelNeverRunsAfterClearCancel: P1018 ported kira-svc-oplog a_cleared_cancel_never_runs

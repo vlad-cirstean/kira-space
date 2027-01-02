@@ -1,4 +1,4 @@
-// Code generated from kira.db's schema; DO NOT EDIT.
+// Code generated from the schemas of kira.db and data.db; DO NOT EDIT.
 
 package kiraschema
 
