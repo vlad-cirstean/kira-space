@@ -97,11 +97,11 @@ func (r *spikeRun) reasonClause(reason string) string {
 
 func (r *spikeRun) folderLine() string {
 	if r.arm == "R" {
+		r.t.Fatal("arm R's tool load hint is held until P1035 ports the providers")
 		v := llmprompts.FilesVars{Folder: r.taskDir}
 		if r.flow != "F2" && r.flow != "F3" && r.flow != "F3b" {
 			v.Draft = benchDraftPath
 		}
-		// Arm R's tool load hint waits for the providers' port.
 		return "\n\n" + llmprompts.HeadlessSpaceFiles.Text(llmprompts.Defaults(), v)
 	}
 	return ""

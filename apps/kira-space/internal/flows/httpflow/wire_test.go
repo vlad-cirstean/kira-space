@@ -261,6 +261,23 @@ func TestTransportErrors(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("secret in a failed send", func(t *testing.T) {
+		// A failed lookup names the host, so this error holds the secret until it is masked.
+		const secret = "sk-flow-secret-host"
+		col, env := secretVar(t, app, "token", secret)
+		args := get("http://{{token}}.invalid/")
+		args.CollectionID, args.EnvironmentID = col, env
+		sendErr(t, app, args)
+		op := app.WaitOp(t, args.OpID)
+		if op.Error == nil {
+			t.Fatal("the stored op has no error")
+		}
+		mustNotContain(t, "the stored error", *op.Error, secret)
+		if !strings.Contains(*op.Error, "{{token}}") {
+			t.Errorf("stored error %q does not keep the placeholder", *op.Error)
+		}
+	})
 }
 
 // J-HTTP-049: a form-data file is read at send time: a second send carries changed bytes, an
