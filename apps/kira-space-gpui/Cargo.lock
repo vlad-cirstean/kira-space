@@ -5579,6 +5579,7 @@ dependencies = [
  "kira-svc-scripts",
  "kira-wire",
  "serde_json",
+ "tempfile",
  "tokio",
  "tokio-util",
  "tracing",

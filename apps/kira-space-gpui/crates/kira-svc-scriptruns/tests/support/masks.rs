@@ -21,7 +21,10 @@ impl Masks for MemMasks {
     }
 
     fn open(&self, run_id: &str) -> Result<Masker, MaskError> {
-        let unreadable = self.unreadable.lock().unwrap_or_else(PoisonError::into_inner);
+        let unreadable = self
+            .unreadable
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         if unreadable.contains(run_id) {
             return Err(MaskError::Unreadable);
         }
