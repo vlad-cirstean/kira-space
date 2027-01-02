@@ -9429,20 +9429,6 @@
         }
       }
     },
-    "backendRestart": {
-      "openedUnsaved": {
-        "body": "The backend restarted. Unsaved files outside your repositories can’t be saved now. Copy your text first."
-      },
-      "restarted": {
-        "title": "The backend restarted"
-      },
-      "terminal": {
-        "error": "The backend restarted, so this terminal ended."
-      },
-      "windowsClosed": {
-        "body": "The backend restarted. Windows it couldn’t restore were closed."
-      }
-    },
     "capture": {
       "empty": {
         "body": "The clipboard has no text."
@@ -9628,6 +9614,14 @@
         "title": "Shared config changes"
       }
     },
+    "dataProgram": {
+      "lost": {
+        "title": "The data program keeps stopping. Database and API features are off until Kira Space restarts."
+      },
+      "restarted": {
+        "title": "The data program restarted. Live connections were closed."
+      }
+    },
     "gitCredential": {
       "dialog": {
         "title": "Git credentials"
@@ -9772,6 +9766,18 @@
       },
       "unnamed": {
         "label": "Unnamed phone"
+      }
+    },
+    "newKey": {
+      "create": {
+        "label": "Create new key"
+      },
+      "later": {
+        "label": "Not now"
+      },
+      "question": {
+        "body": "Saved passwords and secrets cannot be read without the old key. You would have to enter them again. The old values stay in the file.",
+        "title": "Create a new storage key?"
       }
     },
     "openedFiles": {

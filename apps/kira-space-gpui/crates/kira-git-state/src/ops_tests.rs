@@ -412,7 +412,15 @@ async fn lost_events_read_the_state_again(cx: &mut TestAppContext) {
     let status = count(&h.fake, "GitService.StatusGet");
     let refs = count(&h.fake, "GitService.RefsList");
 
-    cx.update(hub::resync);
+    // More than the hub's backlog holds: it drops them and reads again.
+    for _ in 0..5_000 {
+        h.fake.emit(Event {
+            channel: "test:noise".into(),
+            window: None,
+            focused: false,
+            payload: serde_json::Value::Null,
+        });
+    }
     cx.run_until_parked();
     assert!(count(&h.fake, "GitService.StatusGet") > status);
     assert!(count(&h.fake, "GitService.RefsList") > refs);

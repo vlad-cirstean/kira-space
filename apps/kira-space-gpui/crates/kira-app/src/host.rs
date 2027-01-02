@@ -16,7 +16,7 @@ use kira_wire::hostcall::{
 };
 
 use crate::lifecycle::Lifecycle;
-use crate::{os_events, shortcut, window};
+use crate::{new_key, os_events, shortcut, window};
 
 /// Work for the UI thread. A host call runs on a thread of its own and sends one of these.
 pub(crate) type UiJob = Box<dyn FnOnce(&mut App) + Send>;
@@ -182,8 +182,12 @@ impl HostCalls for Host {
     }
 
     fn dialog_confirm_new_key(&self, _: Empty) -> HostResult<ConfirmResult> {
-        // "Not now".
-        Ok(ConfirmResult::default())
+        self.ask(|cx, reply| {
+            new_key::ask(
+                move |confirmed| reply.send(Ok(ConfirmResult { confirmed })),
+                cx,
+            );
+        })
     }
 
     fn clipboard_text(&self, _: Empty) -> HostResult<ClipboardTextResult> {

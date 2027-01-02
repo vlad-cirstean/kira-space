@@ -4425,6 +4425,7 @@ dependencies = [
  "kira-review",
  "kira-review-window",
  "kira-shell",
+ "kira-studio",
  "kira-ui",
  "kira-wire",
  "objc2 0.6.5",

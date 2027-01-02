@@ -1,19 +1,22 @@
 //! The only reader of `Backend::events`: clones of the receiver share one queue, so a second reader
 //! would steal events. Handlers run on the foreground thread, in arrival order.
 
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
     AnyWindowHandle, App, AppContext as _, Context, Entity, EventEmitter, Global, Subscription,
 };
 use kira_backend::message::{Event, Events};
-use kira_backend::relay::RESTARTED;
+use kira_backend::relay::{DATA_LOST, DATA_RESTARTED, RESTARTED};
 use kira_backend::{BackendGone, CallError};
-use kira_wire::Channel;
+use kira_wire::{Channel, DATA_SERVICES};
 use serde::de::DeserializeOwned;
 
 use crate::channels;
 use crate::client::{self, Client};
+use crate::key::Prefix;
 
 /// Events waiting behind a stalled foreground thread past this many are dropped.
 const BACKLOG: usize = 4096;
@@ -95,19 +98,19 @@ pub(crate) fn install_limited(events: Events, backlog: usize, cx: &mut App) {
             // snapshot holder is told.
             let lagged = events.len() > backlog;
             // A restart is news no later read brings back, so it outlives the backlog.
-            let mut restarted = None;
+            let mut kept = Vec::new();
             if lagged {
                 while let Ok(dropped) = events.try_recv() {
-                    if dropped.channel == RESTARTED.name() {
-                        restarted = Some(dropped);
+                    if is_restart(&dropped) {
+                        kept.push(dropped);
                     }
                 }
             }
             let delivered = weak.update(cx, |_, cx| {
-                channels::renew(&event, cx);
-                cx.emit(event);
-                if let Some(restarted) = restarted {
-                    cx.emit(restarted);
+                for event in std::iter::once(event).chain(kept) {
+                    channels::renew(&event, cx);
+                    renew_data(&event, cx);
+                    cx.emit(event);
                 }
                 if lagged {
                     read_again(cx);
@@ -146,10 +149,19 @@ fn read_again(cx: &mut Context<Hub>) {
     cx.emit(Signal::Resync);
 }
 
-/// Every cached answer is stale and every snapshot holder reads again, as after dropped events.
-pub fn resync(cx: &mut App) {
-    let hub = cx.global::<HubHandle>().0.clone();
-    hub.update(cx, |_, cx| read_again(cx));
+fn is_restart(event: &Event) -> bool {
+    [RESTARTED, DATA_RESTARTED, DATA_LOST]
+        .iter()
+        .any(|channel| event.channel == channel.name())
+}
+
+/// What the data program answered is stale once it was replaced or is gone.
+fn renew_data(event: &Event, cx: &App) {
+    if event.channel == DATA_RESTARTED.name() || event.channel == DATA_LOST.name() {
+        for service in DATA_SERVICES {
+            client::invalidate(&Prefix::service(service), cx);
+        }
+    }
 }
 
 /// Gives the subscribers of `channel` an event made in the app, for the active window.
@@ -211,6 +223,16 @@ pub fn on_resync(cx: &mut App, mut handler: impl FnMut(&mut App) + 'static) -> S
 /// one held is gone. A plain resync leaves it alive.
 pub fn on_restart(cx: &mut App, mut handler: impl FnMut(&mut App) + 'static) -> Subscription {
     subscribe(RESTARTED, cx, move |_, cx| handler(cx))
+}
+
+/// Calls `handler` once the data program was replaced or given up: what it held is gone.
+pub fn on_data_dropped(cx: &mut App, handler: impl FnMut(&mut App) + 'static) -> Subscription {
+    let handler = Rc::new(RefCell::new(handler));
+    let again = handler.clone();
+    Subscription::join(
+        subscribe(DATA_RESTARTED, cx, move |_, cx| (handler.borrow_mut())(cx)),
+        subscribe(DATA_LOST, cx, move |_, cx| (again.borrow_mut())(cx)),
+    )
 }
 
 /// Calls `handler` once the backend ended, with why.

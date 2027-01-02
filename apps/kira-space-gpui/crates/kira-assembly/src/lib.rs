@@ -2,7 +2,6 @@
 
 #![forbid(unsafe_code)]
 
-mod data;
 pub mod failure;
 mod home;
 mod oplog;
@@ -24,6 +23,7 @@ use kira_svc_tabs::TabsService;
 
 use crate::home::Home;
 use crate::program::DataProgram;
+use kira_wire::DATA_SERVICES;
 
 /// Every method of the app.
 const KNOWN: &[&str] = kira_wire::METHODS;
@@ -151,7 +151,7 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     services.extend(options.services);
     Config {
         services,
-        data: data::SERVICES,
+        data: DATA_SERVICES,
         known,
         upstream: options.upstream,
         clock: options.seams.clock,
@@ -193,7 +193,7 @@ mod tests {
         for &name in names {
             let call = backend.call_raw(name, Json::Array(Vec::new()));
             let service = name.split_once('.').unwrap().0;
-            if data::SERVICES.contains(&service) {
+            if DATA_SERVICES.contains(&service) {
                 relayed.insert(name);
                 // Dropped here: the data program answers nothing in this test.
                 continue;
@@ -210,7 +210,7 @@ mod tests {
                 Err(error) => panic!("{name}: {error}"),
             }
         }
-        for service in data::SERVICES {
+        for service in DATA_SERVICES {
             assert!(
                 relayed
                     .iter()

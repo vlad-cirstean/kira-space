@@ -19,6 +19,31 @@ pub use custom::{Empty, RowValues, Secret, StringList};
 pub use generated::SCHEMA_HASH;
 pub use methods::METHODS;
 
+/// The services the Go program serves: the data half of the app.
+pub const DATA_SERVICES: &[&str] = &[
+    "ApiConfigService",
+    "CollectionsService",
+    "ConnectionConfigService",
+    "ConnectionsService",
+    "ConsoleService",
+    "DataGripService",
+    "DbMcpService",
+    "EnvironmentsService",
+    "FiltersService",
+    "GrpcHistoryService",
+    "GrpcService",
+    "HttpService",
+    "KeptVarsService",
+    "MaskRulesService",
+    "PreparedService",
+    "QueriesService",
+    "ResponseHistoryService",
+    "SchemaService",
+    "TreeService",
+    "VariablesEditService",
+    "VariablesService",
+];
+
 pub use generated::adapterhost;
 pub use generated::agentapi;
 pub use generated::apifiles;

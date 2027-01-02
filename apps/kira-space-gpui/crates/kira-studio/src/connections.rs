@@ -117,8 +117,8 @@ impl Connections {
         let restarted = store.clone();
         let read_again = store.clone();
         self.followed = vec![
-            // A new backend holds no live connection and says nothing of the old ones.
-            hub::on_restart(cx, move |cx| {
+            // A new data program holds no live connection and says nothing of the old ones.
+            hub::on_data_dropped(cx, move |cx| {
                 restarted
                     .update(cx, |this, cx| {
                         this.states.clear();

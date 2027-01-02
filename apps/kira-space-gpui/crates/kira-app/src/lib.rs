@@ -10,6 +10,7 @@ mod macos;
 mod menu;
 #[cfg(not(target_os = "macos"))]
 mod motion;
+pub mod new_key;
 pub mod os_events;
 mod restart;
 pub mod shortcut;

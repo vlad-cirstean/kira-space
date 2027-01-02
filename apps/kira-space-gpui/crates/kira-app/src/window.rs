@@ -7,12 +7,12 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::geometry::{self, Screen};
-use crate::{platform, unsaved};
+use crate::{new_key, platform, unsaved};
 use gpui::{
     AnyView, AnyWindowHandle, App, AppContext as _, Bounds, Context, DisplayId, Entity, Global,
     IntoElement, KeyBinding, ParentElement as _, Pixels, Render, SharedString, Styled as _,
-    Subscription, TitlebarOptions, Window, WindowBounds, WindowKind as NativeKind, WindowOptions,
-    actions, div, point, px, size,
+    Subscription, Task, TitlebarOptions, Window, WindowBounds, WindowKind as NativeKind,
+    WindowOptions, actions, div, point, px, size,
 };
 use kira_backend::{Backend, CallError};
 use kira_core::actions::Actions;
@@ -131,6 +131,7 @@ const QUIT_RETRY: Duration = Duration::from_millis(250);
 /// The app's quit. While there is a backend it decides, once it has answered what is unsaved; once
 /// it is gone this asks for what is unsaved itself.
 pub fn quit(cx: &mut App) {
+    new_key::dismiss(cx);
     let Some(end) = cx.global::<Windows>().end.clone() else {
         ask_backend_to_quit(cx);
         return;
@@ -333,26 +334,42 @@ pub fn give_up(message: String, end: impl Fn(&mut App) + 'static, cx: &mut App) 
     open_failure(message, |cx| cx.defer(quit), cx);
 }
 
-fn open_failure(message: String, leave: fn(&mut App), cx: &mut App) {
+/// A window of the app's own, outside the ones the backend opens: one view under the product's
+/// title. `close` answers the window's close button; true lets it close.
+pub(crate) fn open_small<V: Render>(
+    bounds: Option<WindowBounds>,
+    close: impl Fn(&mut App) -> bool + 'static,
+    view: impl FnOnce() -> V + 'static,
+    cx: &mut App,
+) -> Task<anyhow::Result<AnyWindowHandle>> {
     let options = WindowOptions {
         titlebar: Some(TitlebarOptions {
             title: Some(PRODUCT.into()),
             appears_transparent: false,
             traffic_light_position: None,
         }),
+        window_bounds: bounds,
         ..WindowOptions::default()
     };
     let opened = cx.open_window(options, move |window, cx| {
-        window.on_window_should_close(cx, move |_, cx| {
-            leave(cx);
-            false
-        });
-        let view = cx.new(|_| LaunchFailure {
-            message: message.into(),
-            leave,
-        });
+        window.on_window_should_close(cx, move |_, cx| close(cx));
+        let view = cx.new(|_| view());
         cx.new(|cx| kira_ui::theme::window_root(view, window, cx))
     });
+    cx.spawn(async move |_| Ok(opened.await?.into()))
+}
+
+fn open_failure(message: String, leave: fn(&mut App), cx: &mut App) {
+    let message = SharedString::from(message);
+    let opened = open_small(
+        None,
+        move |cx| {
+            leave(cx);
+            false
+        },
+        move || LaunchFailure { message, leave },
+        cx,
+    );
     cx.spawn(async move |cx| {
         if let Err(error) = opened.await {
             log::error("boot", "cannot open a window", Some(&error));

@@ -6,7 +6,7 @@ use std::sync::Arc;
 use crate::common::{self, Home, TestResult};
 use kira_backend::fake::FakeHost;
 use kira_backend::{Backend, CallError};
-use kira_wire::{Method, bridge};
+use kira_wire::{DATA_SERVICES, Method, bridge};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -67,15 +67,6 @@ fn table() -> Vec<Row> {
     ]
 }
 
-/// The services the assembly leaves to the data program.
-fn data_services() -> BTreeSet<&'static str> {
-    include_str!("../../../kira-assembly/src/data.rs")
-        .split('"')
-        .skip(1)
-        .step_by(2)
-        .collect()
-}
-
 #[test]
 fn every_service_answers() -> TestResult {
     let _machine = common::shared();
@@ -84,7 +75,8 @@ fn every_service_answers() -> TestResult {
         .iter()
         .filter_map(|row| row.method.split_once('.').map(|(service, _)| service))
         .collect();
-    assert_eq!(listed, data_services(), "services without a row");
+    let served: BTreeSet<&str> = DATA_SERVICES.iter().copied().collect();
+    assert_eq!(listed, served, "services without a row");
 
     let home = Home::new()?;
     let backend = home.open(Arc::new(FakeHost::default()))?;

@@ -1,15 +1,14 @@
-//! What a replaced backend costs the app, over a fake one.
+//! What a replaced data program costs the app, and what a quit waits for, over a fake backend.
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Duration;
 
 use gpui::{App, AppContext as _, Entity, TestAppContext, UpdateGlobal as _};
 use kira_backend::Backend;
 use kira_backend::fake::Fake;
-use kira_backend::relay::{QUIT_HELD, REOPENED, RESTARTED};
+use kira_backend::relay::{DATA_LOST, DATA_RESTARTED};
 use kira_core::clock::Clock;
 use kira_core::persisted::{MemoryStorage, Persisted};
 use kira_core::tabs::access::TabStores;
@@ -17,12 +16,13 @@ use kira_core::tabs::buffers::FileBuffers;
 use kira_core::tabs::kinds::LOCAL_FILE;
 use kira_core::tabs::store::TabsStore;
 use kira_core::terminals::{Launch, Status, TerminalStore};
+use kira_core::view::overlays::OverlayRegistry;
 use kira_core::windows::{WindowIdentity, WindowRole, Windows};
-use kira_wire::Json;
+use kira_studio::Connections;
 use kira_wire::appstorage::WindowRecord;
 use kira_wire::bridge::TERMINAL_SERVICE_OPEN;
-use kira_wire::hostcall::{WindowEvent, WindowKind, WindowOpenArgs};
-use kira_wire::model::TabRecord;
+use kira_wire::hostcall::{WindowKind, WindowOpenArgs};
+use kira_wire::model::{ConnectionState, TabRecord};
 
 fn start(fake: &Arc<Fake>, cx: &mut App) {
     gpui_component::init(cx);
@@ -58,53 +58,83 @@ fn dirty_file(key: &str, cx: &mut App) -> Entity<FileBuffers> {
     buffers
 }
 
+/// The titles the toasts of every window show.
+fn toasts(cx: &mut App) -> Vec<String> {
+    let mut shown = Vec::new();
+    for window in cx.windows() {
+        if let Some(overlays) = OverlayRegistry::of(window.window_id(), cx) {
+            let toasts = overlays.toasts.read(cx);
+            shown.extend(toasts.visible().iter().map(|toast| toast.title.to_string()));
+        }
+    }
+    shown
+}
+
 #[gpui::test]
-fn a_restart_ends_terminals_and_closes_what_only_the_old_backend_held(cx: &mut TestAppContext) {
+fn a_data_restart_ends_live_connections_and_nothing_else(cx: &mut TestAppContext) {
     let fake = Fake::new();
     fake.hold(TERMINAL_SERVICE_OPEN);
     cx.update(|cx| start(&fake, cx));
-    let roles = [
-        ("main", WindowRole::Main),
-        ("popup", WindowRole::Capture),
-        ("files", WindowRole::OpenedFiles),
-        ("task", WindowRole::TaskFiles),
-    ];
-    for (key, _) in roles {
+    for key in ["main", "files"] {
         cx.update(|cx| open_window(key, cx));
         cx.run_until_parked();
     }
-    let store = cx.update(|cx| {
-        for (key, role) in roles {
-            Windows::set_role(key, role, cx);
-        }
-        let store = TerminalStore::shared(cx);
+    let (terminals, connections) = cx.update(|cx| {
+        Windows::set_role("files", WindowRole::OpenedFiles, cx);
+        let terminals = TerminalStore::shared(cx);
         let launch = Launch {
             tab_id: "t".into(),
             cwd: "/x".into(),
             window_key: "main".into(),
             ..Launch::default()
         };
-        store.update(cx, |store, cx| store.open(launch, cx));
-        store
+        terminals.update(cx, |store, cx| store.open(launch, cx));
+        let connections = Connections::shared(cx);
+        connections.update(cx, |store, cx| {
+            store.hydrate(cx).detach();
+            store.apply(ConnectionState {
+                connection_id: "c".into(),
+                status: "connected".into(),
+                ..ConnectionState::default()
+            });
+        });
+        (terminals, connections)
     });
     cx.run_until_parked();
-    let status = |cx: &mut TestAppContext| {
-        store.read_with(cx, |store, _| store.session("t").map(|s| s.status))
-    };
-    assert_eq!(status(cx), Some(Status::Starting));
-    let open = |cx: &mut TestAppContext| cx.update(|cx| Windows::keys(cx));
+    cx.update(|cx| {
+        connections.update(cx, |store, _| {
+            store.apply(ConnectionState {
+                connection_id: "c".into(),
+                status: "connected".into(),
+                ..ConnectionState::default()
+            });
+        });
+    });
+    let before = cx.update(toasts).len();
 
-    assert!(fake.publish(RESTARTED, &()).is_ok());
+    assert!(fake.publish(DATA_RESTARTED, &()).is_ok());
     cx.run_until_parked();
-    assert_eq!(status(cx), Some(Status::Failed));
-    assert_eq!(open(cx), ["files", "main", "task"]);
 
-    assert!(fake.publish(REOPENED, &"files".to_owned()).is_ok());
+    terminals.read_with(cx, |store, _| {
+        assert_eq!(store.session("t").map(|s| s.status), Some(Status::Starting));
+    });
+    assert_eq!(cx.update(|cx| Windows::keys(cx)), ["files", "main"]);
+    connections.read_with(cx, |store, _| assert_eq!(store.status("c"), "disconnected"));
+    let shown = cx.update(toasts);
+    assert_eq!(shown.len(), before + 1, "{shown:?}");
+    assert!(
+        shown.iter().any(|title| title.contains("restarted")),
+        "{shown:?}"
+    );
+
+    assert!(fake.publish(DATA_LOST, &()).is_ok());
     cx.run_until_parked();
-    assert_eq!(open(cx), ["main", "task"]);
-    cx.executor().advance_clock(Duration::from_secs(10));
-    cx.run_until_parked();
-    assert_eq!(open(cx), ["main"]);
+    let shown = cx.update(toasts);
+    assert!(
+        shown.iter().any(|title| title.contains("keeps stopping")),
+        "{shown:?}"
+    );
+    assert_eq!(cx.update(|cx| Windows::keys(cx)), ["files", "main"]);
 }
 
 /// An app over `fake` with its one window, `main`.
@@ -116,23 +146,12 @@ fn started(fake: &Arc<Fake>, cx: &mut TestAppContext) {
     cx.run_until_parked();
 }
 
-/// Both ways a quit reaches the app without the old backend: held during the outage, and after
-/// the relay gave up.
+/// Once the backend is gone, a quit waits for what is unsaved before the app ends itself.
 #[gpui::test]
 fn a_quit_waits_for_what_is_unsaved(cx: &mut TestAppContext) {
     let fake = Fake::new();
     started(&fake, cx);
     let buffers = cx.update(|cx| dirty_file("main", cx));
-
-    fake.answer_later();
-    assert!(fake.publish(QUIT_HELD, &()).is_ok());
-    cx.run_until_parked();
-    assert_eq!(fake.quits(), 0, "the count is not answered yet");
-    for call in fake.open_calls() {
-        assert!(fake.answer(call, Ok(Json::Null)));
-    }
-    cx.run_until_parked();
-    assert_eq!(fake.quits(), 1);
 
     let ended = Rc::new(Cell::new(false));
     let end = ended.clone();
@@ -145,34 +164,5 @@ fn a_quit_waits_for_what_is_unsaved(cx: &mut TestAppContext) {
     cx.update(kira_app::window::quit);
     cx.run_until_parked();
     assert!(ended.get());
-    assert_eq!(fake.quits(), 1);
-}
-
-/// A quit or close right after the swap, before the app heard of it, reaches the new backend only
-/// once it answered what is unsaved.
-#[gpui::test]
-fn a_quit_and_a_close_wait_for_the_unsaved_answers(cx: &mut TestAppContext) {
-    let fake = Fake::new();
-    started(&fake, cx);
-    cx.update(|cx| dirty_file("main", cx));
-
-    fake.answer_later();
-    assert!(fake.publish(RESTARTED, &()).is_ok());
-    cx.update(kira_app::window::quit);
-    assert!(cx.update(|cx| kira_app::window::request_close("main", cx)));
-    cx.run_until_parked();
-    let closing = |fake: &Fake| {
-        let reports = fake.windows();
-        reports
-            .iter()
-            .filter(|report| report.event == WindowEvent::CLOSING)
-            .count()
-    };
-    assert_eq!((fake.quits(), closing(&fake)), (0, 0));
-
-    for call in fake.open_calls() {
-        assert!(fake.answer(call, Ok(Json::Null)));
-    }
-    cx.run_until_parked();
-    assert_eq!((fake.quits(), closing(&fake)), (1, 1));
+    assert_eq!(fake.quits(), 0);
 }
