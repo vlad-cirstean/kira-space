@@ -1,26 +1,26 @@
 # Test ledger, area docker. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
-internal/docker.TestAliasChangeReconnectFailureRestores: P1026 port
-internal/docker.TestBuildRecreate: P1026 port
-internal/docker.TestCLIContextCache: P1026 port
-internal/docker.TestCLIContextFallbackAndTransient: P1026 port
-internal/docker.TestCPUPercent: P1026 port
-internal/docker.TestEndpointCLIEnv: P1026 port
-internal/docker.TestEngine: P1026 port
-internal/docker.TestLineFramerCRLFAndBlankLines: P1026 port
-internal/docker.TestLineFramerInterleavedStreams: P1026 port
-internal/docker.TestLineFramerSplitsAcrossChunks: P1026 port
-internal/docker.TestLineFramerTimestamps: P1026 port
-internal/docker.TestLineFramerTruncatesCompleteLongLine: P1026 port
-internal/docker.TestLineFramerTruncatesLongLine: P1026 port
-internal/docker.TestListContexts: P1026 port
-internal/docker.TestMemUsage: P1026 port
-internal/docker.TestPublishEmitsOnEngineSwitch: P1026 port
-internal/docker.TestReconcile: P1026 port
-internal/docker.TestResolveEndpointBrokenContext: P1026 port
-internal/docker.TestResolveEndpointDefaultAndProbe: P1026 port
-internal/docker.TestResolveEndpointPrecedence: P1026 port
-internal/docker.TestResolveEndpointRemote: P1026 port
-internal/docker.TestResolveEndpointTLSMaterial: P1026 port
-internal/docker.TestSpecFromInspect: P1026 port
-internal/docker.TestStatsHubReplacesSet: P1026 port
-internal/docker.TestStatsHubSharesAndCancels: P1026 port
+internal/docker.TestAliasChangeReconnectFailureRestores: P1026 ported kira-svc-docker a_failed_alias_change_attaches_the_old_endpoint_again
+internal/docker.TestBuildRecreate: P1026 ported kira-svc-docker a_recreate_body_keeps_overrides_and_drops_old_image_defaults
+internal/docker.TestCLIContextCache: P1026 ported kira-svc-docker the_cli_context_is_asked_once_until_it_is_forgotten
+internal/docker.TestCLIContextFallbackAndTransient: P1026 ported kira-svc-docker a_failed_cli_is_asked_again_and_an_old_one_lists
+internal/docker.TestCPUPercent: P1026 ported kira-svc-docker cpu_use_is_counted_as_the_cli_counts_it
+internal/docker.TestEndpointCLIEnv: P1034 port
+internal/docker.TestEngine: P1026 ported kira-svc-docker a_real_engine_lists_acts_and_streams
+internal/docker.TestLineFramerCRLFAndBlankLines: P1026 ported kira-svc-docker a_line_loses_one_carriage_return_and_is_cut_when_complete_too
+internal/docker.TestLineFramerInterleavedStreams: P1026 ported kira-svc-docker lines_are_split_per_stream_with_their_time_stamp
+internal/docker.TestLineFramerSplitsAcrossChunks: P1026 ported kira-svc-docker lines_are_split_per_stream_with_their_time_stamp
+internal/docker.TestLineFramerTimestamps: P1026 ported kira-svc-docker lines_are_split_per_stream_with_their_time_stamp
+internal/docker.TestLineFramerTruncatesCompleteLongLine: P1026 ported kira-svc-docker a_line_loses_one_carriage_return_and_is_cut_when_complete_too
+internal/docker.TestLineFramerTruncatesLongLine: P1026 ported kira-svc-docker lines_are_split_per_stream_with_their_time_stamp
+internal/docker.TestListContexts: P1026 ported kira-svc-docker contexts_are_listed_with_default_first_and_the_current_one_marked
+internal/docker.TestMemUsage: P1026 ported kira-svc-docker memory_use_leaves_the_inactive_file_cache_out
+internal/docker.TestPublishEmitsOnEngineSwitch: P1026 ported kira-svc-docker an_engine_switch_tells_the_restore_state_once
+internal/docker.TestReconcile: P1026 ported kira-svc-docker a_boot_change_goes_pending_only_for_what_it_stopped
+internal/docker.TestResolveEndpointBrokenContext: P1026 ported kira-svc-docker material_that_is_no_certificate_is_refused_and_so_is_a_broken_context
+internal/docker.TestResolveEndpointDefaultAndProbe: P1026 ported kira-svc-docker without_a_default_socket_one_under_home_is_probed
+internal/docker.TestResolveEndpointPrecedence: P1026 ported kira-svc-docker a_selection_beats_the_variables_which_beat_the_cli_context
+internal/docker.TestResolveEndpointRemote: P1026 ported kira-svc-docker a_remote_host_says_whether_it_is_secure
+internal/docker.TestResolveEndpointTLSMaterial: P1026 ported kira-svc-docker material_that_is_no_certificate_is_refused_and_so_is_a_broken_context
+internal/docker.TestSpecFromInspect: P1026 ported kira-svc-docker a_spec_shows_what_the_user_set
+internal/docker.TestStatsHubReplacesSet: P1026 ported kira-svc-docker a_stats_stream_is_shared_kept_and_ended_with_its_last_window
+internal/docker.TestStatsHubSharesAndCancels: P1026 ported kira-svc-docker a_stats_stream_is_shared_kept_and_ended_with_its_last_window

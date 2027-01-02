@@ -279,6 +279,44 @@ mod cases {
     }
 
     #[test]
+    fn a_stats_stream_is_shared_kept_and_ended_with_its_last_window() {
+        let bench = Bench::new(|_| (200, String::new()));
+        let hub = Hub::new(bench.ctx.clone(), bench.engine.clone());
+        let opened = |id: &'static str| format!("GET /containers/{id}/stats?");
+        let closed = |id: &'static str| format!("CLOSED /containers/{id}/stats?");
+        let fake = &bench.fake;
+        let count = |part: String| {
+            let seen = fake.seen();
+            seen.iter()
+                .filter(|seen| seen.call().contains(&part))
+                .count()
+        };
+        let until = |part: String, want: usize| {
+            for _ in 0..200 {
+                if count(part.clone()) == want {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            panic!("{part}: {:?}", fake.calls());
+        };
+        let both = vec!["a".to_owned(), "b".to_owned()];
+        hub.subscribe("w1", both);
+        hub.subscribe("w2", vec!["a".to_owned()]);
+        until(opened("a"), 1);
+        until(opened("b"), 1);
+        hub.subscribe("w1", vec!["b".to_owned(), "c".to_owned()]);
+        until(opened("c"), 1);
+        hub.unsubscribe("w2");
+        until(closed("a"), 1);
+        assert_eq!((count(opened("a")), count(opened("b"))), (1, 1));
+        assert_eq!(count(closed("b")), 0);
+        hub.reset();
+        until(closed("b"), 1);
+        until(closed("c"), 1);
+    }
+
+    #[test]
     fn two_callers_share_one_measure_of_a_container() {
         let bench = Bench::new(|seen| {
             if seen.target.contains("size=1") {
@@ -296,6 +334,37 @@ mod cases {
             calls.iter().filter(|call| call.contains("size=1")).count(),
             1
         );
+    }
+
+    #[test]
+    fn an_engine_switch_tells_the_restore_state_once() {
+        let id = Arc::new(Mutex::new("engine-a"));
+        let answered = id.clone();
+        let bench = Bench::new(move |seen| match seen.call().as_str() {
+            "GET /info" => ok(json!({"ID": *answered.lock().unwrap()})),
+            "GET /networks/bridge" => ok(json!({"Id": "boot"})),
+            _ => ok(json!([])),
+        });
+        let db = Db::new(kira_svc_store::testkit::fresh(KIRA).unwrap());
+        let tracker = Tracker::new(
+            &bench.ctx,
+            bench.engine.clone(),
+            db,
+            Timing::default(),
+            bridge_probe(),
+            Box::new(|| false),
+        );
+        let events = bench.events();
+        let told = bench.run(async move {
+            for engine in ["engine-a", "engine-a", "engine-b", "engine-b"] {
+                *id.lock().unwrap() = engine;
+                tracker.state_now().await;
+            }
+            let first = gather(&events, "kira:docker:restore", |seen| !seen.is_empty()).await;
+            let more = tokio::time::timeout(Duration::from_millis(200), events.recv()).await;
+            (first.len(), more.is_err())
+        });
+        assert_eq!(told, (1, true));
     }
 
     #[test]

@@ -35,6 +35,7 @@ url.workspace = true
 
 [dev-dependencies]
 kira-backend.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true

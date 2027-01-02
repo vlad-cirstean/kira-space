@@ -114,6 +114,10 @@ fn serve(stream: TcpStream, log: &Mutex<Vec<Seen>>, route: &dyn Fn(&Seen) -> Ans
             out.write_all(head.as_bytes()).ok();
             out.write_all(body.as_bytes()).ok();
             std::io::copy(&mut reader, &mut std::io::sink()).ok();
+            log.lock().unwrap().push(Seen {
+                method: "CLOSED".to_owned(),
+                ..seen
+            });
             return;
         }
         let head = format!(
