@@ -2,6 +2,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod app_secrets;
 mod build;
 pub use build::{event_kind, neutral_event};
 pub mod context;
@@ -13,6 +14,7 @@ mod rules;
 mod schema;
 pub mod secrets;
 pub mod servers;
+pub mod service;
 pub mod store;
 mod view;
 

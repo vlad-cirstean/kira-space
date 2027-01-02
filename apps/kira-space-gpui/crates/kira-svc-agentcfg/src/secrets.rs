@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use futures_util::future::BoxFuture;
 use kira_config::{RefKind, refs};
 use kira_wire::Secret;
 use kira_wire::agentcfg::SecretView;
@@ -17,13 +18,17 @@ pub(crate) const NAMESPACE: &str = "agent";
 /// The most of one saved credential.
 const MAX_SECRET: usize = 64 << 10;
 
-/// The agent credentials of the app. The calls block. An error text never holds a value.
+/// The agent credentials of the app. The calls block, but for [`SecretStore::open_for_launch`]. An error text never holds a value.
 pub trait SecretStore: Send + Sync {
     fn status(&self) -> Status;
     /// The saved names, never their values.
     fn names(&self) -> Result<Vec<String>, SecretStoreError>;
     /// Every saved value, opened at once.
     fn open(&self) -> Result<Opened, SecretStoreError>;
+    /// [`SecretStore::open`] for a launch, which runs where no call may block.
+    fn open_for_launch(&self) -> BoxFuture<'_, Result<Opened, SecretStoreError>> {
+        Box::pin(async { self.open() })
+    }
     fn put(&self, name: &str, value: &Secret) -> Result<(), SecretStoreError>;
     /// An absent name is no error.
     fn delete(&self, name: &str) -> Result<(), SecretStoreError>;

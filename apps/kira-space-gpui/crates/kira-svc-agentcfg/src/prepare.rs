@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 
 use kira_base::sync::lock;
 use kira_config::{RefKind, Resolver, SecretError};
@@ -58,22 +58,21 @@ pub struct Prepared {
     _files: Option<Arc<RunFiles>>,
 }
 
-/// The references of one launch: its variables, and the secrets opened at the first use.
+/// The references of one launch: its variables, and the secrets, opened once when the settings
+/// name one.
 pub(crate) struct Resolution<'a> {
     store: &'a Store,
     env: HashMap<String, String>,
-    opened: OnceLock<Result<Opened, SecretStoreError>>,
+    opened: Option<Result<Opened, SecretStoreError>>,
     used: Mutex<Vec<Secret>>,
 }
 
 impl Resolution<'_> {
     fn secret(&self, name: &str) -> Result<String, SecretError> {
-        let Some(store) = &self.store.secrets else {
-            return Err(SecretError::Missing);
-        };
-        let opened = match self.opened.get_or_init(|| store.open()) {
-            Ok(opened) => opened,
-            Err(error) => return Err(SecretError::Failed(error.to_string())),
+        let opened = match &self.opened {
+            Some(Ok(opened)) => opened,
+            Some(Err(error)) => return Err(SecretError::Failed(error.to_string())),
+            None => return Err(SecretError::Missing),
         };
         if let Some(why) = opened.unreadable.get(name) {
             return Err(SecretError::Failed(format!(
@@ -155,10 +154,15 @@ impl Store {
                     .extend(names.iter().map(|name| (*name).to_owned()));
             }
         }
+        let secrets = referenced(texts.iter().map(String::as_str), RefKind::Secret);
+        let opened = match &self.secrets {
+            Some(store) if !secrets.is_empty() => Some(store.open_for_launch().await),
+            _ => None,
+        };
         Resolution {
             store: self,
             env: probed.values.clone(),
-            opened: OnceLock::new(),
+            opened,
             used: Mutex::default(),
         }
     }

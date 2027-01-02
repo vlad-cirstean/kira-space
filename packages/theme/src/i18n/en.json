@@ -770,6 +770,9 @@
         },
         "skipHook": {
           "body": "The skip list names {hook}, which is not a common hook."
+        },
+        "unavailable": {
+          "body": "Agent settings did not start. See the app log."
         }
       },
       "appUpdate": {
