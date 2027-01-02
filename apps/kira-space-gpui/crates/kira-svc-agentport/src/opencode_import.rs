@@ -16,7 +16,7 @@ use regex::Regex;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::claude_import::decoded;
+use crate::claude_import::{decoded, text_map, texts};
 use crate::import::{Importer, matches, read_json};
 use crate::item::{Node, Op};
 use crate::read::MAX_SETTINGS;
@@ -36,9 +36,12 @@ static FILE_PLUGIN: LazyLock<Option<Regex>> =
 struct Server {
     #[serde(rename = "type")]
     kind: Option<String>,
+    #[serde(deserialize_with = "texts")]
     command: Option<Vec<String>>,
+    #[serde(deserialize_with = "text_map")]
     environment: Option<BTreeMap<String, String>>,
     url: Option<String>,
+    #[serde(deserialize_with = "text_map")]
     headers: Option<BTreeMap<String, String>>,
     enabled: Option<bool>,
 }

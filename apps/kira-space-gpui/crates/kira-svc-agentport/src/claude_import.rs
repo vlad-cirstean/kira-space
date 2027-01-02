@@ -73,6 +73,26 @@ fn present<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Value>, 
     Value::deserialize(deserializer).map(Some)
 }
 
+/// A list of texts where a `null` entry reads as empty, as the Go app reads it.
+pub(crate) fn texts<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<Vec<String>>, D::Error> {
+    let list: Option<Vec<Option<String>>> = Option::deserialize(deserializer)?;
+    Ok(list.map(|list| list.into_iter().map(Option::unwrap_or_default).collect()))
+}
+
+/// As [`texts`], for a mapping's values.
+pub(crate) fn text_map<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<BTreeMap<String, String>>, D::Error> {
+    let map: Option<BTreeMap<String, Option<String>>> = Option::deserialize(deserializer)?;
+    let entries = |map: BTreeMap<String, Option<String>>| {
+        let entries = map.into_iter();
+        entries.map(|(k, v)| (k, v.unwrap_or_default())).collect()
+    };
+    Ok(map.map(entries))
+}
+
 /// `found`'s value of `key`, when it decodes as `T`.
 pub(crate) fn decoded<T: DeserializeOwned>(
     found: &BTreeMap<String, String>,
@@ -129,9 +149,12 @@ struct Server {
     #[serde(rename = "type")]
     kind: Option<String>,
     url: Option<String>,
+    #[serde(deserialize_with = "text_map")]
     headers: Option<BTreeMap<String, String>>,
     command: Option<String>,
+    #[serde(deserialize_with = "texts")]
     args: Option<Vec<String>>,
+    #[serde(deserialize_with = "text_map")]
     env: Option<BTreeMap<String, String>>,
     #[serde(deserialize_with = "present")]
     oauth: Option<Value>,
