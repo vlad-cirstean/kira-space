@@ -94,7 +94,7 @@ rules are in [`gpui-ui.md`](gpui-ui.md).
 
 ### Consistency conventions (P266)
 
-- Consistency conventions are enforced by guards: scripts/check-ui-primitives.sh (Vue rules over the phone, `ade/v2`, packages/workbench and packages/theme), scripts/check-conventions.ts (N rules), internal/conventiontest (G1-G3, G5-G8), Biome noConsole, golangci sloglint.
+- Consistency conventions are enforced by guards: scripts/check-ui-primitives.sh (Vue rules over the phone, `ade/v2`, packages/workbench and packages/theme), scripts/check-conventions.ts (N rules), internal/conventiontest (G1-G3, G6-G8), Biome noConsole, golangci sloglint.
 - Each convention guard keeps a named exemption list with a reason per entry; an entry that exempts nothing fails, so the lists only shrink.
 - The UI uses one glyph set: codicons, referenced by bare names (e.g. trash, not codicon-trash).
 - Use simple-icons for third-party brand marks and seti for file types.
@@ -180,7 +180,7 @@ rules are in [`gpui-ui.md`](gpui-ui.md).
 - New timestamp columns are INTEGER unix ms named *_at; older TEXT ISO columns stay as legacy, and N7 refuses new ones.
 - Migrations are named NNNN_<phase>_<slug>.sql.
 - File access goes through `internal/fileservice`; G8 bans direct `os` file calls, `filepath` walks and globs, `io/ioutil`, `renameio` and `internal/fswatch` imports outside a reasoned allowlist (see File service (P700)). G4 is retired.
-- G5: no CLI credential access under githost/, internal/cliprobe, internal/docker, internal/harness/claude, internal/harness/opencode, internal/agentport and configsync (see `docs/architecture/cli-credentials.md`).
+- G5: retired with the Go packages it held; `scripts/check-conventions.ts` N33 to N35 guard CLI credentials (see `docs/architecture/cli-credentials.md`).
 - File naming: .vue files PascalCase; .ts files camelCase with role suffixes .worker, .check; colocated tests are <module>.spec.ts, never .test.ts (N1, N2).
 - Name helper folders lib/, never util, utils or helpers (N3).
 - Stores live in state/ and workbench composables in behaviour/; a Pinia id is the export name without use/create and Store, camelCase (N4).

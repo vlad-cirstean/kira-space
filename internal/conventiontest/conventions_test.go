@@ -9,7 +9,6 @@ import (
 	"io/fs"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -162,14 +161,6 @@ func scan(t *testing.T, root, rel string) []finding {
 	inAdapters := strings.HasSuffix(filepath.ToSlash(filepath.Dir(rel)), "internal/adapters")
 	inHTTPClient := strings.HasSuffix(filepath.ToSlash(filepath.Dir(rel)), "internal/httpclient")
 	dir := filepath.ToSlash(filepath.Dir(rel))
-	inHostAdapters := strings.HasPrefix(dir, "apps/kira-space/internal/githost") ||
-		dir == "apps/kira-space/internal/cliprobe" ||
-		dir == "apps/kira-space/internal/configsync"
-	inDocker := dir == "internal/docker"
-	inClaudeOnly := dir == "internal/harness/claude" || strings.HasPrefix(dir, "internal/harness/claude/")
-	inOpenCode := dir == "internal/harness/opencode" || strings.HasPrefix(dir, "internal/harness/opencode/")
-	inClaude := inClaudeOnly || inOpenCode
-	inAgentPort := dir == "internal/agentport"
 	isCodes := filepath.ToSlash(rel) == "internal/ipcerr/codes.go"
 	var out []finding
 	add := func(rule string, pos token.Pos, msg string) {
@@ -276,208 +267,12 @@ func scan(t *testing.T, root, rel string) []finding {
 			if x.Kind == token.STRING && isErrorCodeLiteral(x.Value) && !declared[x.Pos()] {
 				add("G2", x.Pos(), "error code literal "+x.Value+"; use the ipcerr constant")
 			}
-			if x.Kind == token.STRING && inDocker {
-				if v, err := strconv.Unquote(x.Value); err == nil && strings.Contains(v, "config.json") {
-					add("G5", x.Pos(), "literal \"config.json\" (docker config can hold auths)"+g5Rule)
-				}
-			}
-			if x.Kind == token.STRING && inOpenCode {
-				if v, err := strconv.Unquote(x.Value); err == nil {
-					if why := openCodeCredential(v); why != "" {
-						add("G5", x.Pos(), why+g5Rule)
-					}
-				}
-			}
-			if x.Kind == token.STRING && inAgentPort {
-				if v, err := strconv.Unquote(x.Value); err == nil {
-					if why := agentPortCredential(v); why != "" {
-						add("G5", x.Pos(), why+g5Rule)
-					}
-				}
-			}
-			if x.Kind == token.STRING && inClaudeOnly {
-				if v, err := strconv.Unquote(x.Value); err == nil {
-					switch {
-					case strings.Contains(v, ".claude.json"):
-						add("G5", x.Pos(), "literal \".claude.json\" (holds MCP headers and env)"+g5Rule)
-					case strings.Contains(v, `json:"headers"`):
-						add("G5", x.Pos(), "struct tag json:\"headers\" (decodes stored MCP headers)"+g5Rule)
-					}
-				}
-			}
-			if x.Kind == token.STRING && inHostAdapters {
-				if v, err := strconv.Unquote(x.Value); err == nil {
-					if why := credentialLiteral(v); why != "" {
-						add("G5", x.Pos(), why+g5Rule)
-					}
-				}
-			}
-		case *ast.CompositeLit:
-			if inHostAdapters && hasAdjacent(x, `"auth"`, `"token"`) {
-				add("G5", x.Pos(), "gh auth token argv"+g5Rule)
-			}
-			if inAgentPort && (hasAdjacent(x, `"mcp"`, `"get"`) || startsWith(x, `"auth"`, `"providers"`)) {
-				add("G5", x.Pos(), "credential CLI argv (claude mcp get, opencode auth/providers)"+g5Rule)
-			}
-			if inClaudeOnly && hasAdjacent(x, `"mcp"`, `"get"`) {
-				add("G5", x.Pos(), "claude mcp get argv (prints stored headers and env)"+g5Rule)
-			}
-		case *ast.FuncDecl:
-			if inClaude && x.Recv != nil && x.Name.Name == "RoundTrip" {
-				add("G5", x.Pos(), "http.RoundTripper (header-injecting transport)"+g5Rule)
-			}
 		case *ast.CallExpr:
 			checkCall(x, inAdapters, inHTTPClient, add)
-			if inDocker {
-				if why := dockerCredential(x); why != "" {
-					add("G5", x.Pos(), why+g5Rule)
-				}
-			}
-			if inAgentPort && (isHeaderWrite(x) || runsApiKeyHelper(x)) {
-				add("G5", x.Pos(), "request header injection or an apiKeyHelper run"+g5Rule)
-			}
-			if inClaude && isHeaderWrite(x) {
-				add("G5", x.Pos(), "request header injection"+g5Rule)
-			}
-			if inOpenCode && isOSFileRead(x) {
-				add("G5", x.Pos(), "os file read in the OpenCode provider (config and data dirs hold credentials)"+g5Rule)
-			}
-			if inHostAdapters {
-				if why := credentialCall(x); why != "" {
-					add("G5", x.Pos(), why+g5Rule)
-				}
-			}
 		}
 		return true
 	})
 	return out
-}
-
-const g5Rule = "; Kira never touches a driven CLI's credentials (docs/architecture/cli-credentials.md)"
-
-// credentialLiteral names why a string literal in a host adapter touches a CLI credential, or "".
-func credentialLiteral(v string) string {
-	for _, bad := range []string{"get-access-token", "--show-token", "hosts.yml", ".config/gh", ".azure/", "azureProfile",
-		"GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "AZURE_DEVOPS_EXT_PAT", "net/http"} {
-		if strings.Contains(v, bad) {
-			return "literal " + strconv.Quote(bad)
-		}
-	}
-	if v == "Authorization" || strings.HasPrefix(v, "Bearer ") {
-		return "auth header literal"
-	}
-	return ""
-}
-
-// openCodeCredential names why a string literal in the OpenCode provider touches its credentials,
-// or "".
-func openCodeCredential(v string) string {
-	for _, bad := range []string{"auth.json", "opencode.json", ".local/share/opencode", "OPENCODE_AUTH_CONTENT"} {
-		if strings.Contains(v, bad) {
-			return "literal " + strconv.Quote(bad)
-		}
-	}
-	if v == "auth" || v == "providers" {
-		return "argv " + strconv.Quote(v) + " (opencode auth/providers manage credentials)"
-	}
-	return ""
-}
-
-// agentPortCredential names why a string literal in internal/agentport reaches a driven CLI's
-// credential store, or ""; the package opens only user config files.
-func agentPortCredential(v string) string {
-	for _, bad := range []string{".credentials.json", "auth.json", ".local/share/opencode", "OPENCODE_AUTH_CONTENT"} {
-		if strings.Contains(v, bad) {
-			return "literal " + strconv.Quote(bad)
-		}
-	}
-	return ""
-}
-
-// startsWith reports a composite literal whose first element is one of the given literals, such as
-// an `auth ...` argv.
-func startsWith(c *ast.CompositeLit, first ...string) bool {
-	if len(c.Elts) == 0 {
-		return false
-	}
-	a, ok := c.Elts[0].(*ast.BasicLit)
-	return ok && slices.Contains(first, a.Value)
-}
-
-func runsApiKeyHelper(x *ast.CallExpr) bool {
-	sel, ok := x.Fun.(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
-	switch sel.Sel.Name {
-	case "Command", "CommandContext", "Run", "RunIO":
-	default:
-		return false
-	}
-	for _, a := range x.Args {
-		if lit, ok := a.(*ast.BasicLit); ok && lit.Kind == token.STRING && strings.Contains(lit.Value, "apiKeyHelper") {
-			return true
-		}
-	}
-	return false
-}
-
-func isOSFileRead(x *ast.CallExpr) bool {
-	sel, ok := x.Fun.(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
-	pkg, ok := sel.X.(*ast.Ident)
-	return ok && pkg.Name == "os" && (sel.Sel.Name == "ReadFile" || sel.Sel.Name == "Open" || sel.Sel.Name == "OpenFile")
-}
-
-// hasAdjacent reports adjacent elements first, second, such as the `gh auth token` argv.
-func hasAdjacent(c *ast.CompositeLit, first, second string) bool {
-	for i := 0; i+1 < len(c.Elts); i++ {
-		a, ok1 := c.Elts[i].(*ast.BasicLit)
-		b, ok2 := c.Elts[i+1].(*ast.BasicLit)
-		if ok1 && ok2 && a.Value == first && b.Value == second {
-			return true
-		}
-	}
-	return false
-}
-
-func isHeaderWrite(x *ast.CallExpr) bool {
-	sel, ok := x.Fun.(*ast.SelectorExpr)
-	if !ok || (sel.Sel.Name != "Set" && sel.Sel.Name != "Add") {
-		return false
-	}
-	h, ok := sel.X.(*ast.SelectorExpr)
-	return ok && h.Sel.Name == "Header"
-}
-
-func credentialCall(x *ast.CallExpr) string {
-	sel, ok := x.Fun.(*ast.SelectorExpr)
-	if !ok {
-		return ""
-	}
-	if pkg, ok := sel.X.(*ast.Ident); ok && pkg.Name == "os" {
-		switch sel.Sel.Name {
-		case "Getenv", "LookupEnv", "UserHomeDir", "UserConfigDir":
-			return "os." + sel.Sel.Name
-		}
-	}
-	return ""
-}
-
-// dockerCredential flags TLS key/cert loading in Kira code (go-connections opens PEMs);
-// credentialCall would flag docker's legitimate env and home reads.
-func dockerCredential(x *ast.CallExpr) string {
-	sel, ok := x.Fun.(*ast.SelectorExpr)
-	if !ok {
-		return ""
-	}
-	switch sel.Sel.Name {
-	case "LoadX509KeyPair", "X509KeyPair", "AppendCertsFromPEM":
-		return sel.Sel.Name
-	}
-	return ""
 }
 
 func isErrorCodeLiteral(v string) bool {

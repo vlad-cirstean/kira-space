@@ -371,7 +371,7 @@ the flow tests drive.
 
 - `bun run core:map [-json file]`: lines per area, what crosses each cut, app methods, tables, unit
   and flow tests. Type checks the whole backend, about 30 s. Its area table is
-  `apps/kira-space/tools/coremap/areas.go`: a new package needs a line there.
+  `apps/kira-space/tools/coremap/areas/areas.go`: a new package needs a line there.
 - `bun run flows:compare [base]`: fails when a flow test, assertion, subtest or contract value of
   base is gone, a wait got longer, a skip appeared or a contract file changed. Base is where the
   chapter branched off `main`. Syntax only, no build. A check in a method of
@@ -747,9 +747,8 @@ exits 0. It overrides `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` for that one install 
   "Reconnect here". Needs an authenticated `claude`, see `docs/architecture/known-open-items.md`.
 - Terminal e2e has no Go server: `tests/mobile/terminal.spec.ts` scripts the socket with
   `page.routeWebSocket` (hello and bytes in, key frames recorded). `mockServer.ts` records each POST's
-  body and `Idempotency-Key`, and `state.failNext` scripts one refusal. Go side: `go test -race
-  ./apps/kira-space/internal/mobileterm/` drives a real `coder/websocket` client against the broker
-  with a fake clock.
+  body and `Idempotency-Key`, and `state.failNext` scripts one refusal. The server side has no test until P1054
+  brings phone terminals back.
 
 ## GPUI look baselines
 

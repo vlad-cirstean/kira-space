@@ -342,10 +342,9 @@ on an explicit click.** A tagged release build fetches `https://github.com/
 vlad-cirstean/kira-space/releases/latest/download/kira-space-releases.txt` (P707, the release index;
 repo-root `internal/appupdate`, no `gh` CLI dependency — public metadata needs no per-user
 credential, and a web redirect has no 60 requests an hour API limit) and, when `internal/releaseline`
-finds a step, shows a status-bar item (`apps/kira-space/internal/bridge/update.go`,
-`kira-shell/src/status.rs`) that opens a modal
+finds a step, shows a status-bar item (`kira-shell/src/status.rs`) that opens a modal
 dialog (`kira-core/src/view/update.rs`, opened by `kira-shell/src/prompts/update.rs`) with an **Update** button.
-Clicking it calls the backend, whose `internal/appupdate.Installer` fetches `scripts/install.sh` fresh from `main` (never bundled), validates its
+Clicking it calls the backend (no program answers it until P1027, which ports the updater); `internal/appupdate.Installer` fetches `scripts/install.sh` fresh from `main` (never bundled), validates its
 contract marker, and spawns it detached with `--wait-pid=<the app's process>`/`--notify-fd`/`--tag=<target>`; the script
 reports over that fd once the new bundle is staged and verified, the backend asks the app to quit, and the script
 swaps the bundle into `/Applications` and reopens it. **Cancel** stops an install only while it stages. **Nothing downloads or installs without that click** — S10/S11

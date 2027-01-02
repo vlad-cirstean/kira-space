@@ -171,7 +171,7 @@ fn ask_backend_to_quit(cx: &mut App) {
                 windows.backend.quit();
             }
         }),
-        // The next backend hears the counts, or the relay gives up and the app asks itself.
+        // Tried again: once `give_up` has run, the app asks itself.
         Err(CallError::BackendGone(_)) => {
             cx.background_executor().timer(QUIT_RETRY).await;
             cx.update(quit);
@@ -326,7 +326,7 @@ pub fn open_launch_failure(message: String, cx: &mut App) {
     open_failure(message, |cx| cx.quit(), cx);
 }
 
-/// The relay gave up: a window says why. The others stay, so unsaved text can still be copied.
+/// The backend ended: a window says why. The others stay, so unsaved text can still be copied.
 /// Closing any of them, the button and the quit key go through [`quit`], which calls `end` once
 /// nothing unsaved is left to lose.
 pub fn give_up(message: String, end: impl Fn(&mut App) + 'static, cx: &mut App) {
