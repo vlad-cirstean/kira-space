@@ -21,6 +21,8 @@ pub(crate) struct Popups {
     pub(crate) texts: Arc<LlmPromptsService>,
     /// For the windows, which show its popups.
     pub(crate) router: Arc<Router>,
+    /// For the windows, which hear the click on a desktop note.
+    pub(crate) notifier: Arc<Notifier>,
 }
 
 pub(crate) fn popups(
@@ -30,7 +32,7 @@ pub(crate) fn popups(
     git: &GitCredentials,
     windows: Arc<dyn Windows>,
 ) -> Popups {
-    let notes = Notes::new();
+    let notes = Notes::new(clock.clone());
     let router = Router::new(
         windows.clone(),
         notes.clone(),
@@ -55,9 +57,10 @@ pub(crate) fn popups(
             ApprovalsService::new(router.clone()),
             credentials,
             texts.clone(),
-            AgentNotifyService::new(notifier),
+            AgentNotifyService::new(notifier.clone()),
         ],
         texts,
         router,
+        notifier,
     }
 }

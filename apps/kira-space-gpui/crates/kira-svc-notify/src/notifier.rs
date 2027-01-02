@@ -368,6 +368,11 @@ impl Notifier {
         });
     }
 
+    /// A click on the note `id`, as the app reports it.
+    pub async fn clicked(&self, id: &str) {
+        self.click(&self.notes.data(id)).await;
+    }
+
     /// A click on any note of the app, by the data it was sent with. The data comes from outside:
     /// what it does not name raises a window and nothing more.
     pub async fn click(&self, data: &BTreeMap<String, String>) {

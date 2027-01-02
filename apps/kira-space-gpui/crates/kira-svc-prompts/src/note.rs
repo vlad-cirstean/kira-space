@@ -1,16 +1,22 @@
 //! The one lane of desktop notes. Each host call runs on a thread of its own, so two calls at
 //! once could swap a show and its clear: one task makes them in turn.
+//!
+//! A click comes back with the note's id only, so the lane keeps the data of the notes it sent.
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use kira_base::byte_lru::{ByteLru, Options};
 use kira_base::sync::lock;
-use kira_service::{Ctx, ServiceError};
+use kira_service::{Clock, Ctx, ServiceError};
 use kira_wire::hostcall::{Notification, NotifyClearArgs};
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 
 /// A hanging call holds the ones after it no longer than this.
 const LIMIT: Duration = Duration::from_secs(10);
+/// How many notes a click can still be answered for, each of size one.
+const MAX_SENT: u64 = 256;
 
 enum Order {
     Show(Notification),
@@ -22,24 +28,45 @@ enum Order {
 pub struct Notes {
     orders: UnboundedSender<Order>,
     queued: Mutex<Option<UnboundedReceiver<Order>>>,
+    /// What each note was sent with, by its id.
+    sent: Mutex<ByteLru<String, BTreeMap<String, String>>>,
 }
 
 impl Notes {
-    pub fn new() -> Arc<Self> {
+    pub fn new(clock: Arc<dyn Clock>) -> Arc<Self> {
         let (orders, queued) = mpsc::unbounded_channel();
         Arc::new(Self {
             orders,
             queued: Mutex::new(Some(queued)),
+            sent: Mutex::new(ByteLru::new(
+                Options {
+                    budget: MAX_SENT,
+                    ..Options::default()
+                },
+                clock,
+            )),
         })
     }
 
     pub fn show(&self, note: Notification) {
+        // Before the order, so that a click which beats the answer still finds it.
+        lock(&self.sent).set(note.id.clone(), note.data.clone(), 1, ());
         // It fails only when the lane has ended with the backend.
         self.orders.send(Order::Show(note)).ok();
     }
 
     pub fn clear(&self, id: impl Into<String>) {
-        self.orders.send(Order::Clear(id.into())).ok();
+        let id = id.into();
+        lock(&self.sent).delete(&id);
+        self.orders.send(Order::Clear(id)).ok();
+    }
+
+    /// What the note `id` was sent with; empty for one this process did not send.
+    pub fn data(&self, id: &str) -> BTreeMap<String, String> {
+        lock(&self.sent)
+            .get(&id.to_owned())
+            .cloned()
+            .unwrap_or_default()
     }
 
     /// Starts the lane, once, on the context of the service that owns it.

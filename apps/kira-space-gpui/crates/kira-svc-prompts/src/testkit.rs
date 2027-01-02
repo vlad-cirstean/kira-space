@@ -37,8 +37,8 @@ pub struct Rig {
 pub fn rig() -> Result<Rig, Box<dyn Error>> {
     let settings = settings::fresh()?;
     let screen = Arc::new(Screen::default());
-    let notes = Notes::new();
     let clock = ManualClock::new();
+    let notes = Notes::new(clock.clone());
     let router = Router::new(
         screen.clone(),
         notes.clone(),

@@ -211,6 +211,7 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
         windows.clone(),
     );
     windows.set_router(popups.router.clone());
+    windows.set_notifier(popups.notifier.clone());
     let held: Arc<dyn Service> = Arc::new(Home::new(db.clone(), secrets.clone()));
     let log = OpLogService::new(
         db.clone(),

@@ -5760,6 +5760,7 @@ dependencies = [
  "kira-messages",
  "kira-release",
  "kira-service",
+ "kira-svc-notify",
  "kira-svc-prompts",
  "kira-svc-settings",
  "kira-svc-store",

@@ -7,6 +7,7 @@ use std::time::Duration;
 use kira_base::ids::new_id;
 use kira_base::sync::lock;
 use kira_service::{BoxFuture, Ctx, QuitAnswer, Registry, Service, ServiceError, Shell, codes};
+use kira_svc_notify::Notifier;
 use kira_svc_prompts::{Router, Windows};
 use kira_svc_settings::SettingsService;
 use kira_svc_store::Db;
@@ -76,6 +77,7 @@ pub struct WindowService {
     pub(crate) lane: Lane,
     ctx: OnceLock<Ctx>,
     router: OnceLock<Arc<Router>>,
+    notifier: OnceLock<Arc<Notifier>>,
 }
 
 impl WindowService {
@@ -94,6 +96,7 @@ impl WindowService {
             lane: Lane::new(),
             ctx: OnceLock::new(),
             router: OnceLock::new(),
+            notifier: OnceLock::new(),
         })
     }
 
@@ -101,6 +104,11 @@ impl WindowService {
     pub fn set_router(&self, router: Arc<Router>) {
         // A second one is never made.
         self.router.set(router).ok();
+    }
+
+    /// Who answers a click on a desktop note, made from this service.
+    pub fn set_notifier(&self, notifier: Arc<Notifier>) {
+        self.notifier.set(notifier).ok();
     }
 
     pub(crate) fn state(&self) -> MutexGuard<'_, State> {
@@ -365,6 +373,30 @@ impl WindowService {
         Ok(())
     }
 
+    fn reopen_requested(&self) {
+        let (Some(ctx), Some(service)) = (self.ctx(), self.me.upgrade()) else {
+            return;
+        };
+        if !self.state().registry.is_empty() {
+            return;
+        }
+        let work = ctx.clone();
+        ctx.spawn("reopen", async move {
+            service.reopen_one(&work).await;
+            Ok(())
+        });
+    }
+
+    fn note_clicked(&self, id: String) {
+        let (Some(ctx), Some(notifier)) = (self.ctx(), self.notifier.get().cloned()) else {
+            return;
+        };
+        ctx.spawn("note click", async move {
+            notifier.clicked(&id).await;
+            Ok(())
+        });
+    }
+
     async fn ensure(&self, ctx: &Ctx, key: String) -> Result<EnsureResult, ServiceError> {
         if key.is_empty() {
             return Err(ServiceError::required("windowKey"));
@@ -504,21 +536,13 @@ impl Shell for WindowService {
     }
 
     fn os(&self, event: OsEvent) {
-        if event.event != OsEventKind::REOPEN {
+        if event.event == OsEventKind::REOPEN {
+            self.reopen_requested();
+        } else if event.event == OsEventKind::NOTIFICATION_CLICK {
+            self.note_clicked(event.id);
+        } else {
             tracing::debug!(scope = "window", event = %event.event.0, "os report has no taker yet");
-            return;
         }
-        let (Some(ctx), Some(service)) = (self.ctx(), self.me.upgrade()) else {
-            return;
-        };
-        if !self.state().registry.is_empty() {
-            return;
-        }
-        let work = ctx.clone();
-        ctx.spawn("reopen", async move {
-            service.reopen_one(&work).await;
-            Ok(())
-        });
     }
 
     fn close(&self, key: String) -> BoxFuture<'static, CloseAnswer> {

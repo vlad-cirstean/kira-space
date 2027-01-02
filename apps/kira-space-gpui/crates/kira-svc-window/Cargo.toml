@@ -10,6 +10,7 @@ kira-files.workspace = true
 kira-messages.workspace = true
 kira-release.workspace = true
 kira-service.workspace = true
+kira-svc-notify.workspace = true
 kira-svc-prompts.workspace = true
 kira-svc-settings.workspace = true
 kira-svc-store.workspace = true
