@@ -314,8 +314,8 @@ re-asserting the absence of the silent kind:
   (`appupdate` now lives there). The one allowed hit is `internal/appupdate/checker.go`'s `indexURL`
   (index metadata, never a binary). `scripts/` is deliberately excluded: `scripts/install.sh` is
   the one sanctioned downloader, see below. The scan reads source only (P724): `grep -I` skips
-  binaries and `bin`, `dist`, `dist-mobile`, `node_modules` are excluded. The Dockerfiles under
-  `internal/hosts/dockerhost/images` are exempt: `docker build` runs them, with pinned sha256s. After
+  binaries and `bin`, `dist`, `dist-mobile`, `node_modules` are excluded. The dev image's
+  `kira-svc-hosts/src/images/kira-dev.Dockerfile` is exempt: `docker build` runs it, with pinned sha256s. After
   `bun run package` the Go binaries in `bin/` embed that `indexURL`; counting them failed v0.3.22's
   release run, which no local or PR run could show (no binary there). S18 covers it.
 - **S11** (P119) — the curl installer and its Go counterpart agree on their one shared contract:
