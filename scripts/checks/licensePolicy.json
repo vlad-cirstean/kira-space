@@ -155,6 +155,9 @@
       "flatbuffers": {
         "reviewed": "2026-12-22"
       },
+      "flate2": {
+        "reviewed": "2027-01-02"
+      },
       "futures-util": {
         "reviewed": "2026-12-26"
       },

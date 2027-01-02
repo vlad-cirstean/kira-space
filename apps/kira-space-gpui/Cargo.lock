@@ -5453,6 +5453,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-svc-gitreview"
+version = "0.0.0"
+dependencies = [
+ "flate2",
+ "jiff 1.1.1",
+ "kira-base",
+ "kira-files",
+ "kira-git-porcelain",
+ "kira-service",
+ "kira-svc-gitclient",
+ "kira-svc-gitsession",
+ "kira-svc-store",
+ "kira-wire",
+ "rusqlite",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
 name = "kira-svc-gitsession"
 version = "0.0.0"
 dependencies = [

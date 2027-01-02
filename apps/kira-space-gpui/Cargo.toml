@@ -53,6 +53,7 @@ kira-service = { path = "crates/kira-service" }
 kira-svc-datamove = { path = "crates/kira-svc-datamove" }
 kira-svc-githost = { path = "crates/kira-svc-githost" }
 kira-svc-gitcred = { path = "crates/kira-svc-gitcred" }
+kira-svc-gitsession = { path = "crates/kira-svc-gitsession" }
 kira-svc-gitclient = { path = "crates/kira-svc-gitclient" }
 kira-svc-oplog = { path = "crates/kira-svc-oplog" }
 kira-svc-agent-texts = { path = "crates/kira-svc-agent-texts" }
@@ -101,6 +102,7 @@ block2 = "0.6"
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSArray", "NSData", "NSDictionary", "NSEnumerator", "NSNotification", "NSObject", "NSOperation", "NSString", "NSURL", "NSUserDefaults", "NSValue"] }
 # The build gpui links: its executor, and the settings portal only.
 ashpd = { version = "0.13", default-features = false, features = ["async-io", "settings"] }
+flate2 = "1"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAccessibility", "NSPasteboard", "NSPasteboardItem", "NSResponder", "NSView", "NSWindow", "NSWorkspace"] }
 objc2-uniform-type-identifiers = { version = "0.3.2", default-features = false, features = ["std", "UTType", "UTCoreTypes"] }
