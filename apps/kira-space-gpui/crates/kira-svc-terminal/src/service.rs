@@ -118,13 +118,6 @@ fn refused_open(error: OpenError) -> ServiceError {
     }
 }
 
-fn required(value: &str, field: &str) -> Result<(), ServiceError> {
-    if value.is_empty() {
-        return Err(ServiceError::required(field));
-    }
-    Ok(())
-}
-
 /// The shell of this machine's user, its arguments and its whole environment.
 fn local_launch(command: &str, version: &str, launch: Env) -> (PathBuf, Vec<OsString>, Env) {
     // A passwd that cannot be read leaves the default shell.
@@ -441,7 +434,7 @@ impl TerminalService {
         {
             return Ok(());
         }
-        required(id, "terminalId")?;
+        ServiceError::require(id, "terminalId")?;
         let data = STANDARD
             .decode(&args.data)
             .map_err(|_| ServiceError::contract("data must be base64"))?;
@@ -463,27 +456,27 @@ impl TerminalService {
         {
             return Ok(());
         }
-        required(id, "terminalId")?;
+        ServiceError::require(id, "terminalId")?;
         Ok(self.registry.resize(id, size.map_err(refusal)?).await?)
     }
 
     fn hold(&self, terminal_id: &str) -> Result<HoldResult, ServiceError> {
-        required(terminal_id, "terminalId")?;
+        ServiceError::require(terminal_id, "terminalId")?;
         let held = self.registry.hold(terminal_id);
         held.map_err(|error| ServiceError::contract(error.to_string()))
     }
 
     fn adopt(&self, args: &AdoptArgs) -> Result<AdoptResult, ServiceError> {
-        required(&args.terminal_id, "terminalId")?;
-        required(&args.window_key, "windowKey")?;
+        ServiceError::require(&args.terminal_id, "terminalId")?;
+        ServiceError::require(&args.window_key, "windowKey")?;
         let adopted = self.registry.adopt(&args.terminal_id, &args.window_key);
         adopted.map_err(|error| ServiceError::contract(error.to_string()))
     }
 
     /// A terminal no window owns goes to the window that asks.
     fn claim(&self, args: &AdoptArgs) -> Result<AdoptResult, ServiceError> {
-        required(&args.terminal_id, "terminalId")?;
-        required(&args.window_key, "windowKey")?;
+        ServiceError::require(&args.terminal_id, "terminalId")?;
+        ServiceError::require(&args.window_key, "windowKey")?;
         if !self.registry.reown(&args.terminal_id, "", &args.window_key) {
             return Err(ServiceError::contract(format!(
                 "terminal {} is not waiting for a window",
@@ -526,7 +519,7 @@ impl Service for TerminalService {
         to.method(
             TERMINAL_SERVICE_CLOSE,
             |service: Arc<Self>, _, (args,)| async move {
-                required(&args.terminal_id, "terminalId")?;
+                ServiceError::require(&args.terminal_id, "terminalId")?;
                 service.registry.close(&args.terminal_id).await;
                 Ok(())
             },
@@ -546,7 +539,7 @@ impl Service for TerminalService {
         to.method(
             TERMINAL_SERVICE_RELEASE,
             |service: Arc<Self>, _, (args,)| async move {
-                required(&args.terminal_id, "terminalId")?;
+                ServiceError::require(&args.terminal_id, "terminalId")?;
                 service.registry.release(&args.terminal_id);
                 Ok(())
             },

@@ -44,6 +44,14 @@ impl ServiceError {
         Self::contract(format!("{field} is required"))
     }
 
+    /// Refuses an empty `value` of the argument `field`.
+    pub fn require(value: &str, field: &str) -> Result<(), Self> {
+        if value.is_empty() {
+            return Err(Self::required(field));
+        }
+        Ok(())
+    }
+
     pub fn disconnected(name: &str) -> Self {
         Self::text(codes::DISCONNECTED, ErrorDisconnectedBody { name: &name })
     }

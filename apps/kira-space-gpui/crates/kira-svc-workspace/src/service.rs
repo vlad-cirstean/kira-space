@@ -66,13 +66,6 @@ fn stored(error: StoreError) -> ServiceError {
     }
 }
 
-fn required(value: &str, field: &str) -> Result<(), ServiceError> {
-    if value.is_empty() {
-        return Err(ServiceError::required(field));
-    }
-    Ok(())
-}
-
 fn save_refused(error: EditError) -> ServiceError {
     let (code, text) = match error {
         EditError::Conflict => (
@@ -169,8 +162,8 @@ impl CodeWorkspaceService {
         path: &str,
         work: impl FnOnce(&Files, &str) -> Result<T, ServiceError> + Send + 'static,
     ) -> Result<T, ServiceError> {
-        required(id, "id")?;
-        required(path, "path")?;
+        ServiceError::require(id, "id")?;
+        ServiceError::require(path, "path")?;
         let session = self.session(ctx, id).await?;
         let path = path.to_owned();
         ctx.blocking(move || {
@@ -224,8 +217,8 @@ impl CodeWorkspaceService {
         ctx: &Ctx,
         args: CodeWorkspaceReadFileArgs,
     ) -> Result<DiffContent, ServiceError> {
-        required(&args.id, "id")?;
-        required(&args.path, "path")?;
+        ServiceError::require(&args.id, "id")?;
+        ServiceError::require(&args.path, "path")?;
         let session = self.session(ctx, &args.id).await?;
         let gate = DiffGate {
             worktree: args.if_stat,
@@ -326,7 +319,7 @@ impl CodeWorkspaceService {
     }
 
     async fn import_repo(&self, ctx: &Ctx, path: &str) -> Result<CodeRepo, ServiceError> {
-        required(path, "path")?;
+        ServiceError::require(path, "path")?;
         let call = Self::call(ctx);
         let git = self.git(&call).await?;
         let imported = import(
@@ -381,8 +374,8 @@ impl CodeWorkspaceService {
         ctx: &Ctx,
         args: CodeWorkspaceRenameArgs,
     ) -> Result<CodeRepo, ServiceError> {
-        required(&args.id, "id")?;
-        required(&args.name, "name")?;
+        ServiceError::require(&args.id, "id")?;
+        ServiceError::require(&args.name, "name")?;
         let repo = self.repos.rename(ctx, &args.id, &args.name).await?;
         self.changed(ctx);
         Ok(repo)
@@ -393,7 +386,7 @@ impl CodeWorkspaceService {
         ctx: &Ctx,
         args: CodeWorkspaceSetColorArgs,
     ) -> Result<CodeRepo, ServiceError> {
-        required(&args.id, "id")?;
+        ServiceError::require(&args.id, "id")?;
         if !palette::valid(&args.color) {
             return Err(ServiceError::contract("invalid colour"));
         }
@@ -411,7 +404,7 @@ impl CodeWorkspaceService {
         ctx: &Ctx,
         args: CodeWorkspaceSetHiddenArgs,
     ) -> Result<CodeRepo, ServiceError> {
-        required(&args.id, "id")?;
+        ServiceError::require(&args.id, "id")?;
         let set = self.repos.set_hidden(ctx, &args.id, args.hidden).await;
         let repo = set.map_err(stored)?;
         self.changed(ctx);
@@ -435,7 +428,7 @@ impl CodeWorkspaceService {
     ///
     /// When the repository cannot be written.
     pub async fn remove_repo(&self, ctx: &Ctx, id: &str) -> Result<(), ServiceError> {
-        required(id, "id")?;
+        ServiceError::require(id, "id")?;
         self.repos.remove(ctx, id).await?;
         self.workspaces.close(id).await;
         self.changed(ctx);
@@ -488,14 +481,14 @@ impl Service for CodeWorkspaceService {
         to.method(
             CODE_WORKSPACE_SERVICE_OPEN_WORKSPACE,
             |service: Arc<Self>, ctx, (args,)| async move {
-                required(&args.id, "id")?;
+                ServiceError::require(&args.id, "id")?;
                 service.session(&ctx, &args.id).await.map(drop)
             },
         );
         to.method(
             CODE_WORKSPACE_SERVICE_CLOSE_WORKSPACE,
             |service: Arc<Self>, _, (args,)| async move {
-                required(&args.id, "id")?;
+                ServiceError::require(&args.id, "id")?;
                 service.workspaces.close(&args.id).await;
                 Ok(())
             },
