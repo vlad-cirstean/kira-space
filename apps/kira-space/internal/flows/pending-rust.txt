@@ -331,15 +331,10 @@ configsyncflow.TestRecoverRollsBackInterruptedApply: P1042 needs config sync
 configsyncflow.TestSameSecondBackupsStayDistinct: P1042 needs config sync
 configsyncflow.TestStalePreviewWritesNothing: P1042 needs config sync
 dbmcpflow.TestDbMcpApprovalFocus: P1048 needs script runs
-dbmcpflow.TestDbMcpBrowseColumnReview: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestDbMcpBrowseExpensiveQueryPostgres: P1027 needs a complete-suite run on the Rust backend, never made
-dbmcpflow.TestDbMcpBrowseReviewSettingsChanged: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestDbMcpCancelOperation: P1048 needs script runs
 dbmcpflow.TestDbMcpCancelReadLaneOp: P1048 needs script runs
 dbmcpflow.TestDbMcpCancelScriptRun: P1048 needs script runs
-dbmcpflow.TestDbMcpColumnReview: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestDbMcpColumnReviewNewColumnWithinFreshness: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestDbMcpColumnReviewOutsideTableList: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestDbMcpConfirmScript: P1042 needs script definitions
 dbmcpflow.TestDbMcpEngineBrowse: P1027 needs a complete-suite run on the Rust backend, never made
 dbmcpflow.TestDbMcpEngineExpensive: P1027 needs a complete-suite run on the Rust backend, never made
@@ -353,19 +348,7 @@ dbmcpflow.TestDbMcpEngineTimeout: P1027 needs a complete-suite run on the Rust b
 dbmcpflow.TestDbMcpEngineTimeoutBrowse: P1027 needs a complete-suite run on the Rust backend, never made
 dbmcpflow.TestDbMcpEngineTimeoutEnforcement: P1027 needs a complete-suite run on the Rust backend, never made
 dbmcpflow.TestDbMcpExpensiveQueryPostgres: P1027 needs a complete-suite run on the Rust backend, never made
-dbmcpflow.TestDbMcpExposureOffClosesLane: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestDbMcpKeptParams: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestDbMcpKeptParamsAllowVerdict: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestDbMcpKeptParamsExemption: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestDbMcpKeptParamsGoneWhileWaiting: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestDbMcpKeptParamsRefusals: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestDbMcpMaskRuleMatchesEveryTable: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestDbMcpModeReadOnLane: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestDbMcpMongoBrowse: P1027 needs a complete-suite run on the Rust backend, never made
-dbmcpflow.TestDbMcpQuerySelectErrors: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestDbMcpQuerySelectGoneWhileWaiting: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestDbMcpQuerySelectReviewCaps: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestDbMcpReadLaneLifecycle: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestDbMcpReadLanePostgres: P1027 needs a complete-suite run on the Rust backend, never made
 dbmcpflow.TestDbMcpScriptApproval: P1048 needs script runs
 dbmcpflow.TestDbMcpScriptEnvironmentApproval: P1048 needs script runs
@@ -376,42 +359,23 @@ dbmcpflow.TestE2EApprovalsSessions: P1027 needs the Test calls relayed to the da
 dbmcpflow.TestE2EConcurrency: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestE2ECrossMcp: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestE2EDbParams: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestE2EDbSelectChainExemption: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestE2EDenyTimeout: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestE2EExecKept: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestE2EExecKubeSelect: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestE2EExecReviewChain: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestE2EExecSecret: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestE2EExecVars: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestE2EHeldWritesDB: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestE2EHeldWritesExec: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestE2EKeptDelete: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestE2EKeptExpiry: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestE2EMaskEcho: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestE2EPrepare: P1027 needs the prepared prompts of the data program listed
 dbmcpflow.TestE2EPrepareRefusals: P1027 needs the prepared prompts of the data program listed
-dbmcpflow.TestE2EReviewRequestExec: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestE2EReviewRequestKubectl: P1048 needs the user environment door
 dbmcpflow.TestE2ESeams: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestE2ESelectFailuresDB: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestE2ESettingsExec: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestE2EUserValue: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestExecCLI: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestExecCurl: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestExecInput: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestExecKept: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestExecKube: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestExecRedirectWaitsForReview: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestExecReview: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestExecReviewCLI: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestExecReviewKube: P1048 needs the user environment door
 dbmcpflow.TestExecStop: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestExecTool: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestKeptVarsRetentionSetting: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestKeptVarsService: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestKeptVarsUserReveal: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestOpIDGuard: P1027 needs the Test calls relayed to the data program
-dbmcpflow.TestOpIDs: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestThrottleCancelFreesSlot: P1048 needs script runs
 dockerflow.TestSessionRestoreDocker: P1048 needs script runs
 envflow.TestRunsEnvironment: P1042 needs script definitions
