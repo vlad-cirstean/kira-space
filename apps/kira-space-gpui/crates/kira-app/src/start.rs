@@ -1,23 +1,22 @@
-//! Starts the Go backend that ships beside the app.
+//! Starts the backend in this process, and the Go data program that ships beside the app.
 
 use std::ffi::OsString;
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
 
-use kira_backend::relay::{Policy, Relay};
-use kira_backend::{Backend, HostCalls, StartError, StartOptions, start};
+use kira_assembly::{Clock as _, Doors, Options, Seams, SystemClock};
+use kira_backend::Backend;
 
-const BACKEND_NAME: &str = "kira-backend";
+const DATA_PROGRAM: &str = "kira-data";
 const SETTINGS_FILE: &str = "ui-settings.json";
 
 /// Why the app ends before it shows anything.
 #[derive(Debug)]
 pub(crate) enum LaunchError {
     OwnPath(std::io::Error),
-    BackendMissing(PathBuf),
-    Backend(StartError),
+    ProgramMissing(PathBuf),
+    Backend(String),
 }
 
 impl LaunchError {
@@ -25,7 +24,7 @@ impl LaunchError {
     pub(crate) fn exit_code(&self) -> u8 {
         match self {
             Self::OwnPath(_) => 2,
-            Self::BackendMissing(_) => 3,
+            Self::ProgramMissing(_) => 3,
             Self::Backend(_) => 4,
         }
     }
@@ -35,14 +34,15 @@ impl fmt::Display for LaunchError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::OwnPath(error) => write!(f, "cannot find the app's own path: {error}"),
-            Self::BackendMissing(path) => write!(f, "the backend is missing at {}", path.display()),
+            Self::ProgramMissing(path) => {
+                write!(f, "the data program is missing at {}", path.display())
+            }
             Self::Backend(error) => write!(f, "cannot start the backend: {error}"),
         }
     }
 }
 
 impl std::error::Error for LaunchError {}
-
 /// The data directory: `--data-dir`, else `KIRA_SPACE_HOME`, else `~/.kira-space`.
 /// The last two are the backend's own rule, so both sides name one directory.
 pub fn data_dir(args: impl IntoIterator<Item = OsString>) -> PathBuf {
@@ -67,42 +67,49 @@ pub(crate) fn settings_path(data_dir: &Path) -> PathBuf {
     data_dir.join(SETTINGS_FILE)
 }
 
-/// Starts the backend with `host` answering from its first call, behind a relay that replaces it
-/// when it dies. `program` defaults to the one beside the app. `exiting` is set once the backend
-/// asked to exit.
-pub(crate) fn backend(
-    version: &'static str,
-    program: Option<PathBuf>,
-    data_dir: &Path,
-    host: Arc<dyn HostCalls>,
-    exiting: Arc<AtomicBool>,
-) -> Result<Arc<dyn Backend>, LaunchError> {
+/// The data program: `program`, else the one beside the app.
+pub(crate) fn program(program: Option<PathBuf>) -> Result<PathBuf, LaunchError> {
     let program = match program {
         Some(program) => program,
         None => std::env::current_exe()
             .map_err(LaunchError::OwnPath)?
-            .with_file_name(format!("{BACKEND_NAME}{}", std::env::consts::EXE_SUFFIX)),
+            .with_file_name(format!("{DATA_PROGRAM}{}", std::env::consts::EXE_SUFFIX)),
     };
     if !program.is_file() {
-        return Err(LaunchError::BackendMissing(program));
+        return Err(LaunchError::ProgramMissing(program));
     }
-    let data_dir = data_dir.to_owned();
-    let options = move || {
-        let mut options = StartOptions::new(&program, version);
-        options
-            .envs
-            .push(("KIRA_SPACE_HOME".into(), data_dir.as_os_str().into()));
-        options.host = Some(host.clone());
-        options
-    };
-    let first = start(options()).map_err(LaunchError::Backend)?;
-    let again = move || {
-        let mut options = options();
-        // Keeps the rows of windows that are still open here.
-        options.args.push("--restarted".into());
-        start(options)
-    };
-    let relay =
-        Relay::new(first, exiting, Policy::default(), again).map_err(LaunchError::Backend)?;
-    Ok(Arc::new(relay))
+    Ok(program)
+}
+
+/// Makes the home's folders and starts the log in them, before anything that may fail.
+pub(crate) fn prepare(home: &Path) -> Result<(), LaunchError> {
+    let failed = |error: &dyn fmt::Display| LaunchError::Backend(error.to_string());
+    kira_assembly::ensure_layout(home).map_err(|error| failed(&error))?;
+    let logs = home.join("logs");
+    kira_log::init(kira_log::Target::Daily(logs.clone()), false)
+        .map_err(|error| failed(&format_args!("log: {error}")))?;
+    kira_log::hook_panics();
+    kira_log::sweep(&logs, SystemClock.now().timestamp());
+    Ok(())
+}
+
+/// Opens the home and starts the backend over the data program. Blocks for a backup and an upgrade
+/// of the home, so never on the UI thread.
+pub(crate) fn backend(
+    version: &str,
+    program: PathBuf,
+    home: &Path,
+) -> Result<Arc<dyn Backend>, LaunchError> {
+    let failed = |error: &dyn fmt::Display| LaunchError::Backend(error.to_string());
+    let opened =
+        kira_assembly::open(home, version, &Seams::default()).map_err(|error| failed(&error))?;
+    let doors = Doors::default();
+    let upstream = kira_assembly::data_program(program, version.to_owned(), &doors)
+        .map_err(|error| failed(&error))?;
+    kira_assembly::start(Options {
+        upstream: Some(upstream),
+        doors,
+        ..Options::new(opened)
+    })
+    .map_err(|error| failed(&error))
 }

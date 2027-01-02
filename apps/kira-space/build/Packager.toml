@@ -5,9 +5,9 @@ name = "kira-space"
 product-name = "Kira Space"
 identifier = "com.kirathecat.kira-space"
 binaries-dir = "bin"
-binaries = [{ path = "Kira Space", main = true }, { path = "kira-backend" }]
+binaries = [{ path = "Kira Space", main = true }, { path = "kira-data" }]
 icons = ["icons.icns"]
-# The contents of resources/ land in Contents/Resources: the runners and, on macOS, Assets.car.
+# The contents of resources/ land in Contents/Resources: on macOS, Assets.car.
 resources = [{ src = "resources", target = "." }]
 
 [macos]

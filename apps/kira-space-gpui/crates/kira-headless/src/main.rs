@@ -20,13 +20,10 @@ use std::io;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
 
 use kira_assembly::{Doors, KeyPlace, Keyring, OpenError, Options, Seams};
-use kira_backend::StartOptions;
-use kira_backend::relay::{Policy, Relay};
 use kira_base::path::space_home;
-use kira_service::{Clock, Running, SystemClock, Upstream, log};
+use kira_service::{Clock, Running, SystemClock, log};
 use signal_hook::consts::{SIGINT, SIGQUIT, SIGTERM};
 use signal_hook::iterator::Signals;
 
@@ -66,22 +63,6 @@ pub(crate) fn app_version(given: Option<OsString>) -> Result<String, String> {
     given
         .and_then(|version| version.into_string().ok())
         .ok_or_else(|| "--app-version wants a version".to_owned())
-}
-
-/// The data program behind a relay, as the app holds it.
-fn data_program(program: PathBuf, version: String, doors: &Doors) -> Result<Upstream, String> {
-    let doors = doors.clone();
-    let start = move || {
-        let mut options = StartOptions::new(program.clone(), version.clone());
-        options.doors = Some(Arc::new(doors.clone()));
-        kira_backend::start(options)
-    };
-    let first = start().map_err(|error| error.to_string())?;
-    // Nothing asks it to exit: every end but ours is a crash.
-    let exiting = Arc::new(AtomicBool::new(false));
-    let relay =
-        Relay::new(first, exiting, Policy::default(), start).map_err(|error| error.to_string())?;
-    Ok(Upstream::new(Arc::new(relay)))
 }
 
 /// Keeps the real stdin and stdout for frames, on descriptors no child inherits, and points fd 0
@@ -134,7 +115,10 @@ fn run(args: Args) -> Result<(), (u8, String)> {
     let doors = Doors::default();
     let upstream = match args.data_program {
         None => None,
-        Some(program) => Some(data_program(program, version.clone(), &doors).map_err(failed)?),
+        Some(program) => Some(
+            kira_assembly::data_program(program, version.clone(), &doors)
+                .map_err(|error| failed(error.to_string()))?,
+        ),
     };
     let running = Running::default();
     // Made before the services and seams, which are built before serving begins.

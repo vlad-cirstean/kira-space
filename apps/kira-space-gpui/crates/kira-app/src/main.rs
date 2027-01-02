@@ -1,4 +1,4 @@
-//! Kira Space, the desktop app: it starts the backend and shows the windows the backend opens.
+//! Kira Space, the desktop app: it starts its backend and shows the windows the backend opens.
 
 use std::process::ExitCode;
 use std::sync::atomic::Ordering;
@@ -18,6 +18,8 @@ fn main() -> ExitCode {
         }
     };
     let code = desktop.exit_code();
-    desktop.application().run(move |cx| desktop.boot(cx));
+    desktop
+        .application()
+        .run(move |cx| desktop.boot(cx, |_, _| {}));
     ExitCode::from(code.load(Ordering::SeqCst))
 }

@@ -1,16 +1,39 @@
 //! Starts the data program: on the backend's start and again after each restart, it sends
 //! `DoorLife.Start` with the home, the storage key and the prompt texts.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
+use kira_backend::relay::{Policy, Relay};
+use kira_backend::{StartError, StartOptions};
 use kira_base::sync::lock;
-use kira_service::{BoxFuture, Ctx, Loss, Registry, Service, ServiceError};
+use kira_service::{BoxFuture, Ctx, Doors, Loss, Registry, Service, ServiceError, Upstream};
 use kira_svc_secrets::{Secrets, unread_status};
 use kira_wire::Secret;
 use kira_wire::door::{LifeStart, StoreStatus, Texts};
 use kira_wire::door_in::DOOR_LIFE_START;
 use tokio_util::sync::CancellationToken;
+
+/// Starts the data program at `program`, of this `version`, behind a relay that starts it again
+/// when it dies. `doors` answers its calls. Nothing asks it to exit, so every end but ours is a
+/// crash.
+pub fn data_program(
+    program: PathBuf,
+    version: String,
+    doors: &Doors,
+) -> Result<Upstream, StartError> {
+    let doors = doors.clone();
+    let start = move || {
+        let mut options = StartOptions::new(program.clone(), version.clone());
+        options.doors = Some(Arc::new(doors.clone()));
+        kira_backend::start(options)
+    };
+    let first = start()?;
+    let exiting = Arc::new(AtomicBool::new(false));
+    let relay = Relay::new(first, exiting, Policy::default(), start)?;
+    Ok(Upstream::new(Arc::new(relay)))
+}
 
 pub(crate) struct DataProgram {
     home: String,

@@ -1,5 +1,5 @@
 #!/bin/sh
-# package-app.sh: builds "Kira Space.app" (the GPUI shell plus the Go backend and runners) and its
+# package-app.sh: builds "Kira Space.app" (the GPUI app plus the Go data program) and its
 # disk image under apps/kira-space/bin. cargo-packager assembles, signs ad hoc and writes the image.
 # Usage: scripts/package-app.sh            macOS arm64: app, signature, DMG
 #        scripts/package-app.sh --stage    any OS: the same tree from host binaries, without
@@ -52,15 +52,11 @@ if [ "$STAGE" = 0 ]; then
 fi
 require_cmd cargo "install rustup from https://rustup.rs"
 require_cmd go "install Go from https://go.dev/dl"
-require_cmd bun "install it from https://bun.sh"
 
 VERSION="$(sed -n 's/^  version: *"\([^"]*\)".*/\1/p' "$BUILD/config.yml" | head -1)"
 [ -n "$VERSION" ] || die "no info.version in $BUILD/config.yml"
 
 PACKAGER="$(sh scripts/build-gate.sh build sh scripts/install-cargo-packager.sh)"
-
-# The backend embeds the phone app; there is no desktop web UI to build.
-bun run build:mobile
 
 export KIRA_APP_VERSION="$VERSION"
 if [ "$OS" = Darwin ]; then
@@ -81,19 +77,9 @@ mkdir -p "$IN/bin" "$RESOURCES" "$WORK/out"
 
 cp "$SHELL_BIN" "$IN/bin/$APP_NAME"
 
-# Never `server` on macOS: it compiles the file handlers out. A Linux stage takes it to resolve
-# the host's git.
-TAGS=production
-[ "$OS" = Darwin ] || TAGS=production,server
-CGO_ENABLED=1 sh scripts/build-gate.sh build go build -tags "$TAGS" -trimpath -buildvcs=false \
+CGO_ENABLED=1 sh scripts/build-gate.sh build go build -tags production -trimpath -buildvcs=false \
   -ldflags="-w -s -X github.com/kirathecat/kira-studio/apps/kira-space/internal/buildinfo.Version=$VERSION" \
-  -o "$IN/bin/kira-backend" ./apps/kira-space/cmd/kira-backend
-
-for target in darwin-arm64 linux-amd64 linux-arm64; do
-  GOOS="${target%-*}" GOARCH="${target#*-}" CGO_ENABLED=0 sh scripts/build-gate.sh build \
-    go build -trimpath -buildvcs=false -ldflags="-w -s -X main.version=$VERSION" \
-    -o "$RESOURCES/runner/$target/kira-runner" ./apps/kira-space/cmd/kira-runner
-done
+  -o "$IN/bin/kira-data" ./apps/kira-space/cmd/kira-data
 
 cp "$BUILD/darwin/icons.icns" "$IN/"
 if [ "$STAGE" = 0 ]; then

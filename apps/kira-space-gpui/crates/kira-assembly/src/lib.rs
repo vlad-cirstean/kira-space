@@ -23,6 +23,7 @@ use kira_svc_tabs::TabsService;
 
 use crate::home::Home;
 use crate::program::DataProgram;
+pub use crate::program::data_program;
 use kira_wire::DATA_SERVICES;
 
 /// Every method of the app.

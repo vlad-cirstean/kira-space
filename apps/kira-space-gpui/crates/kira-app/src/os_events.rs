@@ -1,7 +1,7 @@
 //! What the system tells the app, passed on to the backend, and what the app tells the system back.
 //! The only place that sets these hooks; the UI specs' host sets none.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use gpui::{App, Application, SystemNotification};
 use kira_backend::Backend;
@@ -13,13 +13,45 @@ use crate::{platform, shortcut, window};
 /// The bundle's `CFBundleIdentifier`.
 const IDENTIFIER: &str = "com.kirathecat.kira-space";
 
+/// Where the system's reports go. What arrives before the backend does is kept for it.
+#[derive(Clone, Default)]
+pub(crate) struct Reports(Arc<Mutex<Target>>);
+
+#[derive(Default)]
+struct Target {
+    backend: Option<Arc<dyn Backend>>,
+    waiting: Vec<OsEvent>,
+}
+
+impl Reports {
+    fn target(&self) -> std::sync::MutexGuard<'_, Target> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn report(&self, event: OsEvent) {
+        let mut target = self.target();
+        match &target.backend {
+            Some(backend) => backend.report_os(event),
+            None => target.waiting.push(event),
+        }
+    }
+
+    pub(crate) fn bind(&self, backend: Arc<dyn Backend>) {
+        let mut target = self.target();
+        for event in target.waiting.drain(..) {
+            backend.report_os(event);
+        }
+        target.backend = Some(backend);
+    }
+}
+
 /// The hooks GPUI takes before `run`: the system sends both while the app launches.
-pub fn hook_launch(application: &Application, backend: Arc<dyn Backend>) {
-    let opened = backend.clone();
+pub(crate) fn hook_launch(application: &Application, reports: Reports) {
+    let opened = reports.clone();
     application.on_open_urls(move |urls| {
         let paths = file_paths(&urls);
         if !paths.is_empty() {
-            opened.report_os(OsEvent {
+            opened.report(OsEvent {
                 event: OsEventKind::FILES_OPENED,
                 paths,
                 ..OsEvent::default()
@@ -28,7 +60,7 @@ pub fn hook_launch(application: &Application, backend: Arc<dyn Backend>) {
     });
     application.on_reopen(move |cx| {
         if !window::reopen(cx) {
-            backend.report_os(OsEvent {
+            reports.report(OsEvent {
                 event: OsEventKind::REOPEN,
                 ..OsEvent::default()
             });
