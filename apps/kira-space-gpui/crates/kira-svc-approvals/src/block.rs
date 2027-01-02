@@ -16,14 +16,7 @@ use kira_wire::prompts::Kind;
 use crate::service::{ApprovalsService, Owner};
 
 /// The approval kinds the data program raises and answers.
-pub const BLOCK_KINDS: [&str; 6] = [
-    door::APPROVAL_DB_QUERY,
-    door::APPROVAL_DB_RESPONSE,
-    door::APPROVAL_DB_EXEMPTION,
-    door::APPROVAL_SCRIPT_RUN,
-    door::APPROVAL_EXEC_RUN,
-    door::APPROVAL_EXEC_RESPONSE,
-];
+pub const BLOCK_KINDS: [&str; door::APPROVAL_KINDS.len()] = door::APPROVAL_KINDS;
 
 /// The prompts it opens.
 const BLOCK_PROMPTS: [Kind; 2] = [Kind::MCP_HELD, Kind::MASKING];

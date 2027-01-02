@@ -896,4 +896,13 @@ pub const GIT_OP_PUSH: &str = "push";
 pub const GIT_OP_PUSH_DELETE: &str = "push.rm";
 pub const GIT_OP_READ: &str = "read";
 pub const SESSION_SERVER_NAME: &str = "kira-studio-session";
+/// Every approval kind of the door.
+pub const APPROVAL_KINDS: [&str; 6] = [
+    APPROVAL_DB_EXEMPTION,
+    APPROVAL_DB_QUERY,
+    APPROVAL_DB_RESPONSE,
+    APPROVAL_EXEC_RESPONSE,
+    APPROVAL_EXEC_RUN,
+    APPROVAL_SCRIPT_RUN,
+];
 pub const ANSWER_WAIT: std::time::Duration = std::time::Duration::from_secs(600);

@@ -465,6 +465,7 @@ func errorCodes(m *module, pkg *types.Package) {
 // channels module has them, and how long an agent's call waits for the user.
 func sharedConstants(m *module, door, mcpcall *types.Package) error {
 	m.body.WriteByte('\n')
+	var approvals []string
 	// Names are sorted, so the output is stable.
 	for _, name := range door.Scope().Names() {
 		c, ok := door.Scope().Lookup(name).(*types.Const)
@@ -477,6 +478,9 @@ func sharedConstants(m *module, door, mcpcall *types.Package) error {
 		}
 		switch {
 		case t.Info()&types.IsString != 0:
+			if strings.HasPrefix(name, "Approval") {
+				approvals = append(approvals, screaming(name))
+			}
 			fmt.Fprintf(&m.body, "pub const %s: &str = %q;\n", screaming(name), constant.StringVal(c.Val()))
 		case t.Info()&types.IsInteger != 0:
 			fmt.Fprintf(&m.body, "pub const %s: u64 = %s;\n", screaming(name), c.Val().ExactString())
@@ -484,6 +488,8 @@ func sharedConstants(m *module, door, mcpcall *types.Package) error {
 			return fmt.Errorf("door.%s: no Rust constant for %s", name, t)
 		}
 	}
+	fmt.Fprintf(&m.body, "/// Every approval kind of the door.\npub const APPROVAL_KINDS: [&str; %d] = [%s];\n",
+		len(approvals), strings.Join(approvals, ", "))
 	answer, ok := mcpcall.Scope().Lookup("AnswerWait").(*types.Const)
 	if !ok {
 		return errors.New("mcpcall.AnswerWait is gone")
