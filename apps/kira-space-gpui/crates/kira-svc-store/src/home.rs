@@ -3,17 +3,47 @@
 use std::error::Error as StdError;
 use std::fmt;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
 
-use kira_files::{FileError, Service, lock};
+use backon::{BlockingRetryable as _, ConstantBuilder};
+use kira_files::lock::{self, FileLock};
+use kira_files::{FileError, Service};
 use rusqlite::Connection;
 
 use crate::backup::{self, Backups, Cause, Copied, Sources, Versions};
 use crate::db::Db;
 use crate::error::Error;
-use crate::migrate::{check_version, migrate};
+use crate::migrate::{Stages, check_version, migrate_staged};
 use crate::open::{connect, set_mode, stored_version};
-use crate::steps::{KIRA, REVIEW, Step};
+use crate::steps::{BLOCK_VERSION, DATA_VERSION, KIRA, REVIEW, Step};
+
+const DATA_LOCK_WAIT: Duration = Duration::from_millis(100);
+const DATA_LOCK_TRIES: usize = 50;
+
+/// The lock the data program holds while it runs, waited for: it may still be going away.
+/// `None` when it stays held.
+pub fn lock_data(home: &Path) -> io::Result<Option<FileLock>> {
+    let path: PathBuf = home.join("data.lock");
+    let take = || match lock::try_lock(&path) {
+        Ok(Some(held)) => Ok(held),
+        Ok(None) => Err(None),
+        Err(error) => Err(Some(error)),
+    };
+    let waited = take
+        .retry(
+            ConstantBuilder::default()
+                .with_delay(DATA_LOCK_WAIT)
+                .with_max_times(DATA_LOCK_TRIES),
+        )
+        .when(Option::is_none)
+        .call();
+    match waited {
+        Ok(held) => Ok(Some(held)),
+        Err(None) => Ok(None),
+        Err(Some(error)) => Err(error),
+    }
+}
 
 /// What an upgrade of a home needs from its caller.
 pub struct Request<'a> {
@@ -21,7 +51,7 @@ pub struct Request<'a> {
     pub app_version: &'a str,
     pub now: jiff::Timestamp,
     /// Called after each point of an upgrade: a step's number, `backup-copied`, `backup` and
-    /// `closed`.
+    /// `closed`. The stages of a step report their own points.
     pub upgraded: &'a dyn Fn(&str),
 }
 
@@ -29,6 +59,11 @@ pub struct Request<'a> {
 pub fn points() -> Vec<String> {
     let steps = KIRA.iter().chain(REVIEW);
     let mut points: Vec<String> = steps.map(|step| step.version.to_string()).collect();
+    // Reported by the stages of the step that moves the block's rows.
+    let moved = BLOCK_VERSION.to_string();
+    let at = points.iter().position(|point| *point == moved);
+    let at = at.unwrap_or(points.len());
+    points.splice(at..at, ["copy", "compare"].map(str::to_owned));
     points.extend(["backup-copied", "backup", "closed"].map(str::to_owned));
     points
 }
@@ -113,9 +148,10 @@ pub fn ensure_layout(home: &Path) -> Result<(), OpenError> {
     Ok(())
 }
 
-/// Locks the home, backs the databases up when a step is pending, and upgrades them. Nothing is
-/// written to a home that is held or whose `kira.db` is refused. Blocks.
-pub fn open_home(request: &Request<'_>) -> Result<Db, OpenError> {
+/// Locks the home, backs the databases up when a step is pending, and upgrades them; `stages` does
+/// the work around its step of `kira.db`. Nothing is written to a home that is held or whose
+/// `kira.db` is refused. Blocks.
+pub fn open_home(request: &Request<'_>, stages: Option<&mut dyn Stages>) -> Result<Db, OpenError> {
     let home = request.home;
     ensure_layout(home)?;
     let held = lock::try_lock(&home.join("app.lock"))
@@ -129,6 +165,17 @@ pub fn open_home(request: &Request<'_>) -> Result<Db, OpenError> {
         check_version(found, KIRA)?;
     }
     let mut review = Review::read(&review_path);
+    let data_path = home.join("data.db");
+    // Below the move the rows are in `kira.db`, and a `data.db` there is not looked at.
+    let data_found = if kira_found.is_some_and(|found| found >= BLOCK_VERSION) {
+        stored_version(&data_path).unwrap_or_else(|error| {
+            tracing::warn!(scope = "storage", %error, "data.db left as it is");
+            None
+        })
+    } else {
+        None
+    };
+    let data_pending = data_found.is_some_and(|found| found > 0 && found < DATA_VERSION);
 
     let backups = Backups::new(home);
     let backing = |cause: Cause| OpenError::Backup(cause);
@@ -140,16 +187,19 @@ pub fn open_home(request: &Request<'_>) -> Result<Db, OpenError> {
     let versions = Versions {
         kira: kira_found,
         review: review.found,
+        data: data_found,
     };
     let kira_pending = kira_found.is_some_and(|found| found > 0 && found < newest(KIRA));
-    if (kira_pending || review.pending)
+    if (kira_pending || review.pending || data_pending)
         && !backups
-            .keep_open(versions, kira_pending, request.now)
+            .keep_open(versions, kira_pending || data_pending, request.now)
             .map_err(backing)?
     {
         let sources = Sources {
             kira: &kira,
             review: review.found.map(|_| review_path.as_path()),
+            data: data_found.map(|_| data_path.as_path()),
+            data_pending,
             kira_pending,
         };
         let copied = || (request.upgraded)("backup-copied");
@@ -170,11 +220,12 @@ pub fn open_home(request: &Request<'_>) -> Result<Db, OpenError> {
         }
     }
 
-    upgrade(&mut kira, KIRA, request.upgraded)?;
+    upgrade(&mut kira, KIRA, request.upgraded, stages)?;
     let (review_version, done) = review.upgrade(&review_path, request.upgraded);
     let after = Versions {
         kira: Some(newest(KIRA)),
         review: review_version,
+        data: data_found,
     };
     // The upgrade is done: a copy that cannot be closed is closed by a later start.
     match backups.close(after, done) {
@@ -194,13 +245,16 @@ fn upgrade(
     conn: &mut Connection,
     steps: &'static [Step],
     upgraded: &dyn Fn(&str),
+    stages: Option<&mut dyn Stages>,
 ) -> Result<(), OpenError> {
     let after = |step: &Step| upgraded(&step.version.to_string());
-    migrate(conn, steps, &after).map_err(|error| match error {
-        Error::Step { name, .. } | Error::Violation { name, .. } => OpenError::Upgrade {
-            step: name,
-            source: error,
-        },
+    migrate_staged(conn, steps, &after, stages).map_err(|error| match error {
+        Error::Step { name, .. } | Error::Violation { name, .. } | Error::Stage { name, .. } => {
+            OpenError::Upgrade {
+                step: name,
+                source: error,
+            }
+        }
         other => OpenError::from(other),
     })
 }
@@ -238,7 +292,7 @@ impl Review {
         }
         let ran = connect(path)
             .map_err(OpenError::from)
-            .and_then(|mut conn| upgrade(&mut conn, REVIEW, upgraded));
+            .and_then(|mut conn| upgrade(&mut conn, REVIEW, upgraded, None));
         match ran {
             Ok(()) => (Some(newest(REVIEW)), true),
             Err(error) => {

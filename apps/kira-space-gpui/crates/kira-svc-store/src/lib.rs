@@ -16,11 +16,11 @@ pub mod steps;
 pub mod testkit;
 
 pub use db::Db;
-pub use error::{Error, Part};
-pub use home::{OpenError, Request, ensure_layout, open_home, points};
+pub use error::{Error, Part, StageError};
+pub use home::{OpenError, Request, ensure_layout, lock_data, open_home, points};
 pub use last_valid::LastValid;
 pub use maintenance::reclaim;
-pub use migrate::{check_version, migrate};
+pub use migrate::{Stages, check_version, migrate, migrate_staged};
 pub use open::{connect, stored_version};
 pub use rusqlite::{Connection, Transaction};
 pub use sealed::holds_sealed;

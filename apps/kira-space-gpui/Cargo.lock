@@ -5342,7 +5342,6 @@ dependencies = [
 name = "kira-svc-datamove"
 version = "0.0.0"
 dependencies = [
- "backon",
  "jiff 1.1.1",
  "kira-files",
  "kira-svc-store",
@@ -5667,6 +5666,7 @@ dependencies = [
 name = "kira-svc-store"
 version = "0.0.0"
 dependencies = [
+ "backon",
  "jiff 1.1.1",
  "kira-base",
  "kira-config",

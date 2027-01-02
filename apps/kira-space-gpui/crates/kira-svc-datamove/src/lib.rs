@@ -15,27 +15,24 @@ mod tables;
 
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use backon::{BlockingRetryable as _, ConstantBuilder};
-use kira_files::lock::{self, FileLock};
+use kira_files::lock::FileLock;
 use kira_files::{RenameOptions, Service};
-use kira_svc_store::{Connection, Transaction, connect, migrate, steps::Step, stored_version};
+use kira_svc_store::{
+    Connection, StageError, Stages, Transaction, connect, lock_data, migrate, steps::Step,
+    stored_version,
+};
 
 pub use error::Error;
-use tables::Table;
-
 /// The step of `kira.db` that drops the block's tables.
-pub const BLOCK_VERSION: i64 = 156;
+pub use kira_svc_store::steps::BLOCK_VERSION;
+use tables::Table;
 
 const DATA: &str = "data.db";
 const DATA_WAL: &str = "data.db-wal";
 const DATA_SHM: &str = "data.db-shm";
 const NEW: &str = "data.db.new";
 const NEW_FILES: [&str; 3] = [NEW, "data.db.new-wal", "data.db.new-shm"];
-const LOCK: &str = "data.lock";
-const LOCK_WAIT: Duration = Duration::from_millis(100);
-const LOCK_TRIES: usize = 50;
 
 /// The one source of the schema, shared with the program that owns the file.
 const BASELINE: &[Step] = &[Step {
@@ -102,7 +99,9 @@ impl<'a> BlockMove<'a> {
             }
             return Ok(());
         }
-        let lock = self.lock()?;
+        let lock = lock_data(self.home)
+            .map_err(Error::Io)?
+            .ok_or(Error::Held)?;
         let keys = foreign_keys(kira)?;
         set_foreign_keys(kira, false)?;
         let built = self.build(kira);
@@ -142,23 +141,6 @@ impl<'a> BlockMove<'a> {
 
     fn path(&self, name: &str) -> PathBuf {
         self.home.join(name)
-    }
-
-    /// The lock the data program holds while it runs; it may still be going away.
-    fn lock(&self) -> Result<FileLock, Error> {
-        let path = self.path(LOCK);
-        let take = || match lock::try_lock(&path) {
-            Ok(Some(held)) => Ok(held),
-            Ok(None) => Err(Error::Held),
-            Err(error) => Err(Error::Io(error)),
-        };
-        take.retry(
-            ConstantBuilder::default()
-                .with_delay(LOCK_WAIT)
-                .with_max_times(LOCK_TRIES),
-        )
-        .when(|error| matches!(error, Error::Held))
-        .call()
     }
 
     fn build(&self, kira: &Connection) -> Result<Vec<Table>, Error> {
@@ -238,6 +220,31 @@ impl<'a> BlockMove<'a> {
         if let Err(error) = self.remove_new() {
             tracing::warn!(scope = "storage", %error, "temp data file left");
         }
+    }
+}
+
+impl Stages for BlockMove<'_> {
+    fn version(&self) -> i64 {
+        BLOCK_VERSION
+    }
+
+    fn before(&mut self, kira: &Connection) -> Result<(), StageError> {
+        self.prepare(kira).map_err(staged)
+    }
+
+    fn within(&mut self, tx: &Transaction<'_>) -> Result<(), StageError> {
+        self.remove(tx).map_err(staged)
+    }
+
+    fn after(&mut self, kira: &Connection) -> Result<(), StageError> {
+        self.finish(kira).map_err(staged)
+    }
+}
+
+fn staged(error: Error) -> StageError {
+    StageError {
+        disk_full: error.disk_full(),
+        source: Box::new(error),
     }
 }
 

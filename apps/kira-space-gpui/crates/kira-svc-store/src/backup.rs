@@ -11,6 +11,7 @@ use rusqlite::{Connection, ffi};
 use serde::{Deserialize, Serialize};
 
 use crate::error::Error;
+use crate::home::lock_data;
 use crate::open::{open_plain, set_mode};
 use crate::sql;
 
@@ -28,12 +29,17 @@ pub(crate) type Cause = Box<dyn StdError + Send + Sync>;
 pub(crate) struct Versions {
     pub(crate) kira: Option<i64>,
     pub(crate) review: Option<i64>,
+    /// Absent in the manifest of a build before the move.
+    #[serde(default)]
+    pub(crate) data: Option<i64>,
 }
 
 impl Versions {
     /// A step ran on a database since `before` was taken.
     fn above(self, before: Self) -> bool {
-        self.kira > before.kira || self.review > before.review
+        // A `data.db` made by the move is no step of one that was there.
+        let data = matches!((self.data, before.data), (Some(now), Some(then)) if now > then);
+        self.kira > before.kira || self.review > before.review || data
     }
 }
 
@@ -56,11 +62,16 @@ pub(crate) enum Copied {
     WithoutReview,
 }
 
-/// What a copy is made of: the connection that will upgrade `kira.db`, and `review.db`.
+/// What a copy is made of: the connection that will upgrade `kira.db`, `review.db`, and `data.db`
+/// once the block's rows are in it.
 pub(crate) struct Sources<'a> {
     pub(crate) kira: &'a Connection,
     pub(crate) review: Option<&'a Path>,
-    /// Without a step of `kira.db` to come, a copy is only worth making with `review.db` in it.
+    pub(crate) data: Option<&'a Path>,
+    /// The data program has a step to run on `data.db`: it may not go without its copy.
+    pub(crate) data_pending: bool,
+    /// Without a step of `kira.db` or `data.db` to come, a copy is only worth making with
+    /// `review.db` in it.
     pub(crate) kira_pending: bool,
 }
 
@@ -124,7 +135,7 @@ impl Backups {
     ) -> Result<Copied, Cause> {
         let new = self.dir.join(NEW);
         let copied = match self.fill(&new, sources, versions, app_version, time) {
-            Ok(Copied::WithoutReview) if !sources.kira_pending => {
+            Ok(Copied::WithoutReview) if !sources.kira_pending && !sources.data_pending => {
                 self.drop_unfinished(&new);
                 return Ok(Copied::WithoutReview);
             }
@@ -173,6 +184,17 @@ impl Backups {
                 copied = Copied::WithoutReview;
             }
         }
+        if let Some(data) = sources.data {
+            let to = new.join("data.db");
+            if let Err(error) = self.data(data, &to, versions.data) {
+                // The program upgrades it itself, so only an uncopied pending one stops us.
+                if sources.data_pending {
+                    return Err(error);
+                }
+                tracing::warn!(scope = "storage", %error, "data.db not copied");
+                self.files.remove_all(&to)?;
+            }
+        }
         self.write_manifest(
             new,
             &Manifest {
@@ -183,6 +205,13 @@ impl Backups {
             },
         )?;
         Ok(copied)
+    }
+
+    /// `data.db`, under the lock of the program that owns it.
+    fn data(&self, from: &Path, to: &Path, version: Option<i64>) -> Result<(), Cause> {
+        let home = from.parent().unwrap_or(from);
+        let _lock = lock_data(home)?.ok_or("the data program still holds data.lock")?;
+        self.database(&open_plain(from)?, to, version)
     }
 
     /// One database by SQLite's backup call, read back. SQLite syncs the copy at its commit.

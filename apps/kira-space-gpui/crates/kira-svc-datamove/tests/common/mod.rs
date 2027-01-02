@@ -14,9 +14,16 @@ pub(crate) type Outcome = Result<(), Box<dyn Error>>;
 pub(crate) type Rows = BTreeMap<String, Vec<String>>;
 
 pub(crate) const SEED: &str = include_str!("../testdata/seed.sql");
-pub(crate) const STEP: &str = include_str!("../testdata/step.sql");
 pub(crate) const BASELINE: &str =
     include_str!("../../../../../kira-space/internal/datastore/migrations/0001_data_baseline.sql");
+
+/// The step's own SQL.
+pub(crate) fn step() -> &'static str {
+    steps::KIRA
+        .iter()
+        .find(|step| step.version == BLOCK_VERSION)
+        .map_or("", |step| step.sql)
+}
 
 pub(crate) fn before_the_step() -> Vec<steps::Step> {
     steps::KIRA
@@ -141,7 +148,7 @@ pub(crate) fn apply_step(
     if let Some(mover) = mover {
         mover.remove(&tx)?;
     }
-    tx.execute_batch(STEP)?;
+    tx.execute_batch(step())?;
     let orphans: i64 =
         tx.query_row("SELECT count(*) FROM pragma_foreign_key_check", [], |row| {
             row.get(0)

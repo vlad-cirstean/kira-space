@@ -5,6 +5,7 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+backon.workspace = true
 jiff.workspace = true
 kira-base.workspace = true
 kira-config.workspace = true

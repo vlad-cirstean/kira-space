@@ -55,6 +55,18 @@ pub enum Error {
         sql: String,
         source: rusqlite::Error,
     },
+    /// The caller's work around a step.
+    Stage {
+        name: &'static str,
+        source: StageError,
+    },
+}
+
+/// Why the work of [`crate::Stages`] failed.
+#[derive(Debug)]
+pub struct StageError {
+    pub source: Box<dyn std::error::Error + Send + Sync>,
+    pub disk_full: bool,
 }
 
 impl Error {
@@ -66,6 +78,7 @@ impl Error {
             | Self::Step { source, .. }
             | Self::Statement { source, .. } => source,
             Self::TooNew { .. } | Self::TooOld { .. } | Self::Violation { .. } => return false,
+            Self::Stage { source, .. } => return source.disk_full,
         };
         sqlite.sqlite_error_code() == Some(rusqlite::ErrorCode::DiskFull)
     }
@@ -118,6 +131,9 @@ impl fmt::Display for Error {
                  references missing {parent}"
             ),
             Self::Statement { sql, source } => write!(f, "sqlitex: prepare {sql:?}: {source}"),
+            Self::Stage { name, source } => {
+                write!(f, "sqlitex: migration {name}: {}", source.source)
+            }
         }
     }
 }

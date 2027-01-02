@@ -1,5 +1,5 @@
 -- kira:foreign-keys off
--- Draft of the step that takes the block's tables out of kira.db.
+-- The block's tables leave kira.db: their rows are in data.db by now.
 
 -- A row left in one of them fails here, before anything is dropped.
 CREATE TEMP TABLE block_left (rows INTEGER NOT NULL CHECK (rows = 0));

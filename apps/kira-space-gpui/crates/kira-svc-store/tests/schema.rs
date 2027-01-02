@@ -223,7 +223,9 @@ fn the_task_status_step_keeps_the_words() {
         )
         .unwrap();
     }
-    migrate(&mut conn, KIRA, &|_| {}).unwrap();
+    // The events have no task row, which a later step with foreign keys off would refuse.
+    let rewritten = KIRA.iter().take_while(|step| step.version <= 154).count();
+    migrate(&mut conn, &KIRA[..rewritten], &|_| {}).unwrap();
 
     // A task's status: the text of its newest line that no step agent wrote.
     let status: BTreeMap<String, String> = conn

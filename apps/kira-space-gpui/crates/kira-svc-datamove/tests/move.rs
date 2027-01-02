@@ -3,7 +3,7 @@ mod common;
 use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use common::{BASELINE, Home, Outcome, Rows, STEP, apply_step, dump, tables, upgrade};
+use common::{BASELINE, Home, Outcome, Rows, apply_step, dump, step, tables, upgrade};
 use kira_svc_datamove::{BLOCK_VERSION, BlockMove, Error, Point};
 use kira_svc_store::{Connection, connect};
 
@@ -142,7 +142,8 @@ fn the_step_alone_drops_no_filled_table() -> Outcome {
 #[test]
 fn the_step_drops_what_the_data_file_holds_whole() -> Outcome {
     let named = |prefix: &str| -> BTreeSet<String> {
-        STEP.lines()
+        step()
+            .lines()
             .filter_map(|line| line.strip_prefix(prefix)?.strip_suffix(';'))
             .filter(|name| *name != "block_left")
             .map(str::to_owned)
