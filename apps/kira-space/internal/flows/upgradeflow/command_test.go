@@ -1,5 +1,3 @@
-//go:build rustbackend
-
 package upgradeflow_test
 
 import (
@@ -25,18 +23,15 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// `kira-headless upgrade --home` upgrades a home without starting a backend. The Go program has no
-// such command, so these build with the rustbackend tag. An absolute path in KIRA_TEST_BACKEND
-// names the program to test in place of a build.
-
-var headless = &rig.Program{Name: "kira-headless", Crate: "kira-headless"}
+// `kira-headless upgrade --home` upgrades a home without starting a backend. An absolute path in
+// KIRA_TEST_BACKEND names the program to test in place of a build.
 
 func upgrader(t *testing.T) string {
 	t.Helper()
 	if v := os.Getenv(wireapp.EnvBackend); filepath.IsAbs(v) {
 		return v
 	}
-	return headless.Path(t)
+	return rig.Headless.Path(t)
 }
 
 // unpacked is the home of tag in a folder of its own.

@@ -17,9 +17,9 @@ import (
 var pendingReason = regexp.MustCompile(`^P\d+ \S`)
 
 // checkPending compares a run on the Rust backend with the listed tests that do not pass there yet,
-// for the packages that ran. declared holds every test of those packages, goSkips the ones that
-// skip on the Go backend as well.
-func (r testRun) checkPending(listed map[string]string, declared, goSkips map[string]bool) findings {
+// for the packages that ran. declared holds every test of those packages, refSkips the ones that
+// skip on the reference backend as well.
+func (r testRun) checkPending(listed map[string]string, declared, refSkips map[string]bool) findings {
 	out := findings{}
 	for key, result := range r.results {
 		switch {
@@ -29,8 +29,8 @@ func (r testRun) checkPending(listed map[string]string, declared, goSkips map[st
 			}
 		case result == passed && listed[key] != "":
 			out.add(key, "listed as pending, but passes")
-		case result == skipped && !goSkips[key]:
-			out.add(key, "skips here and not on the Go backend")
+		case result == skipped && !refSkips[key]:
+			out.add(key, "skips here and not on the reference backend")
 		}
 	}
 	for _, pkg := range r.unexplained() {
@@ -90,9 +90,10 @@ func declaredTests(root string, packages []string) (map[string]bool, error) {
 	return out, nil
 }
 
-// skipsOnGo runs the tests that skipped once more on the Go backend and returns those that skip
+// skipsOnReference runs the tests that skipped once more on the reference backend and returns those
+// that skip
 // there too.
-func skipsOnGo(root string, run testRun, packages []string, log io.Writer) (map[string]bool, error) {
+func skipsOnReference(root string, run testRun, packages []string, log io.Writer) (map[string]bool, error) {
 	names := map[string][]string{} // package name to its skipped tests
 	for key, result := range run.results {
 		if result == skipped {
@@ -114,7 +115,7 @@ func skipsOnGo(root string, run testRun, packages []string, log io.Writer) (map[
 			continue
 		}
 		slices.Sort(tests)
-		again, err := runTests(root, "go", []string{p}, []string{"-run", "^(" + strings.Join(tests, "|") + ")$"}, log)
+		again, err := runTests(root, "reference", []string{p}, []string{"-run", "^(" + strings.Join(tests, "|") + ")$"}, log)
 		if err != nil {
 			return nil, err
 		}

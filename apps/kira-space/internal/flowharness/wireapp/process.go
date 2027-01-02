@@ -22,36 +22,27 @@ import (
 )
 
 const (
-	// EnvBackend picks the backend under test: unset or "go" builds kira-backend, "split"
-	// builds it with the block in kira-data, "rust" builds kira-headless, "reference" builds
-	// kira-backend from rig.EnvReferenceDir, "empty" is rig's backend that does nothing, an
-	// absolute path is that program.
+	// EnvBackend picks the backend under test: unset or "rust" builds kira-headless with
+	// kira-data, "reference" builds kira-backend from rig.EnvReferenceDir, "empty" is rig's
+	// backend that does nothing, an absolute path is that program.
 	EnvBackend = "KIRA_TEST_BACKEND"
 	// EnvOptions tells a test build of the backend where its options document is.
 	EnvOptions = "KIRA_TEST_OPTIONS"
 
-	backendGo        = "go"
 	backendEmpty     = "empty"
 	backendRust      = "rust"
 	backendReference = "reference"
-	backendSplit     = "split"
 
-	// envDataProgram tells the split backend where kira-data is.
-	envDataProgram = "KIRA_TEST_DATA_PROGRAM"
-
-	restartedFlag = "--restarted"
+	restartedFlag   = "--restarted"
+	dataProgramFlag = "--data-program"
 
 	helloTimeout = time.Minute
 	exitTimeout  = time.Minute
 )
 
-var goBackend = &rig.Program{
-	Name: "kira-backend", Package: "github.com/kirathecat/kira-studio/apps/kira-space/cmd/kira-backend",
-	Tags: "kiratest",
-}
-
 var referenceBackend = &rig.Program{
-	Name: goBackend.Name, Package: goBackend.Package, Tags: goBackend.Tags, Reference: true,
+	Name: "kira-backend", Package: "github.com/kirathecat/kira-studio/apps/kira-space/cmd/kira-backend",
+	Tags: "kiratest", Reference: true,
 }
 
 var dataProgram = &rig.Program{
@@ -65,7 +56,7 @@ var passEnv = []string{"TMPDIR", "LANG", "LC_ALL", "USER", "LOGNAME", "SHELL"}
 
 type backend struct {
 	kind, path string
-	// data is the block's program of the split backend.
+	// data is the program the Rust backend starts beside itself.
 	data string
 }
 
@@ -73,10 +64,8 @@ type backend struct {
 func resolveBackend(t testing.TB, d *rig.Dirs) backend {
 	t.Helper()
 	switch v := os.Getenv(EnvBackend); {
-	case v == "" || v == backendGo:
-		return backend{kind: backendGo, path: goBackend.Path(t)}
-	case v == backendSplit:
-		return backend{kind: backendSplit, path: goBackend.Path(t), data: dataProgram.Path(t)}
+	case v == "" || v == backendRust:
+		return backend{kind: backendRust, path: rig.Headless.Path(t), data: dataProgram.Path(t)}
 	case v == backendEmpty:
 		self, err := os.Executable()
 		if err != nil {
@@ -87,14 +76,12 @@ func resolveBackend(t testing.TB, d *rig.Dirs) backend {
 			t.Fatal(err)
 		}
 		return backend{kind: backendEmpty, path: link}
-	case v == backendRust:
-		return backend{kind: backendRust, path: rig.Headless.Path(t)}
 	case v == backendReference:
 		return backend{kind: backendReference, path: referenceBackend.Path(t)}
 	case filepath.IsAbs(v):
 		return backend{kind: "path", path: v}
 	default:
-		t.Fatalf("%s=%q: want go, split, rust, reference, empty or an absolute path", EnvBackend, v)
+		t.Fatalf("%s=%q: want rust, reference, empty or an absolute path", EnvBackend, v)
 	}
 	return backend{}
 }
@@ -137,9 +124,6 @@ func (a *App) env() []string {
 	env["KIRA_FAKE_SCEN"] = a.scenarioPath()
 	env["KIRA_TEST_SIDECAR"] = "1"
 	env[EnvOptions] = a.optionsPath()
-	if a.backend.data != "" {
-		env[envDataProgram] = a.backend.data
-	}
 	maps.Copy(env, a.extraEnv)
 	out := make([]string, 0, len(env))
 	for _, k := range slices.Sorted(maps.Keys(env)) {
@@ -208,6 +192,9 @@ func (a *App) launch(restarted, ending bool) (*process, *os.File, *os.File, int)
 	var args []string
 	if restarted {
 		args = append(args, restartedFlag)
+	}
+	if a.backend.data != "" {
+		args = append(args, dataProgramFlag, a.backend.data)
 	}
 	p.cmd = exec.Command(a.backend.path, args...)
 	p.cmd.Env, p.cmd.Dir = a.env(), a.Root

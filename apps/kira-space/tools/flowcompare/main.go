@@ -146,11 +146,11 @@ func checkPendingList(root string, packages []string, w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	goSkips, err := skipsOnGo(root, res, packages, w)
+	refSkips, err := skipsOnReference(root, res, packages, w)
 	if err != nil {
 		return err
 	}
-	return report(w, res.checkPending(listed, declared, goSkips), "against the Rust backend")
+	return report(w, res.checkPending(listed, declared, refSkips), "against the Rust backend")
 }
 
 func report(w io.Writer, found findings, what string) error {

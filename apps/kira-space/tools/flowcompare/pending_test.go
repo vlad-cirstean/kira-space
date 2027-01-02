@@ -62,7 +62,7 @@ func TestPendingFindsEveryMismatch(t *testing.T) {
 		"pkg.TestNew":      "fails and is not listed",
 		"pkg.TestDone":     "but passes",
 		"pkg.TestGone":     "no such test",
-		"pkg.TestSkipHere": "not on the Go backend",
+		"pkg.TestSkipHere": "not on the reference backend",
 		"pkg.TestLater":    "names no phase",
 		"pkg.TestLost":     "did not finish",
 		"dead":             "no failing test",
