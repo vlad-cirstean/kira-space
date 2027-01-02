@@ -59,8 +59,6 @@ var dataProgram = &rig.Program{
 	Tags: "kiratest",
 }
 
-var rustBackend = &rig.Program{Name: "kira-headless", Crate: "kira-headless"}
-
 // passEnv is what the backend inherits from the test process; everything else it gets is set by
 // the harness.
 var passEnv = []string{"TMPDIR", "LANG", "LC_ALL", "USER", "LOGNAME", "SHELL"}
@@ -90,7 +88,7 @@ func resolveBackend(t testing.TB, d *rig.Dirs) backend {
 		}
 		return backend{kind: backendEmpty, path: link}
 	case v == backendRust:
-		return backend{kind: backendRust, path: rustBackend.Path(t)}
+		return backend{kind: backendRust, path: rig.Headless.Path(t)}
 	case v == backendReference:
 		return backend{kind: backendReference, path: referenceBackend.Path(t)}
 	case filepath.IsAbs(v):

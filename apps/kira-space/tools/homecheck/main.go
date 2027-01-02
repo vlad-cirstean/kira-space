@@ -1,8 +1,8 @@
 // Command homecheck counts the rows of a copy of a Kira Space home before and after the upgrade:
 //
-//	bun run home:check [--details <file>] [--backend <program>] <folder>
+//	bun run home:check --backend <kira-headless> [--details <file>] <folder>
 //
-// With --backend, `<program> upgrade --home <copy>` upgrades in place of the Go steps.
+// The copy is upgraded by `<program> upgrade --home <copy>`.
 //
 // It upgrades a private copy of the databases and config files and never starts the app, so nothing
 // follows the paths in the data. It prints table names and counts only, so the output is safe to
@@ -29,13 +29,10 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/oldhome"
-	reviewsteps "github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview/migrations"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/internal/filelock"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/kirapaths"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
-	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
 func main() {
@@ -47,19 +44,15 @@ func run(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("homecheck", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	details := flags.String("details", "", "write table, column and salted key hash of each unexplained row to this file")
-	backend := flags.String("backend", "", "upgrade with this program in place of the Go steps")
+	backend := flags.String("backend", "", "the kira-headless program that upgrades the copy")
 	if err := flags.Parse(args); err != nil {
 		return 2
 	}
-	if flags.NArg() != 1 {
-		fmt.Fprintln(stderr, "usage: homecheck [--details <file>] [--backend <program>] <folder>")
+	if flags.NArg() != 1 || *backend == "" {
+		fmt.Fprintln(stderr, "usage: homecheck --backend <kira-headless> [--details <file>] <folder>")
 		return 2
 	}
-	by := upgrade
-	if *backend != "" {
-		by = upgradeBy(*backend)
-	}
-	unexplained, err := check(flags.Arg(0), *details, by, stdout)
+	unexplained, err := check(flags.Arg(0), *details, upgradeBy(*backend), stdout)
 	switch {
 	case err != nil:
 		fmt.Fprintln(stderr, "homecheck:", err)
@@ -162,30 +155,6 @@ func copyFile(from, to string) (err error) {
 	defer func() { err = errors.Join(err, out.Close()) }()
 	_, err = io.Copy(out, in)
 	return err
-}
-
-// upgrade runs the schema steps of both databases, as the app does when it opens them.
-func upgrade(home string) error {
-	db, err := storage.OpenAt(home)
-	if err != nil {
-		return err
-	}
-	if err := db.Close(); err != nil {
-		return err
-	}
-	review := filepath.Join(home, "review.db")
-	if _, err := os.Stat(review); errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	steps, err := reviewsteps.All()
-	if err != nil {
-		return err
-	}
-	sqlDB, err := sqlitex.Open(review)
-	if err != nil {
-		return err
-	}
-	return errors.Join(sqlitex.Migrate(sqlDB, steps), sqlDB.Close())
 }
 
 // upgradeBy runs a backend's own upgrade command.

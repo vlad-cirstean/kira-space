@@ -17,7 +17,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/doorwire/doorpeer"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
@@ -70,18 +69,24 @@ func sqliteConnection(t *testing.T, r *running) string {
 
 func grant(t *testing.T, r *running, session string, runnerPort int) (door.Grant, int) {
 	t.Helper()
-	sessions := doorpeer.CallIn(r.conn).Sessions
-	made, err := sessions.Grant(t.Context(), door.SessionGrant{
+	made, err := ask[door.Grant](r, "DoorSessions.Grant", door.SessionGrant{
 		SessionID: session, TaskID: killTask, Cwd: t.TempDir(), RunnerPort: runnerPort,
 	})
 	if err != nil {
 		t.Fatalf("grant %s: %v\n%s", session, err, r.stderr)
 	}
-	port, err := sessions.Port(t.Context(), door.Empty{})
+	port, err := ask[door.SessionPort](r, "DoorSessions.Port", door.Empty{})
 	if err != nil || port.Port == 0 {
 		t.Fatalf("port: %d, %v", port.Port, err)
 	}
 	return made, port.Port
+}
+
+// ask calls one of the doors the core asks the program through.
+func ask[R any](r *running, method string, args any) (R, error) {
+	var result R
+	err := r.call(method, &result, args)
+	return result, err
 }
 
 // startRuns leaves a query running and a write waiting for an approval.
@@ -96,7 +101,7 @@ func startRuns(t *testing.T, r *running, session *mcp.ClientSession, connID stri
 	}
 	deadline := time.Now().Add(10 * time.Second)
 	for running := 0; running < 2; {
-		trail, err := doorpeer.CallIn(r.conn).Audit.ForTask(t.Context(), door.AuditQuery{TaskID: killTask, Limit: 10})
+		trail, err := ask[door.AuditTrail](r, "DoorAudit.ForTask", door.AuditQuery{TaskID: killTask, Limit: 10})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -136,15 +141,14 @@ func TestKilledProgramIsTakenOver(t *testing.T) {
 	if err := next.startHome(keyed(home)); err != nil {
 		t.Fatalf("Start after a kill: %v\n%s", err, next.stderr)
 	}
-	doors := doorpeer.CallIn(next.conn)
-	restored, err := doors.Sessions.Restore(t.Context(), door.SessionRef{SessionID: "runner-session"})
+	restored, err := ask[door.Restored](next, "DoorSessions.Restore", door.SessionRef{SessionID: "runner-session"})
 	if err != nil || restored.GrantID == "" {
 		t.Fatalf("restore the runner grant: %+v, %v", restored, err)
 	}
-	if lost, err := doors.Sessions.Restore(t.Context(), door.SessionRef{SessionID: "local-session"}); err != nil || lost.GrantID != "" {
+	if lost, err := ask[door.Restored](next, "DoorSessions.Restore", door.SessionRef{SessionID: "local-session"}); err != nil || lost.GrantID != "" {
 		t.Errorf("a local grant was restored: %+v, %v", lost, err)
 	}
-	newPort, err := doors.Sessions.Port(t.Context(), door.Empty{})
+	newPort, err := ask[door.SessionPort](next, "DoorSessions.Port", door.Empty{})
 	if err != nil || newPort.Port == 0 {
 		t.Fatalf("port: %+v, %v", newPort, err)
 	}
@@ -154,7 +158,7 @@ func TestKilledProgramIsTakenOver(t *testing.T) {
 	if _, err := connectMCP(t, newPort.Port, string(local.Headers["Authorization"])); err == nil {
 		t.Error("the local grant's token is still accepted")
 	}
-	trail, err := doors.Audit.ForTask(t.Context(), door.AuditQuery{TaskID: killTask, Limit: 10})
+	trail, err := ask[door.AuditTrail](next, "DoorAudit.ForTask", door.AuditQuery{TaskID: killTask, Limit: 10})
 	if err != nil || trail.Total != 2 {
 		t.Fatalf("audit: %+v, %v", trail, err)
 	}

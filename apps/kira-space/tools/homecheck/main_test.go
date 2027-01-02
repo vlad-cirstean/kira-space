@@ -10,8 +10,11 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/oldhome"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/internal/filelock"
 )
+
+func TestMain(m *testing.M) { os.Exit(rig.Main(m)) }
 
 // unpacked is the home of the oldest release, as a user's copy of it.
 func unpacked(t *testing.T) string {
@@ -57,7 +60,7 @@ func TestCountsOldHome(t *testing.T) {
 	given := sums(t, home)
 
 	var stdout, stderr bytes.Buffer
-	if code := run([]string{home}, &stdout, &stderr); code != 0 {
+	if code := run([]string{"--backend", rig.Headless.Path(t), home}, &stdout, &stderr); code != 0 {
 		t.Fatalf("exit %d\n%s%s", code, stdout.String(), stderr.String())
 	}
 	out := stdout.String()
@@ -108,7 +111,7 @@ func TestRefuses(t *testing.T) {
 		"held": held, "no database": t.TempDir(),
 	} {
 		var stdout, stderr bytes.Buffer
-		if code := run([]string{folder}, &stdout, &stderr); code != 2 || stdout.Len() > 0 {
+		if code := run([]string{"--backend", "never-run", folder}, &stdout, &stderr); code != 2 || stdout.Len() > 0 {
 			t.Errorf("%s: exit %d, printed %q, %q", name, code, stdout.String(), stderr.String())
 		}
 	}

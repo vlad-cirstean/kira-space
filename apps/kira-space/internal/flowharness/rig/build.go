@@ -38,6 +38,9 @@ const (
 	runnerPackage = modulePath + "apps/kira-space/cmd/kira-runner"
 )
 
+// Headless is the Rust backend as its test program.
+var Headless = &Program{Name: "kira-headless", Crate: "kira-headless"}
+
 var runner = &Program{Name: "kira-runner", Package: runnerPackage, Env: []string{"CGO_ENABLED=0"}, Reference: true}
 
 // BuildRunner compiles kira-runner from the reference tree. Call it before rewriting HOME, so the

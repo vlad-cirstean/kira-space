@@ -13,8 +13,16 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// A test build never touches a keychain: it answers the development key.
+// A test build never touches a keychain: it answers the development key, or no key where the
+// test's document names no secret store.
 var storageKey keyReader = func(bool) ([]byte, secrets.KeyState, error) {
+	doc, err := testdoc.Load()
+	if err != nil {
+		return nil, "", err
+	}
+	if doc != nil && doc.Secrets == testopts.SecretsUnavailable {
+		return nil, secrets.KeyFailed, nil
+	}
 	return secrets.DevelopmentKey(), secrets.KeyOK, nil
 }
 
