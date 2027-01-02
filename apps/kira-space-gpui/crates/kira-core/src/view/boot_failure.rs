@@ -4,12 +4,13 @@ use gpui::{
     App, ClipboardItem, InteractiveElement as _, IntoElement, ParentElement as _, SharedString,
     Styled as _, Window, div, px,
 };
-use kira_i18n::messages::catalog::{common, space, workbench};
+use kira_i18n::messages::catalog::{backend, common, space, workbench};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
 use kira_ui::mark::mark;
 use kira_ui::tokens::lengths;
 
 use crate::text::t;
+use crate::view::PRODUCT;
 
 /// The boot failure of `product`, with `message` as its cause. `retry` runs the boot again.
 pub fn boot_failure(
@@ -49,13 +50,17 @@ pub fn launch_failure<Q: Fn(&mut Window, &mut App) + 'static>(
 ) -> impl IntoElement + use<Q> {
     let details = notice_of.details.clone();
     let copy = action_button("boot-failure-copy")
-        .label(t(cx, workbench::BOOT_FAILURE_COPY_DETAILS_LABEL, &[]))
+        .label(t(cx, workbench::OP_LOG_COPY_DETAILS_LABEL, &[]))
         .size(ButtonSize::default())
         .on_press(move |_, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(details.to_string()));
         });
     let ok = action_button("boot-failure-quit")
-        .label(t(cx, workbench::BOOT_FAILURE_OK_LABEL, &[]))
+        .label(t(
+            cx,
+            backend::MENU_QUIT_LABEL,
+            &[("appName", PRODUCT.into())],
+        ))
         .variant(ButtonVariant::DialogPrimary)
         .size(ButtonSize::default())
         .on_press(quit);
