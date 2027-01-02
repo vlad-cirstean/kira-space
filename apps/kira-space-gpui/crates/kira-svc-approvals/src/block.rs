@@ -19,7 +19,7 @@ use crate::service::{ApprovalsService, Owner};
 pub const BLOCK_KINDS: [&str; door::APPROVAL_KINDS.len()] = door::APPROVAL_KINDS;
 
 /// The prompts it opens.
-const BLOCK_PROMPTS: [Kind; 2] = [Kind::MCP_HELD, Kind::MASKING];
+const BLOCK_PROMPTS: [Kind; 3] = [Kind::MCP_HELD, Kind::MASKING, Kind::PREPARED];
 
 pub(crate) struct BlockOwner {
     service: Weak<ApprovalsService>,
