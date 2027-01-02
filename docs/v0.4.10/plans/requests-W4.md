@@ -50,3 +50,6 @@ Cross-session notes (`requests-W<n>.md`).
   trait.
 - Wiring: `Notes::new()`, then `Router::new(windows, notes, settings, clock)`, then `PromptsService::new(router)`,
   registered before any service that shows a note. First consumer adds the `[workspace.dependencies]` line.
+
+- Note for Session 1 port writers: P1022 drops the `backend.*` texts only Go rendered from `en.json`; each port adds
+  its own back from the reference catalog.
