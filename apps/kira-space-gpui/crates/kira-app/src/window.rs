@@ -319,7 +319,8 @@ pub fn open(args: &WindowOpenArgs, cx: &mut App) {
     .detach();
 }
 
-/// The window of an app that could not start: `notice` says why. Closing it, or its quit button, ends the app.
+/// The window of an app that could not start: `notice` says why. Closing it, or its quit button,
+/// ends the app.
 pub fn open_launch_failure(notice: LaunchNotice, cx: &mut App) {
     cx.on_window_closed(|cx, id| {
         if !is_preparing(id, cx) {
