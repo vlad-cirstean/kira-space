@@ -1,8 +1,6 @@
-use std::io::{Read as _, Write as _};
-use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use kira_base::clock::{Clock, SystemClock};
@@ -12,6 +10,9 @@ use kira_release::index::format_index;
 use kira_release::{Asset, Release};
 use kira_service::testkit::{start_with, wait};
 use kira_service::{Config, Ctx, ServiceError};
+use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+use tokio::net::TcpListener;
+use tokio::runtime::Runtime;
 
 use crate::checker::{Checker, Source};
 use crate::installer::{Installer, Target};
@@ -51,29 +52,34 @@ struct Server {
 }
 
 fn serve(status: &'static str, body: Vec<u8>, delay: Duration) -> Server {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+    listener.set_nonblocking(true).expect("a non-blocking port");
     let url = format!("http://{}/", listener.local_addr().expect("the address"));
     let asked = Arc::new(AtomicU32::new(0));
     let count = asked.clone();
-    std::thread::spawn(move || {
-        for mut stream in listener.incoming().flatten() {
+    SERVERS.spawn(async move {
+        let listener = TcpListener::from_std(listener).expect("the port");
+        while let Ok((mut stream, _)) = listener.accept().await {
             count.fetch_add(1, Ordering::SeqCst);
             let mut request = [0u8; 4096];
-            if stream.read(&mut request).is_err() {
+            if stream.read(&mut request).await.is_err() {
                 continue;
             }
-            std::thread::sleep(delay);
+            tokio::time::sleep(delay).await;
             let head = format!(
                 "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
                 body.len()
             );
             // A client that has enough closes early.
-            stream.write_all(head.as_bytes()).ok();
-            stream.write_all(&body).ok();
+            stream.write_all(head.as_bytes()).await.ok();
+            stream.write_all(&body).await.ok();
         }
     });
     Server { url, asked }
 }
+
+/// The test servers' own runtime: they answer whether or not a backend runs.
+static SERVERS: LazyLock<Runtime> = LazyLock::new(|| Runtime::new().expect("a runtime"));
 
 fn index() -> Vec<u8> {
     let releases = [Release {

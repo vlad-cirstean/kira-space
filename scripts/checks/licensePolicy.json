@@ -306,6 +306,9 @@
       "regex": {
         "reviewed": "2026-12-23"
       },
+      "reqwest": {
+        "reviewed": "2027-01-02"
+      },
       "resvg": {
         "reviewed": "2026-12-26"
       },

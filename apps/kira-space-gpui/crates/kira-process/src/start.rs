@@ -83,6 +83,20 @@ pub(crate) fn pid_of(child: &Child) -> io::Result<Pid> {
         .ok_or_else(|| io::Error::other("the child has no pid"))
 }
 
+/// Spawns `wrapped` as the leader of a session of its own.
+pub(crate) fn spawn_session(mut wrapped: CommandWrap) -> io::Result<Child> {
+    wrapped.wrap(ProcessSession);
+    // The leader alone: the wrapper's `wait` would reap the whole group.
+    let child: Box<dyn Any> = {
+        let _starting = lock();
+        wrapped.spawn()?.into_inner()
+    };
+    child
+        .downcast::<Child>()
+        .map(|child| *child)
+        .map_err(|_| io::Error::other("the session wrapper holds no child"))
+}
+
 /// Starts `argv` on pipes, in a session of its own. On Linux the child dies with the calling
 /// thread. Needs a tokio runtime.
 pub fn piped(argv: &[OsString], env: Env, dir: Option<&Path>) -> io::Result<Piped> {
@@ -92,15 +106,7 @@ pub fn piped(argv: &[OsString], env: Env, dir: Option<&Path>) -> io::Result<Pipe
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    wrapped.wrap(ProcessSession);
-    // The leader alone: the wrapper's `wait` would reap the whole group.
-    let child: Box<dyn Any> = {
-        let _starting = lock();
-        wrapped.spawn()?.into_inner()
-    };
-    let mut child = *child
-        .downcast::<Child>()
-        .map_err(|_| io::Error::other("the session wrapper holds no child"))?;
+    let mut child = spawn_session(wrapped)?;
     let missing = || io::Error::other("the child has no pipe");
     Ok(Piped {
         pid: pid_of(&child)?,

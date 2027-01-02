@@ -1,7 +1,6 @@
 //! A child that may outlive this process: an installer that waits for the app to end. It runs in a
 //! session of its own in `/`, reads nothing, writes its errors to a file and talks on its output.
 
-use std::any::Any;
 use std::ffi::OsString;
 use std::fs::File;
 use std::io;
@@ -9,7 +8,6 @@ use std::path::Path;
 use std::process::Stdio;
 use std::time::Duration;
 
-use process_wrap::tokio::ProcessSession;
 use rustix::process::{Pid, Signal};
 use tokio::io::AsyncReadExt as _;
 use tokio::process::{Child, ChildStdout};
@@ -35,14 +33,7 @@ pub fn handoff(argv: &[OsString], env: Env, stderr: File) -> io::Result<Handoff>
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::from(stderr));
-    wrapped.wrap(ProcessSession);
-    let child: Box<dyn Any> = {
-        let _starting = start::lock();
-        wrapped.spawn()?.into_inner()
-    };
-    let mut child = *child
-        .downcast::<Child>()
-        .map_err(|_| io::Error::other("the session wrapper holds no child"))?;
+    let mut child = start::spawn_session(wrapped)?;
     let stdout = child
         .stdout
         .take()
