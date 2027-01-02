@@ -23,7 +23,8 @@ pub(crate) fn stop_after(asked: &Upgrade) -> Upgraded {
     })
 }
 
-/// `upgrade --home <folder> [--app-version <version>]`: exit 0, 1 with why on stderr, 2 for wrong arguments.
+/// `upgrade --home <folder> [--app-version <version>]`: exit 0, 1 with why on stderr, 2 for wrong
+/// arguments.
 pub(crate) fn command(mut args: impl Iterator<Item = OsString>) -> ExitCode {
     const USAGE: &str = "kira-headless: upgrade --home <folder> [--app-version <version>]";
     let usage = || crate::exit(Err((2, USAGE.into())));

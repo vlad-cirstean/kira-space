@@ -6,6 +6,7 @@ use gpui::{
 };
 use kira_core::log;
 use kira_core::view::boot_failure::new_key_question;
+use kira_ui::scale::{POPUP_H, POPUP_W};
 
 use crate::window::open_small;
 
@@ -27,7 +28,7 @@ pub fn ask(answer: impl FnOnce(bool) + 'static, cx: &mut App) {
         return;
     }
     cx.global_mut::<Pending>().answer = Some(Box::new(answer));
-    let bounds = WindowBounds::centered(None, size(px(520.), px(320.)), cx);
+    let bounds = WindowBounds::centered(None, size(px(POPUP_W), px(POPUP_H)), cx);
     let opened = open_small(
         Some(bounds),
         |cx| {

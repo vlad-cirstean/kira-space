@@ -51,7 +51,7 @@ pub fn new_key_question(
         .size(ButtonSize::default())
         .on_press(create);
     let later = action_button("new-key-later")
-        .label(t(cx, space::NEW_KEY_LATER_LABEL, &[]))
+        .label(t(cx, common::ACTION_NOT_NOW_LABEL, &[]))
         .variant(ButtonVariant::DialogPrimary)
         .size(ButtonSize::default())
         .on_press(later);

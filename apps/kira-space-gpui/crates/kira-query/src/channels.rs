@@ -240,8 +240,10 @@ mod tests {
 
     use super::{ROUTES, UNROUTED};
 
-    fn generated() -> std::path::PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../kira-wire/src/generated")
+    /// Both halves of `kira-wire`: what `genwire` writes and what is kept by hand.
+    fn wire() -> [std::path::PathBuf; 2] {
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../kira-wire/src");
+        [source.join("generated"), source.join("core")]
     }
 
     fn quoted(source: &str, after: &str) -> Vec<String> {
@@ -254,8 +256,13 @@ mod tests {
 
     #[test]
     fn every_channel_is_mapped_or_has_a_reason() {
-        let source = fs::read_to_string(generated().join("channels.rs")).expect("read channels");
-        let all: BTreeSet<_> = quoted(&source, "Channel::new(\"").into_iter().collect();
+        let all: BTreeSet<_> = wire()
+            .iter()
+            .flat_map(|folder| {
+                let source = fs::read_to_string(folder.join("channels.rs")).expect("read channels");
+                quoted(&source, "Channel::new(\"")
+            })
+            .collect();
         let mut seen = BTreeSet::new();
         for name in ROUTES
             .iter()
@@ -280,7 +287,10 @@ mod tests {
     #[test]
     fn every_route_names_a_real_service_or_method() {
         let mut methods = BTreeSet::new();
-        for entry in fs::read_dir(generated()).expect("read generated") {
+        for entry in wire()
+            .iter()
+            .flat_map(|folder| fs::read_dir(folder).expect("read kira-wire"))
+        {
             let source = fs::read_to_string(entry.expect("entry").path()).unwrap_or_default();
             methods.extend(quoted(&source, "Method::new(\""));
         }
