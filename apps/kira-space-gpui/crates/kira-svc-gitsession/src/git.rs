@@ -111,6 +111,17 @@ impl RepoEntry {
         self.read_in(call, self.dir(), args).await
     }
 
+    /// [`RepoEntry::read_one`] for a command whose exit code answers a question.
+    pub async fn read_exits(
+        &self,
+        call: &Call,
+        args: Vec<OsString>,
+        allowed: &[i32],
+    ) -> Result<Vec<u8>, GitError> {
+        let output = self.read_allowing(call, self.dir(), args, allowed).await?;
+        Ok(output.stdout)
+    }
+
     /// A write's spec: a session of its own, so no prompt or merge driver can hang the gate.
     pub(crate) fn write_spec(&self, dir: &Path, args: &[impl AsRef<OsStr>]) -> Spec {
         Spec {

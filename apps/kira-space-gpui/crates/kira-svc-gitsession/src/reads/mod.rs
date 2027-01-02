@@ -5,7 +5,7 @@ mod detail;
 mod diff;
 mod working;
 
-pub use diff::MAX_PATCH_BYTES;
+pub use diff::{MAX_PATCH_BYTES, PatchBody};
 
 use kira_wire::codes;
 

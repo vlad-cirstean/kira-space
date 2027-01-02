@@ -23,6 +23,7 @@ tracing.workspace = true
 [dev-dependencies]
 jiff.workspace = true
 kira-backend = { workspace = true, features = ["fake"] }
+tokio = { workspace = true, features = ["macros", "rt"] }
 tracing-subscriber.workspace = true
 
 [lints]

@@ -148,6 +148,16 @@ impl RepoEntry {
         Ok(text.split_whitespace().map(str::to_owned).collect())
     }
 
+    /// The names that may be the main branch when `origin/HEAD` names none, most likely first.
+    pub fn review_base_candidates(&self) -> Vec<String> {
+        let configured = self.wiring.settings.repo(self.dir()).review_base_candidates;
+        if configured.is_empty() {
+            BASE_CANDIDATES.map(str::to_owned).to_vec()
+        } else {
+            configured
+        }
+    }
+
     /// The first of `short_names` that `find` knows.
     async fn main_ref_of<T>(
         &self,
@@ -160,10 +170,7 @@ impl RepoEntry {
         {
             return Ok(Some(found));
         }
-        let mut candidates = self.wiring.settings.repo(self.dir()).review_base_candidates;
-        if candidates.is_empty() {
-            candidates = BASE_CANDIDATES.map(str::to_owned).to_vec();
-        }
+        let candidates = self.review_base_candidates();
         let remote = self.default_remote(call).await;
         Ok(candidates.iter().find_map(|name| {
             let tracked = remote.as_ref().map(|remote| format!("{remote}/{name}"));

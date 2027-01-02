@@ -1,4 +1,6 @@
-use kira_git_porcelain::diff_tree::{name_status_args, parse_name_status_records};
+use kira_git_porcelain::diff_tree::{
+    name_status_args, parse_name_status_records, range_name_status_args,
+};
 use kira_git_porcelain::log::parse_log_record_from_raw;
 use kira_git_porcelain::show::{
     parse_show_body_and_signature, show_body_and_signature_args, show_metadata_args,
@@ -37,6 +39,19 @@ impl RepoEntry {
         let records = records(&self.read_in(call, dir, args).await?)?;
         let changes = parse_name_status_records(&records).map_err(unreadable)?;
         Ok(changes.iter().map(|change| change.wire()).collect())
+    }
+
+    /// The files `to` changes from `from`, renames followed.
+    pub async fn range_files(
+        &self,
+        call: &Call,
+        from: &str,
+        to: &str,
+    ) -> Result<Vec<FileChange>, GitError> {
+        valid_arg("from", from)?;
+        valid_arg("to", to)?;
+        let args = range_name_status_args(Some(from), to);
+        self.file_changes(call, self.dir(), args).await
     }
 
     /// `commit.detail`, against the parent at `parent_index`.
