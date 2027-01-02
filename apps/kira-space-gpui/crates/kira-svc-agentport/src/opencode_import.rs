@@ -138,8 +138,9 @@ impl Importer {
     }
 
     fn opencode_plugins(&mut self, found: &BTreeMap<String, String>) {
-        let plugins: Vec<String> = decoded(found, "plugin").unwrap_or_default();
+        let plugins: Vec<Option<String>> = decoded(found, "plugin").unwrap_or_default();
         for plugin in plugins {
+            let plugin = plugin.unwrap_or_default();
             let id = format!("opencode/plugin/{plugin}");
             if plugin.len() > MAX_PLUGIN || !matches(&FILE_PLUGIN, &plugin) {
                 self.skip(&id, "plugin", CORE_AGENT_PORT_SKIP_NPM_PLUGIN_BODY.text());

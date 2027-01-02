@@ -18,7 +18,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::rig::{Rig, Secrets, masked, recorded, save_settings};
 use crate::error::PortError;
-use crate::item::{CONFLICT, NEW, Node, Op, PlanItem, SAME};
+use crate::item::{CONFLICT, NEW, Node, Op, PlanItem, SAME, SKIPPED};
 
 /// A fixture with its `@NAME@` marks filled with `<prefix><name>`.
 fn fixture(name: &str, prefix: &str) -> String {
@@ -376,12 +376,27 @@ async fn a_failed_apply_leaves_no_secret_behind_without_its_settings() {
 }
 
 #[tokio::test]
-async fn a_null_text_in_a_server_reads_as_empty() {
+async fn a_null_in_a_list_reads_as_empty() {
     let rig = Rig::new(Vec::new());
     rig.write(
         ".claude.json",
         r#"{"mcpServers":{"n":{"command":"run","args":[null,"a"],"env":{"E":null}}}}"#,
     );
+    rig.write(
+        ".claude/settings.json",
+        r#"{"permissions":{"allow":[null,"Read"]},"hooks":{"Stop":[null,{"hooks":[null]}]}}"#,
+    );
     let shown = preview(&rig, "claude").await;
-    assert_eq!(state(&shown.items, "mcp/n"), NEW);
+    for (id, want) in [
+        ("mcp/n", NEW),
+        ("allow/Read", NEW),
+        ("allow/", SKIPPED),
+        ("hook-skip/Stop/", SKIPPED),
+    ] {
+        assert_eq!(state(&shown.items, id), want, "{id}");
+    }
+
+    rig.write(".config/opencode/opencode.json", r#"{"plugin":[null]}"#);
+    let shown = preview(&rig, "opencode").await;
+    assert_eq!(state(&shown.items, "opencode/plugin/"), SKIPPED);
 }

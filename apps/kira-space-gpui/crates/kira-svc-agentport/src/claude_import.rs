@@ -106,7 +106,9 @@ pub(crate) fn decoded<T: DeserializeOwned>(
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct Permissions {
+    #[serde(deserialize_with = "texts")]
     allow: Option<Vec<String>>,
+    #[serde(deserialize_with = "texts")]
     deny: Option<Vec<String>>,
     #[serde(deserialize_with = "present")]
     ask: Option<Value>,
@@ -131,7 +133,7 @@ struct StatusLine {
 #[serde(default)]
 struct HookGroup {
     matcher: Option<String>,
-    hooks: Option<Vec<Hook>>,
+    hooks: Option<Vec<Option<Hook>>>,
 }
 
 #[derive(Default, Deserialize)]
@@ -305,13 +307,15 @@ impl Importer {
     }
 
     fn claude_hooks(&mut self, found: &BTreeMap<String, String>) {
-        type ByEvent = BTreeMap<String, Option<Vec<HookGroup>>>;
+        // A `null` group or hook reads as an empty one, as the Go app reads it.
+        type ByEvent = BTreeMap<String, Option<Vec<Option<HookGroup>>>>;
         let by_event: ByEvent = decoded(found, "hooks").unwrap_or_default();
         for (event, groups) in by_event {
             for group in groups.unwrap_or_default() {
+                let group = group.unwrap_or_default();
                 let matcher = group.matcher.unwrap_or_default();
                 for hook in group.hooks.unwrap_or_default() {
-                    self.claude_hook(&event, &matcher, hook);
+                    self.claude_hook(&event, &matcher, hook.unwrap_or_default());
                 }
             }
         }
