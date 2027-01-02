@@ -783,7 +783,7 @@ export const FAMILIES: readonly Family[] = [
       body: /\breqwest::/,
       notIn: /(?:^|\/)crates\/kira-svc-update\/src\/fetch\.rs$/,
     },
-    lib: 'reqwest',
+    lib: { rs: /reqwest::/ },
   },
   {
     id: 'git-output',
