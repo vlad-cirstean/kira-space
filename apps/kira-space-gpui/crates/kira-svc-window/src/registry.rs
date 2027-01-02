@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use kira_wire::appstorage::WindowBounds;
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Entry {
+pub(crate) struct Listed {
     pub(crate) order: i64,
     /// Never restored on the next start, and never counts as the last window.
     pub(crate) ephemeral: bool,
@@ -18,7 +18,7 @@ pub(crate) struct Entry {
 
 #[derive(Default)]
 pub(crate) struct Registry {
-    entries: BTreeMap<String, Entry>,
+    entries: BTreeMap<String, Listed>,
     focus_n: u64,
 }
 
@@ -32,19 +32,19 @@ pub(crate) fn close_decision(ephemeral: bool, other_real: usize) -> (bool, bool)
 }
 
 impl Registry {
-    pub(crate) fn add(&mut self, key: &str, entry: Entry) {
+    pub(crate) fn add(&mut self, key: &str, entry: Listed) {
         self.entries.insert(key.to_owned(), entry);
     }
 
-    pub(crate) fn remove(&mut self, key: &str) -> Option<Entry> {
+    pub(crate) fn remove(&mut self, key: &str) -> Option<Listed> {
         self.entries.remove(key)
     }
 
-    pub(crate) fn get(&self, key: &str) -> Option<&Entry> {
+    pub(crate) fn get(&self, key: &str) -> Option<&Listed> {
         self.entries.get(key)
     }
 
-    pub(crate) fn get_mut(&mut self, key: &str) -> Option<&mut Entry> {
+    pub(crate) fn get_mut(&mut self, key: &str) -> Option<&mut Listed> {
         self.entries.get_mut(key)
     }
 
@@ -89,11 +89,11 @@ impl Registry {
 mod tests {
     use super::*;
 
-    fn entry(order: i64, ephemeral: bool) -> Entry {
-        Entry {
+    fn entry(order: i64, ephemeral: bool) -> Listed {
+        Listed {
             order,
             ephemeral,
-            ..Entry::default()
+            ..Listed::default()
         }
     }
 

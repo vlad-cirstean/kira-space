@@ -30,7 +30,7 @@ use crate::closing::Closing;
 use crate::first::{self, First};
 use crate::lane::Lane;
 use crate::quit::Quit;
-use crate::registry::{Entry, Registry as Windowlist};
+use crate::registry::{Listed, Registry as Windowlist};
 use crate::work::{LiveWork, WindowClosed};
 
 /// The modules a window can be in, the default first.
@@ -124,11 +124,11 @@ impl WindowService {
         let mut state = self.state();
         state.registry.add(
             &record.key,
-            Entry {
+            Listed {
                 order: record.order,
                 ephemeral,
                 bounds: bounds.unwrap_or_default(),
-                ..Entry::default()
+                ..Listed::default()
             },
         );
         match writer {
