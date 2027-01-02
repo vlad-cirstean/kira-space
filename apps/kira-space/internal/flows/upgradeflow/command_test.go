@@ -168,6 +168,16 @@ func checkMode(t *testing.T, path string, want fs.FileMode) {
 	}
 }
 
+// checkDataFile wants data.db private to the user and nothing left of the file it was made in.
+func checkDataFile(t *testing.T, home string) {
+	t.Helper()
+	checkMode(t, filepath.Join(home, "data.db"), 0o600)
+	left, err := filepath.Glob(filepath.Join(home, "data.db.new*"))
+	if err != nil || len(left) != 0 {
+		t.Errorf("left %v, %v", left, err)
+	}
+}
+
 func TestCommandUpgradesEveryHome(t *testing.T) {
 	program := upgrader(t)
 	for _, tag := range oldhome.Tags {
@@ -180,6 +190,7 @@ func TestCommandUpgradesEveryHome(t *testing.T) {
 			checkBackup(t, home, before)
 			checkMode(t, home, 0o700)
 			checkMode(t, filepath.Join(home, "kira.db"), 0o600)
+			checkDataFile(t, home)
 
 			made := backups(t, home)
 			upgradeAlone(t, program, home)
@@ -197,6 +208,7 @@ func finished(t *testing.T, program, home string, before *oldhome.State) {
 	upgradeAlone(t, program, home)
 	check(t, oldhome.Upgraded(before, read(t, home)))
 	checkBackup(t, home, before)
+	checkDataFile(t, home)
 }
 
 func TestCommandKilledAfterEachPoint(t *testing.T) {
@@ -209,7 +221,8 @@ func TestCommandKilledAfterEachPoint(t *testing.T) {
 			points = append(points, step.ID)
 		}
 	}
-	for _, point := range append(points, "backup-copied", "backup", "closed") {
+	// copy and compare are the move's points before step 156.
+	for _, point := range append(points, "copy", "compare", "backup-copied", "backup", "closed") {
 		t.Run(point, func(t *testing.T) {
 			h.Snapshot.Restore(t, h.Space)
 			cmd := upgradeCommand(t, program, h.Space, point)
@@ -312,6 +325,65 @@ func TestCommandOnAFullDisk(t *testing.T) {
 		}
 		finished(t, program, h.Space, before)
 	})
+
+	// Step 155 leaves the move's own file as the next one to be written.
+	t.Run("at the move", func(t *testing.T) {
+		h.Snapshot.Restore(t, h.Space)
+		runUpgrade(t, upgradeCommand(t, program, h.Space, "155"))
+		stopped := read(t, h.Space)
+		if r := underLimit(t, program, h.Space, 16); r.code != 1 {
+			t.Fatalf("the move did not fail: %s", r.stderr)
+		}
+		sameRows(t, stopped, read(t, h.Space))
+		for _, name := range []string{"data.db", "data.db.new"} {
+			if _, err := os.Stat(filepath.Join(h.Space, name)); !errors.Is(err, fs.ErrNotExist) {
+				t.Errorf("%s after a failed move: %v", name, err)
+			}
+		}
+		finished(t, program, h.Space, before)
+	})
+}
+
+// A user who puts a backup back by hand may leave data.db behind, changed since the upgrade: the
+// next upgrade takes the rows of the backup and keeps the other file aside.
+func TestCommandAfterABackupRestoredByHand(t *testing.T) {
+	program := upgrader(t)
+	home := unpacked(t, "v0.4.9").Space
+	before := read(t, home)
+	upgradeAlone(t, program, home)
+	made := backups(t, home)
+	if len(made) != 1 {
+		t.Fatalf("backups %v", made)
+	}
+	changeFile(t, home, "data.db", `UPDATE connections SET name = name || ' since'`)
+	since := read(t, home).Tables["connections"]
+
+	for _, name := range []string{"kira.db", "review.db"} {
+		for _, suffix := range []string{"", "-wal", "-shm"} {
+			if err := os.Remove(filepath.Join(home, name+suffix)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				t.Fatal(err)
+			}
+		}
+		b, err := os.ReadFile(filepath.Join(home, "backups", made[0], name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(home, name), b, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	upgradeAlone(t, program, home)
+	check(t, oldhome.Upgraded(before, read(t, home)))
+	checkDataFile(t, home)
+	aside, err := filepath.Glob(filepath.Join(home, "backups", "data-*"))
+	if err != nil || len(aside) != 1 {
+		t.Fatalf("set aside %v, %v", aside, err)
+	}
+	kept := read(t, aside[0]).Tables["connections"]
+	if kept == nil || !reflect.DeepEqual(kept.Rows, since.Rows) {
+		t.Error("the file set aside lost the rows changed since the upgrade")
+	}
 }
 
 func setVersion(t *testing.T, home string, version int) {
@@ -321,7 +393,12 @@ func setVersion(t *testing.T, home string, version int) {
 
 func change(t *testing.T, home string, statements ...string) {
 	t.Helper()
-	db, err := sqlitex.Open(filepath.Join(home, "kira.db"))
+	changeFile(t, home, "kira.db", statements...)
+}
+
+func changeFile(t *testing.T, home, file string, statements ...string) {
+	t.Helper()
+	db, err := sqlitex.Open(filepath.Join(home, file))
 	if err != nil {
 		t.Fatal(err)
 	}

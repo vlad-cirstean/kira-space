@@ -53,8 +53,8 @@ type Document struct {
 
 // Upgrade tunes the upgrade of the home. Only kira-headless takes it.
 type Upgrade struct {
-	// StopAfter kills the program after that point: a step's number, backup-copied, backup or
-	// closed.
+	// StopAfter kills the program after that point: a step's number, copy, compare, backup-copied,
+	// backup or closed.
 	StopAfter string `json:"stopAfter,omitempty"`
 }
 

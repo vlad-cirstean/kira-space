@@ -62,7 +62,7 @@ func stoppedAt(t *testing.T, space string, version int) *rig.Snapshot {
 }
 
 func TestUpgradeFromEachStep(t *testing.T) {
-	for version := 141; version <= 154; version++ {
+	for version := 141; version <= 155; version++ {
 		t.Run(strconv.Itoa(version), func(t *testing.T) {
 			app := wireapp.New(t)
 			h := staged(t, app.Dirs, "v0.3.40")
