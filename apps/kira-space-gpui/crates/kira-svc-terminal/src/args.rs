@@ -59,10 +59,7 @@ pub fn check(
     if args.window_key.is_empty() {
         return Err(Refusal::NoWindowKey);
     }
-    let size = Size {
-        cols: dimension(args.cols)?,
-        rows: dimension(args.rows)?,
-    };
+    let size = size(args.cols, args.rows)?;
     let kind = match args.launch_kind.as_str() {
         "" | "shell" => Kind::Shell,
         "agent" => Kind::Agent,
@@ -95,6 +92,14 @@ pub fn check(
         return Err(Refusal::CommandTooLong);
     }
     Ok(launch)
+}
+
+/// A terminal's size, each side 1 to 1000.
+pub fn size(cols: i64, rows: i64) -> Result<Size, Refusal> {
+    Ok(Size {
+        cols: dimension(cols)?,
+        rows: dimension(rows)?,
+    })
 }
 
 /// Also for a command that was changed after [`check`].

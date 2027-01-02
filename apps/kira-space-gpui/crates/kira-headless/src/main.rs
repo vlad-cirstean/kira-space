@@ -14,6 +14,7 @@ mod git;
 mod late_host;
 mod options;
 mod rust_test;
+mod test_calls;
 mod upgrade;
 
 use std::ffi::OsString;
@@ -143,16 +144,23 @@ fn run(args: Args) -> Result<(), (u8, String)> {
     };
     let running = Running::default();
     let git_credentials = kira_assembly::GitCredentials::default();
+    let terminals = kira_assembly::Terminals::default();
     let backend = kira_assembly::start(Options {
         upstream,
         doors,
         seams,
-        services: vec![Arc::new(rust_test::RustTest {
-            host: host.clone(),
-            credentials: git_credentials.clone(),
-        })],
+        services: vec![
+            Arc::new(rust_test::RustTest {
+                host: host.clone(),
+                credentials: git_credentials.clone(),
+            }),
+            Arc::new(test_calls::TestCalls {
+                terminals: terminals.clone(),
+            }),
+        ],
         running: running.clone(),
         git_credentials,
+        terminals,
         restarted: args.restarted,
         ..Options::new(opened)
     })

@@ -9,6 +9,11 @@ pub mod args;
 pub mod backend;
 pub mod hold;
 pub mod local;
+mod output;
 pub mod registry;
+pub mod seams;
+mod service;
 pub mod session;
 pub mod shell;
+
+pub use service::{Options, TerminalService};

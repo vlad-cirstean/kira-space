@@ -5,6 +5,7 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+base64.workspace = true
 futures-util.workspace = true
 jiff.workspace = true
 kira-assembly.workspace = true
@@ -21,7 +22,6 @@ signal-hook = { workspace = true, features = ["iterator"] }
 tracing.workspace = true
 
 [dev-dependencies]
-base64.workspace = true
 kira-backend = { workspace = true, features = ["fake"] }
 rusqlite.workspace = true
 

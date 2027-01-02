@@ -10,6 +10,7 @@ mod oplog;
 mod popups;
 mod program;
 mod settings;
+mod terminals;
 mod texts;
 
 use std::path::{Path, PathBuf};
@@ -28,6 +29,7 @@ use kira_svc_secrets::{KeySource, ProgramKeys, Secrets};
 use kira_svc_settings::{Loaded, SettingsService};
 pub use kira_svc_store::{Db, OpenError, ensure_layout, points as upgrade_points};
 use kira_svc_tabs::TabsService;
+use kira_svc_terminal::{Options as TerminalOptions, TerminalService};
 use kira_svc_window::{
     AppService, Deps as WindowDeps, LinkService, WindowClosed, WindowService, on_wayland,
 };
@@ -40,6 +42,8 @@ pub use crate::popups::GitCredentials;
 use crate::popups::popups;
 use crate::program::DataProgram;
 pub use crate::program::data_program;
+pub use crate::terminals::Terminals;
+use crate::terminals::{TerminalWindows, TerminalWork};
 use crate::texts::TextFeed;
 pub use kira_svc_gitcred::GitCredentialService;
 pub use kira_svc_update::UpdateOptions;
@@ -140,6 +144,7 @@ pub struct Options {
     /// What the backend lists as running.
     pub running: Running,
     pub git_credentials: GitCredentials,
+    pub terminals: Terminals,
     /// The app's windows outlived a backend that ended: keep their rows.
     pub restarted: bool,
 }
@@ -155,6 +160,7 @@ impl Options {
             services: Vec::new(),
             running: Running::default(),
             git_credentials: GitCredentials::default(),
+            terminals: Terminals::default(),
             restarted: false,
         }
     }
@@ -198,14 +204,22 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     let settings = SettingsService::new(db.clone(), settings, Arc::new(settings::ProgramBlock));
     let tabs = TabsService::new(db.clone());
     let docker = DockerService::new(db.clone(), options.seams.docker);
+    let terminals = TerminalService::new(TerminalOptions {
+        app_version: version.clone(),
+        ..TerminalOptions::default()
+    });
+    options.terminals.set(terminals.clone());
     let windows = WindowService::new(WindowDeps {
         db: db.clone(),
         tabs: tabs.clone(),
         settings: settings.clone(),
         wayland: options.seams.wayland,
         restarted: options.restarted,
-        closed: vec![Arc::new(DockerWindows(docker.clone()))],
-        work: Vec::new(),
+        closed: vec![
+            Arc::new(DockerWindows(docker.clone())),
+            Arc::new(TerminalWindows(terminals.clone())),
+        ],
+        work: vec![Arc::new(TerminalWork(terminals.clone()))],
     });
     let popups = popups(
         &home,
@@ -239,8 +253,10 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
         let texts = TextFeed::new(popups.texts.clone());
         DataProgram::new(&home, secrets, texts, cleanup, options.restarted, go)
     });
-    let mut services: Vec<Arc<dyn Service>> =
-        vec![held, settings, tabs, log, docker, update, about, links];
+    // Terminals stop before what records them and their output.
+    let mut services: Vec<Arc<dyn Service>> = vec![
+        held, settings, tabs, log, docker, update, about, links, terminals,
+    ];
     services.extend(popups.services);
     // A stop runs newest first: the windows before what they write to.
     services.push(windows);

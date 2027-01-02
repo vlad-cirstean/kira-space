@@ -17,9 +17,9 @@ use crate::backend::{Backend, CloseCause, Exit, Size, Timings};
 use crate::hold::{Delivery, Hold, MoveError};
 use crate::session::{End, Open, Session};
 
-/// Sends one event to its window. Called under the terminal's output lock, which keeps the events
-/// of a terminal in order: it must not block or call back.
-pub type Emit = Arc<dyn Fn(Delivery) + Send + Sync>;
+/// Sends one event of the named terminal to its window. Called under the terminal's output lock,
+/// which keeps the events of a terminal in order: it must not block or call back.
+pub type Emit = Arc<dyn Fn(&str, Delivery) + Send + Sync>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OpenError {
@@ -124,7 +124,7 @@ impl Outlet {
             let delivery = hold.take(data, exit);
             let sent = delivery.is_some();
             if let Some(delivery) = delivery {
-                (self.0.emit)(delivery);
+                (self.0.emit)(&self.0.id, delivery);
             }
             sent
         };
@@ -313,7 +313,7 @@ impl Registry {
 
     /// Ends every terminal of `window`. An open of it in progress gets no terminal, decided at
     /// this call and not when the future is first polled.
-    pub fn close_window(&self, window: &str) -> BoxFuture<'_, ()> {
+    pub fn close_window(&self, window: &str) -> BoxFuture<'static, ()> {
         let sessions: Vec<_> = {
             let mut state = lock(&self.shared.state);
             for slot in state.slots.values_mut() {
@@ -333,12 +333,22 @@ impl Registry {
     }
 
     /// Ends every terminal. No open succeeds after this call.
-    pub fn close_all(&self) -> BoxFuture<'_, ()> {
+    pub fn close_all(&self) -> BoxFuture<'static, ()> {
         let sessions: Vec<_> = {
             let mut state = lock(&self.shared.state);
             state.closed = true;
             state.open().map(|(_, session)| session.clone()).collect()
         };
+        close_each(sessions, CloseCause::Quit)
+    }
+
+    /// Ends every agent terminal, as a quit that stops all work does.
+    pub fn close_agents(&self) -> BoxFuture<'static, ()> {
+        let sessions: Vec<_> = lock(&self.shared.state)
+            .open()
+            .filter(|(_, session)| session.kind() == Kind::Agent)
+            .map(|(_, session)| session.clone())
+            .collect();
         close_each(sessions, CloseCause::Quit)
     }
 
@@ -420,7 +430,7 @@ impl Registry {
             let delivery = hold.release();
             let last = delivery.as_ref().is_some_and(|sent| sent.exit.is_some());
             if let Some(delivery) = delivery {
-                (outlet.0.emit)(delivery);
+                (outlet.0.emit)(id, delivery);
             }
             last
         };
@@ -461,7 +471,7 @@ impl Registry {
     }
 }
 
-fn close_each<'a>(sessions: Vec<Arc<Session>>, cause: CloseCause) -> BoxFuture<'a, ()> {
+fn close_each(sessions: Vec<Arc<Session>>, cause: CloseCause) -> BoxFuture<'static, ()> {
     Box::pin(async move {
         join_all(sessions.iter().map(|session| session.close(cause))).await;
     })

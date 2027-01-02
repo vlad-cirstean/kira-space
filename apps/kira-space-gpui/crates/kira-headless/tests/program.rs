@@ -323,6 +323,7 @@ mod cases {
             names,
             [
                 "RustTest.Hold",
+                "agent terminals",
                 "desktop notes",
                 "docker restore",
                 "docker restore kicks",

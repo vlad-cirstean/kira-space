@@ -18,9 +18,8 @@ pub(crate) const LIMIT: Duration = Duration::from_secs(20);
 pub(crate) struct Events(Arc<Mutex<Vec<Delivery>>>);
 
 impl Events {
-    fn emit(&self) -> Emit {
-        let events = self.0.clone();
-        Arc::new(move |delivery| events.lock().unwrap().push(delivery))
+    fn push(&self, delivery: Delivery) {
+        self.0.lock().unwrap().push(delivery);
     }
 
     pub(crate) fn all(&self) -> Vec<Delivery> {
@@ -65,14 +64,14 @@ pub(crate) struct Fixture {
 pub(crate) fn fixture(timings: Timings) -> Fixture {
     let sink: Arc<Mutex<HashMap<String, Events>>> = Arc::default();
     let per_window = sink.clone();
-    let emit: Emit = Arc::new(move |delivery: Delivery| {
+    let emit: Emit = Arc::new(move |_: &str, delivery: Delivery| {
         let events = per_window
             .lock()
             .unwrap()
             .entry(delivery.window.clone())
             .or_default()
             .clone();
-        (events.emit())(delivery);
+        events.push(delivery);
     });
     Fixture {
         registry: Registry::new(emit, timings),
