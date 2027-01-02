@@ -32,6 +32,20 @@ const APP: &str = "Space";
 /// The key of the folder's last good settings.
 const FOLDER: &str = "agent";
 
+/// `Get` and `Save` of one edited folder, over the service's `with_store`.
+macro_rules! get_and_save {
+    ($to:ident, $get:ident => $read:expr, $save:ident) => {
+        $to.method($get, |service: Arc<Self>, ctx, _| async move {
+            service.with_store(&ctx, $read).await
+        });
+        $to.method($save, |service: Arc<Self>, ctx, (args,)| async move {
+            service
+                .with_store(&ctx, move |store| store.save(&args.text, &args.base_hash))
+                .await
+        });
+    };
+}
+
 pub struct Config {
     /// The app's home.
     pub home: PathBuf,
@@ -131,14 +145,20 @@ impl AgentSettingsService {
         // The first read records the last good settings.
         let first = Arc::clone(&store);
         ctx.blocking(move || first.settings()).await?;
-        let changed = Arc::new(Notify::new());
-        let signal = Arc::clone(&changed);
-        let watch = store.watch(move || signal.notify_one());
+        let (changed, signal) = notice();
+        let watch = store.watch(signal);
         let read = move || {
             store.settings();
         };
         follow(ctx, watch, changed, AGENT_SETTINGS_CHANGED, read).await
     }
+}
+
+/// What a watch calls on a change, and what the change then waits on.
+fn notice() -> (Arc<Notify>, impl FnMut() + Send + 'static) {
+    let changed = Arc::new(Notify::new());
+    let signal = Arc::clone(&changed);
+    (changed, move || signal.notify_one())
 }
 
 /// Reads the folder again and tells the windows after each debounced change, until the context
@@ -257,9 +277,8 @@ impl AgentContextService {
             }
         })
         .await?;
-        let changed = Arc::new(Notify::new());
-        let signal = Arc::clone(&changed);
-        let watch = store.watch(move || signal.notify_one());
+        let (changed, signal) = notice();
+        let watch = store.watch(signal);
         let read = move || {
             store.view();
         };
@@ -282,19 +301,10 @@ impl Service for AgentContextService {
     }
 
     fn register(self: Arc<Self>, to: &mut Registry) {
-        to.method(
-            AGENT_CONTEXT_SERVICE_GET,
-            |service: Arc<Self>, ctx, _| async move {
-                service.with_store(&ctx, |store| Ok(store.view())).await
-            },
-        );
-        to.method(
-            AGENT_CONTEXT_SERVICE_SAVE,
-            |service: Arc<Self>, ctx, (args,)| async move {
-                service
-                    .with_store(&ctx, move |store| store.save(&args.text, &args.base_hash))
-                    .await
-            },
+        get_and_save!(
+            to,
+            AGENT_CONTEXT_SERVICE_GET => |store| Ok(store.view()),
+            AGENT_CONTEXT_SERVICE_SAVE
         );
     }
 
@@ -333,17 +343,10 @@ impl Service for AgentSettingsService {
     }
 
     fn register(self: Arc<Self>, to: &mut Registry) {
-        to.method(
-            AGENT_SETTINGS_SERVICE_GET,
-            |service: Arc<Self>, ctx, _| async move { service.with_store(&ctx, |_| Ok(())).await },
-        );
-        to.method(
-            AGENT_SETTINGS_SERVICE_SAVE,
-            |service: Arc<Self>, ctx, (args,)| async move {
-                service
-                    .with_store(&ctx, move |store| store.save(&args.text, &args.base_hash))
-                    .await
-            },
+        get_and_save!(
+            to,
+            AGENT_SETTINGS_SERVICE_GET => |_| Ok(()),
+            AGENT_SETTINGS_SERVICE_SAVE
         );
         to.method(
             AGENT_SETTINGS_SERVICE_SET_SECRET,
