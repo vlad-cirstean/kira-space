@@ -1,7 +1,7 @@
 //! `secret_values`: sealed values by scope, owner and name, and their one reader and writer. The
 //! calls take a connection, so a caller seals inside its own transaction.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use kira_service::ServiceError;
 use kira_svc_store::Connection;
@@ -54,6 +54,23 @@ pub fn names(conn: &Connection, scope: Scope, owner: &str) -> Result<Vec<String>
         .query_map((scope.as_str(), owner), |row| row.get(0))?
         .collect::<Result<_, _>>()?;
     Ok(names)
+}
+
+/// Owner to the names with a saved value.
+pub fn owners(
+    conn: &Connection,
+    scope: Scope,
+) -> Result<HashMap<String, Vec<String>>, ServiceError> {
+    let mut statement = conn.prepare(sql::SECRET_OWNERS)?;
+    let rows = statement.query_map([scope.as_str()], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })?;
+    let mut owners: HashMap<String, Vec<String>> = HashMap::new();
+    for row in rows {
+        let (owner, name) = row?;
+        owners.entry(owner).or_default().push(name);
+    }
+    Ok(owners)
 }
 
 /// A value that does not open is named, and the others are answered.

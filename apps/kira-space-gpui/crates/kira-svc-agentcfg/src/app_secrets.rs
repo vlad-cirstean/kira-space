@@ -68,13 +68,7 @@ fn opened(rows: rows::Opened) -> Opened {
 
 impl SecretStore for AppSecrets {
     fn status(&self) -> Status {
-        match self.secrets.loaded() {
-            Some(cipher) => cipher.status().clone(),
-            None => Status {
-                reason: Some(UNREAD.to_owned()),
-                ..Status::default()
-            },
-        }
+        self.secrets.loaded_status()
     }
 
     fn names(&self) -> Result<Vec<String>, SecretStoreError> {

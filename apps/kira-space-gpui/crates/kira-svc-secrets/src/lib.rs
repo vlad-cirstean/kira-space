@@ -54,6 +54,17 @@ impl Secrets {
         self.0.cipher.get()
     }
 
+    /// The status for a caller that may not wait: unavailable, with why, until the key was read.
+    pub fn loaded_status(&self) -> Status {
+        match self.loaded() {
+            Some(cipher) => cipher.status().clone(),
+            None => Status {
+                reason: Some("the storage key has not been read".to_owned()),
+                ..Status::default()
+            },
+        }
+    }
+
     /// The cipher. It fails only while the key cannot be asked for; a refused key is an answer,
     /// kept for the life of the process.
     ///

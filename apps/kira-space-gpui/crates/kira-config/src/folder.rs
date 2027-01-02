@@ -251,10 +251,16 @@ impl<T: Serialize + DeserializeOwned> Folder<T> {
     }
 
     /// [`watch_dir`] on this folder.
-    pub fn watch(
+    pub fn watch<F: FnMut() + Send + 'static>(
         &self,
-        on_change: impl FnMut() + Send + 'static,
-    ) -> Result<(FolderWatch, impl Future<Output = ()> + Send + 'static), ServiceWatchError> {
+        on_change: F,
+    ) -> Result<
+        (
+            FolderWatch,
+            impl Future<Output = ()> + Send + 'static + use<T, F>,
+        ),
+        ServiceWatchError,
+    > {
         watch_dir(&self.options.dir, &self.options.ext, on_change)
     }
 

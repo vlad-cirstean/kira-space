@@ -16,5 +16,8 @@ pub mod model;
 pub mod params;
 pub mod rows;
 pub mod schema;
+pub mod service;
 pub mod smart;
+mod sql;
+pub mod store;
 pub mod work_dir;

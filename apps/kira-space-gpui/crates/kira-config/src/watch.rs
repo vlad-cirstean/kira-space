@@ -30,11 +30,17 @@ impl FolderWatch {
 
 /// Calls `on_change` once per quiet burst when a `*<ext>` file in `dir` is created, written,
 /// renamed or removed; `dir` may appear later. The caller spawns the returned future.
-pub fn watch_dir(
+pub fn watch_dir<F: FnMut() + Send + 'static>(
     dir: &Path,
     ext: &str,
-    mut on_change: impl FnMut() + Send + 'static,
-) -> Result<(FolderWatch, impl Future<Output = ()> + Send + 'static), ServiceWatchError> {
+    mut on_change: F,
+) -> Result<
+    (
+        FolderWatch,
+        impl Future<Output = ()> + Send + 'static + use<F>,
+    ),
+    ServiceWatchError,
+> {
     // Events carry clean NFC paths; compare against that spelling.
     let dir: PathBuf = dir.components().collect();
     let parent = dir.parent().unwrap_or(&dir).to_path_buf();

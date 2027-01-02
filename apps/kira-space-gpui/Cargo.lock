@@ -5709,12 +5709,16 @@ dependencies = [
  "kira-config",
  "kira-files",
  "kira-messages",
+ "kira-service",
  "kira-svc-agents",
+ "kira-svc-secrets",
+ "kira-svc-store",
  "kira-wire",
  "regex",
  "serde",
  "serde_json",
  "tempfile",
+ "tokio",
  "tracing",
 ]
 

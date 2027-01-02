@@ -157,10 +157,15 @@ impl Loader {
     }
 
     /// Loads the folder, writes `AGENTS.md` and watches the folder. A failure of the docs or of
-    /// the watch is logged, never fatal. The caller runs the returned task.
-    pub fn start(
+    /// the watch is logged, never fatal. The caller runs the returned task. `reload` gets each
+    /// change on the watch's own task, so it moves [`Loader::reload`] to where it may block.
+    pub fn start<R: Fn(Arc<Self>) + Send + 'static>(
         self: &Arc<Self>,
-    ) -> Option<(FolderWatch, impl Future<Output = ()> + Send + 'static)> {
+        reload: R,
+    ) -> Option<(
+        FolderWatch,
+        impl Future<Output = ()> + Send + 'static + use<R>,
+    )> {
         self.reload();
         if let Err(error) = self.folder.write_docs(&self.model) {
             tracing::warn!(scope = "startup", %error, "runs: write AGENTS.md");
@@ -168,7 +173,7 @@ impl Loader {
         let weak: Weak<Self> = Arc::downgrade(self);
         let changed = move || {
             if let Some(loader) = weak.upgrade() {
-                loader.reload();
+                reload(loader);
             }
         };
         match self.folder.watch(changed) {

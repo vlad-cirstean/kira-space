@@ -6,5 +6,6 @@ kira_svc_store::statements! {
         DO UPDATE SET value = excluded.value, updated_ms = excluded.updated_ms";
     SECRET_DELETE = "DELETE FROM secret_values WHERE scope = ?1 AND owner = ?2 AND name = ?3";
     SECRET_NAMES = "SELECT name FROM secret_values WHERE scope = ?1 AND owner = ?2 ORDER BY name";
+    SECRET_OWNERS = "SELECT owner, name FROM secret_values WHERE scope = ?1 ORDER BY owner, name";
     SECRET_VALUES = "SELECT name, value FROM secret_values WHERE scope = ?1 AND owner = ?2";
 }

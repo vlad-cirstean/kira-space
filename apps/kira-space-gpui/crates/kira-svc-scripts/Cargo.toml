@@ -12,11 +12,15 @@ kira-base.workspace = true
 kira-config.workspace = true
 kira-files.workspace = true
 kira-messages.workspace = true
+kira-service.workspace = true
 kira-svc-agents.workspace = true
+kira-svc-secrets.workspace = true
+kira-svc-store.workspace = true
 kira-wire.workspace = true
 regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+tokio.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
