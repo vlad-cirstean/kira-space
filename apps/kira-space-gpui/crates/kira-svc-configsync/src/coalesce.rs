@@ -1,23 +1,23 @@
 //! Runs of one pass that a burst of requests folds into at most two.
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
+use kira_base::sync::lock;
 use kira_service::Ctx;
 
-#[derive(Default)]
-struct Flags {
-    running: bool,
-    queued: bool,
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum State {
+    #[default]
+    Idle,
+    Running,
+    /// Running, with one more pass wanted after this one.
+    Queued,
 }
 
 #[derive(Default)]
-pub(crate) struct Coalesce(Mutex<Flags>);
+pub(crate) struct Coalesce(Mutex<State>);
 
 impl Coalesce {
-    fn flags(&self) -> std::sync::MutexGuard<'_, Flags> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
     /// Never blocks. A request during a pass gives one more pass after it.
     pub(crate) fn request<F>(
         self: &Arc<Self>,
@@ -28,21 +28,21 @@ impl Coalesce {
         F: Future<Output = ()> + Send,
     {
         {
-            let mut flags = self.flags();
-            if flags.running {
-                flags.queued = true;
+            let mut state = lock(&self.0);
+            if *state != State::Idle {
+                *state = State::Queued;
                 return;
             }
-            flags.running = true;
+            *state = State::Running;
         }
         let (this, work) = (self.clone(), ctx.clone());
         ctx.spawn(name, async move {
             loop {
-                this.flags().queued = false;
+                *lock(&this.0) = State::Running;
                 pass(work.clone()).await;
-                let mut flags = this.flags();
-                if !flags.queued || work.is_cancelled() {
-                    flags.running = false;
+                let mut state = lock(&this.0);
+                if *state != State::Queued || work.is_cancelled() {
+                    *state = State::Idle;
                     return Ok(());
                 }
             }
@@ -83,7 +83,7 @@ mod tests {
                 let (passes, release) = (passes.clone(), release.clone());
                 async move {
                     passes.fetch_add(1, Ordering::SeqCst);
-                    let _ = release.acquire().await;
+                    drop(release.acquire().await);
                 }
             });
         };
@@ -95,7 +95,7 @@ mod tests {
             request();
         }
         release.close();
-        settle("the loop ends", || !coalesce.flags().running);
+        settle("the loop ends", || *lock(&coalesce.0) == State::Idle);
         assert_eq!(passes.load(Ordering::SeqCst), 2);
     }
 }

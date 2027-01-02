@@ -130,18 +130,7 @@ impl CustomScriptsService {
             })
             .await?;
         if let Some((watch, run)) = watch {
-            let stopping = ctx.clone();
-            ctx.spawn("runs-watch", async move {
-                let mut run = std::pin::pin!(run);
-                tokio::select! {
-                    () = &mut run => {}
-                    () = stopping.cancelled() => {
-                        watch.stop();
-                        run.await;
-                    }
-                }
-                Ok(())
-            });
+            ctx.spawn_until_cancelled("runs-watch", run, move || watch.stop());
         }
         Ok(())
     }

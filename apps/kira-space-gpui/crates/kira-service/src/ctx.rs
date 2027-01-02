@@ -136,6 +136,28 @@ impl Ctx {
         self.run(name, true, work);
     }
 
+    /// A task that drives `run`, such as a folder watch. A cancel calls `stop`, and `run` then
+    /// ends by itself.
+    pub fn spawn_until_cancelled(
+        &self,
+        name: &'static str,
+        run: impl Future<Output = ()> + Send + 'static,
+        stop: impl FnOnce() + Send + 'static,
+    ) {
+        let ctx = self.clone();
+        self.spawn(name, async move {
+            let mut run = std::pin::pin!(run);
+            tokio::select! {
+                () = &mut run => {}
+                () = ctx.cancelled() => {
+                    stop();
+                    run.await;
+                }
+            }
+            Ok(())
+        });
+    }
+
     fn run(
         &self,
         name: &'static str,

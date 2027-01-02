@@ -1,8 +1,8 @@
 //! A config apply held at one of its file writes, so a test can act while it is under way.
 
 use std::path::Path;
+use std::sync::Mutex;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Mutex, PoisonError};
 
 use kira_assembly::{ConfigWrite, HostWrite};
 use tokio::sync::oneshot;
@@ -40,7 +40,7 @@ impl HeldWrite {
     }
 
     fn armed(&self) -> std::sync::MutexGuard<'_, Option<Armed>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        kira_base::sync::lock(&self.0)
     }
 
     fn due(&self) -> Option<Armed> {

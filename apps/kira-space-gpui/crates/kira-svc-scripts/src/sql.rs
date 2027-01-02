@@ -32,6 +32,6 @@ kira_svc_store::statements! {
 mod tests {
     #[test]
     fn statements_prepare() {
-        kira_svc_store::testkit::check(super::ALL);
+        kira_svc_store::testkit::check(super::ALL).unwrap();
     }
 }

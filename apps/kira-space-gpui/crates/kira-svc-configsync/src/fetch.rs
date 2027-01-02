@@ -3,6 +3,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use kira_base::sync::lock;
 use kira_messages::messages::catalog::backend as catalog;
 use kira_process::run::Env;
 use kira_service::{Ctx, ServiceError, codes};
@@ -11,7 +12,7 @@ use kira_wire::door::ANSWER_WAIT;
 
 use crate::mirror::Failure;
 use crate::schedule::Outcome;
-use crate::service::{ConfigSyncService, lock};
+use crate::service::ConfigSyncService;
 use crate::tree::SharedTree;
 
 const FETCH_TIMEOUT: Duration = Duration::from_secs(2 * 60);

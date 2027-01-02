@@ -192,17 +192,21 @@ impl WindowService {
     /// Shows a window one service owns under its own key, such as a review window. Nothing is
     /// done before the start.
     pub fn open_keyed(&self, key: String) -> BoxFuture<'static, ()> {
+        let record = WindowRecord {
+            key,
+            order: 0,
+            bounds: None,
+        };
+        self.open_started(WindowKind::KEYED, record)
+    }
+
+    /// [`WindowService::open`] for a caller that holds no context of its own.
+    fn open_started(&self, kind: WindowKind, record: WindowRecord) -> BoxFuture<'static, ()> {
         let (ctx, service) = (self.ctx().cloned(), self.me.upgrade());
         Box::pin(async move {
-            let (Some(ctx), Some(service)) = (ctx, service) else {
-                return;
-            };
-            let record = WindowRecord {
-                key,
-                order: 0,
-                bounds: None,
-            };
-            service.open(&ctx, WindowKind::KEYED, record).await;
+            if let (Some(ctx), Some(service)) = (ctx, service) {
+                service.open(&ctx, kind, record).await;
+            }
         })
     }
 
@@ -512,18 +516,12 @@ impl TabWindows for WindowService {
     }
 
     fn open(&self, record: WindowRecord) -> BoxFuture<'static, ()> {
-        let (ctx, service) = (self.ctx().cloned(), self.me.upgrade());
-        Box::pin(async move {
-            let (Some(ctx), Some(service)) = (ctx, service) else {
-                return;
-            };
-            // Bounds are set for a torn-off window only.
-            let kind = match record.bounds {
-                Some(_) => WindowKind::TORN,
-                None => WindowKind::NORMAL,
-            };
-            service.open(&ctx, kind, record).await;
-        })
+        // Bounds are set for a torn-off window only.
+        let kind = match record.bounds {
+            Some(_) => WindowKind::TORN,
+            None => WindowKind::NORMAL,
+        };
+        self.open_started(kind, record)
     }
 
     fn raise(&self, key: String) -> BoxFuture<'static, ()> {

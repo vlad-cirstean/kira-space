@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
@@ -84,7 +84,7 @@ impl TestCalls {
     }
 
     fn holds(&self) -> MutexGuard<'_, HashMap<String, Hold>> {
-        self.holds.lock().unwrap_or_else(PoisonError::into_inner)
+        kira_base::sync::lock(&self.holds)
     }
 
     fn hold_write(&self, n: u64) -> Result<HoldId, ServiceError> {

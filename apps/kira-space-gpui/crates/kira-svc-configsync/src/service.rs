@@ -2,11 +2,12 @@
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 
 use jiff::Timestamp;
 use kira_base::previews::{Previews, token};
+use kira_base::sync::lock;
 use kira_git_porcelain::path::clean_nfc;
 use kira_messages::messages::catalog::backend as catalog;
 use kira_messages::text::backend::SpaceConfigSyncGateLiteralCredentialBody;
@@ -111,10 +112,6 @@ pub struct ConfigSyncService {
     refreshes: Arc<Coalesce>,
     review: tokio::sync::Mutex<String>,
     pub(crate) ctx: OnceLock<Ctx>,
-}
-
-pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 fn refused(kind: ErrorKind, message: kira_messages::message::Message) -> SyncError {

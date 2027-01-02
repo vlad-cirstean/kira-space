@@ -232,18 +232,7 @@ impl LlmPromptsService {
         };
         match watch_dir(&dir, ".json", on_change) {
             Ok((watch, run)) => {
-                let stopping = ctx.clone();
-                ctx.spawn("llmprompts-watch", async move {
-                    let mut run = std::pin::pin!(run);
-                    tokio::select! {
-                        () = &mut run => {}
-                        () = stopping.cancelled() => {
-                            watch.stop();
-                            run.await;
-                        }
-                    }
-                    Ok(())
-                });
+                ctx.spawn_until_cancelled("llmprompts-watch", run, move || watch.stop());
             }
             Err(error) => tracing::warn!(scope = "llmprompts", %error, "watch the overrides"),
         }
