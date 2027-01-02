@@ -21,6 +21,8 @@ pub(crate) struct State {
     pub(crate) logs: BTreeMap<String, Vec<LogChunk>>,
     pub(crate) restore: Vec<String>,
     pub(crate) resume: BTreeMap<String, String>,
+    /// Every append fails while set.
+    pub(crate) refuse_logs: bool,
 }
 
 #[derive(Default)]
@@ -256,6 +258,9 @@ impl RunStore for MemStore {
 
     fn append_logs(&self, run_id: &str, chunks: &[LogChunk]) -> Stored<()> {
         let mut state = self.state();
+        if state.refuse_logs {
+            return Err(StoreError::from("the log is refused"));
+        }
         let lines = state.logs.entry(run_id.to_owned()).or_default();
         lines.extend_from_slice(chunks);
         let excess = lines.len().saturating_sub(KEEP_LOG_LINES);
