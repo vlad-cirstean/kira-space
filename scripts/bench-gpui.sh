@@ -4,7 +4,6 @@
 # Usage: scripts/bench-gpui.sh [subject...]   subjects: the first word of a case below, or `ui` for
 # the specs of apps/kira-space/tests/perf/gpui on a release kira-testhost
 # KIRA_BENCH_OUT keeps the raw lines, KIRA_BENCH_RUNS sets the runs per case (3).
-# Held until P1027: `start --backend <kira-data>`, whose figures need a session window.
 set -eu
 cd "$(git rev-parse --show-toplevel)"
 # Nothing may compile while this measures, and this builds first: one exclusive section.
@@ -21,6 +20,7 @@ exec sh scripts/build-gate.sh batch sh -eu -c '
   export MESA_SHADER_CACHE_DIR="$target/kira-bench-shaders"
 
   wanted=" $* "
+  echo "bench-gpui: held until P1027: start --backend <kira-data>, which needs a session window" >&2
   while read -r subject args; do
     case "$wanted" in
       "  " | *" $subject "*) ;;

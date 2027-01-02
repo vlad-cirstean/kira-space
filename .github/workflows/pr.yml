@@ -213,7 +213,7 @@ jobs:
         with:
           target: dev
           deps-save: "false"
-      # Held until P1027: every spec in apps/kira-space-gpui/specs boots through a session window.
+      # The three steps of the specs are off: every spec boots through a session window.
       - run: sh scripts/ci-apt-install.sh openbox vim less tmux dbus-daemon
         if: false
       # Only its start screen is drawn, with no login and no network (terminal.spec.ts).
@@ -231,7 +231,8 @@ jobs:
       - run: sh scripts/pull-test-images.sh postgres mariadb kafka flow
         if: false
         timeout-minutes: 10
-      - run: bun test ./apps/kira-space-gpui/specs
+      - name: Real-window specs, held until P1027
+        run: bun test ./apps/kira-space-gpui/specs
         if: false
         env:
           TESTCONTAINERS_RYUK_DISABLED: "true"
@@ -260,8 +261,7 @@ jobs:
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: bun run lint:go
         timeout-minutes: 10
-      # Held until P1053: the task board's folder watch and task watch on FSEvents.
-      - name: Go unit tests, darwin-relevant packages only (secrets and datagrip have darwin&&cgo files; fswatch runs both backends; fileservice (FIFO O_NONBLOCK, F_FULLFSYNC, APFS case-insensitive symlinks); configfs runs on FSEvents; the Linux jobs run every other package)
+      - name: Go unit tests, darwin-relevant packages only, task watch on FSEvents held until P1053 (secrets and datagrip have darwin&&cgo files; fswatch runs both backends; fileservice (FIFO O_NONBLOCK, F_FULLFSYNC, APFS case-insensitive symlinks); configfs runs on FSEvents; the Linux jobs run every other package)
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         timeout-minutes: 10
         run: |

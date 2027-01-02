@@ -66,7 +66,7 @@ esac
 # GPUI app: the touched crates and their dependents. A Go type or a schema alone can still leave the
 # generated wire code behind.
 RUST="$(rust_targets "$FILES")"
-# Held until P1027: the real-window specs boot through a session window (`test:gpui:desktop`).
+# The real-window specs (`test:gpui:desktop`) boot through a session window, so they do not run.
 if [ "$(uname)" = Linux ] && { [ -n "$RUST" ] || any "$FILES" '\.go$'; }; then
   echo "phase-check: held until P1027: real-window specs" >&2
 fi

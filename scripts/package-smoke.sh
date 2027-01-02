@@ -1,8 +1,7 @@
 #!/bin/sh
 # package-smoke.sh: starts the staged bundle on a virtual X server with a throwaway home. Passes
 # when the app starts one data program from inside the bundle and neither outlives a terminate.
-# Held until P1027: the app shows a window, and its own Quit ends both processes. Held until P1033:
-# a runner resolves from the bundle. Linux only.
+# The window, Quit and runner checks are held; a run's last lines name their phases. Linux only.
 # Usage: scripts/package-app.sh --stage && scripts/package-smoke.sh [<app>]
 set -eu
 
@@ -78,4 +77,6 @@ while alive "$SHELL_PID" || alive "$BACKEND_PID"; do
   sleep 1
 done
 
+echo "package-smoke.sh: held until P1027: a window shows and Quit ends both processes"
+echo "package-smoke.sh: held until P1033: a runner resolves from the bundle"
 echo "package-smoke.sh: passed, version $VERSION"

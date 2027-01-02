@@ -1,7 +1,7 @@
 // The app itself on a private X display with openbox: `kira-testhost --window` runs `kira-app`'s
 // start with a real `kira-data` on a scratch home. Protocol:
 // `docs/architecture/gpui-testing.md`.
-// Held until P1027: every spec over this stage boots through a session window, so no check runs them.
+// No check runs the specs over this stage yet: each boots through a session window.
 
 import { afterAll, afterEach, beforeAll } from 'bun:test';
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
