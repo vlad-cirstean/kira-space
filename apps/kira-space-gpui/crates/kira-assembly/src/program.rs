@@ -15,6 +15,7 @@ use kira_wire::door::{LifeStart, StoreStatus};
 use kira_wire::door_in::DOOR_LIFE_START;
 use tokio_util::sync::CancellationToken;
 
+use crate::cleanup::Cleanup;
 use crate::texts::{Feed, TextFeed};
 
 /// Starts the data program at `program`, of this `version`, behind a relay that starts it again
@@ -86,15 +87,22 @@ impl Starts {
 pub(crate) struct DataProgram {
     home: String,
     secrets: Arc<Secrets>,
+    cleanup: Cleanup,
     starts: Starts,
     texts: TextFeed,
 }
 
 impl DataProgram {
-    pub(crate) fn new(home: &Path, secrets: Arc<Secrets>, texts: TextFeed) -> Arc<Self> {
+    pub(crate) fn new(
+        home: &Path,
+        secrets: Arc<Secrets>,
+        texts: TextFeed,
+        cleanup: Cleanup,
+    ) -> Arc<Self> {
         Arc::new(Self {
             home: home.to_string_lossy().into_owned(),
             secrets,
+            cleanup,
             starts: Starts::default(),
             texts,
         })
@@ -150,6 +158,12 @@ impl DataProgram {
         match ctx.door(DOOR_LIFE_START, start).await {
             Ok(_) => {
                 feed.follow(&ctx);
+                // Once per run of the program. The next one tries again.
+                if let Err(error) = self.cleanup.run(&ctx).await
+                    && !ctx.is_cancelled()
+                {
+                    tracing::warn!(scope = "program", code = error.code, "clean-up not done");
+                }
                 Ok(())
             }
             // Only the code: the text may quote what was sent.

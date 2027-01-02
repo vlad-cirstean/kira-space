@@ -24,10 +24,12 @@ kira_svc_store::statements! {
     TAB_INSERT = "INSERT INTO tabs \
         (id, connection_id, path, kind, state_json, sort_order, active, workspace_id, window_key) \
         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)";
-    TABS_PRUNE = "DELETE FROM tabs WHERE window_key = ?1 AND id NOT IN (SELECT value FROM json_each(?2))";
+    TABS_PRUNE = "DELETE FROM tabs WHERE window_key = ?1 AND id NOT IN (SELECT value FROM json_each(?2)) RETURNING id";
     TABS_OWNERS = "SELECT id, window_key FROM tabs WHERE id IN (SELECT value FROM json_each(?1))";
     TABS_REMOVE = "DELETE FROM tabs WHERE window_key = ?1 AND id IN (SELECT value FROM json_each(?2))";
     TABS_FORGET = "DELETE FROM tabs WHERE connection_id IN (SELECT value FROM json_each(?1))";
+    TABS_CONNECTIONS = "SELECT DISTINCT connection_id FROM tabs WHERE connection_id IS NOT NULL";
+    TAB_IDS = "SELECT id FROM tabs";
     TABS_NEXT_ORDER = "SELECT COALESCE(MAX(sort_order), -1) + 1 FROM tabs WHERE window_key = ?1";
 }
 

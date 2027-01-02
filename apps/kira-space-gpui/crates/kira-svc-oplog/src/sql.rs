@@ -23,6 +23,7 @@ kira_svc_store::statements! {
     PRUNE_COUNT_CATEGORY = "DELETE FROM op_log WHERE id IN (SELECT id FROM op_log \
         WHERE category = ? ORDER BY started_ms DESC, id DESC LIMIT -1 OFFSET ?)";
     RECONCILE = "UPDATE op_log SET status = 'error', error = ? WHERE status = 'running'";
+    CONNECTIONS = "SELECT DISTINCT connection_id FROM op_log WHERE connection_id IS NOT NULL";
     FORGET_CONNECTIONS = "UPDATE op_log SET connection_id = NULL \
         WHERE connection_id IN (SELECT value FROM json_each(?))";
 }

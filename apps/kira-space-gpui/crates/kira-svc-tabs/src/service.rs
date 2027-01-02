@@ -6,11 +6,31 @@ use kira_service::{Ctx, Registry, Service, ServiceError};
 use kira_svc_store::Db;
 use kira_wire::bridge::{TABS_SERVICE_INBOUND, TABS_SERVICE_LIST, TABS_SERVICE_SAVE, TabInbound};
 use kira_wire::door::Ids;
+use kira_wire::door_in::DOOR_REMOVED_TABS;
 use kira_wire::door_out::DOOR_CONNECTIONS_REMOVED;
 use kira_wire::model::TabRecord;
 
 use crate::inbox::Inbox;
 use crate::tabs;
+
+/// Tells the data program, which keeps history per tab. Best effort and after the commit: what is
+/// lost, its clean-up at start catches.
+fn tell_removed(ctx: &Ctx, ids: Vec<String>) {
+    if ids.is_empty() {
+        return;
+    }
+    let ctx = ctx.detached();
+    ctx.clone().spawn("removed tabs", async move {
+        if let Err(error) = ctx.door(DOOR_REMOVED_TABS, Ids { ids }).await {
+            tracing::warn!(
+                scope = "storage/tabs",
+                code = error.code,
+                "removed tabs not told"
+            );
+        }
+        Ok(())
+    });
+}
 
 pub struct TabsService {
     db: Db,
@@ -54,9 +74,12 @@ impl TabsService {
         records: Vec<TabRecord>,
     ) -> Result<(), ServiceError> {
         window(&key)?;
-        self.db
+        let removed = self
+            .db
             .write(ctx, move |tx| tabs::save(tx, &key, &records))
-            .await
+            .await?;
+        tell_removed(ctx, removed);
+        Ok(())
     }
 }
 

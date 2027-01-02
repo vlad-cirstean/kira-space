@@ -103,8 +103,12 @@ fn ids_json<'a>(tabs: impl Iterator<Item = &'a TabRecord>) -> String {
 }
 
 /// Replaces the tab set of `window`: every record is checked before any write, then upserted by
-/// id and the rows not named are removed. No window erases another's tabs.
-pub fn save(tx: &Transaction<'_>, window: &str, tabs: &[TabRecord]) -> Result<(), ServiceError> {
+/// id and the rows not named are removed. No window erases another's tabs. Gives the removed ids.
+pub fn save(
+    tx: &Transaction<'_>,
+    window: &str,
+    tabs: &[TabRecord],
+) -> Result<Vec<String>, ServiceError> {
     check_window(tx, window)?;
     for (at, tab) in tabs.iter().enumerate() {
         kind::validate(tab)
@@ -117,16 +121,34 @@ pub fn save(tx: &Transaction<'_>, window: &str, tabs: &[TabRecord]) -> Result<()
             return Err(ServiceError::contract(ELSEWHERE));
         }
     }
-    tx.execute(sql::TABS_PRUNE, params![window, ids_json(tabs.iter())])
-        .map_err(|e| internal("sqlb: replace tabs: prune", e))?;
-    Ok(())
+    let prune = |e| internal("sqlb: replace tabs: prune", e);
+    let mut statement = tx.prepare_cached(sql::TABS_PRUNE).map_err(prune)?;
+    let removed = statement
+        .query_map(params![window, ids_json(tabs.iter())], |row| row.get(0))
+        .map_err(prune)?
+        .collect::<Result<_, _>>()
+        .map_err(prune)?;
+    Ok(removed)
+}
+
+fn ids(conn: &Connection, statement: &str) -> Result<Vec<String>, rusqlite::Error> {
+    conn.prepare_cached(statement)?
+        .query_map([], |row| row.get(0))?
+        .collect()
+}
+
+/// The connections that tabs name.
+pub fn connection_ids(conn: &Connection) -> Result<Vec<String>, rusqlite::Error> {
+    ids(conn, sql::TABS_CONNECTIONS)
+}
+
+/// The id of every tab, of every window.
+pub fn tab_ids(conn: &Connection) -> Result<Vec<String>, rusqlite::Error> {
+    ids(conn, sql::TAB_IDS)
 }
 
 /// Drops the tabs of connections that are gone.
-pub(crate) fn forget_connections(
-    tx: &Transaction<'_>,
-    ids: Vec<String>,
-) -> Result<(), ServiceError> {
+pub fn forget_connections(tx: &Transaction<'_>, ids: Vec<String>) -> Result<(), ServiceError> {
     tx.execute(sql::TABS_FORGET, [Json::from(ids).to_string()])?;
     Ok(())
 }
@@ -340,6 +362,19 @@ mod tests {
         home.save("main", &[record("t1")]).unwrap();
         home.save("main", &[]).unwrap();
         assert!(home.ids("main").is_empty());
+    }
+
+    #[test]
+    fn save_gives_what_it_removed_and_a_moved_tab_is_not_among_it() {
+        let mut home = Home::with_two_windows();
+        let tx = home.0.transaction().unwrap();
+        let moves = [TabMove {
+            record: record("t1"),
+            persist: false,
+        }];
+        move_rows(&tx, "main", "other", &moves).unwrap();
+        assert!(save(&tx, "main", &[record("t2")]).unwrap().is_empty());
+        assert_eq!(save(&tx, "main", &[]).unwrap(), ["t2"]);
     }
 
     #[test]

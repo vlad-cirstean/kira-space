@@ -10,6 +10,7 @@ kira-base.workspace = true
 kira-service.workspace = true
 kira-svc-agent-texts.workspace = true
 kira-svc-approvals.workspace = true
+kira-svc-datamove.workspace = true
 kira-svc-docker.workspace = true
 kira-svc-gitcred.workspace = true
 kira-svc-notify.workspace = true

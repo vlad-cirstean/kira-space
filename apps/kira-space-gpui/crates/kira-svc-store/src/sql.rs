@@ -25,5 +25,6 @@ crate::statements! {
     LAST_VALID_RECORD = "INSERT INTO config_last_valid (folder, file, value_json, recorded_at) \
         VALUES (?1, ?2, ?3, ?4) ON CONFLICT (folder, file) \
         DO UPDATE SET value_json = excluded.value_json, recorded_at = excluded.recorded_at";
+    TASK_IDS = "SELECT id FROM ade_tasks";
     LAST_VALID_FORGET = "DELETE FROM config_last_valid WHERE folder = ?1 AND file = ?2";
 }

@@ -2,6 +2,7 @@
 
 #![forbid(unsafe_code)]
 
+mod cleanup;
 pub mod failure;
 mod helper;
 mod home;
@@ -17,6 +18,7 @@ use std::sync::Arc;
 use kira_backend::Backend;
 pub use kira_service::{BuildError, Clock, Doors, Running, Service, SystemClock, Upstream};
 use kira_service::{Config, log};
+use kira_svc_datamove::{BlockMove, Point};
 use kira_svc_docker::DockerService;
 pub use kira_svc_docker::Options as DockerOptions;
 pub use kira_svc_docker::restore::{BootProbe, Timing as DockerTiming, bridge_probe};
@@ -27,6 +29,7 @@ use kira_svc_settings::{Loaded, SettingsService};
 pub use kira_svc_store::{Db, OpenError, ensure_layout, points as upgrade_points};
 use kira_svc_tabs::TabsService;
 
+use crate::cleanup::Cleanup;
 pub use crate::helper::run_helper;
 use crate::home::Home;
 use crate::popups::popups;
@@ -80,12 +83,22 @@ pub struct Opened {
 /// log level holds from here on. `app_version` is the program's own, named in the backup. Blocks;
 /// call it before [`start`], once the home's folders hold the log ([`ensure_layout`]).
 pub fn open(home: &Path, app_version: &str, seams: &Seams) -> Result<Opened, OpenError> {
-    let db = kira_svc_store::open_home(&kira_svc_store::Request {
+    let now = seams.clock.now().timestamp();
+    // The move of the block's rows reports its own two points.
+    let moved = |point| {
+        (seams.upgraded)(match point {
+            Point::Copied => "copy",
+            Point::Compared => "compare",
+        });
+    };
+    let mut mover = BlockMove::new(home, now, &moved);
+    let request = kira_svc_store::Request {
         home,
         app_version,
-        now: seams.clock.now().timestamp(),
+        now,
         upgraded: seams.upgraded.as_ref(),
-    })?;
+    };
+    let db = kira_svc_store::open_home(&request, Some(&mut mover))?;
     let settings = db
         .blocking_read(kira_svc_settings::load)
         .map_err(|error| OpenError::Settings(Box::new(error)))?;
@@ -146,20 +159,24 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     let secrets = Arc::new(Secrets::new(keyring));
     let settings = SettingsService::new(db.clone(), settings, Arc::new(settings::ProgramBlock));
     let popups = popups(&home, &settings, &options.seams.clock);
-    let data_program = options.upstream.is_some().then(|| {
-        let texts = TextFeed::new(popups.texts.clone());
-        DataProgram::new(&home, secrets.clone(), texts)
-    });
-    let held: Arc<dyn Service> = Arc::new(Home::new(db.clone(), secrets));
+    let held: Arc<dyn Service> = Arc::new(Home::new(db.clone(), secrets.clone()));
     let tabs: Arc<dyn Service> = TabsService::new(db.clone());
     let docker: Arc<dyn Service> = DockerService::new(db.clone(), options.seams.docker);
-    let oplog: Arc<dyn Service> = OpLogService::new(
-        db,
+    let log = OpLogService::new(
+        db.clone(),
         options.seams.clock.clone(),
         Arc::new(oplog::Days(settings.clone())),
         Arc::new(oplog::ProgramCancel),
     );
-    let mut services = vec![held, settings, tabs, oplog, docker];
+    let data_program = options.upstream.is_some().then(|| {
+        let cleanup = Cleanup {
+            db,
+            oplog: log.clone(),
+        };
+        let texts = TextFeed::new(popups.texts.clone());
+        DataProgram::new(&home, secrets, texts, cleanup)
+    });
+    let mut services: Vec<Arc<dyn Service>> = vec![held, settings, tabs, log, docker];
     services.extend(popups.services);
     // After what it is answered from, so that its start finds them ready.
     services.extend(data_program.map(|program| program as Arc<dyn Service>));

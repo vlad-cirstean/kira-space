@@ -14,4 +14,4 @@ pub mod windows;
 pub use kind::is_session as is_session_kind;
 pub use moves::validate_move;
 pub use service::TabsService;
-pub use tabs::{TabMove, list, move_rows, save};
+pub use tabs::{TabMove, connection_ids, forget_connections, list, move_rows, save, tab_ids};

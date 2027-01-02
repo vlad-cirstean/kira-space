@@ -147,6 +147,13 @@ pub(crate) fn reconcile(conn: &Connection, message: &str) -> Result<(), ServiceE
     Ok(())
 }
 
+/// The connections that stored rows name.
+pub fn connection_ids(conn: &Connection) -> Result<Vec<String>, rusqlite::Error> {
+    conn.prepare_cached(sql::CONNECTIONS)?
+        .query_map([], |row| row.get(0))?
+        .collect()
+}
+
 pub(crate) fn forget_connections(conn: &Connection, ids: &[String]) -> Result<(), ServiceError> {
     conn.execute(sql::FORGET_CONNECTIONS, [serde_json::to_string(ids)?])?;
     Ok(())

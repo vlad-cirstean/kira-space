@@ -13,6 +13,7 @@ mod open;
 mod sealed;
 mod sql;
 pub mod steps;
+mod tasks;
 pub mod testkit;
 
 pub use db::Db;
@@ -24,3 +25,4 @@ pub use migrate::{Stages, check_version, migrate, migrate_staged};
 pub use open::{connect, stored_version};
 pub use rusqlite::{Connection, Transaction};
 pub use sealed::holds_sealed;
+pub use tasks::task_ids;

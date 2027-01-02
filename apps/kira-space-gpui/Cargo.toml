@@ -50,6 +50,7 @@ kira-runner-client = { path = "crates/kira-runner-client" }
 kira-runner-daemon = { path = "crates/kira-runner-daemon" }
 kira-runner-journal = { path = "crates/kira-runner-journal" }
 kira-service = { path = "crates/kira-service" }
+kira-svc-datamove = { path = "crates/kira-svc-datamove" }
 kira-svc-githost = { path = "crates/kira-svc-githost" }
 kira-svc-gitcred = { path = "crates/kira-svc-gitcred" }
 kira-svc-gitclient = { path = "crates/kira-svc-gitclient" }
