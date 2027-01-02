@@ -14,6 +14,7 @@ use kira_backend::relay::RESTARTED;
 use kira_backend::testkit::{TestResult, eventually};
 use kira_wire::door::{Ids, LiveConnections, LiveRefs};
 use kira_wire::door_in::{DOOR_LIFE_RECONCILE, DOOR_LIFE_START, DOOR_REMOVED_TABS};
+use kira_wire::hostcall::{WindowEvent, WindowState};
 use kira_wire::model::TabRecord;
 use kira_wire::{Empty, Json, METHODS, Method};
 
@@ -25,7 +26,7 @@ fn door<A, R>(method: Method<A, R>) -> Method<[A; 1], R> {
 }
 
 const ROWS: &str = "
-INSERT INTO windows (key, sort_order) VALUES ('w', 0);
+INSERT INTO windows (key, sort_order) VALUES ('w', 0), ('w2', 1);
 INSERT INTO tabs (id, window_key, connection_id, sort_order, active, kind, path, state_json)
   VALUES ('lost', 'w', 'gone', 0, 0, 'data', 'database:app', '{}'),
          ('stays', 'w', 'kept', 1, 0, 'data', 'database:app', '{}');
@@ -69,6 +70,15 @@ fn wait_logged(line: &str, before: usize) -> TestResult {
 /// A home with [`ROWS`], changed by `prepare`, started against a program that answers
 /// `Reconcile` with `known`.
 fn run(known: Option<&'static str>, prepare: fn(&Path) -> TestResult) -> TestResult<Run> {
+    run_as(known, prepare, false)
+}
+
+/// [`run`] as the backend that takes over from one that ended, the app's windows still open.
+fn run_as(
+    known: Option<&'static str>,
+    prepare: fn(&Path) -> TestResult,
+    restarted: bool,
+) -> TestResult<Run> {
     log()?;
     assert!(METHODS.contains(&"TabsService.Save"));
     let home = tempfile::tempdir()?;
@@ -108,6 +118,7 @@ fn run(known: Option<&'static str>, prepare: fn(&Path) -> TestResult) -> TestRes
     let backend = start(Options {
         upstream: Some(Upstream::new(program.clone())),
         seams,
+        restarted,
         ..Options::new(opened)
     })?;
     Ok(Run {
@@ -238,6 +249,43 @@ fn a_restarted_program_is_not_cleaned_up_after_again() -> TestResult {
     run.program.publish(RESTARTED, &())?;
     wait_logged(LEFT, before)?;
     assert!(run.asked.try_recv().is_err());
+    run.backend.shutdown();
+    Ok(())
+}
+
+#[test]
+fn a_backend_that_took_over_open_windows_does_not_clean_up() -> TestResult {
+    const LEFT: &str = "clean-up left to the next launch";
+    let before = logged(LEFT)?;
+    let run = run_as(Some("kept"), unchanged, true)?;
+    assert_untouched(run, LEFT, before)
+}
+
+#[test]
+fn a_closed_window_tells_of_its_tabs_but_not_of_private_ones() -> TestResult {
+    let run = cleaned()?;
+    let tab = |id: &str| TabRecord {
+        id: id.to_owned(),
+        path: "database:app".to_owned(),
+        kind: "data".to_owned(),
+        state: serde_json::json!({}),
+        ..TabRecord::default()
+    };
+    let both = serde_json::to_value([tab("stays"), tab("next")])?;
+    save(&run, both, serde_json::json!([]))?;
+    // Named private where it has no row to prune: its row in `w` stands for one a failed save
+    // left behind.
+    let args = serde_json::json!([{ "windowKey": "w2", "tabs": [], "privateIds": ["stays"] }]);
+    run.backend
+        .call_raw("TabsService.Save", args)
+        .wait_blocking()?;
+    run.backend.report_window(WindowState {
+        event: WindowEvent::CLOSED,
+        key: "w".to_owned(),
+        bounds: None,
+        accelerator: String::new(),
+    });
+    assert_eq!(run.removed.recv_timeout(WAIT)?.ids, ["next"]);
     run.backend.shutdown();
     Ok(())
 }

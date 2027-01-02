@@ -58,13 +58,13 @@ package `door`.
 ## Links across the two files
 
 - A removed connection, tab or task reaches the other side as a message, sent after the commit and never awaited by the
-  save: `DoorConnections.Removed` to the core, `DoorRemoved.Tabs` (after a tab save) and `.Tasks` to the block. Nothing in
-  the Rust backend deletes a task or a window yet, so only the clean-up covers those.
+  save: `DoorConnections.Removed` to the core, `DoorRemoved.Tabs` (after a tab save or a window delete) and `.Tasks` to
+  the block. Nothing in the Rust backend deletes a task yet, so only the clean-up covers those.
 - A tab kept out of storage (private) loses its row but is not closed: `TabsService.Save` names it (`privateIds`), and
-  nothing tells the block.
+  nothing tells the block, a window delete included.
 - A lost message is caught by the clean-up of the next launch: after the first Start of a run the core sends
-  `DoorLife.Reconcile` with its live ids, the answer names the live connections. Never after a restart of the program,
-  when a tab whose save failed may be open without a row. Not in a run that found `data.db` missing either: its
+  `DoorLife.Reconcile` with its live ids, the answer names the live connections. Never after a restart of the program
+  or of a backend whose windows stayed open, when a tab whose save failed may be open without a row. Not in a run that found `data.db` missing either: its
   connections are unknown, not gone. Each side drops only ids it listed before the other side was asked: the block
   lists its tab and task ids in Start.
 
