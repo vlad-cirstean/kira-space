@@ -106,6 +106,17 @@ fn describe(provider: &dyn Provider) -> Info {
     }
 }
 
+/// A shared call's answer, or this caller leaving it.
+async fn waited<T>(
+    cancel: &CancellationToken,
+    listing: impl Future<Output = Result<T, ServiceError>>,
+) -> Result<T, AgentError> {
+    tokio::select! {
+        answer = listing => answer.map_err(|error| AgentError::failed(error.message)),
+        () = cancel.cancelled() => Err(AgentError::failed("cancelled")),
+    }
+}
+
 impl AgentsService {
     pub fn new(config: Config) -> Self {
         let lookup = Arc::new(Lookup::new(Arc::clone(&config.environ), config.shell));
@@ -187,10 +198,7 @@ impl AgentsService {
                 listed.map_err(refused)
             }
         });
-        tokio::select! {
-            listed = listing => listed.map_err(|error| AgentError::failed(error.message)),
-            () = cancel.cancelled() => Err(AgentError::failed("cancelled")),
-        }
+        waited(cancel, listing).await
     }
 
     /// A list that answers whether `want` exist, reused longer than
@@ -244,10 +252,7 @@ impl AgentsService {
                 }
             },
         );
-        tokio::select! {
-            listed = listing => listed.map_err(|error| AgentError::failed(error.message)),
-            () = cancel.cancelled() => Err(AgentError::failed("cancelled")),
-        }
+        waited(cancel, listing).await
     }
 
     async fn list(&self, ctx: &Ctx) -> Result<Vec<Entry>, ServiceError> {
