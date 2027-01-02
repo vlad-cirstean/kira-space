@@ -5434,8 +5434,12 @@ dependencies = [
  "kira-base",
  "kira-files",
  "kira-git-porcelain",
+ "kira-service",
  "kira-svc-gitclient",
  "kira-wire",
+ "tempfile",
+ "tokio",
+ "tokio-util",
  "tracing",
 ]
 

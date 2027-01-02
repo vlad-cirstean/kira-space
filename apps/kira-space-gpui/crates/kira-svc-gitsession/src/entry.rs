@@ -1,0 +1,250 @@
+//! One open repository, shared by all who hold it.
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
+
+use kira_base::sync::lock;
+use kira_service::Ctx;
+use kira_svc_gitclient::catfile::Session;
+use kira_svc_gitclient::{Call, Repo, Signal, resolve_head};
+use kira_wire::gitclient::HeadState;
+use tokio::sync::mpsc;
+use tokio_util::sync::CancellationToken;
+
+use crate::error::GitError;
+use crate::extension::{Attached, EntryExtension};
+use crate::subscriber::{ChangeKind, Subscriber};
+
+#[derive(Default)]
+struct Subscribers {
+    next: u64,
+    live: HashMap<u64, Arc<Subscriber>>,
+}
+
+struct Head {
+    state: HeadState,
+    stale: bool,
+}
+
+pub struct RepoEntry {
+    pub repo: Repo,
+    ctx: Ctx,
+    /// Cancelled first in teardown: work that outlives its caller ends with it.
+    life: CancellationToken,
+    torn: AtomicBool,
+    /// Bumped with every cache drop; a reader stores only what it read in the same generation.
+    generation: AtomicU64,
+    head: Mutex<Head>,
+    subscribers: Mutex<Subscribers>,
+    cat_file: Mutex<Option<Arc<Session>>>,
+    attached: OnceLock<Vec<Box<dyn Attached>>>,
+    /// Cancelled once the watcher and its reader are gone.
+    watch_done: CancellationToken,
+}
+
+/// Unsubscribes when dropped.
+pub struct Subscription {
+    entry: Weak<RepoEntry>,
+    id: u64,
+}
+
+impl Drop for Subscription {
+    fn drop(&mut self) {
+        let Some(entry) = self.entry.upgrade() else {
+            return;
+        };
+        let removed = lock(&entry.subscribers).live.remove(&self.id);
+        if let Some(subscriber) = removed {
+            subscriber.close();
+        }
+    }
+}
+
+impl RepoEntry {
+    pub(crate) fn start(
+        ctx: &Ctx,
+        repo: Repo,
+        signals: mpsc::Receiver<Signal>,
+        watch: impl Future<Output = ()> + Send + 'static,
+        extensions: &[Arc<dyn EntryExtension>],
+    ) -> Arc<Self> {
+        let (ctx, life) = ctx.detached().cancellable();
+        let head = Head {
+            state: repo.identity.summary.head.clone(),
+            stale: false,
+        };
+        let entry = Arc::new(Self {
+            repo,
+            ctx,
+            life,
+            torn: AtomicBool::new(false),
+            generation: AtomicU64::new(0),
+            head: Mutex::new(head),
+            subscribers: Mutex::default(),
+            cat_file: Mutex::default(),
+            attached: OnceLock::new(),
+            watch_done: CancellationToken::new(),
+        });
+        let attached = extensions.iter().map(|one| one.attach(&entry)).collect();
+        // Set before the reader starts, so no signal passes an extension by.
+        entry.attached.get_or_init(|| attached);
+        entry.follow(signals, watch);
+        entry
+    }
+
+    fn follow(
+        self: &Arc<Self>,
+        mut signals: mpsc::Receiver<Signal>,
+        watch: impl Future<Output = ()> + Send + 'static,
+    ) {
+        let entry = Arc::downgrade(self);
+        let life = self.life.clone();
+        let done = self.watch_done.clone().drop_guard();
+        let read = async move {
+            loop {
+                let signal = tokio::select! {
+                    () = life.cancelled() => break,
+                    signal = signals.recv() => signal,
+                };
+                let (Some(signal), Some(entry)) = (signal, entry.upgrade()) else {
+                    break;
+                };
+                entry.note(signal);
+            }
+            // The watch ends once the receiver is gone.
+            drop(signals);
+        };
+        self.ctx.spawn("git watch", async move {
+            let _done = done;
+            tokio::join!(read, watch);
+            Ok(())
+        });
+    }
+
+    /// The folder git runs in: the worktree, or the git folder of a bare repository.
+    pub fn dir(&self) -> &PathBuf {
+        let identity = &self.repo.identity;
+        identity.root.as_ref().unwrap_or(&identity.git_dir)
+    }
+
+    pub fn generation(&self) -> u64 {
+        self.generation.load(Ordering::SeqCst)
+    }
+
+    pub fn is_torn_down(&self) -> bool {
+        self.torn.load(Ordering::SeqCst)
+    }
+
+    fn note(&self, signal: Signal) {
+        let kind = match signal {
+            Signal::RefsChanged => ChangeKind::Refs,
+            Signal::WorktreeChanged => ChangeKind::Worktree,
+        };
+        if kind == ChangeKind::Refs {
+            // Dropped before anyone hears of it, so a client that asks again reads nothing old.
+            self.generation.fetch_add(1, Ordering::SeqCst);
+            lock(&self.head).stale = true;
+            for attached in self.attached.get().into_iter().flatten() {
+                attached.refs_changed();
+            }
+        }
+        self.publish(kind);
+    }
+
+    fn publish(&self, kind: ChangeKind) {
+        for subscriber in lock(&self.subscribers).live.values() {
+            subscriber.note(kind);
+        }
+    }
+
+    pub fn signal_change_requests(&self) {
+        self.publish(ChangeKind::ChangeRequests);
+    }
+
+    /// `deliver` hears of every later change until the subscription is dropped. After a teardown it
+    /// hears nothing.
+    pub fn subscribe(
+        self: &Arc<Self>,
+        deliver: impl Fn(ChangeKind) + Send + Sync + 'static,
+    ) -> Subscription {
+        let mut subscribers = lock(&self.subscribers);
+        subscribers.next += 1;
+        let id = subscribers.next;
+        // Checked under the lock that teardown drains the map under.
+        if !self.is_torn_down() {
+            let subscriber = Subscriber::start(&self.ctx, self.life.child_token(), deliver);
+            subscribers.live.insert(id, subscriber);
+        }
+        Subscription {
+            entry: Arc::downgrade(self),
+            id,
+        }
+    }
+
+    /// The live head, read again only after the refs changed.
+    pub async fn head(&self, call: &Call) -> Result<HeadState, GitError> {
+        {
+            let head = lock(&self.head);
+            if !head.stale {
+                return Ok(head.state.clone());
+            }
+        }
+        let generation = self.generation();
+        let permit = self.repo.read(&call.ctx).await.map_err(|cancelled| {
+            GitError::new(kira_wire::codes::GIT_CANCELLED, cancelled.to_string())
+        })?;
+        let runner = self.repo.runner();
+        let state = resolve_head(call, runner.as_ref(), &self.repo.git(), self.dir()).await?;
+        drop(permit);
+        if self.generation() == generation {
+            let mut head = lock(&self.head);
+            head.state = state.clone();
+            head.stale = false;
+        }
+        Ok(state)
+    }
+
+    /// The `cat-file` pair, started on first use. It is refused after a teardown, which would
+    /// otherwise leave a pair that nothing closes.
+    pub fn cat_file(&self) -> Result<Arc<Session>, GitError> {
+        let mut slot = lock(&self.cat_file);
+        if self.is_torn_down() {
+            return Err(GitError::torn_down());
+        }
+        let session = slot.get_or_insert_with(|| {
+            Arc::new(Session::new(
+                &self.ctx,
+                self.repo.runner(),
+                self.repo.git().to_path_buf(),
+                self.dir().clone(),
+                0,
+            ))
+        });
+        Ok(session.clone())
+    }
+
+    /// Forgets the pair; the caller closes it outside every lock. It starts again on next use.
+    pub(crate) fn detach_cat_file(&self) -> Option<Arc<Session>> {
+        lock(&self.cat_file).take()
+    }
+
+    pub(crate) async fn teardown(&self) {
+        if self.torn.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        self.life.cancel();
+        for attached in self.attached.get().into_iter().flatten() {
+            attached.stop().await;
+        }
+        self.watch_done.cancelled().await;
+        if let Some(session) = self.detach_cat_file() {
+            session.close().await;
+        }
+        let subscribers = std::mem::take(&mut lock(&self.subscribers).live);
+        for subscriber in subscribers.into_values() {
+            subscriber.close();
+        }
+    }
+}
