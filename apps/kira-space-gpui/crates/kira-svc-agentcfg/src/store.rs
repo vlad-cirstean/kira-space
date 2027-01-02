@@ -16,6 +16,7 @@ use kira_files::{Kind, Service};
 use kira_messages::text::backend::CoreConfigTextTooLargeBody;
 use kira_process::run::Env;
 use kira_process::user_env::{ProbeError, probe_env};
+use kira_svc_agents::provider::AgentSettings;
 use kira_svc_agents::registry::Registry;
 use regex::Regex;
 use serde::Serialize;
@@ -103,6 +104,8 @@ pub(crate) fn folder<T: Serialize + DeserializeOwned>(
 
 pub struct Store {
     pub(crate) folder: Folder<Settings>,
+    /// The folder's decode, for a text not yet saved.
+    decode: Arc<dyn Decode<Settings>>,
     pub(crate) doc_model: DocModel,
     pub(crate) providers: Arc<Registry>,
     /// The provider ids with a settings section, in registration order.
@@ -133,16 +136,19 @@ impl Store {
             }
             Decode::decode(&schema, file, text)
         };
+        let decode: Arc<dyn Decode<Settings>> = Arc::new(decode);
+        let saved = Arc::clone(&decode);
         let folder = folder(
             options.dir,
             ".yaml",
             name,
-            decode,
+            move |file: &str, text: &[u8]| saved.decode(file, text),
             options.projection,
             options.clock,
         );
         Ok(Self {
             folder,
+            decode,
             doc_model,
             providers: options.providers,
             sections,
@@ -160,6 +166,18 @@ impl Store {
     /// The file's settings, or the last good ones while it is invalid.
     pub fn settings(&self) -> Option<Settings> {
         self.folder.get(FILE)?.value
+    }
+
+    /// What is wrong with `text` as the file, without saving it.
+    pub fn check(&self, text: &str) -> Result<(), Problem> {
+        self.decode.decode(FILE, text.as_bytes()).map(|_| ())
+    }
+
+    /// The settings as one provider's input, references as typed; `None` without settings.
+    pub fn for_provider(&self, id: &str) -> Result<Option<AgentSettings>, SettingsError> {
+        self.settings()
+            .map(|settings| settings.as_typed(id))
+            .transpose()
     }
 
     /// Writes `text` as the file. A file changed since `base_hash` (empty for none) is refused.

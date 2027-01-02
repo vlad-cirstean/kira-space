@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 mod build;
+pub use build::{event_kind, neutral_event};
 pub mod context;
 pub mod docs;
 pub mod error;

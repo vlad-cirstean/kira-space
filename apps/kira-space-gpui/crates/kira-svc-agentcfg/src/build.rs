@@ -7,6 +7,7 @@ use kira_svc_agents::provider::{AgentSettings, UserHook};
 use kira_wire::harness::EventKind;
 use serde_json::Value;
 
+use crate::error::SettingsError;
 use crate::model::{ServerDef, Settings};
 
 /// The seconds of a hook that names none.
@@ -15,18 +16,31 @@ const HOOK_TIMEOUT: i64 = 60;
 /// A reference-resolving text function; its error never holds a secret value.
 pub(crate) type Resolve<'a> = &'a dyn Fn(&str) -> Result<String, String>;
 
-/// The event of a neutral hook name, as the schema lists them.
-fn event_kind(neutral: &str) -> EventKind {
-    match neutral {
-        "session_start" => EventKind::SESSION_START,
-        "session_end" => EventKind::SESSION_END,
-        "prompt" => EventKind::USER_PROMPT_SUBMIT,
-        "tool_start" => EventKind::PRE_TOOL_USE,
-        "tool_end" => EventKind::POST_TOOL_USE,
-        "notification" => EventKind::NOTIFICATION,
-        "turn_end" => EventKind::STOP,
-        _ => EventKind::default(),
-    }
+/// The neutral hook names, as the schema lists them.
+const HOOK_EVENTS: [(&str, EventKind); 7] = [
+    ("session_start", EventKind::SESSION_START),
+    ("session_end", EventKind::SESSION_END),
+    ("prompt", EventKind::USER_PROMPT_SUBMIT),
+    ("tool_start", EventKind::PRE_TOOL_USE),
+    ("tool_end", EventKind::POST_TOOL_USE),
+    ("notification", EventKind::NOTIFICATION),
+    ("turn_end", EventKind::STOP),
+];
+
+/// The event of a neutral hook name; the empty kind for any other text.
+pub fn event_kind(neutral: &str) -> EventKind {
+    HOOK_EVENTS
+        .iter()
+        .find(|(name, _)| *name == neutral)
+        .map_or_else(EventKind::default, |(_, kind)| kind.clone())
+}
+
+/// The neutral hook name of an event, `None` for one a user hook cannot name.
+pub fn neutral_event(kind: &EventKind) -> Option<&'static str> {
+    HOOK_EVENTS
+        .iter()
+        .find(|(_, event)| event == kind)
+        .map(|(name, _)| *name)
 }
 
 /// The `skip_hooks` of a provider section.
@@ -80,6 +94,12 @@ fn server(name: &str, def: &ServerDef, resolve: Resolve<'_>) -> Result<McpServer
 }
 
 impl Settings {
+    /// [`Self::agent_settings`] with every reference left as written.
+    pub(crate) fn as_typed(&self, provider: &str) -> Result<AgentSettings, SettingsError> {
+        self.agent_settings(provider, &|text| Ok(text.to_owned()))
+            .map_err(SettingsError::Failed)
+    }
+
     /// `provider`'s input with env and server fields resolved; disabled servers and skipped hooks
     /// drop out. `hermetic` is the caller's to set.
     pub(crate) fn agent_settings(

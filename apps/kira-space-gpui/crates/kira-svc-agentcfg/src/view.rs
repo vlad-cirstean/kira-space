@@ -120,9 +120,7 @@ fn provider_view(
     let Some(settings) = settings else {
         return Ok(view);
     };
-    let input = settings
-        .agent_settings(provider.id(), &|text| Ok(text.to_owned()))
-        .map_err(SettingsError::Failed)?;
+    let input = settings.as_typed(provider.id())?;
     let config = host
         .render_settings(&input, LaunchKind::Interactive)
         .map_err(SettingsError::failed)?;
