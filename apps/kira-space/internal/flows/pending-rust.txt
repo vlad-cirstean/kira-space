@@ -291,69 +291,46 @@ adeflow.TestWorktreePrepareRetry: P1053 needs the task board
 adeflow.TestWorktreePrepareReviewTask: P1053 needs the task board
 adeflow.TestWorktreePrepareVerdicts: P1053 needs the task board
 agentflow.TestInfoNamesTheProvider: P1047 needs agent sessions
-apiflow.TestActiveEnvironmentResolvesBase: P1027 no window opens, so no app boots
-apiflow.TestApiAgentAccess: P1027 no window opens, so no app boots
-apiflow.TestApiAgentsDocCoversSchemas: P1027 no window opens, so no app boots
-apiflow.TestApiConfigFiles: P1027 no window opens, so no app boots
-apiflow.TestApiLifecycle: P1027 no window opens, so no app boots
-apiflow.TestApiOrder: P1027 no window opens, so no app boots
-apiflow.TestApiVariablesForm: P1027 no window opens, so no app boots
-apiflow.TestApiVariablesMatrix: P1027 no window opens, so no app boots
-apiflow.TestDynamicValues: P1027 no window opens, so no app boots
-apiflow.TestEnvironmentFiles: P1027 no window opens, so no app boots
-apiflow.TestExportCollectionDialogAndReveal: P1027 no window opens, so no app boots
-apiflow.TestGrpcItemSaveAndRestart: P1027 no window opens, so no app boots
-apiflow.TestHandEditedCollectionWithBadEntry: P1027 no window opens, so no app boots
-apiflow.TestHistoryClear: P1027 no window opens, so no app boots
-apiflow.TestIncognitoLeavesNoTrace: P1027 no window opens, so no app boots
-apiflow.TestMoveSelectionAcrossCollectionFiles: P1027 no window opens, so no app boots
-apiflow.TestPostmanImportCollectionAndEnvironment: P1027 no window opens, so no app boots
-apiflow.TestPostmanImportSendExport: P1027 no window opens, so no app boots
-apiflow.TestReimportKeepsLocalEdits: P1027 no window opens, so no app boots
-apiflow.TestRestartKeepsApiState: P1027 no window opens, so no app boots
-apiflow.TestSavedGrpcRequestTwoWindows: P1027 no window opens, so no app boots
-apiflow.TestSavedRequestHistory: P1027 no window opens, so no app boots
-apiflow.TestSavedRequestTwoWindows: P1027 no window opens, so no app boots
-apiflow.TestTabCloseSaveOrDiscard: P1027 no window opens, so no app boots
-apiflow.TestTreeRowURLStaysATemplate: P1027 no window opens, so no app boots
-apiflow.TestVariableHistoryAndRevert: P1027 no window opens, so no app boots
-apiflow.TestVariablePrecedence: P1027 no window opens, so no app boots
-apiflow.TestVariablesTwoWindows: P1027 no window opens, so no app boots
-appflow.TestAboutGitHubLink: P1027 no window opens, so no app boots
-appflow.TestAdapterFailureKeepsDriverText: P1027 no window opens, so no app boots
-appflow.TestAppInfo: P1027 no window opens, so no app boots
-appflow.TestAppMetricsCountsAgents: P1027 no window opens, so no app boots
-appflow.TestCheckForUpdatesRefusedInDevBuild: P1027 no window opens, so no app boots
-appflow.TestCliTools: P1027 no window opens, so no app boots
-appflow.TestDataGripScan: P1027 no window opens, so no app boots
-appflow.TestDateFormatReachesGit: P1027 no window opens, so no app boots
-appflow.TestDeletedSavedQueryIsNotFound: P1027 no window opens, so no app boots
-appflow.TestFileHandlersSetAndRestore: P1027 no window opens, so no app boots
-appflow.TestFileHandlersSharedTypeRestoresFromSibling: P1027 no window opens, so no app boots
-appflow.TestFileHandlersStaleRowReplacedWhenFinderChangedHandler: P1027 no window opens, so no app boots
-appflow.TestFileHandlersUnsupportedByDefault: P1027 no window opens, so no app boots
-appflow.TestGitPathSettingEverywhere: P1027 no window opens, so no app boots
-appflow.TestKeepAwakeManualAndAgents: P1027 no window opens, so no app boots
-appflow.TestLayoutAdePanelWidth: P1027 no window opens, so no app boots
-appflow.TestLayoutAdeSide: P1027 no window opens, so no app boots
-appflow.TestLayoutCellEditorHeight: P1027 no window opens, so no app boots
-appflow.TestLayoutPanelSizesPerModule: P1027 no window opens, so no app boots
-appflow.TestOpenLinks: P1027 no window opens, so no app boots
-appflow.TestOpsEveryGitSpawn: P1027 no window opens, so no app boots
-appflow.TestOpsLogAndCancel: P1027 no window opens, so no app boots
-appflow.TestQuitConfirm: P1027 no window opens, so no app boots
-appflow.TestQuitFlushHandshake: P1027 no window opens, so no app boots
-appflow.TestQuitWithoutLiveWorkAsksNothing: P1027 no window opens, so no app boots
-appflow.TestRelativeSQLitePathRefused: P1027 no window opens, so no app boots
-appflow.TestSettingsCarryDatabaseSections: P1027 no window opens, so no app boots
-appflow.TestSettingsLegacyMemoryKeys: P1027 no window opens, so no app boots
-appflow.TestTabsSaveWithoutWindowKeyIsContract: P1027 no window opens, so no app boots
-appflow.TestTerminalLinkOpen: P1027 no window opens, so no app boots
-appflow.TestUnsavedClose: P1027 no window opens, so no app boots
-appflow.TestUpdateCheckFailsClosed: P1027 no window opens, so no app boots
-appflow.TestUpdateRefusedInDevBuild: P1027 no window opens, so no app boots
-appflow.TestUpdateStepsOneMinorAtATime: P1027 no window opens, so no app boots
-appflow.TestWindowScopedState: P1027 no window opens, so no app boots
+apiflow.TestActiveEnvironmentResolvesBase: P1027 needs the Test calls relayed to the data program
+apiflow.TestApiAgentAccess: P1027 needs the Test calls relayed to the data program
+apiflow.TestApiAgentsDocCoversSchemas: P1029 needs the config docs written before the backend serves
+apiflow.TestApiLifecycle: P1027 needs the Test calls relayed to the data program
+apiflow.TestApiOrder: P1027 needs the Test calls relayed to the data program
+apiflow.TestApiVariablesForm: P1027 needs the Test calls relayed to the data program
+apiflow.TestApiVariablesMatrix: P1027 needs the Test calls relayed to the data program
+apiflow.TestDynamicValues: P1027 needs the Test calls relayed to the data program
+apiflow.TestEnvironmentFiles: P1027 needs the Test calls relayed to the data program
+apiflow.TestExportCollectionDialogAndReveal: P1032 needs the file workspace
+apiflow.TestHandEditedCollectionWithBadEntry: P1027 needs the Test calls relayed to the data program
+apiflow.TestMoveSelectionAcrossCollectionFiles: P1027 needs the Test calls relayed to the data program
+apiflow.TestPostmanImportCollectionAndEnvironment: P1032 needs the file workspace
+apiflow.TestPostmanImportSendExport: P1032 needs the file workspace
+apiflow.TestRestartKeepsApiState: P1027 needs the Test calls relayed to the data program
+apiflow.TestSavedRequestHistory: P1027 needs the Test calls relayed to the data program
+apiflow.TestTreeRowURLStaysATemplate: P1027 needs the Test calls relayed to the data program
+apiflow.TestVariableHistoryAndRevert: P1027 needs the Test calls relayed to the data program
+apiflow.TestVariablePrecedence: P1027 needs the Test calls relayed to the data program
+apiflow.TestVariablesTwoWindows: P1027 needs the Test calls relayed to the data program
+appflow.TestAboutGitHubLink: P1027 needs the app info
+appflow.TestAppInfo: P1027 needs the app info
+appflow.TestAppMetricsCountsAgents: P1047 needs agent sessions
+appflow.TestCheckForUpdatesRefusedInDevBuild: P1027 needs the updater
+appflow.TestCliTools: P1031 needs code hosts
+appflow.TestDateFormatReachesGit: P1038 needs git for the app
+appflow.TestFileHandlersSetAndRestore: P1032 needs file handlers
+appflow.TestFileHandlersSharedTypeRestoresFromSibling: P1032 needs file handlers
+appflow.TestFileHandlersStaleRowReplacedWhenFinderChangedHandler: P1032 needs file handlers
+appflow.TestFileHandlersUnsupportedByDefault: P1032 needs file handlers
+appflow.TestGitPathSettingEverywhere: P1032 needs the file workspace
+appflow.TestKeepAwakeManualAndAgents: P1047 needs agent sessions
+appflow.TestOpenLinks: P1027 needs link opening
+appflow.TestOpsEveryGitSpawn: P1038 needs git for the app
+appflow.TestOpsLogAndCancel: P1038 needs git for the app
+appflow.TestQuitConfirm: P1032 needs the file workspace
+appflow.TestTerminalLinkOpen: P1027 needs link opening
+appflow.TestUpdateCheckFailsClosed: P1027 needs the updater
+appflow.TestUpdateRefusedInDevBuild: P1027 needs the updater
+appflow.TestUpdateStepsOneMinorAtATime: P1027 needs the updater
 captureflow.TestBootRegistersDefaultChord: P1053 needs the task board
 captureflow.TestChangeRequestLinks: P1053 needs the task board
 captureflow.TestChangeRequestUnknownRepo: P1053 needs the task board
@@ -369,7 +346,6 @@ captureflow.TestTodayLandsOnDay: P1053 needs the task board
 captureflow.TestWaylandRequested: P1053 needs the task board
 claudeflow.TestClaudeSettingsUntouched: P1047 needs agent sessions
 claudeflow.TestHermeticClaude: P1047 needs agent sessions
-configflow.TestSecretReferenceResolution: P1027 no window opens, so no app boots
 configsyncflow.TestAgentSettingsReferencesStayText: P1042 needs config sync
 configsyncflow.TestApplyRollsBackOnWriteFailure: P1042 needs config sync
 configsyncflow.TestConfigSync: P1042 needs config sync
@@ -381,285 +357,181 @@ configsyncflow.TestRecoverFinishesCommittedJournal: P1042 needs config sync
 configsyncflow.TestRecoverRollsBackInterruptedApply: P1042 needs config sync
 configsyncflow.TestSameSecondBackupsStayDistinct: P1042 needs config sync
 configsyncflow.TestStalePreviewWritesNothing: P1042 needs config sync
-dbflow.TestConnectionConfigFile: P1027 no window opens, so no app boots
-dbflow.TestConnectionDuplicateKeepsRenamedFileSecret: P1027 no window opens, so no app boots
-dbflow.TestConnectionFileSkyColor: P1027 no window opens, so no app boots
-dbflow.TestConnectionForm: P1027 no window opens, so no app boots
-dbflow.TestConnectionHeldWithoutMasking: P1027 no window opens, so no app boots
-dbflow.TestConnectionLifecycle: P1027 no window opens, so no app boots
-dbflow.TestConnectionOrder: P1027 no window opens, so no app boots
-dbflow.TestConnectionRemovedKindFile: P1027 no window opens, so no app boots
-dbflow.TestConnectionSecrets: P1027 no window opens, so no app boots
-dbflow.TestConsoleDuplicateColumns: P1027 no window opens, so no app boots
-dbflow.TestConsoleExplainPostgres: P1027 no window opens, so no app boots
-dbflow.TestConsoleExplainRefusals: P1027 no window opens, so no app boots
-dbflow.TestConsoleExplainSQLite: P1027 no window opens, so no app boots
-dbflow.TestConsoleLargeResultCapped: P1027 no window opens, so no app boots
-dbflow.TestConsoleMariaDBDelimiter: P1027 no window opens, so no app boots
-dbflow.TestConsoleMariaDBTransactionState: P1027 no window opens, so no app boots
-dbflow.TestConsoleMongo: P1027 no window opens, so no app boots
-dbflow.TestConsoleMySQLDelimiter: P1027 no window opens, so no app boots
-dbflow.TestConsoleMySQLScript: P1027 no window opens, so no app boots
-dbflow.TestConsoleMySQLTransactionEnds: P1027 no window opens, so no app boots
-dbflow.TestConsolePostgresTransactionAndCap: P1027 no window opens, so no app boots
-dbflow.TestConsolePostgresTransactionState: P1027 no window opens, so no app boots
-dbflow.TestConsoleRedis: P1027 no window opens, so no app boots
-dbflow.TestConsoleSQLiteAttachPragmaBusy: P1027 no window opens, so no app boots
-dbflow.TestConsoleSQLiteTransactionState: P1027 no window opens, so no app boots
-dbflow.TestConsoleScriptSQLite: P1027 no window opens, so no app boots
-dbflow.TestConsoleSlowQueryResponsiveAndCancellable: P1027 no window opens, so no app boots
-dbflow.TestDefinitionDDLRecreatesTablePostgres: P1027 no window opens, so no app boots
-dbflow.TestDefinitionDDLRecreatesTableSQLite: P1027 no window opens, so no app boots
-dbflow.TestDocumentEditKeepsTypesAndGuards: P1027 no window opens, so no app boots
-dbflow.TestDocumentProjectionAndLargeDocument: P1027 no window opens, so no app boots
-dbflow.TestDuplicateRotatesIndependently: P1027 no window opens, so no app boots
-dbflow.TestGridCancelCommit: P1027 no window opens, so no app boots
-dbflow.TestGridClipboardBytesContract: P1027 no window opens, so no app boots
-dbflow.TestGridCopyInsertReplayPostgres: P1027 no window opens, so no app boots
-dbflow.TestGridCopyInsertReplaySQLite: P1027 no window opens, so no app boots
-dbflow.TestGridFilterByValue: P1027 no window opens, so no app boots
-dbflow.TestGridGuardTypesPostgres: P1027 no window opens, so no app boots
-dbflow.TestGridLostAck: P1027 no window opens, so no app boots
-dbflow.TestGridMutateChangeSet: P1027 no window opens, so no app boots
-dbflow.TestGridMutatePgKeysetRetry: P1027 no window opens, so no app boots
-dbflow.TestGridMutateSQLiteRowid: P1027 no window opens, so no app boots
-dbflow.TestGridPageTokenFingerprint: P1027 no window opens, so no app boots
-dbflow.TestGridPagingStableUnderSecondClientWrites: P1027 no window opens, so no app boots
-dbflow.TestGridPasteNullAndEmpty: P1027 no window opens, so no app boots
-dbflow.TestGridRapidPageClicksCancelSupersededReads: P1027 no window opens, so no app boots
-dbflow.TestGridReadFlagsClippedCell: P1027 no window opens, so no app boots
-dbflow.TestGridStaleRow: P1027 no window opens, so no app boots
-dbflow.TestKafkaBrowsePagesAFrozenWindowWithoutAGroup: P1027 no window opens, so no app boots
-dbflow.TestKafkaBrowseTombstoneHeadersAndLostPosition: P1027 no window opens, so no app boots
-dbflow.TestKafkaProduceKeepsHeadersKeysAndBodies: P1027 no window opens, so no app boots
-dbflow.TestKafkaProducePartialBatchAndResend: P1027 no window opens, so no app boots
-dbflow.TestKafkaProduceRefusedOnReadOnlyConnection: P1027 no window opens, so no app boots
-dbflow.TestPasteCredentialsSurviveRestart: P1027 no window opens, so no app boots
-dbflow.TestPostgresJourney: P1027 no window opens, so no app boots
-dbflow.TestPostgresUpdateCredentials: P1027 no window opens, so no app boots
-dbflow.TestReadOnlyMongoRefusesEdit: P1027 no window opens, so no app boots
-dbflow.TestReadOnlyRedisRefusesEdit: P1027 no window opens, so no app boots
-dbflow.TestReadOnlySQLiteRefusesWrites: P1027 no window opens, so no app boots
-dbflow.TestRedisEditKeepsTTLAndNeverResurrects: P1027 no window opens, so no app boots
-dbflow.TestRedisKeyTypesReadAndRefuseEdit: P1027 no window opens, so no app boots
-dbflow.TestS3DownloadSafety: P1027 no window opens, so no app boots
-dbflow.TestS3EditKeepsMetadataAndRefusesChangedObject: P1027 no window opens, so no app boots
-dbflow.TestS3EditWarnsWhenACLUnreadable: P1027 no window opens, so no app boots
-dbflow.TestS3UploadKeysAndRefusals: P1027 no window opens, so no app boots
-dbflow.TestSQLiteJourney: P1027 no window opens, so no app boots
-dbflow.TestSQLitePreconnectCountsAsScript: P1027 no window opens, so no app boots
-dbflow.TestSQLitePreconnectDelay: P1027 no window opens, so no app boots
-dbflow.TestSQLitePreconnectOp: P1027 no window opens, so no app boots
-dbflow.TestSQLiteTestPreconnectKilledOnQuit: P1027 no window opens, so no app boots
-dbflow.TestSavedQueryTwoWindows: P1027 no window opens, so no app boots
-dbflow.TestSchemaDDLSetGet: P1027 no window opens, so no app boots
-dbflow.TestSecretsStatusAndReveal: P1027 no window opens, so no app boots
-dbflow.TestSqsDeleteWithAFreshReceipt: P1027 no window opens, so no app boots
-dbflow.TestSqsDuplicateAttributeNameRefusesCompose: P1027 no window opens, so no app boots
-dbflow.TestSqsFifoSendRules: P1027 no window opens, so no app boots
-dbflow.TestSqsPollCountsReceivesAndRefusesStaleDeletes: P1027 no window opens, so no app boots
-dbmcpflow.TestApprovalsAnswerAllMixed: P1027 no window opens, so no app boots
-dbmcpflow.TestApprovalsPerItem: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpApprovalFlow: P1027 no window opens, so no app boots
+dbflow.TestConnectionDuplicateKeepsRenamedFileSecret: P1027 needs the credential check door
+dbflow.TestConnectionForm: P1027 needs the credential check door
+dbflow.TestConnectionSecrets: P1027 needs the credential check door
+dbflow.TestConsoleSlowQueryResponsiveAndCancellable: P1027 needs the Test calls relayed to the data program
+dbflow.TestGridCancelCommit: P1027 needs the Test calls relayed to the data program
+dbflow.TestGridRapidPageClicksCancelSupersededReads: P1027 needs the Test calls relayed to the data program
+dbflow.TestS3DownloadSafety: P1027 needs the Test calls relayed to the data program
+dbflow.TestSQLitePreconnectCountsAsScript: P1027 needs the metrics figures
+dbflow.TestSecretsStatusAndReveal: P1027 needs the credential check door
+dbmcpflow.TestApprovalsAnswerAllMixed: P1035 needs the MCP installer door
+dbmcpflow.TestApprovalsPerItem: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpApprovalFlow: P1035 needs the MCP installer door
 dbmcpflow.TestDbMcpApprovalFocus: P1048 needs script runs
-dbmcpflow.TestDbMcpApprovalRoutes: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseColumnReview: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseCount: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseCountExemption: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseCountPrompt: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseExemption: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseExpensiveQueryPostgres: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseFilters: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseInherit: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseInvalidMasked: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseList: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseMaskedOnly: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowsePaging: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowsePagingUnderInserts: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowsePrompt: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseReview: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseReviewCount: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseReviewSettingsChanged: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseTableBecameView: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseTables: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpBrowseView: P1027 no window opens, so no app boots
+dbmcpflow.TestDbMcpApprovalRoutes: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseColumnReview: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseCount: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseCountExemption: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseCountPrompt: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseExemption: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseExpensiveQueryPostgres: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseFilters: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseInherit: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseInvalidMasked: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseList: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseMaskedOnly: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowsePaging: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowsePagingUnderInserts: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowsePrompt: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseReview: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseReviewCount: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseReviewSettingsChanged: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseTableBecameView: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseTables: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseView: P1035 needs the MCP installer door
 dbmcpflow.TestDbMcpCancelOperation: P1048 needs script runs
-dbmcpflow.TestDbMcpCancelReadLaneOp: P1027 no window opens, so no app boots
+dbmcpflow.TestDbMcpCancelReadLaneOp: P1035 needs the MCP installer door
 dbmcpflow.TestDbMcpCancelScriptRun: P1048 needs script runs
-dbmcpflow.TestDbMcpColumnReview: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpColumnReviewNewColumnWithinFreshness: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpColumnReviewOutsideTableList: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpColumnReviewValidation: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpConfirmAllowedQuery: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpConfirmBrowseAndExplain: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpConfirmHeldResultClean: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpConfirmNeverRelaxes: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpConfirmOnPrompt: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpConfirmScript: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpConnectionExplainThreshold: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpEngineBrowse: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpEngineExpensive: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpEngineKeptParams: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpEngineMasking: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpEngineModes: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpEngineNoExplain: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpEngineQuerySelect: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpEngineThrottle: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpEngineTimeout: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpEngineTimeoutBrowse: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpEngineTimeoutEnforcement: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpExemptionApproved: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpExemptionDenied: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpExemptionMismatch: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpExemptionNeverSkipsGates: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpExemptionUnion: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpExpensiveQueryNoEstimate: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpExpensiveQueryPostgres: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpExplainApproval: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpExposureOffClosesLane: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpKeptParams: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpKeptParamsAllowVerdict: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpKeptParamsExemption: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpKeptParamsGoneWhileWaiting: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpKeptParamsRefusals: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpKeptParamsToolSurface: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpListConnectionsAccess: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpListConnectionsExpensiveQuery: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpListConnectionsStatementTimeout: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpMaskRuleMatchesEveryTable: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpModeGate: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpModeReadOnLane: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpModeRequired: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpModeTightenOnly: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpMongoBrowse: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpOpsCarrySource: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpQuerySelect: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpQuerySelectErrors: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpQuerySelectExemption: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpQuerySelectGoneWhileWaiting: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpQuerySelectKeep: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpQuerySelectKeepOnly: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpQuerySelectKeepOnlyReview: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpQuerySelectReview: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpQuerySelectReviewCaps: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpQuerySelectSchema: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpQuerySelectUnderMaskRule: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpReadLaneLifecycle: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpReadLanePostgres: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpResponsePreview: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpReviewAbandon: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpReviewCaps: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpReviewDeclaredModeDodge: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpReviewOnRequest: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpReviewOnRequestAlreadyOn: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpReviewOnRequestExemption: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpReviewPerConnection: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpReviewPerMode: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpReviewTimeoutAndThrottle: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpReviewWithhold: P1027 no window opens, so no app boots
+dbmcpflow.TestDbMcpColumnReview: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpColumnReviewNewColumnWithinFreshness: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpColumnReviewOutsideTableList: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpColumnReviewValidation: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpConfirmAllowedQuery: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpConfirmBrowseAndExplain: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpConfirmHeldResultClean: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpConfirmNeverRelaxes: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpConfirmOnPrompt: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpConfirmScript: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpConnectionExplainThreshold: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpEngineBrowse: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpEngineExpensive: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpEngineKeptParams: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpEngineMasking: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpEngineModes: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpEngineNoExplain: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpEngineQuerySelect: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpEngineThrottle: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpEngineTimeout: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpEngineTimeoutBrowse: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpEngineTimeoutEnforcement: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpExemptionApproved: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpExemptionDenied: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpExemptionMismatch: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpExemptionNeverSkipsGates: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpExemptionUnion: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpExpensiveQueryNoEstimate: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpExpensiveQueryPostgres: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpExplainApproval: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpExposureOffClosesLane: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpKeptParams: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpKeptParamsAllowVerdict: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpKeptParamsExemption: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpKeptParamsGoneWhileWaiting: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpKeptParamsRefusals: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpKeptParamsToolSurface: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpListConnectionsAccess: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpListConnectionsExpensiveQuery: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpListConnectionsStatementTimeout: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpMaskRuleMatchesEveryTable: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpModeGate: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpModeReadOnLane: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpModeRequired: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpModeTightenOnly: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpMongoBrowse: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpOpsCarrySource: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpQuerySelect: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpQuerySelectErrors: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpQuerySelectExemption: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpQuerySelectGoneWhileWaiting: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpQuerySelectKeep: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpQuerySelectKeepOnly: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpQuerySelectKeepOnlyReview: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpQuerySelectReview: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpQuerySelectReviewCaps: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpQuerySelectSchema: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpQuerySelectUnderMaskRule: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpReadLaneLifecycle: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpReadLanePostgres: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpResponsePreview: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpReviewAbandon: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpReviewCaps: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpReviewDeclaredModeDodge: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpReviewOnRequest: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpReviewOnRequestAlreadyOn: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpReviewOnRequestExemption: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpReviewPerConnection: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpReviewPerMode: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpReviewTimeoutAndThrottle: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpReviewWithhold: P1035 needs the MCP installer door
 dbmcpflow.TestDbMcpScriptApproval: P1048 needs script runs
 dbmcpflow.TestDbMcpScriptEnvironmentApproval: P1048 needs script runs
 dbmcpflow.TestDbMcpScriptLogPaging: P1048 needs script runs
 dbmcpflow.TestDbMcpScriptLongRunning: P1048 needs script runs
 dbmcpflow.TestDbMcpScriptRunAndLogs: P1048 needs script runs
-dbmcpflow.TestDbMcpStatementTimeoutExemption: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpStatementTimeoutOff: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpStatementTimeoutQueueNotCounted: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpStatementTimeoutRefuses: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpStatementTimeoutWrite: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpSurvivesRestart: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpTableAllowList: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpTableAllowListBypassAttempts: P1027 no window opens, so no app boots
-dbmcpflow.TestDbMcpUnreachableRaisesNoApproval: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EApprovalsSessions: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EConcurrency: P1027 no window opens, so no app boots
-dbmcpflow.TestE2ECrossMcp: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EDbParams: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EDbSelectChain: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EDbSelectChainExemption: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EDenyTimeout: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EExecKept: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EExecKubeSelect: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EExecReviewChain: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EExecSecret: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EExecVars: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EHeldWritesDB: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EHeldWritesExec: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EKeptDelete: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EKeptExpiry: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EMaskEcho: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EPrepare: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EPrepareRefusals: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EReviewRequestDB: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EReviewRequestExec: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EReviewRequestKubectl: P1027 no window opens, so no app boots
-dbmcpflow.TestE2ESeams: P1027 no window opens, so no app boots
-dbmcpflow.TestE2ESelectFailuresDB: P1027 no window opens, so no app boots
-dbmcpflow.TestE2ESettingsDB: P1027 no window opens, so no app boots
-dbmcpflow.TestE2ESettingsExec: P1027 no window opens, so no app boots
-dbmcpflow.TestE2EUserValue: P1027 no window opens, so no app boots
-dbmcpflow.TestEditedPromptsReachNewSession: P1027 no window opens, so no app boots
-dbmcpflow.TestExecCLI: P1027 no window opens, so no app boots
-dbmcpflow.TestExecCurl: P1027 no window opens, so no app boots
-dbmcpflow.TestExecInput: P1027 no window opens, so no app boots
-dbmcpflow.TestExecKept: P1027 no window opens, so no app boots
-dbmcpflow.TestExecKube: P1027 no window opens, so no app boots
-dbmcpflow.TestExecRedirectWaitsForReview: P1027 no window opens, so no app boots
-dbmcpflow.TestExecReview: P1027 no window opens, so no app boots
-dbmcpflow.TestExecReviewCLI: P1027 no window opens, so no app boots
-dbmcpflow.TestExecReviewKube: P1027 no window opens, so no app boots
-dbmcpflow.TestExecStop: P1027 no window opens, so no app boots
-dbmcpflow.TestExecTool: P1027 no window opens, so no app boots
-dbmcpflow.TestInstallAgentWithoutCli: P1027 no window opens, so no app boots
-dbmcpflow.TestKeptVarsRetentionSetting: P1027 no window opens, so no app boots
-dbmcpflow.TestKeptVarsService: P1027 no window opens, so no app boots
-dbmcpflow.TestKeptVarsUserReveal: P1027 no window opens, so no app boots
-dbmcpflow.TestMaskRuleHoldsAcrossGridCopyAndAgentRead: P1027 no window opens, so no app boots
-dbmcpflow.TestMcpWriteJourneyLeavesOpLogTrail: P1027 no window opens, so no app boots
-dbmcpflow.TestOpIDGuard: P1027 no window opens, so no app boots
-dbmcpflow.TestOpIDs: P1027 no window opens, so no app boots
-dbmcpflow.TestThrottleCancelFreesSlot: P1027 no window opens, so no app boots
-dbmcpflow.TestThrottlePacesReads: P1027 no window opens, so no app boots
-dbmcpflow.TestThrottleSerialAcrossUserAndMcp: P1027 no window opens, so no app boots
-dockerflow.TestComposeGrouping: P1027 no window opens, so no app boots
-dockerflow.TestContainerActions: P1027 no window opens, so no app boots
-dockerflow.TestContainerEditSpec: P1027 no window opens, so no app boots
-dockerflow.TestContainerOrigin: P1027 no window opens, so no app boots
-dockerflow.TestContainerSize: P1027 no window opens, so no app boots
-dockerflow.TestContexts: P1027 no window opens, so no app boots
-dockerflow.TestDiskUsage: P1027 no window opens, so no app boots
-dockerflow.TestDoubleRestartRefused: P1027 no window opens, so no app boots
-dockerflow.TestEngineEvents: P1027 no window opens, so no app boots
-dockerflow.TestExecSession: P1027 no window opens, so no app boots
-dockerflow.TestImagesVolumesNetworks: P1027 no window opens, so no app boots
-dockerflow.TestLogsStream: P1027 no window opens, so no app boots
-dockerflow.TestQuitEndsStreams: P1027 no window opens, so no app boots
-dockerflow.TestRecreateContainer: P1027 no window opens, so no app boots
-dockerflow.TestRecreateRefusals: P1027 no window opens, so no app boots
-dockerflow.TestRecreateRollback: P1027 no window opens, so no app boots
-dockerflow.TestRecreateStoppedContainer: P1027 no window opens, so no app boots
-dockerflow.TestRestoreAfterEngineRestart: P1027 no window opens, so no app boots
-dockerflow.TestRestoreAtLaunch: P1027 no window opens, so no app boots
-dockerflow.TestRestoreDismissAndConflict: P1027 no window opens, so no app boots
-dockerflow.TestRestoreDismissSurvivesRelaunch: P1027 no window opens, so no app boots
-dockerflow.TestRestoreIgnoresUserStop: P1027 no window opens, so no app boots
-dockerflow.TestRestoreRealDaemonRestart: P1027 no window opens, so no app boots
-dockerflow.TestRestoreShutdownCasualty: P1027 no window opens, so no app boots
-dockerflow.TestRestoreSnapshotSurvivesIdleEngine: P1027 no window opens, so no app boots
-dockerflow.TestRestoreWaitingPolicy: P1027 no window opens, so no app boots
+dbmcpflow.TestDbMcpStatementTimeoutExemption: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpStatementTimeoutOff: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpStatementTimeoutQueueNotCounted: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpStatementTimeoutRefuses: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpStatementTimeoutWrite: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpSurvivesRestart: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpTableAllowList: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpTableAllowListBypassAttempts: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpUnreachableRaisesNoApproval: P1035 needs the MCP installer door
+dbmcpflow.TestE2EApprovalsSessions: P1035 needs the MCP installer door
+dbmcpflow.TestE2EConcurrency: P1035 needs the MCP installer door
+dbmcpflow.TestE2ECrossMcp: P1035 needs the MCP installer door
+dbmcpflow.TestE2EDbParams: P1035 needs the MCP installer door
+dbmcpflow.TestE2EDbSelectChain: P1035 needs the MCP installer door
+dbmcpflow.TestE2EDbSelectChainExemption: P1035 needs the MCP installer door
+dbmcpflow.TestE2EDenyTimeout: P1035 needs the MCP installer door
+dbmcpflow.TestE2EExecKept: P1035 needs the MCP installer door
+dbmcpflow.TestE2EExecKubeSelect: P1035 needs the MCP installer door
+dbmcpflow.TestE2EExecReviewChain: P1035 needs the MCP installer door
+dbmcpflow.TestE2EExecSecret: P1035 needs the MCP installer door
+dbmcpflow.TestE2EExecVars: P1035 needs the MCP installer door
+dbmcpflow.TestE2EHeldWritesDB: P1035 needs the MCP installer door
+dbmcpflow.TestE2EHeldWritesExec: P1035 needs the MCP installer door
+dbmcpflow.TestE2EKeptDelete: P1035 needs the MCP installer door
+dbmcpflow.TestE2EKeptExpiry: P1035 needs the MCP installer door
+dbmcpflow.TestE2EMaskEcho: P1035 needs the MCP installer door
+dbmcpflow.TestE2EPrepare: P1035 needs the MCP installer door
+dbmcpflow.TestE2EPrepareRefusals: P1035 needs the MCP installer door
+dbmcpflow.TestE2EReviewRequestDB: P1035 needs the MCP installer door
+dbmcpflow.TestE2EReviewRequestExec: P1035 needs the MCP installer door
+dbmcpflow.TestE2EReviewRequestKubectl: P1035 needs the MCP installer door
+dbmcpflow.TestE2ESeams: P1035 needs the MCP installer door
+dbmcpflow.TestE2ESelectFailuresDB: P1035 needs the MCP installer door
+dbmcpflow.TestE2ESettingsDB: P1035 needs the MCP installer door
+dbmcpflow.TestE2ESettingsExec: P1035 needs the MCP installer door
+dbmcpflow.TestE2EUserValue: P1035 needs the MCP installer door
+dbmcpflow.TestEditedPromptsReachNewSession: P1035 needs the MCP installer door
+dbmcpflow.TestExecCLI: P1035 needs the MCP installer door
+dbmcpflow.TestExecCurl: P1035 needs the MCP installer door
+dbmcpflow.TestExecInput: P1035 needs the MCP installer door
+dbmcpflow.TestExecKept: P1035 needs the MCP installer door
+dbmcpflow.TestExecKube: P1035 needs the MCP installer door
+dbmcpflow.TestExecRedirectWaitsForReview: P1035 needs the MCP installer door
+dbmcpflow.TestExecReview: P1035 needs the MCP installer door
+dbmcpflow.TestExecReviewCLI: P1035 needs the MCP installer door
+dbmcpflow.TestExecReviewKube: P1035 needs the MCP installer door
+dbmcpflow.TestExecStop: P1035 needs the MCP installer door
+dbmcpflow.TestExecTool: P1035 needs the MCP installer door
+dbmcpflow.TestInstallAgentWithoutCli: P1035 needs the MCP installer door
+dbmcpflow.TestKeptVarsRetentionSetting: P1035 needs the MCP installer door
+dbmcpflow.TestKeptVarsService: P1035 needs the MCP installer door
+dbmcpflow.TestKeptVarsUserReveal: P1035 needs the MCP installer door
+dbmcpflow.TestMaskRuleHoldsAcrossGridCopyAndAgentRead: P1035 needs the MCP installer door
+dbmcpflow.TestMcpWriteJourneyLeavesOpLogTrail: P1035 needs the MCP installer door
+dbmcpflow.TestOpIDGuard: P1035 needs the MCP installer door
+dbmcpflow.TestOpIDs: P1035 needs the MCP installer door
+dbmcpflow.TestThrottleCancelFreesSlot: P1035 needs the MCP installer door
+dbmcpflow.TestThrottlePacesReads: P1035 needs the MCP installer door
+dbmcpflow.TestThrottleSerialAcrossUserAndMcp: P1035 needs the MCP installer door
 dockerflow.TestSessionRestoreDocker: P1048 needs script runs
-dockerflow.TestStartMissingContainer: P1027 no window opens, so no app boots
-dockerflow.TestStatsTwoWindows: P1027 no window opens, so no app boots
-dockerflow.TestStatusClasses: P1027 no window opens, so no app boots
-dockerflow.TestStatusRefreshFollowsCLIContext: P1027 no window opens, so no app boots
-dockerflow.TestUpdateContainerExternalChange: P1027 no window opens, so no app boots
-dockerflow.TestUpdateContainerInPlace: P1027 no window opens, so no app boots
-dockerflow.TestUpdateContainerRejects: P1027 no window opens, so no app boots
-dockerflow.TestUpdateContainerStopsMidway: P1027 no window opens, so no app boots
-dockerflow.TestUpdateStoppedContainer: P1027 no window opens, so no app boots
-dockerflow.TestWindowCloseEndsStreams: P1027 no window opens, so no app boots
-envflow.TestEnvironmentsResolve: P1027 no window opens, so no app boots
-envflow.TestRunsEnvironment: P1027 no window opens, so no app boots
+envflow.TestEnvironmentsResolve: P1027 needs the Test calls relayed to the data program
+envflow.TestRunsEnvironment: P1027 needs the Test calls relayed to the data program
 gitflow.TestBlameLine: P1038 needs git for the app
 gitflow.TestBlameLineAtRevision: P1038 needs git for the app
 gitflow.TestCheckoutDirtyAutostash: P1038 needs git for the app
@@ -748,21 +620,9 @@ githostflow.TestGhProbeTimeoutKillsGroup: P1031 needs code hosts
 githostflow.TestGitHubLinksOpenInBrowser: P1031 needs code hosts
 githostflow.TestOriginPicksTheProvider: P1031 needs code hosts
 githostflow.TestSecondGitHostRegistered: P1031 needs code hosts
-grpcflow.TestCallSilentServer: P1027 no window opens, so no app boots
-grpcflow.TestClientAndBidiRefused: P1027 no window opens, so no app boots
-grpcflow.TestDescribeCancel: P1027 no window opens, so no app boots
-grpcflow.TestDescribeProtoAndCall: P1027 no window opens, so no app boots
-grpcflow.TestDescribeReflection: P1027 no window opens, so no app boots
-grpcflow.TestDescribeSilentServer: P1027 no window opens, so no app boots
-grpcflow.TestLargeMessages: P1027 no window opens, so no app boots
-grpcflow.TestMetadataEdgeCases: P1027 no window opens, so no app boots
-grpcflow.TestReloadAfterSchemaChange: P1027 no window opens, so no app boots
-grpcflow.TestSecretsInTargetAndMetadata: P1027 no window opens, so no app boots
-grpcflow.TestServerStreamAndCancel: P1027 no window opens, so no app boots
-grpcflow.TestTLSTargets: P1027 no window opens, so no app boots
-grpcflow.TestUnaryDeadline: P1027 no window opens, so no app boots
-grpcflow.TestUnaryDeadlineCancelAndConnectWait: P1027 no window opens, so no app boots
-grpcflow.TestUnaryMetadataAndStatus: P1027 no window opens, so no app boots
+grpcflow.TestDescribeReflection: P1027 needs the Test calls relayed to the data program
+grpcflow.TestLargeMessages: P1027 needs the Test calls relayed to the data program
+grpcflow.TestSecretsInTargetAndMetadata: P1027 needs the Test calls relayed to the data program
 harnessflow.TestAgentContextOpenCode: P1047 needs agent sessions
 harnessflow.TestAgentContextReachesEveryLaunch: P1047 needs agent sessions
 harnessflow.TestAgentFileSizeCap: P1047 needs agent sessions
@@ -778,40 +638,18 @@ harnessflow.TestLeanProviderSeams: P1047 needs agent sessions
 harnessflow.TestOpenCodeNotFound: P1047 needs agent sessions
 harnessflow.TestOpenCodeProvider: P1047 needs agent sessions
 harnessflow.TestSecondProviderRegistered: P1047 needs agent sessions
-httpflow.TestAuthHeaders: P1027 no window opens, so no app boots
-httpflow.TestBodies: P1027 no window opens, so no app boots
-httpflow.TestConcurrentSendsSharedJar: P1027 no window opens, so no app boots
-httpflow.TestCookieJar: P1027 no window opens, so no app boots
-httpflow.TestCurlCopyEveryBodyMode: P1027 no window opens, so no app boots
-httpflow.TestCurlReplayMatchesSend: P1027 no window opens, so no app boots
-httpflow.TestFormDataFileChangesBetweenSends: P1027 no window opens, so no app boots
-httpflow.TestOddResponseBodies: P1027 no window opens, so no app boots
-httpflow.TestRedirectLimits: P1027 no window opens, so no app boots
-httpflow.TestRedirectOriginChangeStripsTypedHeaders: P1027 no window opens, so no app boots
-httpflow.TestRedirects: P1027 no window opens, so no app boots
-httpflow.TestRestartDropsInFlightSend: P1027 no window opens, so no app boots
-httpflow.TestSendMasksEchoedSecretSpellings: P1027 no window opens, so no app boots
-httpflow.TestSendResolvesSecretsOnlyOnTheWire: P1027 no window opens, so no app boots
-httpflow.TestTLSAndHTTPVersion: P1027 no window opens, so no app boots
-httpflow.TestTimeoutAndCancel: P1027 no window opens, so no app boots
-httpflow.TestTimeoutAndSizeSettings: P1027 no window opens, so no app boots
-httpflow.TestTransportErrors: P1027 no window opens, so no app boots
-httpflow.TestUnresolvedVariableBlocksSend: P1027 no window opens, so no app boots
+httpflow.TestAuthHeaders: P1027 needs the Test calls relayed to the data program
+httpflow.TestSendMasksEchoedSecretSpellings: P1027 needs the Test calls relayed to the data program
+httpflow.TestSendResolvesSecretsOnlyOnTheWire: P1027 needs the Test calls relayed to the data program
+httpflow.TestTransportErrors: P1027 needs the Test calls relayed to the data program
+httpflow.TestUnresolvedVariableBlocksSend: P1027 needs the Test calls relayed to the data program
 journeyflow.TestADETaskEveryFailure: P1053 needs the task board
-journeyflow.TestCrashRecovery: P1027 no window opens, so no app boots
+journeyflow.TestCrashRecovery: P1027 needs the credential check door
 journeyflow.TestFirstRunJourney: P1053 needs the task board
 journeyflow.TestRestartChecklist: P1053 needs the task board
 journeyflow.TestRestartKeepsUserData: P1053 needs the task board
 journeyflow.TestRestartMidSession: P1053 needs the task board
 journeyflow.TestSecretsNeverReachDisk: P1048 needs script runs
-llmpromptsflow.TestLLMPromptsPruneUnknown: P1027 no window opens, so no app boots
-llmpromptsflow.TestList: P1027 no window opens, so no app boots
-llmpromptsflow.TestOverrideWithoutGitFragments: P1027 no window opens, so no app boots
-llmpromptsflow.TestPreview: P1027 no window opens, so no app boots
-llmpromptsflow.TestSaveAndReset: P1027 no window opens, so no app boots
-llmpromptsflow.TestSaveConflict: P1027 no window opens, so no app boots
-llmpromptsflow.TestSaveInvalid: P1027 no window opens, so no app boots
-llmpromptsflow.TestSpacePromptsOffer: P1027 no window opens, so no app boots
 mobileflow.TestEnableTrustPort: P1054 needs the phone server
 mobileflow.TestMobilePairingRoutes: P1054 needs the phone server
 mobileflow.TestPairedDeviceSurvivesRestart: P1054 needs the phone server
@@ -857,17 +695,14 @@ notifyflow.TestFocusedTabSuppresses: P1047 needs agent sessions
 notifyflow.TestIgnoredNotifications: P1047 needs agent sessions
 notifyflow.TestNeedsInputNotifies: P1047 needs agent sessions
 notifyflow.TestNotifyFocusMatrix: P1053 needs the task board
-notifyflow.TestPrefsToggles: P1027 no window opens, so no app boots
+notifyflow.TestPrefsToggles: P1032 needs the file workspace
 notifyflow.TestRecurringScriptNotifies: P1048 needs script runs
-notifyflow.TestSendTest: P1027 no window opens, so no app boots
+notifyflow.TestSendTest: P1032 needs the file workspace
 notifyflow.TestStopNotifies: P1047 needs agent sessions
 notifyflow.TestSubagentNeedsInputNotifies: P1047 needs agent sessions
 notifyflow.TestWakeArmedStopSilent: P1047 needs agent sessions
-promptflow.TestNotifyPromptsSetting: P1027 no window opens, so no app boots
 promptflow.TestPromptNoteClickReveals: P1048 needs script runs
-promptflow.TestPromptsFollowWindows: P1027 no window opens, so no app boots
 promptflow.TestScheduleConfirmRoutes: P1048 needs script runs
-promptflow.TestUpdatePrompt: P1027 no window opens, so no app boots
 proofflow.TestProofCloseAndRead: P1049 needs proofs and agent usage
 proofflow.TestProofDelete: P1049 needs proofs and agent usage
 proofflow.TestProofEditFlow: P1049 needs proofs and agent usage
@@ -993,13 +828,13 @@ termflow.TestSmartScriptRules: P1040 needs terminals
 termflow.TestSmartScriptSpace: P1040 needs terminals
 termflow.TestSmartScriptSurvivesUpdate: P1040 needs terminals
 termflow.TestWindowCloseKillsOnlyItsShells: P1040 needs terminals
-upgradeflow.TestHeldConnections: P1027 no window opens, so no app boots
+upgradeflow.TestHeldConnections: P1023 needs the database rows moved
 upgradeflow.TestReviewReplies: P1037 needs git review
 upgradeflow.TestTaskYamlGone: P1053 needs the task board
 upgradeflow.TestUpgradeAnswers: P1053 needs the task board
-upgradeflow.TestUpgradeFromEachStep: P1027 no window opens, so no app boots
-upgradeflow.TestUpgradeKeepsEveryRow: P1027 no window opens, so no app boots
-upgradeflow.TestUpgradeKilled: P1027 no window opens, so no app boots
+upgradeflow.TestUpgradeFromEachStep: P1023 needs the database rows moved
+upgradeflow.TestUpgradeKeepsEveryRow: P1023 needs the database rows moved
+upgradeflow.TestUpgradeKilled: P1023 needs the database rows moved
 upgradeflow.TestUpgradeRefused: P1027 needs the app's start failure texts
 usageflow.TestExpiredWindowDropped: P1049 needs proofs and agent usage
 usageflow.TestSnapshotSurvivesRestart: P1049 needs proofs and agent usage
@@ -1007,67 +842,60 @@ usageflow.TestStatusLineFeed: P1049 needs proofs and agent usage
 usageflow.TestStatusLineThrottle: P1049 needs proofs and agent usage
 usageflow.TestUsageOffNoInjection: P1049 needs proofs and agent usage
 usageflow.TestUserStatusLineFromAppSettings: P1049 needs proofs and agent usage
-windowflow.TestDockerStatsEndWithTheirWindow: P1027 no window opens, so no app boots
-windowflow.TestFocusSessionAcrossWindows: P1027 no window opens, so no app boots
-windowflow.TestLayoutWidthUserSetSurvivesRestart: P1027 no window opens, so no app boots
-windowflow.TestOpenNewWindow: P1027 no window opens, so no app boots
-windowflow.TestOpenedFileEdit: P1027 no window opens, so no app boots
-windowflow.TestOpenedFilesWindow: P1027 no window opens, so no app boots
-windowflow.TestQuitHandshake: P1027 no window opens, so no app boots
-windowflow.TestStudioWindows: P1027 no window opens, so no app boots
-windowflow.TestTabMove: P1027 no window opens, so no app boots
-windowflow.TestTabMoveMany: P1027 no window opens, so no app boots
-windowflow.TestTabMoveWayland: P1027 no window opens, so no app boots
-windowflow.TestTabsScope: P1027 no window opens, so no app boots
-windowflow.TestTerminalFileLinks: P1027 no window opens, so no app boots
+windowflow.TestFocusSessionAcrossWindows: P1032 needs the file workspace
+windowflow.TestOpenedFileEdit: P1032 needs opened files
+windowflow.TestOpenedFilesWindow: P1032 needs the file workspace
+windowflow.TestStudioWindows: P1040 needs terminals
+windowflow.TestTabMove: P1027 needs tab moves
+windowflow.TestTabMoveMany: P1040 needs terminals
+windowflow.TestTabMoveWayland: P1027 needs tab moves
+windowflow.TestTerminalFileLinks: P1032 needs the file workspace
 windowflow.TestTerminalMove: P1040 needs terminals
 windowflow.TestTerminalMoveCases: P1040 needs terminals
-windowflow.TestTwoWindowsIsolation: P1027 no window opens, so no app boots
-wireapp.TestCancelQuitExpectsNoExit: P1027 no window opens, so no app boots
-wireapp.TestEffectAz: P1027 no window opens, so no app boots
-wireapp.TestEffectBootProbe: P1027 no window opens, so no app boots
-wireapp.TestEffectChangeRequestSync: P1027 no window opens, so no app boots
-wireapp.TestEffectClaudeSystemPaths: P1027 no window opens, so no app boots
-wireapp.TestEffectClocks: P1027 no window opens, so no app boots
-wireapp.TestEffectDbMcp: P1027 no window opens, so no app boots
-wireapp.TestEffectExecuteWithoutOpID: P1027 no window opens, so no app boots
-wireapp.TestEffectFakeDocker: P1027 no window opens, so no app boots
-wireapp.TestEffectGhAbsent: P1027 no window opens, so no app boots
-wireapp.TestEffectGitGate: P1027 no window opens, so no app boots
-wireapp.TestEffectHostSeams: P1027 no window opens, so no app boots
-wireapp.TestEffectLoginEnvironment: P1027 no window opens, so no app boots
-wireapp.TestEffectMCPListTTL: P1027 no window opens, so no app boots
-wireapp.TestEffectNotifyCooldown: P1027 no window opens, so no app boots
-wireapp.TestEffectOpenCode: P1027 no window opens, so no app boots
-wireapp.TestEffectPhonePageOnLoopback: P1027 no window opens, so no app boots
-wireapp.TestEffectProviders: P1027 no window opens, so no app boots
-wireapp.TestEffectRunnerAndStandInHost: P1027 no window opens, so no app boots
-wireapp.TestEffectSandboxPolicy: P1027 no window opens, so no app boots
-wireapp.TestEffectScheduleTimeout: P1027 no window opens, so no app boots
-wireapp.TestEffectSecretsUnavailable: P1027 no window opens, so no app boots
-wireapp.TestEffectSessionRestoreWindow: P1027 no window opens, so no app boots
-wireapp.TestEffectSmartTimeout: P1027 no window opens, so no app boots
-wireapp.TestEffectStartOperation: P1027 no window opens, so no app boots
-wireapp.TestEffectTaskRequestWait: P1027 no window opens, so no app boots
-wireapp.TestEffectTrackerGrace: P1027 no window opens, so no app boots
-wireapp.TestEffectUpdateChecker: P1027 no window opens, so no app boots
-wireapp.TestEffectUpdateOffer: P1027 no window opens, so no app boots
-wireapp.TestEffectWayland: P1027 no window opens, so no app boots
-wireapp.TestEveryCodeHostCall: P1027 no window opens, so no app boots
-wireapp.TestEveryTestCall: P1027 no window opens, so no app boots
-wireapp.TestHeldCodeHostCancel: P1027 no window opens, so no app boots
-wireapp.TestHideRepoAgainstContract: P1027 no window opens, so no app boots
-wireapp.TestKillDuringWrites: P1027 no window opens, so no app boots
-wireapp.TestKillWithSessions: P1027 no window opens, so no app boots
-wireapp.TestNextStart: P1027 no window opens, so no app boots
-wireapp.TestOpenWindowAndVanish: P1027 no window opens, so no app boots
-wireapp.TestReleaseTwiceAndQuitHolding: P1027 no window opens, so no app boots
-wireapp.TestRestartKeepsData: P1027 no window opens, so no app boots
-wireapp.TestShellSeams: P1027 no window opens, so no app boots
-wireapp.TestShortcutAndItsEvent: P1027 no window opens, so no app boots
-wireapp.TestSnapshotAndKillDuring: P1027 no window opens, so no app boots
-wireapp.TestStreams: P1027 no window opens, so no app boots
-wireapp.TestTwoBackendsAtOnce: P1027 no window opens, so no app boots
-wireapp.TestUpdateBootsNewRunnerVersion: P1027 no window opens, so no app boots
-wireapp.TestWindowlessGitStreamReleasesTheRepo: P1027 no window opens, so no app boots
-wireapp.TestWindowsAndQuit: P1027 no window opens, so no app boots
+windowflow.TestTwoWindowsIsolation: P1040 needs terminals
+wireapp.TestCancelQuitExpectsNoExit: P1032 needs the file workspace
+wireapp.TestEffectAz: P1031 needs code hosts
+wireapp.TestEffectChangeRequestSync: P1027 needs the Test calls relayed to the data program
+wireapp.TestEffectClaudeSystemPaths: P1035 needs the agent providers
+wireapp.TestEffectClocks: P1042 needs script definitions
+wireapp.TestEffectDbMcp: P1035 needs the MCP installer door
+wireapp.TestEffectExecuteWithoutOpID: P1035 needs the MCP installer door
+wireapp.TestEffectFakeDocker: P1040 needs the login environment door
+wireapp.TestEffectGhAbsent: P1031 needs code hosts
+wireapp.TestEffectGitGate: P1032 needs the file workspace
+wireapp.TestEffectHostSeams: P1027 needs the credential check door
+wireapp.TestEffectLoginEnvironment: P1040 needs the login environment
+wireapp.TestEffectMCPListTTL: P1048 needs script runs
+wireapp.TestEffectNotifyCooldown: P1027 needs the Test calls relayed to the data program
+wireapp.TestEffectOpenCode: P1035 needs the agent providers
+wireapp.TestEffectPhonePageOnLoopback: P1054 needs the phone server
+wireapp.TestEffectProviders: P1035 needs the agent providers
+wireapp.TestEffectRunnerAndStandInHost: P1034 needs the runner
+wireapp.TestEffectSandboxPolicy: P1027 needs the Test calls relayed to the data program
+wireapp.TestEffectScheduleTimeout: P1042 needs script definitions
+wireapp.TestEffectSecretsUnavailable: P1042 needs script definitions
+wireapp.TestEffectSessionRestoreWindow: P1048 needs session restore
+wireapp.TestEffectSmartTimeout: P1042 needs script definitions
+wireapp.TestEffectStartOperation: P1027 needs the Test calls relayed to the data program
+wireapp.TestEffectTaskRequestWait: P1053 needs the task board
+wireapp.TestEffectTrackerGrace: P1032 needs the file workspace
+wireapp.TestEffectUpdateChecker: P1027 needs the updater
+wireapp.TestEffectUpdateOffer: P1027 needs the updater
+wireapp.TestEffectWayland: P1027 needs the capture shortcut
+wireapp.TestEveryCodeHostCall: P1027 needs the Test calls relayed to the data program
+wireapp.TestEveryTestCall: P1054 needs every Test call
+wireapp.TestHeldCodeHostCancel: P1027 needs the Test calls relayed to the data program
+wireapp.TestHideRepoAgainstContract: P1032 needs the file workspace
+wireapp.TestKillDuringWrites: P1032 needs the file workspace
+wireapp.TestKillWithSessions: P1032 needs the file workspace
+wireapp.TestNextStart: P1035 needs the agent providers
+wireapp.TestReleaseTwiceAndQuitHolding: P1027 needs the Test calls relayed to the data program
+wireapp.TestRestartKeepsData: P1053 needs the task board
+wireapp.TestShellSeams: P1032 needs the file workspace
+wireapp.TestShortcutAndItsEvent: P1027 needs the capture shortcut
+wireapp.TestSnapshotAndKillDuring: P1053 needs the task board
+wireapp.TestStreams: P1032 needs the file workspace
+wireapp.TestTwoBackendsAtOnce: P1035 needs the MCP installer door
+wireapp.TestUpdateBootsNewRunnerVersion: P1027 needs the updater
+wireapp.TestWindowlessGitStreamReleasesTheRepo: P1027 needs the Test calls relayed to the data program
+wireapp.TestWindowsAndQuit: P1032 needs the file workspace
