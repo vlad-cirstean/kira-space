@@ -1,6 +1,11 @@
 //! A query as a matcher. A regular expression is read as the desktop always read it: `\b`, `\w`,
 //! `\d` and `\s` are ASCII, `\Q…\E` is text, and a brace or bracket that makes no sense as syntax
 //! is itself.
+//!
+//! The commit matcher below is apart from that: history search and the search over loaded commits
+//! share it, with lookaround and back references.
+
+use std::ops::Range;
 
 use memchr::memmem::Finder;
 use regex::bytes::{Regex, RegexBuilder};
@@ -265,3 +270,164 @@ fn octal<'a>(out: &mut String, rest: &'a str) -> &'a str {
     }
     after
 }
+
+const MIN_SHA_PREFIX: usize = 4;
+const MAX_SHA_PREFIX: usize = 40;
+
+/// A commit query as the user typed it.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CommitQuery<'a> {
+    pub text: &'a str,
+    pub case_sensitive: bool,
+    pub whole_word: bool,
+    pub regex: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct CommitPattern {
+    regex: fancy_regex::Regex,
+}
+
+impl CommitPattern {
+    /// An expression that runs into the library's backtrack limit matches nothing.
+    pub fn is_match(&self, text: &str) -> bool {
+        self.regex.is_match(text).unwrap_or(false)
+    }
+
+    /// The matched ranges, left to right, empty matches left out.
+    pub fn ranges(&self, text: &str) -> Vec<Range<usize>> {
+        self.regex
+            .find_iter(text)
+            .map_while(Result::ok)
+            .map(|m| m.range())
+            .filter(|range| !range.is_empty())
+            .collect()
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Compiled {
+    pub pattern: CommitPattern,
+    /// In lower case.
+    pub sha_prefix: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub enum CompiledQuery {
+    Empty,
+    Invalid(String),
+    Ok(Compiled),
+}
+
+pub fn compile_commit_query(query: CommitQuery<'_>) -> CompiledQuery {
+    let text = query.text;
+    if text.is_empty() {
+        return CompiledQuery::Empty;
+    }
+    let mut source = if query.regex {
+        text.to_owned()
+    } else {
+        regex::escape(text)
+    };
+    if query.whole_word {
+        source = format!("(?<![0-9A-Za-z_])(?:{source})(?![0-9A-Za-z_])");
+    }
+    match fancy_regex::RegexBuilder::new(&source)
+        .case_insensitive(!query.case_sensitive)
+        .build()
+    {
+        Ok(regex) => {
+            let hex = (MIN_SHA_PREFIX..=MAX_SHA_PREFIX).contains(&text.len())
+                && text.bytes().all(|b| b.is_ascii_hexdigit());
+            CompiledQuery::Ok(Compiled {
+                pattern: CommitPattern { regex },
+                sha_prefix: hex.then(|| text.to_ascii_lowercase()),
+            })
+        }
+        Err(error) => {
+            let message = error.to_string();
+            let last = message.lines().last().unwrap_or_default();
+            CompiledQuery::Invalid(last.strip_prefix("error: ").unwrap_or(last).to_owned())
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SearchField {
+    Subject,
+    Body,
+    AuthorName,
+    AuthorEmail,
+    CommitterName,
+    CommitterEmail,
+    Sha,
+    RefName,
+    TagAnnotation,
+    ChangeRequestNumber,
+    ChangeRequestTitle,
+}
+
+impl SearchField {
+    /// Its name on the wire.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Subject => "subject",
+            Self::Body => "body",
+            Self::AuthorName => "authorName",
+            Self::AuthorEmail => "authorEmail",
+            Self::CommitterName => "committerName",
+            Self::CommitterEmail => "committerEmail",
+            Self::Sha => "sha",
+            Self::RefName => "refName",
+            Self::TagAnnotation => "tagAnnotation",
+            Self::ChangeRequestNumber => "changeRequestNumber",
+            Self::ChangeRequestTitle => "changeRequestTitle",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CommitFields<'a> {
+    pub sha: &'a str,
+    pub subject: &'a str,
+    pub body: &'a str,
+    pub author_name: &'a str,
+    pub author_email: &'a str,
+    pub committer_name: &'a str,
+    pub committer_email: &'a str,
+}
+
+/// The fields of one commit that match, in the order a result lists them.
+pub fn match_commit_fields(fields: CommitFields<'_>, query: &Compiled) -> Vec<SearchField> {
+    use SearchField as F;
+    let test = |text: &str| query.pattern.is_match(text);
+    let mut hits = Vec::new();
+    if test(fields.subject) {
+        hits.push(F::Subject);
+    }
+    if !fields.body.is_empty() && test(fields.body) {
+        hits.push(F::Body);
+    }
+    for (text, field) in [
+        (fields.author_name, F::AuthorName),
+        (fields.author_email, F::AuthorEmail),
+        (fields.committer_name, F::CommitterName),
+        (fields.committer_email, F::CommitterEmail),
+    ] {
+        if test(text) {
+            hits.push(field);
+        }
+    }
+    let prefixed = query
+        .sha_prefix
+        .as_ref()
+        .is_some_and(|prefix| fields.sha.to_ascii_lowercase().starts_with(prefix));
+    if prefixed {
+        hits.push(F::Sha);
+    }
+    hits
+}
+
+#[cfg(test)]
+#[path = "commit_tests.rs"]
+mod commit_tests;

@@ -1,4 +1,4 @@
-//! The toggle table, the sha-prefix arm and highlight ranges.
+//! Refs, the loaded scan and highlight ranges.
 
 use super::*;
 use crate::store::CommitRecord;
@@ -21,89 +21,8 @@ fn plain(text: &str) -> Compiled {
     compile(text, false, false, false)
 }
 
-const WIDGET: &str = "Fix the widget cache";
-const WIDGETS: &str = "add WIDGETS to the list";
-const SUB: &str = "subwidgetary refactor noted";
-const UNRELATED: &str = "unrelated change to build config";
 // Split so the colour guard does not read a change request number as a hex colour.
 const NUMBER: &str = concat!("#", "123");
-const HASH: &str = "fix (#123) parsing bug";
-
-#[test]
-fn toggles_decide_which_subjects_match() {
-    type Row<'a> = (&'a str, bool, bool, bool, &'a [&'a str], &'a [&'a str]);
-    let table: [Row; 8] = [
-        (
-            "widget",
-            false,
-            false,
-            false,
-            &[WIDGET, WIDGETS, SUB],
-            &[UNRELATED],
-        ),
-        ("widget", true, false, false, &[WIDGET, SUB], &[WIDGETS]),
-        ("widget", false, true, false, &[WIDGET], &[SUB, WIDGETS]),
-        ("WIDGETS", true, true, false, &[WIDGETS], &[WIDGET]),
-        (
-            "wid(get|ening)",
-            false,
-            false,
-            true,
-            &[WIDGET],
-            &[UNRELATED],
-        ),
-        ("WIDGET", true, false, true, &[WIDGETS], &[WIDGET]),
-        ("widget", false, true, true, &[WIDGET, "widget-ish"], &[SUB]),
-        (
-            NUMBER,
-            false,
-            true,
-            false,
-            &[HASH],
-            &["fix (#1234)", WIDGET],
-        ),
-    ];
-    for (text, case, word, regex, matches, others) in table {
-        let compiled = compile(text, case, word, regex);
-        for subject in matches {
-            assert!(compiled.pattern.is_match(subject), "{text} {subject}");
-        }
-        for subject in others {
-            assert!(!compiled.pattern.is_match(subject), "{text} {subject}");
-        }
-    }
-    let invalid = SearchQuery {
-        text: "foo(".into(),
-        regex: true,
-        ..SearchQuery::default()
-    };
-    assert!(matches!(compile_query(&invalid), CompiledQuery::Invalid(m) if !m.is_empty()));
-    assert!(plain("foo(").pattern.is_match("a foo( b"));
-    assert!(matches!(
-        compile_query(&SearchQuery::default()),
-        CompiledQuery::Empty
-    ));
-}
-
-#[test]
-fn fields_and_the_sha_prefix() {
-    let sha = format!("218224{}", "a".repeat(34));
-    let fields = CommitFields {
-        sha: &sha,
-        subject: "chore: bump deps",
-        body: "Renames the internal Zebra module.",
-        author_email: "alice@example.com",
-        ..CommitFields::default()
-    };
-    let hits = |text| match_commit_fields(fields, &plain(text));
-    assert_eq!(hits("alice@"), [SearchField::AuthorEmail]);
-    assert_eq!(hits("Zebra"), [SearchField::Body]);
-    assert_eq!(hits("218224"), [SearchField::Sha]);
-    assert_eq!(hits("218"), []);
-    assert_eq!(plain("ABCDEF").sha_prefix.as_deref(), Some("abcdef"));
-    assert_eq!(plain("widget").sha_prefix, None);
-}
-
 #[test]
 fn refs_match_names_annotations_and_change_requests() {
     let annotation = TagAnnotation {

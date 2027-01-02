@@ -4642,6 +4642,7 @@ dependencies = [
 name = "kira-file-search"
 version = "0.0.0"
 dependencies = [
+ "fancy-regex",
  "kira-base",
  "kira-files",
  "memchr",
@@ -4722,14 +4723,13 @@ name = "kira-git-state"
 version = "0.0.0"
 dependencies = [
  "async-channel",
- "fancy-regex",
  "gpui",
  "kira-backend",
  "kira-core",
+ "kira-file-search",
  "kira-i18n",
  "kira-query",
  "kira-wire",
- "regex",
  "serde",
  "serde_json",
 ]
