@@ -158,8 +158,8 @@ func (r *running) wait() error {
 	r.once.Do(func() {
 		select {
 		case r.err = <-r.exited:
-		case <-time.After(5 * time.Second):
-			r.t.Error("the program did not end in 5 seconds")
+		case <-time.After(stopBound + time.Second):
+			r.t.Errorf("the program did not end in %v", stopBound+time.Second)
 			_ = r.cmd.Process.Kill()
 			r.err = <-r.exited
 		}

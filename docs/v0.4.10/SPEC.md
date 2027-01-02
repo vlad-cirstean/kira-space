@@ -380,6 +380,7 @@ Measured on one machine, 2026-12-31: 12 GB free, Rust build folder 12 GB, Go bui
 - A `data.db` found before the data move with other rows goes to `backups/data-<time>/`, not refused, not deleted.
 - After going back to v0.4.9 by hand and upgrading again, block data changed in v0.4.10 is in that folder only.
 - History of an unsaved request now goes when its tab closes, not at the next launch.
+- `TestStopDuringQuery` of the data program now waits its 8 s stop bound, not 5 s: a slow kernel close can take longer.
 
 ## Risks
 
