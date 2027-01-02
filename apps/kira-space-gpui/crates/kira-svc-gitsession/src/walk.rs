@@ -5,13 +5,15 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use kira_base::sync;
 use kira_git_porcelain::log::{CommitRecord, WalkSpec};
 use kira_git_porcelain::store::{PackedChunk, Store};
 use kira_svc_gitclient::Call;
 use kira_svc_gitclient::logsession::{Deps, LogError, Options, Session};
 use kira_wire::codes;
 use kira_wire::gitrpc::GraphStatusResult;
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, mpsc};
+use tokio_util::sync::CancellationToken;
 
 use crate::entry::RepoEntry;
 use crate::error::GitError;
@@ -33,8 +35,9 @@ pub struct StreamChunk {
     pub packed: PackedChunk,
 }
 
-/// Takes the chunks of one stream. It must not block: the walk is locked while it runs.
-pub type ChunkSink<'a> = dyn FnMut(StreamChunk) -> Result<(), GitError> + Send + 'a;
+/// Takes the chunks of one stream. The walk stays locked while it is full, so the reader has to
+/// drain it without calling the walk; dropping it ends the stream.
+pub type ChunkSink = mpsc::Sender<StreamChunk>;
 
 struct State {
     log: Session,
@@ -53,6 +56,8 @@ pub struct Walk {
     page_size: usize,
     /// Set without the lock: whoever hears of a ref change must not wait behind a page read.
     stale: AtomicBool,
+    /// Cancels the history search that runs, if one does.
+    search: std::sync::Mutex<CancellationToken>,
     state: Mutex<State>,
 }
 
@@ -91,6 +96,7 @@ impl Walk {
             spec,
             page_size,
             stale: AtomicBool::new(false),
+            search: std::sync::Mutex::default(),
             state: Mutex::new(state),
         })
     }
@@ -109,10 +115,12 @@ impl Walk {
     pub async fn dispose(&self) {
         let mut state = self.state.lock().await;
         state.disposed = true;
+        self.cancel_search();
         state.log.close().await;
     }
 
     async fn reset(&self, state: &mut State) {
+        self.cancel_search();
         state.log.close().await;
         state.keep_rows = state.keep_rows.max(state.store.row_count());
         state.store = Store::new();
@@ -132,6 +140,23 @@ impl Walk {
             self.reset(&mut state).await;
         }
         Ok(state)
+    }
+
+    pub(crate) fn entry(&self) -> &Arc<RepoEntry> {
+        &self.entry
+    }
+
+    fn cancel_search(&self) {
+        sync::lock(&self.search).cancel();
+    }
+
+    /// The token of a new search, after whatever started the walk again.
+    pub(crate) async fn supersede_search(&self) -> Result<CancellationToken, GitError> {
+        let _state = self.fresh().await?;
+        let mut running = sync::lock(&self.search);
+        running.cancel();
+        *running = CancellationToken::new();
+        Ok(running.clone())
     }
 
     pub async fn status(&self, call: &Call) -> Result<GraphStatusResult, GitError> {
@@ -200,7 +225,7 @@ impl Walk {
         &self,
         call: &Call,
         resume_through_row: Option<i64>,
-        emit: &mut ChunkSink<'_>,
+        emit: &ChunkSink,
     ) -> Result<(), GitError> {
         let mut state = self.fresh().await?;
         let keep_rows = std::mem::take(&mut state.keep_rows);
@@ -232,7 +257,7 @@ async fn emit_rows(
     state: &mut State,
     mut cursor: usize,
     source: &'static str,
-    emit: &mut ChunkSink<'_>,
+    emit: &ChunkSink,
 ) -> Result<(), GitError> {
     let rows = state.store.row_count();
     let mut dictionary = state.marks.get(&cursor).copied().unwrap_or(0);
@@ -251,7 +276,14 @@ async fn emit_rows(
             packed,
         };
         state.next_seq += 1;
-        emit(chunk)?;
+        let sent = tokio::select! {
+            biased;
+            () = call.ctx.cancelled() => false,
+            sent = emit.send(chunk) => sent.is_ok(),
+        };
+        if !sent {
+            return Err(GitError::new(codes::GIT_CANCELLED, "context canceled"));
+        }
         state.marks.insert(to, dictionary);
         cursor = to;
     }

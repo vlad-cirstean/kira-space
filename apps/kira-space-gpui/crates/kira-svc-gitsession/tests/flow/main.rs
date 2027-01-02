@@ -8,6 +8,7 @@ mod reads;
 mod registry;
 #[cfg(test)]
 mod remote;
+mod search;
 #[cfg(test)]
 mod teardown;
 #[cfg(test)]

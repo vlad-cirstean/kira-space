@@ -35,14 +35,10 @@ fn a_window_walks_replays_and_starts_again_after_a_ref_change() {
             .walk(&repo, WalkSpec::default(), 2, None)
             .await
             .unwrap();
-        let mut chunks = Vec::new();
-        let mut take = |chunk: kira_svc_gitsession::StreamChunk| {
-            chunks.push((chunk.from, chunk.to, chunk.source, chunk.exhausted));
-            Ok(())
-        };
-        walk.stream(call, None, &mut take).await.unwrap();
+        let (take, mut taken) = tokio::sync::mpsc::channel(16);
+        walk.stream(call, None, &take).await.unwrap();
         assert!(walk.load_more(call, 1).await.unwrap());
-        walk.stream(call, Some(2), &mut take).await.unwrap();
+        walk.stream(call, Some(2), &take).await.unwrap();
         let status = walk.status(call).await.unwrap();
         assert_eq!((status.loaded, status.remaining), (4, 1));
 
@@ -56,7 +52,11 @@ fn a_window_walks_replays_and_starts_again_after_a_ref_change() {
             heard.lock().unwrap().contains(&changed)
         })
         .await;
-        walk.stream(call, Some(4), &mut take).await.unwrap();
+        walk.stream(call, Some(4), &take).await.unwrap();
+        let mut chunks = Vec::new();
+        while let Ok(chunk) = taken.try_recv() {
+            chunks.push((chunk.from, chunk.to, chunk.source, chunk.exhausted));
+        }
         assert_eq!(
             chunks,
             [

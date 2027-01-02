@@ -5479,6 +5479,7 @@ version = "0.0.0"
 dependencies = [
  "futures-util",
  "kira-base",
+ "kira-file-search",
  "kira-files",
  "kira-git-porcelain",
  "kira-service",
