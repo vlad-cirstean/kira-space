@@ -11,6 +11,7 @@ use kira_backend::{
     stream_limit,
 };
 use kira_wire::Json;
+use kira_wire::bridge::TERMINAL_SERVICE_OPEN;
 use kira_wire::hostcall::{CloseAction, CloseAnswer, Empty, OsEvent, WindowState};
 use tokio::runtime::Runtime;
 use tokio::sync::{mpsc, watch};
@@ -259,7 +260,12 @@ impl Core {
     fn refusal(&self, what: &str) -> Option<CallError> {
         match &*self.phase.borrow() {
             Phase::Starting | Phase::Ready => None,
-            Phase::Stopping => Some(stopping(codes::CONFLICT, what)),
+            // A refused open is a conflict. Any other caller keeps `E_CANCELLED`: a save reads a
+            // conflict as a stale write.
+            Phase::Stopping if what == TERMINAL_SERVICE_OPEN.name() => {
+                Some(stopping(codes::CONFLICT, what))
+            }
+            Phase::Stopping => Some(stopping(codes::CANCELLED, what)),
             Phase::Failed(reason) => Some(gone(reason)),
             Phase::Gone => Some(gone("the backend ended")),
         }

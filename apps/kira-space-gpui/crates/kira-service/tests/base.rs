@@ -310,6 +310,26 @@ mod cases {
     }
 
     #[test]
+    fn a_stop_refuses_only_a_terminal_open_as_a_conflict() {
+        let (backend, stopped) = parts(&[("A", How::Hangs)]);
+        echo(&backend).wait_blocking().unwrap();
+        let quitting = backend.clone();
+        let quit = std::thread::spawn(move || quitting.shutdown());
+        // A hanging stop holds the backend in the stopping phase.
+        while stopped.lock().unwrap().is_empty() {
+            std::thread::yield_now();
+        }
+        for (method, code) in [
+            ("TerminalService.Open", codes::CONFLICT),
+            ("Probe.Echo", codes::CANCELLED),
+        ] {
+            let message = format!("{method}: the backend is shutting down");
+            assert_eq!(failure(&backend, method, json!([])), (code.into(), message));
+        }
+        quit.join().unwrap();
+    }
+
+    #[test]
     fn a_start_that_fails_ends_the_backend() {
         let (backend, stopped) = parts(&[("A", How::Stops), ("B", How::Fails)]);
         let Err(CallError::BackendGone(gone)) = echo(&backend).wait_blocking() else {

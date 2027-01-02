@@ -87,7 +87,8 @@ starts the Go backend.
 
 A stop has 30 s. The Go program stops beside the services and is killed up to 1 s ahead of that end. A service whose
 `start` did not succeed gets no `stop`; its context is cancelled. A new call or stream during the stop is refused
-with `E_CONFLICT`. One accepted before it, which the stop cancels, answers `E_CANCELLED`.
+with `E_CANCELLED`, as is one accepted before it, which the stop cancels. Only a new `TerminalService.Open` answers
+`E_CONFLICT`: a save path reads that code as a stale write.
 
 `serve` puts any `Backend` on pipes. One thread reads, one writes, one waits for all calls, and each stream has one
 thread per direction, so the reader never waits for a consumer. A stream that holds 128 MiB the backend has not taken
