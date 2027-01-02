@@ -13,8 +13,7 @@ fn main() -> ExitCode {
     let desktop = match Desktop::launch(VERSION, None, &data_dir) {
         Ok(desktop) => desktop,
         Err(failure) => {
-            let title = kira_i18n::messages::boot_failure_title("Kira Space");
-            eprintln!("{title}: {}", failure.message);
+            failure.announce();
             let code = failure.code;
             desktop::show_failure(failure);
             return ExitCode::from(code);

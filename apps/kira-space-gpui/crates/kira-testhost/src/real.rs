@@ -95,7 +95,7 @@ pub(crate) fn run(backend: PathBuf) -> ExitCode {
     let desktop = match Desktop::launch(desktop::VERSION, Some(backend), &data_dir) {
         Ok(desktop) => desktop,
         Err(failure) => {
-            eprintln!("kira-testhost: {}", failure.message);
+            eprintln!("kira-testhost: {}", failure.report);
             return ExitCode::from(failure.code);
         }
     };

@@ -10,9 +10,9 @@ use crate::geometry::{self, Screen};
 use crate::{new_key, platform, unsaved};
 use gpui::{
     AnyView, AnyWindowHandle, App, AppContext as _, Bounds, Context, DisplayId, Entity, Global,
-    IntoElement, KeyBinding, ParentElement as _, Pixels, Render, SharedString, Styled as _,
-    Subscription, Task, TitlebarOptions, Window, WindowBounds, WindowKind as NativeKind,
-    WindowOptions, actions, div, point, px, size,
+    IntoElement, KeyBinding, ParentElement as _, Pixels, Render, Styled as _, Subscription, Task,
+    TitlebarOptions, Window, WindowBounds, WindowId, WindowKind as NativeKind, WindowOptions,
+    actions, div, point, px, size,
 };
 use kira_backend::{Backend, CallError};
 use kira_core::actions::Actions;
@@ -27,7 +27,7 @@ use kira_core::slices::{Contributions, SliceWindow, Slices};
 use kira_core::tabs::access::TabStores;
 use kira_core::tabs::store::TabsStore;
 use kira_core::view::PRODUCT;
-use kira_core::view::boot_failure::{boot_failure, launch_failure};
+use kira_core::view::boot_failure::{LaunchNotice, boot_failure, launch_failure, preparing};
 use kira_core::view::confirm::{ConfirmHost, ask};
 use kira_core::view::frame::WorkbenchFrameView;
 use kira_core::view::menu::MenuHost;
@@ -319,19 +319,82 @@ pub fn open(args: &WindowOpenArgs, cx: &mut App) {
     .detach();
 }
 
-/// The window of an app that could not start: `message` says why. Closing it, or its button, ends
-/// the app.
-pub fn open_launch_failure(message: String, cx: &mut App) {
-    cx.on_window_closed(|cx, _| cx.quit()).detach();
-    open_failure(message, |cx| cx.quit(), cx);
+/// The window of an app that could not start: `notice` says why. Closing it, or "OK", ends the app.
+pub fn open_launch_failure(notice: LaunchNotice, cx: &mut App) {
+    cx.on_window_closed(|cx, id| {
+        if !is_preparing(id, cx) {
+            cx.quit();
+        }
+    })
+    .detach();
+    open_failure(notice, |cx| cx.quit(), cx);
+}
+
+/// The window of a start that takes long, until the first real one.
+#[derive(Default)]
+struct Preparing {
+    window: Option<AnyWindowHandle>,
+    /// Kept once it closed, so that its closing is not taken for the app's.
+    id: Option<WindowId>,
+    over: bool,
+}
+
+impl Global for Preparing {}
+
+/// Shows that the data is being prepared. It has no cancel.
+pub(crate) fn open_preparing(cx: &mut App) {
+    if cx.default_global::<Preparing>().over {
+        return;
+    }
+    let opened = open_small(None, |_| false, || PreparingView, cx);
+    cx.spawn(async move |cx| match opened.await {
+        Ok(window) => cx.update(|cx| {
+            let preparing = cx.default_global::<Preparing>();
+            preparing.id = Some(window.window_id());
+            preparing.window = Some(window);
+            if preparing.over {
+                close_preparing(cx);
+            }
+        }),
+        Err(error) => log::error("boot", "cannot open a window", Some(&error)),
+    })
+    .detach();
+}
+
+/// The start ended: the window of the wait goes, or never opens.
+pub(crate) fn close_preparing(cx: &mut App) {
+    let preparing = cx.default_global::<Preparing>();
+    preparing.over = true;
+    let Some(window) = preparing.window.take() else {
+        return;
+    };
+    cx.defer(move |cx| {
+        // Gone already, with the app.
+        window
+            .update(cx, |_, window, _| window.remove_window())
+            .ok();
+    });
+}
+
+fn is_preparing(id: WindowId, cx: &App) -> bool {
+    cx.try_global::<Preparing>()
+        .is_some_and(|preparing| preparing.id == Some(id))
+}
+
+struct PreparingView;
+
+impl Render for PreparingView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        preparing(cx)
+    }
 }
 
 /// The backend ended: a window says why. The others stay, so unsaved text can still be copied.
 /// Closing any of them, the button and the quit key go through [`quit`], which calls `end` once
 /// nothing unsaved is left to lose.
-pub fn give_up(message: String, end: impl Fn(&mut App) + 'static, cx: &mut App) {
+pub fn give_up(notice: LaunchNotice, end: impl Fn(&mut App) + 'static, cx: &mut App) {
     cx.global_mut::<Windows>().end = Some(Rc::new(end));
-    open_failure(message, |cx| cx.defer(quit), cx);
+    open_failure(notice, |cx| cx.defer(quit), cx);
 }
 
 /// A window of the app's own, outside the ones the backend opens: one view under the product's
@@ -359,19 +422,20 @@ pub(crate) fn open_small<V: Render>(
     cx.spawn(async move |_| Ok(opened.await?.into()))
 }
 
-fn open_failure(message: String, leave: fn(&mut App), cx: &mut App) {
-    let message = SharedString::from(message);
+fn open_failure(notice: LaunchNotice, leave: fn(&mut App), cx: &mut App) {
     let opened = open_small(
         None,
         move |cx| {
             leave(cx);
             false
         },
-        move || LaunchFailure { message, leave },
+        move || LaunchFailure { notice, leave },
         cx,
     );
     cx.spawn(async move |cx| {
-        if let Err(error) = opened.await {
+        let opened = opened.await;
+        cx.update(close_preparing);
+        if let Err(error) = opened {
             log::error("boot", "cannot open a window", Some(&error));
             cx.update(|cx| cx.quit());
         }
@@ -380,14 +444,14 @@ fn open_failure(message: String, leave: fn(&mut App), cx: &mut App) {
 }
 
 struct LaunchFailure {
-    message: SharedString,
+    notice: LaunchNotice,
     leave: fn(&mut App),
 }
 
 impl Render for LaunchFailure {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let leave = self.leave;
-        launch_failure(PRODUCT, self.message.clone(), move |_, cx| leave(cx), cx)
+        launch_failure(&self.notice, move |_, cx| leave(cx), cx)
     }
 }
 
@@ -398,6 +462,7 @@ fn shell(key: String, boot: Entity<Boot>, window: &mut Window, cx: &mut App) -> 
         begin_close(&ask, cx);
         false
     });
+    close_preparing(cx);
     cx.new(|cx| Shell::new(key, boot, window, cx))
 }
 

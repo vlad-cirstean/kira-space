@@ -14512,6 +14512,15 @@
       }
     },
     "bootFailure": {
+      "copyDetails": {
+        "label": "Copy Details"
+      },
+      "ok": {
+        "label": "OK"
+      },
+      "preparing": {
+        "title": "Preparing your data"
+      },
       "title": "{product} couldn’t start"
     },
     "collectionMenu": {

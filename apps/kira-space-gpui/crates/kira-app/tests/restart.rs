@@ -16,6 +16,7 @@ use kira_core::tabs::buffers::FileBuffers;
 use kira_core::tabs::kinds::LOCAL_FILE;
 use kira_core::tabs::store::TabsStore;
 use kira_core::terminals::{Launch, Status, TerminalStore};
+use kira_core::view::boot_failure::LaunchNotice;
 use kira_core::view::overlays::OverlayRegistry;
 use kira_core::windows::{WindowIdentity, WindowRole, Windows};
 use kira_studio::Connections;
@@ -155,7 +156,12 @@ fn a_quit_waits_for_what_is_unsaved(cx: &mut TestAppContext) {
 
     let ended = Rc::new(Cell::new(false));
     let end = ended.clone();
-    cx.update(|cx| kira_app::window::give_up("gone".into(), move |_| end.set(true), cx));
+    let notice = LaunchNotice {
+        title: "gone".into(),
+        body: "gone".into(),
+        details: "gone".into(),
+    };
+    cx.update(|cx| kira_app::window::give_up(notice, move |_| end.set(true), cx));
     cx.run_until_parked();
     cx.update(kira_app::window::quit);
     cx.run_until_parked();

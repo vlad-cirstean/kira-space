@@ -1,40 +1,105 @@
 //! The process around the app: the backend it starts, the calls that backend makes to the
 //! desktop, and how the app ends. `main.rs` runs it, and so does the specs' real-window host.
 
+use std::fmt;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::thread::JoinHandle;
+use std::time::Duration;
 
 use gpui::{App, Application, QuitMode};
+use kira_assembly::failure::Cause;
 use kira_backend::Backend;
 use kira_core::clock::Clock;
 use kira_core::log;
 use kira_core::persisted::{FileStorage, Persisted};
+use kira_core::view::PRODUCT;
+use kira_core::view::boot_failure::LaunchNotice;
 use kira_query::hub;
 
 use crate::lifecycle::{Lifecycle, exit_inside_loop};
 use crate::{host, os_events, start};
 
 /// Why the app ends before it shows anything.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Failure {
-    pub message: String,
-    /// The process exit code: one per cause, never 0.
+    /// What goes to stderr.
+    pub report: String,
+    /// What the window says; none for a start that ends without one.
+    pub notice: Option<LaunchNotice>,
+    /// The process exit code.
     pub code: u8,
 }
 
 impl From<start::LaunchError> for Failure {
     fn from(error: start::LaunchError) -> Self {
-        Self {
-            message: error.to_string(),
-            code: error.exit_code(),
+        let code = error.exit_code();
+        let said = error.to_string();
+        match error {
+            start::LaunchError::Held => Self {
+                report: said,
+                notice: None,
+                code,
+            },
+            start::LaunchError::Failed { notice, report, .. } => Self {
+                report,
+                notice: Some(notice),
+                code,
+            },
+            _ => {
+                let title = kira_i18n::messages::boot_failure_title(PRODUCT);
+                Self {
+                    report: format!("{title}: {said}"),
+                    notice: Some(LaunchNotice {
+                        title: title.into(),
+                        body: said.clone().into(),
+                        details: said.into(),
+                    }),
+                    code,
+                }
+            }
         }
     }
 }
 
+impl Failure {
+    /// Tells the log, then stderr: from a terminal that may be all there is. The window is the
+    /// caller's, and comes last.
+    pub fn announce(&self) {
+        match &self.notice {
+            Some(notice) => {
+                log::error("boot", &notice.title, Some(&notice.details));
+                eprintln!("{}", self.report);
+            }
+            None => log::error("boot", &self.report, None),
+        }
+    }
+
+    /// The window to show, unless there is none or nobody watches.
+    fn window(self) -> Option<LaunchNotice> {
+        self.notice
+            .filter(|_| kira_assembly::failure::alert_enabled())
+    }
+}
+
 pub use crate::start::data_dir;
+
+/// How long the home may take to open before a window says it is being prepared.
+const PREPARING_AFTER: Duration = Duration::from_secs(1);
+
+/// The start's thread ended without saying how.
+#[derive(Debug)]
+struct EndedEarly;
+
+impl fmt::Display for EndedEarly {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("the start ended early")
+    }
+}
+
+impl std::error::Error for EndedEarly {}
 
 /// The app's version, which the data program must share. The packaging script sets it.
 pub const VERSION: &str = match option_env!("KIRA_APP_VERSION") {
@@ -62,7 +127,7 @@ impl Desktop {
         data_dir: &Path,
     ) -> Result<Self, Failure> {
         let program = start::program(program)?;
-        start::prepare(data_dir)?;
+        start::prepare(version, data_dir)?;
         let (jobs, ui_jobs) = async_channel::unbounded();
         let lifecycle = Lifecycle::default();
         let calls = Arc::new(host::Host::new(jobs, lifecycle.clone()));
@@ -117,7 +182,15 @@ impl Desktop {
         })
         .detach();
 
-        let (opening, started) = open_backend(version, program, home);
+        let (opening, started) = open_backend(version, program, home.clone());
+        let waiting = opening.slot.clone();
+        cx.spawn(async move |cx| {
+            cx.background_executor().timer(PREPARING_AFTER).await;
+            if waiting.get().is_none() {
+                cx.update(crate::window::open_preparing);
+            }
+        })
+        .detach();
         let slot = opening.slot.clone();
         let failed = lifecycle.clone();
         cx.spawn(async move |cx| {
@@ -131,22 +204,20 @@ impl Desktop {
                     crate::start(backend.clone(), cx);
                     os_reports.bind(backend.clone());
                     os_events::watch(backend.clone(), cx);
-                    watch_backend(failed, cx);
+                    watch_backend(failed, version, home.clone(), cx);
                     ready(backend, cx);
                 }
                 outcome => {
-                    let (message, code) = match outcome {
-                        Some(Err(failure)) => (failure.message.clone(), failure.code),
-                        _ => {
-                            let failure = Failure::from(start::LaunchError::Backend(
-                                "the start ended early".into(),
-                            ));
-                            (failure.message, failure.code)
-                        }
+                    let failure = match outcome {
+                        Some(Err(failure)) => failure.clone(),
+                        _ => Failure::from(start::failed(&Cause::Run(&EndedEarly), version, &home)),
                     };
-                    log::error("boot", &message, None);
-                    failed.code.store(code, Ordering::SeqCst);
-                    crate::window::open_launch_failure(message, cx);
+                    failure.announce();
+                    failed.code.store(failure.code, Ordering::SeqCst);
+                    match failure.window() {
+                        Some(notice) => crate::window::open_launch_failure(notice, cx),
+                        None => cx.quit(),
+                    }
                 }
             });
         })
@@ -198,6 +269,7 @@ fn open_backend(
     let slot = Arc::new(OnceLock::new());
     let (done, started) = async_channel::bounded(1);
     let into = slot.clone();
+    let failed_home = home.clone();
     let thread = std::thread::Builder::new()
         .name("backend start".into())
         .spawn(move || {
@@ -209,8 +281,12 @@ fn open_backend(
     let thread = match thread {
         Ok(thread) => Some(thread),
         Err(error) => {
-            let failure = start::LaunchError::Backend(error.to_string());
-            slot.set(Err(failure.into())).ok();
+            slot.set(Err(Failure::from(start::failed(
+                &Cause::Run(&error),
+                version,
+                &failed_home,
+            ))))
+            .ok();
             // The channel closes with the sender the failed spawn dropped.
             None
         }
@@ -237,7 +313,10 @@ fn setup(cx: &mut App) {
 
 /// A window with the launch error, shown until the user quits: from a launcher, stderr is unseen.
 pub fn show_failure(failure: Failure) {
-    let Failure { message, code } = failure;
+    let code = failure.code;
+    let Some(notice) = failure.window() else {
+        return;
+    };
     application().run(move |cx: &mut App| {
         setup(cx);
         cx.on_app_quit(move |_| {
@@ -245,13 +324,13 @@ pub fn show_failure(failure: Failure) {
             async {}
         })
         .detach();
-        crate::window::open_launch_failure(message, cx);
+        crate::window::open_launch_failure(notice, cx);
     });
 }
 
 /// The backend ended by itself: the app says why, stays until the user leaves and ends with a
 /// failure code.
-fn watch_backend(lifecycle: Lifecycle, cx: &mut App) {
+fn watch_backend(lifecycle: Lifecycle, version: &'static str, home: PathBuf, cx: &mut App) {
     hub::on_gone(cx, move |gone, cx| {
         if lifecycle.exiting.load(Ordering::SeqCst) {
             return;
@@ -259,8 +338,17 @@ fn watch_backend(lifecycle: Lifecycle, cx: &mut App) {
         log::error("backend", "the backend ended", Some(gone));
         lifecycle.code.store(5, Ordering::SeqCst);
         let exiting = lifecycle.exiting.clone();
+        let title = kira_i18n::messages::boot_failure_title(PRODUCT);
+        let details = format!(
+            "{PRODUCT} {version}\nLog folder: {}\n\n{gone}",
+            home.join("logs").display()
+        );
         crate::window::give_up(
-            gone.to_string(),
+            LaunchNotice {
+                title: title.into(),
+                body: gone.to_string().into(),
+                details: details.into(),
+            },
             move |cx| {
                 // What macOS asks on the way out is answered.
                 exiting.store(true, Ordering::SeqCst);
