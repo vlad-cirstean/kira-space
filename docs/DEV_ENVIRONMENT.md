@@ -520,7 +520,7 @@ Flow tests run a fake `opencode` (`fakeagent` persona, `wireapp.WithOpenCode()`)
   env XDG_CONFIG_HOME="$ISO" OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1 "$OC" debug config
   ```
 
-  Expect no user `model`, `mcp` or `plugin`, and the project `opencode.json` `mcp` kept (H-OC1). The data folder and login stay unchanged. Opt-in check: `KIRA_OPENCODE_BIN=$OC sh scripts/cargo.sh test -p kira-svc-agents hermetic_debug_config` (hermetic probes H-OC1 to H-OC5, orchestrator-run, results in `facts.rs`).
+  Expect no user `model`, `mcp` or `plugin`, and the project `opencode.json` `mcp` kept (H-OC1). The data folder and login stay unchanged. Opt-in check, on a temporary `HOME` with no model call: `KIRA_OPENCODE_BIN=$OC bun run test:opencode` (hermetic probes H-OC1 to H-OC5, orchestrator-run, results in `facts.rs`).
 - `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` facts (H-OC4, stub model). Markers: C `~/.claude/CLAUDE.md`, G global `AGENTS.md`, P project `AGENTS.md`, K Kira `instructions` file.
   - Baseline: G, P, K arrive; C does not (a global `AGENTS.md` wins over `~/.claude/CLAUDE.md`).
   - Redirect alone: C, P, K (C fills in once G is gone).
