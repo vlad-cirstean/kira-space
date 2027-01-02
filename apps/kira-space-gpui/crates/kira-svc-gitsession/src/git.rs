@@ -45,9 +45,15 @@ impl RepoEntry {
         permit.map_err(|cancelled| GitError::new(codes::GIT_CANCELLED, cancelled.to_string()))
     }
 
+    /// Refused after a teardown, which gave its own permit back: no write may follow it.
     pub(crate) async fn write_permit(&self, call: &Call) -> Result<Permit<'_>, GitError> {
         let permit = self.repo.write(&call.ctx).await;
-        permit.map_err(|cancelled| GitError::new(codes::GIT_CANCELLED, cancelled.to_string()))
+        let permit = permit
+            .map_err(|cancelled| GitError::new(codes::GIT_CANCELLED, cancelled.to_string()))?;
+        if self.is_torn_down() {
+            return Err(GitError::torn_down());
+        }
+        Ok(permit)
     }
 
     /// One run with no permit: the caller holds one, or needs none. An exit code is no error.

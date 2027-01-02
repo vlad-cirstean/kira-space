@@ -410,6 +410,8 @@ impl RepoEntry {
             attached.stop().await;
         }
         self.remote.force_cancel();
+        // What the cancelled transfer moved is still read back.
+        self.remote.idle().await;
         // A local write finishes; its git is not left behind.
         drop(self.repo.write(&self.ctx.detached()).await);
         self.watch_done.cancelled().await;

@@ -19,7 +19,6 @@ remote_tip	rev-parse	-q	--verify	refs/remotes/o/b
 ahead_behind	rev-list	--left-right	--count	b...o/b
 pull_config	config	--null	--get-regexp	^(pull\.(rebase|ff)|branch\.a\.b\.rebase)$
 core_ask_pass	config	--get	core.askPass
-is_ancestor	merge-base	--is-ancestor	a	b
 check_ref_format_branch	check-ref-format	--branch	b
 stash_branch	stash	branch	b	stash@{2}
 stash_drop	stash	drop	stash@{2}

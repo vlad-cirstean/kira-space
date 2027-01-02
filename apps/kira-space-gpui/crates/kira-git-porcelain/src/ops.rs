@@ -291,11 +291,6 @@ pub fn core_ask_pass_args() -> Args {
     args(["config", "--get", "core.askPass"])
 }
 
-/// Exit 0 for a fast forward, 1 for a forced move.
-pub fn is_ancestor_args(a: &str, b: &str) -> Args {
-    with(["merge-base", "--is-ancestor"], &[a, b])
-}
-
 pub fn check_ref_format_branch_args(name: &str) -> Args {
     with(["check-ref-format", "--branch"], &[name])
 }

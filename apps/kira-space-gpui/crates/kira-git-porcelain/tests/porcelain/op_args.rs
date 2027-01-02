@@ -37,7 +37,6 @@ fn cases() -> Vec<(String, Args)> {
     row("ahead_behind", ahead_behind_args("b", "o/b"));
     row("pull_config", pull_config_args("a.b"));
     row("core_ask_pass", core_ask_pass_args());
-    row("is_ancestor", is_ancestor_args("a", "b"));
     row("check_ref_format_branch", check_ref_format_branch_args("b"));
     row("stash_branch", stash_branch_args("b", 2));
     row("stash_drop", stash_drop_args(2));

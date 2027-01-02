@@ -25,6 +25,8 @@ pub(crate) struct State {
     /// Teardown's.
     disabled: bool,
     stopped: Option<AutoFetchStatus>,
+    /// Failures in a row that may pass; a success, a stop or a re-arm forgets them.
+    failures: u32,
     /// Ends the timer that runs.
     timer: Option<CancellationToken>,
 }
@@ -56,7 +58,9 @@ fn origin() -> Origin {
 }
 
 enum Verdict {
-    Again,
+    Fetched,
+    /// Nothing was tried, which says nothing about the failures before.
+    Skipped,
     Failed,
     Stop(String, String),
 }
@@ -85,7 +89,7 @@ impl RepoEntry {
         let entry = Arc::downgrade(self);
         let life = self.life().clone();
         self.spawn("git auto fetch", async move {
-            let (mut wait, mut failures) = (interval, 0);
+            let mut wait = interval;
             loop {
                 tokio::select! {
                     biased;
@@ -100,10 +104,15 @@ impl RepoEntry {
                     return;
                 };
                 match entry.auto_fetch_once().await {
-                    Verdict::Again => (wait, failures) = (interval, 0),
+                    Verdict::Fetched => {
+                        lock(&entry.auto_fetch).failures = 0;
+                        wait = interval;
+                    }
+                    Verdict::Skipped => wait = interval,
                     Verdict::Failed => {
-                        failures += 1;
-                        wait = backoff(interval, failures);
+                        let mut state = lock(&entry.auto_fetch);
+                        state.failures += 1;
+                        wait = backoff(interval, state.failures);
                     }
                     Verdict::Stop(kind, message) => {
                         entry.stop_auto_fetch_for(kind, &message);
@@ -116,11 +125,11 @@ impl RepoEntry {
 
     async fn auto_fetch_once(self: &Arc<Self>) -> Verdict {
         if self.repo.gate().writing() {
-            return Verdict::Again;
+            return Verdict::Skipped;
         }
         let call = self.own_call(origin());
         let Some(remote) = self.default_remote(&call).await else {
-            return Verdict::Again;
+            return Verdict::Skipped;
         };
         let params = RemoteRunParams {
             kind: "fetch".to_owned(),
@@ -130,15 +139,15 @@ impl RepoEntry {
         };
         let outcome: Result<_, GitError> = self.run_remote(&call, params, None).await;
         let (kind, message) = match outcome {
-            _ if self.is_torn_down() => return Verdict::Again,
+            _ if self.is_torn_down() => return Verdict::Skipped,
             Err(error) => ("Unknown".to_owned(), error.message().to_owned()),
             Ok(done) => match done.error {
-                None => return Verdict::Again,
+                None => return Verdict::Fetched,
                 Some(error) => (error.kind, error.message),
             },
         };
         match kind.as_str() {
-            "OperationInProgress" | "Cancelled" => Verdict::Again,
+            "OperationInProgress" | "Cancelled" => Verdict::Skipped,
             "NetworkFailed" | "LockHeld" => Verdict::Failed,
             // An unknown failure stops too: retrying without a word hides a real problem.
             _ => {
@@ -164,6 +173,7 @@ impl RepoEntry {
                 at,
             });
             state.timer = None;
+            state.failures = 0;
         }
         if let Some(log) = self.log() {
             let said = match line {
@@ -177,7 +187,12 @@ impl RepoEntry {
 
     /// A successful fetch or pull the user asked for lifts a stop; nothing else does.
     pub(crate) fn rearm_auto_fetch(self: &Arc<Self>) {
-        if lock(&self.auto_fetch).stopped.take().is_some() {
+        let lifted = {
+            let mut state = lock(&self.auto_fetch);
+            state.failures = 0;
+            state.stopped.take().is_some()
+        };
+        if lifted {
             self.publish(ChangeKind::AutoFetch);
         }
         self.ensure_auto_fetch();
