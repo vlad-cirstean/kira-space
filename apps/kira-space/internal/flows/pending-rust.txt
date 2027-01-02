@@ -630,11 +630,9 @@ wireapp.TestCancelQuitExpectsNoExit: P1032 needs the file workspace
 wireapp.TestEffectAz: P1031 needs code hosts
 wireapp.TestEffectChangeRequestSync: P1038 needs git for the app
 wireapp.TestEffectClocks: P1048 needs script runs
-wireapp.TestEffectFakeDocker: P1040 needs the login environment door
 wireapp.TestEffectGhAbsent: P1031 needs code hosts
 wireapp.TestEffectGitGate: P1032 needs the file workspace
 wireapp.TestEffectProofAndEditorSeams: P1049 needs proofs and agent usage
-wireapp.TestEffectLoginEnvironment: P1040 needs the login environment
 wireapp.TestEffectMCPListTTL: P1048 needs script runs
 wireapp.TestEffectNotifyCooldown: P1047 needs agent sessions
 wireapp.TestEffectPhonePageOnLoopback: P1054 needs the phone server
