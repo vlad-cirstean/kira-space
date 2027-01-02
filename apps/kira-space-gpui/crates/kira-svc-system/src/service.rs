@@ -15,7 +15,9 @@ use kira_wire::bridge::{
 use kira_wire::channels::{APP_METRICS, KEEP_AWAKE_CHANGED};
 use kira_wire::door::{AuthOutcome, Authorization, AuthorizeArgs, Process};
 use kira_wire::door_out::{DOOR_AUTH_AUTHORIZE, DOOR_PROCESSES_TRACK};
+use kira_wire::model::Settings;
 use rustix::process::Pid;
+use tokio::sync::watch;
 use tokio::time::{MissedTickBehavior, interval};
 
 use crate::keep_awake::{Controller, Driver, Reason, Spawn};
@@ -36,16 +38,57 @@ struct Held {
     ctx: Ctx,
 }
 
+/// The running agents, and the setting that says whether they keep the machine awake.
+pub struct Agents {
+    /// Counts up at each agent that starts or ends.
+    pub changes: watch::Receiver<u64>,
+    pub settings: watch::Receiver<Arc<Settings>>,
+    pub count: Arc<dyn Fn() -> usize + Send + Sync>,
+}
+
+impl Agents {
+    /// Holds the machine while the setting is on and an agent runs.
+    async fn follow(mut self, ctx: Ctx, controller: Arc<Controller>) -> Result<(), ServiceError> {
+        let mut held = false;
+        loop {
+            let enabled = self
+                .settings
+                .borrow_and_update()
+                .agent
+                .keep_awake_with_agents;
+            self.changes.borrow_and_update();
+            let on = enabled && (self.count)() > 0;
+            if on != held {
+                held = on;
+                controller.set(Reason::Agent, on).await;
+                ctx.events().emit(KEEP_AWAKE_CHANGED, controller.status());
+            }
+            let moved = tokio::select! {
+                () = ctx.cancelled() => return Ok(()),
+                moved = self.changes.changed() => moved,
+                moved = self.settings.changed() => moved,
+            };
+            // Nothing is left to follow once a source is gone.
+            if moved.is_err() {
+                return Ok(());
+            }
+        }
+    }
+}
+
 pub struct KeepAwakeService {
     driver: MakeDriver,
+    /// Taken by `start`.
+    agents: Mutex<Option<Agents>>,
     /// Set by `start`: the driver's tasks belong to the service.
     held: OnceLock<Held>,
 }
 
 impl KeepAwakeService {
-    pub fn new(driver: MakeDriver) -> Arc<Self> {
+    pub fn new(driver: MakeDriver, agents: Agents) -> Arc<Self> {
         Arc::new(Self {
             driver,
+            agents: Mutex::new(Some(agents)),
             held: OnceLock::new(),
         })
     }
@@ -102,6 +145,10 @@ impl Service for KeepAwakeService {
             });
         });
         let controller = Arc::new(Controller::new((self.driver)(spawn)));
+        if let Some(agents) = lock(&self.agents).take() {
+            let follow = agents.follow(ctx.clone(), controller.clone());
+            ctx.spawn("keep awake with agents", follow);
+        }
         // `start` runs once.
         self.held.set(Held { controller, ctx }).ok();
         Box::pin(async { Ok(()) })

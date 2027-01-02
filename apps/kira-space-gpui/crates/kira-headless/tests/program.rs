@@ -332,6 +332,7 @@ mod cases {
                 // The first window is asked for and never answered here.
                 "first windows",
                 "git askpass",
+                "keep awake with agents",
                 "llmprompts-watch",
                 "op log flush",
                 "op log writer",

@@ -40,7 +40,7 @@ pub use kira_svc_system::MakeDriver;
 use kira_svc_system::keep_awake::platform_driver;
 pub use kira_svc_system::keep_awake::{Driver, Lost};
 pub use kira_svc_system::local_auth::{Answer, OsAuth};
-use kira_svc_system::{ConsentService, FiguresService, KeepAwakeService, local_auth};
+use kira_svc_system::{Agents, ConsentService, FiguresService, KeepAwakeService, local_auth};
 use kira_svc_tabs::TabsService;
 use kira_svc_terminal::{Options as TerminalOptions, TerminalService};
 use kira_svc_window::{
@@ -288,7 +288,15 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     });
     options.terminals.set(terminals.clone());
     tabs.set_terminals(Arc::new(TerminalMoves(terminals.clone())));
-    let keep_awake = KeepAwakeService::new(options.seams.keep_awake);
+    let counted = terminals.clone();
+    let keep_awake = KeepAwakeService::new(
+        options.seams.keep_awake,
+        Agents {
+            changes: terminals.registry().changes(),
+            settings: settings.watch(),
+            count: Arc::new(move || counted.registry().agents().len()),
+        },
+    );
     let figures = FiguresService::new(options.seams.clock.clone());
     let consent = ConsentService::new(options.seams.clock.clone(), options.seams.os_auth);
     let windows = WindowService::new(WindowDeps {

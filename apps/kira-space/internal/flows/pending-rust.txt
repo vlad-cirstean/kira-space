@@ -644,7 +644,6 @@ reviewflow.TestReviewWalkResetsAfterRefsChange: P1050 needs git review and the d
 reviewflow.TestSinceReviewSides: P1050 needs git review and the doors it serves
 reviewflow.TestTwoConnectionsReviewIndependently: P1050 needs git review and the doors it serves
 reviewflow.TestUnmarkingPartOfAFullFileDemotesIt: P1050 needs git review and the doors it serves
-termflow.TestAgentTabCountsForKeepAwake: P1027 needs keep-awake
 termflow.TestAppMetricsCountsScripts: P1048 needs script runs
 termflow.TestClaudeCodeLaunchWithoutClaude: P1040 needs the agent CLI lookup
 termflow.TestCollectionsMoveAndDelete: P1042 needs script definitions
