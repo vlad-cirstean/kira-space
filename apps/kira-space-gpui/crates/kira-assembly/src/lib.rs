@@ -32,10 +32,12 @@ use kira_svc_tabs::TabsService;
 use crate::cleanup::Cleanup;
 pub use crate::helper::run_helper;
 use crate::home::Home;
+pub use crate::popups::GitCredentials;
 use crate::popups::popups;
 use crate::program::DataProgram;
 pub use crate::program::data_program;
 use crate::texts::TextFeed;
+pub use kira_svc_gitcred::GitCredentialService;
 use kira_wire::DATA_SERVICES;
 
 /// Every method of the app.
@@ -121,6 +123,7 @@ pub struct Options {
     pub services: Vec<Arc<dyn Service>>,
     /// What the backend lists as running.
     pub running: Running,
+    pub git_credentials: GitCredentials,
 }
 
 impl Options {
@@ -133,6 +136,7 @@ impl Options {
             seams: Seams::default(),
             services: Vec::new(),
             running: Running::default(),
+            git_credentials: GitCredentials::default(),
         }
     }
 }
@@ -158,7 +162,12 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     // Read on first use only.
     let secrets = Arc::new(Secrets::new(keyring));
     let settings = SettingsService::new(db.clone(), settings, Arc::new(settings::ProgramBlock));
-    let popups = popups(&home, &settings, &options.seams.clock);
+    let popups = popups(
+        &home,
+        &settings,
+        &options.seams.clock,
+        &options.git_credentials,
+    );
     let held: Arc<dyn Service> = Arc::new(Home::new(db.clone(), secrets.clone()));
     let tabs: Arc<dyn Service> = TabsService::new(db.clone());
     let docker: Arc<dyn Service> = DockerService::new(db.clone(), options.seams.docker);

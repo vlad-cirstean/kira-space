@@ -10,6 +10,7 @@
 //! upgrades it.
 
 mod docker;
+mod git;
 mod late_host;
 mod options;
 mod rust_test;
@@ -125,12 +126,17 @@ fn run(args: Args) -> Result<(), (u8, String)> {
         ),
     };
     let running = Running::default();
+    let git_credentials = kira_assembly::GitCredentials::default();
     let backend = kira_assembly::start(Options {
         upstream,
         doors,
         seams,
-        services: vec![Arc::new(rust_test::RustTest { host: host.clone() })],
+        services: vec![Arc::new(rust_test::RustTest {
+            host: host.clone(),
+            credentials: git_credentials.clone(),
+        })],
         running: running.clone(),
+        git_credentials,
         ..Options::new(opened)
     })
     .map_err(|error| failed(error.to_string()))?;

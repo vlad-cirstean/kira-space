@@ -2,6 +2,9 @@
 
 #[cfg(test)]
 mod common;
+#[cfg(test)]
+#[path = "common/data.rs"]
+mod data;
 
 #[cfg(test)]
 mod cases {
@@ -22,9 +25,9 @@ mod cases {
     use rustix::process::{Pid, Signal, kill_process};
     use serde_json::json;
 
-    #[cfg(target_os = "linux")]
-    use crate::common::{app, key_file};
     use crate::common::{ask, program, within};
+    #[cfg(target_os = "linux")]
+    use crate::data::{app, key_file};
 
     use base64 as _;
     use futures_util as _;

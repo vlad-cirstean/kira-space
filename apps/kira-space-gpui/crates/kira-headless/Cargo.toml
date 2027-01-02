@@ -11,6 +11,7 @@ kira-assembly.workspace = true
 kira-backend.workspace = true
 kira-base.workspace = true
 kira-service.workspace = true
+kira-svc-gitclient.workspace = true
 kira-wire.workspace = true
 rustix = { workspace = true, features = ["process", "stdio"] }
 serde.workspace = true

@@ -4,10 +4,12 @@ use std::pin::pin;
 use std::sync::Arc;
 
 use futures_util::future::{Either, select};
+use kira_assembly::GitCredentials;
 use kira_backend::HostCancel;
 use kira_service::{Ctx, Registry, Service, ServiceError, codes};
 use kira_wire::{Channel, Json, Method};
 
+use crate::git;
 use crate::late_host::LateHost;
 
 const ECHO: Method<(Json,), Json> = Method::new("RustTest.Echo");
@@ -19,10 +21,12 @@ const EMIT: Method<(String,), ()> = Method::new("RustTest.Emit");
 const HOST_ECHO: Method<[(); 0], String> = Method::new("RustTest.HostEcho");
 /// Makes the host call it is given the name and arguments of.
 const TEST_CALL: Method<(String, Json), Json> = Method::new("RustTest.TestCall");
+const LS_REMOTE: Method<(String,), String> = Method::new("RustTest.LsRemote");
 const EMITTED: Channel<String> = Channel::new("kira:rustTest:emitted");
 
 pub(crate) struct RustTest {
     pub(crate) host: LateHost,
+    pub(crate) credentials: GitCredentials,
 }
 
 impl Service for RustTest {
@@ -62,6 +66,12 @@ impl Service for RustTest {
                 .await?;
             Ok(clipboard.text)
         });
+        to.method(
+            LS_REMOTE,
+            |this: Arc<Self>, ctx: Ctx, (url,): (String,)| async move {
+                git::ls_remote(&this.credentials, ctx, url).await
+            },
+        );
         to.method(
             TEST_CALL,
             |this: Arc<Self>, ctx: Ctx, (method, args): (String, Json)| async move {

@@ -1,7 +1,7 @@
 //! Popups, approvals, agent texts, git password prompts and desktop notes, one line per service.
 
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use kira_service::{BoxFuture, Clock, Service};
 use kira_svc_agent_texts::LlmPromptsService;
@@ -34,6 +34,9 @@ impl Windows for NoWindows {
     }
 }
 
+/// Filled by [`start`](crate::start), for a program that runs git with the app's askpass.
+pub type GitCredentials = Arc<OnceLock<Arc<GitCredentialService>>>;
+
 pub(crate) struct Popups {
     /// The one that runs the note lane is first, and the texts are read before a later service
     /// starts.
@@ -45,6 +48,7 @@ pub(crate) fn popups(
     home: &Path,
     settings: &Arc<SettingsService>,
     clock: &Arc<dyn Clock>,
+    git: &GitCredentials,
 ) -> Popups {
     let windows: Arc<dyn Windows> = Arc::new(NoWindows);
     let notes = Notes::new();
@@ -63,11 +67,14 @@ pub(crate) fn popups(
         clock.clone(),
     );
     let texts = LlmPromptsService::new(home);
+    let credentials = GitCredentialService::new(Relay::new(router.clone()));
+    // One backend per slot.
+    git.set(credentials.clone()).ok();
     Popups {
         services: [
             PromptsService::new(router.clone()),
-            ApprovalsService::new(router.clone()),
-            GitCredentialService::new(Relay::new(router)),
+            ApprovalsService::new(router),
+            credentials,
             texts.clone(),
             AgentNotifyService::new(notifier),
         ],

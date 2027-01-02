@@ -4766,6 +4766,7 @@ dependencies = [
  "kira-backend",
  "kira-base",
  "kira-service",
+ "kira-svc-gitclient",
  "kira-wire",
  "rusqlite",
  "rustix",

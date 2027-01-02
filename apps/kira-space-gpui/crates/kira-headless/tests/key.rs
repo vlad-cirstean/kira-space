@@ -2,6 +2,9 @@
 
 #[cfg(test)]
 mod common;
+#[cfg(test)]
+#[path = "common/data.rs"]
+mod data;
 
 // Linux only: the harness finds the programs' processes through `/proc/<pid>/environ`.
 #[cfg(test)]
@@ -23,7 +26,8 @@ mod cases {
     use rusqlite::Connection;
     use serde_json::json;
 
-    use crate::common::{app, ask, key_file};
+    use crate::common::ask;
+    use crate::data::{app, key_file};
 
     use futures_util as _;
     use jiff as _;
