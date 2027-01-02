@@ -7,6 +7,7 @@ use futures_util::future::BoxFuture;
 use kira_svc_agents::error::AgentError;
 use kira_svc_agents::mcp::url_host;
 use kira_svc_agents::provider::{NativeConfig, NativeFile, Provider};
+use kira_svc_agents::service::AgentsService;
 use kira_wire::Secret;
 use kira_wire::agentcfg::ServerList;
 use kira_wire::harness::UserServer;
@@ -40,6 +41,35 @@ pub trait CliServers: Send + Sync {
         want: &'a [String],
         wait: bool,
     ) -> BoxFuture<'a, Result<Option<Vec<UserServer>>, AgentError>>;
+}
+
+/// The shared listings of the agents service.
+impl CliServers for Arc<AgentsService> {
+    fn list<'a>(
+        &'a self,
+        cancel: &'a CancellationToken,
+        provider: &'a dyn Provider,
+        dir: &'a Path,
+    ) -> BoxFuture<'a, Result<Vec<UserServer>, AgentError>> {
+        Box::pin(async move {
+            let provider = self.selector().of(provider.id())?;
+            self.user_servers(cancel, provider, dir).await
+        })
+    }
+
+    fn presence<'a>(
+        &'a self,
+        cancel: &'a CancellationToken,
+        provider: &'a dyn Provider,
+        dir: &'a Path,
+        want: &'a [String],
+        wait: bool,
+    ) -> BoxFuture<'a, Result<Option<Vec<UserServer>>, AgentError>> {
+        Box::pin(async move {
+            let provider = self.selector().of(provider.id())?;
+            AgentsService::presence(self, cancel, provider, dir, want, wait).await
+        })
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

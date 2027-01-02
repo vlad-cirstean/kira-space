@@ -5292,6 +5292,7 @@ dependencies = [
  "kira-messages",
  "kira-process",
  "kira-runner-proto",
+ "kira-service",
  "kira-wire",
  "regex",
  "serde",

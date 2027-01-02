@@ -401,6 +401,15 @@ impl Service {
             .map_err(|e| target.fail("mkdir", e))
     }
 
+    /// A symlink at `link` to `contents`, which is stored as given and not resolved.
+    pub fn symlink(&self, contents: &Path, link: &Path) -> Result<(), FileError> {
+        let target = self.target(link, false, false)?;
+        target
+            .fsys
+            .symlink(contents, &target.name)
+            .map_err(|e| target.fail("symlink", e))
+    }
+
     pub fn mkdir_all(&self, name: &Path) -> Result<(), FileError> {
         let target = self.target(name, true, true)?;
         target

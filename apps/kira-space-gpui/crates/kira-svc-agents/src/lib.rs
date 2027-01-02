@@ -20,5 +20,6 @@ pub mod provider;
 pub mod registry;
 mod roles;
 pub mod sandbox;
+pub mod service;
 pub mod spawn;
 pub mod user_servers;
