@@ -5428,6 +5428,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-svc-gitsession"
+version = "0.0.0"
+dependencies = [
+ "kira-base",
+ "kira-files",
+ "kira-git-porcelain",
+ "kira-svc-gitclient",
+ "kira-wire",
+ "tracing",
+]
+
+[[package]]
 name = "kira-svc-hosts"
 version = "0.0.0"
 dependencies = [
