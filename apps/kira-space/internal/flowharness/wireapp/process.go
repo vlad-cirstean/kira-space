@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/api"
 	"github.com/kirathecat/kira-studio/internal/sidecar/client"
 )
 
@@ -58,6 +59,8 @@ type backend struct {
 	kind, path string
 	// data is the program the Rust backend starts beside itself.
 	data string
+	// schema is the wire schema the handshake names.
+	schema string
 }
 
 // resolveBackend reads EnvBackend once per App.
@@ -65,7 +68,7 @@ func resolveBackend(t testing.TB, d *rig.Dirs) backend {
 	t.Helper()
 	switch v := os.Getenv(EnvBackend); {
 	case v == "" || v == backendRust:
-		return backend{kind: backendRust, path: rig.Headless.Path(t), data: dataProgram.Path(t)}
+		return backend{kind: backendRust, path: rig.Headless.Path(t), data: dataProgram.Path(t), schema: api.SchemaHash}
 	case v == backendEmpty:
 		self, err := os.Executable()
 		if err != nil {
@@ -75,11 +78,11 @@ func resolveBackend(t testing.TB, d *rig.Dirs) backend {
 		if err := os.Symlink(self, link); err != nil {
 			t.Fatal(err)
 		}
-		return backend{kind: backendEmpty, path: link}
+		return backend{kind: backendEmpty, path: link, schema: api.SchemaHash}
 	case v == backendReference:
-		return backend{kind: backendReference, path: referenceBackend.Path(t)}
+		return backend{kind: backendReference, path: referenceBackend.Path(t), schema: rig.ReferenceSchema(t)}
 	case filepath.IsAbs(v):
-		return backend{kind: "path", path: v}
+		return backend{kind: "path", path: v, schema: api.SchemaHash}
 	default:
 		t.Fatalf("%s=%q: want rust, reference, empty or an absolute path", EnvBackend, v)
 	}

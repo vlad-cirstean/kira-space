@@ -236,7 +236,7 @@ func (a *App) OpenStream(name string) (sidecar.Stream, error) {
 
 func (a *App) clientOptions(p *process, gen int) client.Options {
 	return client.Options{
-		Schema: api.SchemaHash,
+		Schema: a.backend.schema,
 		Event:  func(e client.Event) { a.event(gen, e) },
 		Host: func(ctx context.Context, method string, args json.RawMessage) (any, error) {
 			<-p.dialled

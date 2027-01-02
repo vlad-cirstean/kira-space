@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -48,6 +49,27 @@ var runner = &Program{Name: "kira-runner", Package: runnerPackage, Env: []string
 func BuildRunner(t testing.TB) string {
 	t.Helper()
 	return runner.Path(t)
+}
+
+var referenceSchemaLine = regexp.MustCompile(`(?m)^const Hash = "([0-9a-f]+)"$`)
+
+// ReferenceSchema is the wire schema the reference was built from, which its backend demands in
+// the handshake.
+func ReferenceSchema(t testing.TB) string {
+	t.Helper()
+	dir, err := referenceDir(modulePath + "internal/wireschema")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "internal", "wireschema", "schema_gen.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := referenceSchemaLine.FindSubmatch(raw)
+	if m == nil {
+		t.Fatalf("no schema hash in %s", dir)
+	}
+	return string(m[1])
 }
 
 // referenceDir is the reference checkout, holding what a build of pkg needs.
