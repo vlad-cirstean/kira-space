@@ -4448,6 +4448,8 @@ dependencies = [
  "kira-base",
  "kira-service",
  "kira-svc-agent-texts",
+ "kira-svc-agentcfg",
+ "kira-svc-agents",
  "kira-svc-approvals",
  "kira-svc-datamove",
  "kira-svc-docker",

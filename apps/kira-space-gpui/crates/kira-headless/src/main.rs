@@ -9,6 +9,7 @@
 //! `kira-headless upgrade --home <folder> [--app-version <version>]` only backs the home up and
 //! upgrades it.
 
+mod agents;
 mod docker;
 mod git;
 mod late_host;
@@ -133,6 +134,7 @@ fn run(args: Args) -> Result<(), (u8, String)> {
         docker: docker::options(&document.docker, &host),
         wayland: document.wayland,
         update: update(&document.update),
+        agents: agents::seams(&document, &host),
         ..Seams::default()
     };
     if document.host_seams.keep_awake {

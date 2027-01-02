@@ -15,10 +15,18 @@ mod texts;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
 use kira_backend::Backend;
 pub use kira_service::{BuildError, Clock, Doors, Running, Service, SystemClock, Upstream};
 use kira_service::{Config, log};
+use kira_svc_agentcfg::service::{AgentSettingsService, Config as AgentSettingsConfig};
+use kira_svc_agents::lookup::{LoginShell, process_environ};
+pub use kira_svc_agents::mcp::OUTCOME_INSTALL_FAILED;
+pub use kira_svc_agents::service::InstallOverride;
+use kira_svc_agents::service::{AgentsService, Config as AgentsConfig};
+use kira_svc_agents::user_servers::{LIST_TTL, PRESENCE_TTL};
+use kira_svc_agents::{claude, opencode};
 use kira_svc_datamove::{BlockMove, Point};
 use kira_svc_docker::DockerService;
 pub use kira_svc_docker::Options as DockerOptions;
@@ -75,6 +83,18 @@ pub struct Seams {
     pub keep_awake: MakeDriver,
     /// The system's consent sheet.
     pub os_auth: Arc<dyn OsAuth>,
+    pub agents: AgentSeams,
+}
+
+/// What a test program replaces of the agent providers; `None` is the app's own.
+#[derive(Default)]
+pub struct AgentSeams {
+    /// The places probed for each CLI outside the user's home.
+    pub claude_system_paths: Option<Vec<PathBuf>>,
+    pub opencode_system_paths: Option<Vec<PathBuf>>,
+    /// How long a list of the user's own MCP servers is reused.
+    pub list_ttl: Option<Duration>,
+    pub installer: Option<Arc<dyn InstallOverride>>,
 }
 
 /// Where the storage key comes from.
@@ -97,6 +117,7 @@ impl Default for Seams {
             update: UpdateOptions::default(),
             keep_awake: Arc::new(platform_driver),
             os_auth: Arc::new(local_auth::System),
+            agents: AgentSeams::default(),
         }
     }
 }
@@ -181,6 +202,29 @@ impl Options {
     }
 }
 
+fn agents(
+    seams: AgentSeams,
+    settings: &Arc<SettingsService>,
+    clock: &Arc<dyn Clock>,
+) -> Arc<AgentsService> {
+    let settings = settings.clone();
+    Arc::new(AgentsService::new(AgentsConfig {
+        environ: process_environ(),
+        shell: Arc::new(LoginShell),
+        claude_system_paths: seams
+            .claude_system_paths
+            .unwrap_or_else(claude::default_system_paths),
+        opencode_system_paths: seams
+            .opencode_system_paths
+            .unwrap_or_else(opencode::default_system_paths),
+        clock: clock.clone(),
+        list_ttl: seams.list_ttl.unwrap_or(LIST_TTL),
+        presence_ttl: seams.list_ttl.unwrap_or(PRESENCE_TTL),
+        current: Arc::new(move || settings.current().agent.provider.clone()),
+        installer: seams.installer,
+    }))
+}
+
 /// Ends what the Docker service holds for a closed window.
 struct DockerWindows(Arc<DockerService>);
 
@@ -226,6 +270,16 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     // Read on first use only.
     let secrets = Arc::new(Secrets::new(keyring));
     let settings = SettingsService::new(db.clone(), settings, Arc::new(settings::ProgramBlock));
+    let agents = agents(options.seams.agents, &settings, &options.seams.clock);
+    let hermetic = settings.clone();
+    let agent_settings = Arc::new(AgentSettingsService::new(AgentSettingsConfig {
+        home: home.clone(),
+        db: db.clone(),
+        secrets: secrets.clone(),
+        providers: agents.registry(),
+        hermetic: Arc::new(move || hermetic.current().agent.hermetic),
+        clock: options.seams.clock.clone(),
+    }));
     let tabs = TabsService::new(db.clone());
     let docker = DockerService::new(db.clone(), options.seams.docker);
     let terminals = TerminalService::new(TerminalOptions {
@@ -287,6 +341,8 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
         held, settings, tabs, log, docker, update, about, links, terminals,
     ];
     services.extend([keep_awake as Arc<dyn Service>, figures, consent]);
+    services.push(agents);
+    services.push(agent_settings);
     services.extend(popups.services);
     // A stop runs newest first: the windows before what they write to.
     services.push(windows);
