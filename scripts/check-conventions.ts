@@ -640,7 +640,6 @@ function imageHits(tracked: readonly string[]): Hit[] {
 const SQL_DIR_ROOTS = ['apps/kira-space/internal/storage/repos'];
 const SQL_FILES = [
   'internal/appstorage/window.go',
-  'internal/appstorage/tabs.go',
   'internal/secrets/store.go',
   'internal/configfs/table.go',
   'apps/kira-space/internal/connfiles/projection.go',
