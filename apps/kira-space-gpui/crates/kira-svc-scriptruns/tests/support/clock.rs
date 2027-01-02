@@ -46,7 +46,10 @@ impl WallTimer for FakeClock {
     fn after(&self, wait: Duration) -> BoxFuture<'static, ()> {
         let (wake, woken) = oneshot::channel();
         let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let due = state.0.checked_add(wait).unwrap_or_else(|_| state.0.clone());
+        let due = state
+            .0
+            .checked_add(wait)
+            .unwrap_or_else(|_| state.0.clone());
         state.1.push(Wait { due, wake });
         Box::pin(async move {
             // A clock that is gone ends the wait.

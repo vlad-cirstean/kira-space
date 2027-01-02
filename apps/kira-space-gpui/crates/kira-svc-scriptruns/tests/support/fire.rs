@@ -28,7 +28,12 @@ impl Fire for RecordFire {
         self.keep(Fired::Fire(script_id.to_owned(), due))
     }
 
-    fn miss<'a>(&'a self, script_id: &'a str, due: ZonedDateTime, why: Missed) -> BoxFuture<'a, ()> {
+    fn miss<'a>(
+        &'a self,
+        script_id: &'a str,
+        due: ZonedDateTime,
+        why: Missed,
+    ) -> BoxFuture<'a, ()> {
         self.keep(Fired::Miss(script_id.to_owned(), due, why))
     }
 
