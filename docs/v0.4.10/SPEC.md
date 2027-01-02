@@ -373,6 +373,8 @@ Measured on one machine, 2026-12-31: 12 GB free, Rust build folder 12 GB, Go bui
 - Script run log: when the log store falls over 5,000 lines behind, the oldest waiting lines are neither stored nor shown.
 - Script run with a missing fixed folder and a task worktree: a failed environment binding still blocks the run; Go
   dropped the blocker and ran without the environment.
+- Adopted script runs: when the run's mask cannot be read, the agent's summary and reason text are not stored (Go stored
+  them unmasked). Adoption reclaims the worktree claim of a script with `use_ade_dir`; Go's condition never matched.
 
 ## Risks
 
