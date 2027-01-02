@@ -423,7 +423,7 @@ impl Links for Symlinked {
 }
 
 /// The redirected config home hides the user's `model`, `mcp` and `plugin` and keeps a project's
-/// `mcp`. Opt in with `KIRA_OPENCODE_BIN`; without it nothing runs.
+/// `mcp`. Opt in with `KIRA_OPENCODE_BIN=<cli> bun run test:opencode`; without it nothing runs.
 #[tokio::test(flavor = "multi_thread")]
 async fn hermetic_debug_config() {
     let Some(bin) = std::env::var_os("KIRA_OPENCODE_BIN") else {

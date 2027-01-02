@@ -86,6 +86,7 @@
     "test:images": "sh scripts/pull-test-images.sh",
     "test:go:rest": "sh scripts/go-test-split.sh rest",
     "test:go:containers": "sh scripts/go-test-split.sh containers",
+    "test:opencode": "test -n \"$KIRA_OPENCODE_BIN\" || { echo 'set KIRA_OPENCODE_BIN to the opencode CLI'; exit 1; }; sh scripts/cargo.sh test -p kira-svc-agents hermetic_debug_config",
     "test:claude": "cd apps/kira-space/tests/claude && CGO_ENABLED=1 go test -v -timeout 40m ./...",
     "test:claude:details": "cd apps/kira-space/tests/claude && CGO_ENABLED=1 KIRA_BENCH=run go test -v -timeout 40m -run 'TestDetailsBench$' ./...",
     "test:claude:trial": "cd apps/kira-space/tests/claude && CGO_ENABLED=1 KIRA_TRIAL=run go test -v -timeout 30m -run '^TestAgentTrial$' ./...",

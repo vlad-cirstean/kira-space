@@ -18,7 +18,8 @@ pub(crate) const NAMESPACE: &str = "agent";
 /// The most of one saved credential.
 const MAX_SECRET: usize = 64 << 10;
 
-/// The agent credentials of the app. The calls block, but for [`SecretStore::open_for_launch`]. An error text never holds a value.
+/// The agent credentials of the app. The calls block, but for [`SecretStore::open_for_launch`].
+/// An error text never holds a value.
 pub trait SecretStore: Send + Sync {
     fn status(&self) -> Status;
     /// The saved names, never their values.
