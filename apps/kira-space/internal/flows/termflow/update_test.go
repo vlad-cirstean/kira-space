@@ -15,9 +15,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
-	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
+
+// tagScript is the kind the runner gives a script session.
+const tagScript = "script"
 
 // runnerScript starts a held terminal script on the runner and returns its run.
 func runnerScript(t *testing.T, app *wireapp.App, flag string) scriptruns.Run {
@@ -45,7 +47,7 @@ func scriptKeptAcrossUpdate(t *testing.T) {
 	run := runnerScript(t, app, flag)
 
 	items := held(t, app)
-	if len(items) != 1 || items[0].Kind != proto.TagScript || items[0].Owner != run.ID {
+	if len(items) != 1 || items[0].Kind != tagScript || items[0].Owner != run.ID {
 		t.Fatalf("runner holds %+v, want one script owned by run %s", items, run.ID)
 	}
 	st, err := app.W.Lifecycle.QuitStatus()

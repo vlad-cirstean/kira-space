@@ -19,7 +19,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
-	"github.com/kirathecat/kira-studio/internal/appsettings"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
@@ -650,7 +649,8 @@ func TestExecTool(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := appsettings.UpsertLeaf(tx, "dbMcp.execRules", map[string]int{"x": 1}); err != nil {
+			if _, err := tx.Exec(`INSERT INTO settings (key, value) VALUES (?, ?)
+				ON CONFLICT (key) DO UPDATE SET value = excluded.value`, "dbMcp.execRules", `{"x":1}`); err != nil {
 				t.Fatal(err)
 			}
 			if err := tx.Commit(); err != nil {

@@ -28,7 +28,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeprovider"
-	coreharness "github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/testx"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
@@ -396,7 +395,7 @@ func TestLeanProviderSeams(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	refusal := (&coreharness.MissingRole{Agent: lean.Label, Role: "smart scripts"}).Error()
+	refusal := i18n.T("backend.core.agent.missingRole.body", map[string]string{"agent": lean.Label, "role": "smart scripts"})
 	if pv, err := app.W.ScriptRuns.Preview(args); err != nil || pv.Blocker != refusal {
 		t.Fatalf("smart Preview blocker = %q, %v, want %q", pv.Blocker, err, refusal)
 	}

@@ -11,7 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
-	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -70,7 +69,7 @@ func headlessKept(t *testing.T) {
 	run := headlessScript(t, app, flag, nil)
 
 	items := held(t, app)
-	if len(items) != 1 || items[0].Kind != proto.TagScript || items[0].Owner != run.ID {
+	if len(items) != 1 || items[0].Kind != tagScript || items[0].Owner != run.ID {
 		t.Fatalf("runner holds %+v, want one script owned by run %s", items, run.ID)
 	}
 	st, err := app.W.Lifecycle.QuitStatus()

@@ -1,27 +1,51 @@
 package upgradeflow_test
 
 import (
+	"github.com/kirathecat/kira-studio/internal/testx"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/oldhome"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/migrations"
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
+
+// kiraSteps are kira.db's .sql steps, in file order, as the product's store holds them.
+func kiraSteps(t *testing.T) []sqlitex.Migration {
+	t.Helper()
+	files := os.DirFS(filepath.Join(testx.RepoRoot(t), "apps/kira-space-gpui/crates/kira-svc-store/migrations/kira"))
+	names, err := fs.Glob(files, "*.sql")
+	if err != nil || len(names) == 0 {
+		t.Fatalf("no .sql steps: %v", err)
+	}
+	sources := make([]sqlitex.MigrationSource, 0, len(names))
+	for _, file := range names {
+		number, name, _ := strings.Cut(strings.TrimSuffix(file, ".sql"), "_")
+		version, err := strconv.Atoi(number)
+		if err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		sources = append(sources, sqlitex.MigrationSource{Version: version, Name: name, File: file})
+	}
+	steps, err := sqlitex.LoadMigrations(files, sources)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return steps
+}
 
 // stoppedAt runs the .sql steps up to version on the home, and returns it as a kill right after
 // leaves it, the steps still in the WAL.
 func stoppedAt(t *testing.T, space string, version int) *rig.Snapshot {
 	t.Helper()
-	steps, err := migrations.All()
-	if err != nil {
-		t.Fatal(err)
-	}
+	steps := kiraSteps(t)
 	db, err := sqlitex.Open(filepath.Join(space, "kira.db"))
 	if err != nil {
 		t.Fatal(err)

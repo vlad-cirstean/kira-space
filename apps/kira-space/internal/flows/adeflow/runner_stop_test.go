@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/runnerpeer"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
@@ -20,10 +21,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/appevent"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/runner/client"
-	"github.com/kirathecat/kira-studio/internal/runner/daemon"
-	"github.com/kirathecat/kira-studio/internal/runner/proto"
-	"github.com/kirathecat/kira-studio/internal/runner/transport"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -137,8 +134,8 @@ func TestQuitStopAll(t *testing.T) {
 	app.WaitExit(t)
 
 	testx.WaitUntil(t, waitFor, func() bool { return dead(pid) })
-	testx.WaitUntil(t, waitFor, func() bool { return daemon.LockFree(app.RunnerDir()) })
-	if _, err := os.Stat(filepath.Join(app.RunnerDir(), daemon.StateFile)); err == nil {
+	testx.WaitUntil(t, waitFor, func() bool { return runnerpeer.LockFree(app.RunnerDir()) })
+	if _, err := os.Stat(filepath.Join(app.RunnerDir(), runnerpeer.StateFile)); err == nil {
 		t.Fatal("the daemon left its state file after Stop all")
 	}
 	app.Restart()
@@ -170,12 +167,12 @@ func TestStopAllWork(t *testing.T) {
 	// An orphan: a session on the daemon the desktop never started and cannot name.
 	dctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	conn, err := client.Dial(dctx, transport.UnixSocket{Path: daemon.SockPath(app.RunnerDir())}, client.Options{KiraVersion: "test"})
+	conn, err := runnerpeer.Dial(dctx, app.RunnerDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer conn.Close()
-	if _, err := conn.Start(dctx, proto.SpawnSpec{Session: "orphan", Mode: proto.ModePipe, Argv: []string{"sleep", "600"}}); err != nil {
+	if err := conn.StartPipe(dctx, "orphan", "sleep", "600"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -221,7 +218,7 @@ func TestStopAllWork(t *testing.T) {
 		sum, err := app.W.WorkSvc.Live(ctx, bridge.WorkHostArgs{})
 		return err == nil && workTotal(sum) == 0
 	})
-	if daemon.LockFree(app.RunnerDir()) {
+	if runnerpeer.LockFree(app.RunnerDir()) {
 		t.Fatal("Stop all closed the daemon; it stays while Kira is linked")
 	}
 	if _, err := app.W.Settings.GetAll(); err != nil {

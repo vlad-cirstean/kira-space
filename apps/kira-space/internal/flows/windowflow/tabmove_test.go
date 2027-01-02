@@ -6,8 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	coreshell "github.com/kirathecat/kira-studio/internal/shell"
-
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/appstorage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
@@ -211,9 +209,9 @@ func TestTabMove(t *testing.T) {
 			t.Fatalf("torn windows %d, want %d", len(app.WindowMgr.Log().OpenedTorn), before+1)
 		}
 		rec := app.WindowMgr.Log().OpenedTorn[before]
-		want := coreshell.TornBounds(coreshell.WindowBounds{X: 0, Y: 0, Width: 1000, Height: 800}, coreshell.DropInput{
-			ClientX: -60, ClientY: 200, GrabX: 120, GrabY: 15, InnerWidth: 1000, InnerHeight: 800})
-		if rec.Key != res.WindowKey || rec.Order != 4 || rec.Bounds == nil || *rec.Bounds != appstorage.WindowBounds(want) {
+		// The size of A, with the grab point under the drop point.
+		want := appstorage.WindowBounds{X: -180, Y: 185, Width: 1000, Height: 800}
+		if rec.Key != res.WindowKey || rec.Order != 4 || rec.Bounds == nil || *rec.Bounds != want {
 			t.Fatalf("torn record %+v, want order 4 bounds %+v", rec, want)
 		}
 		if got := tabIDsOf(listTabs(t, app, res.WindowKey)); !reflect.DeepEqual(got, []string{"miss1"}) {

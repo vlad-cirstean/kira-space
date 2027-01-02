@@ -7,8 +7,9 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
-	"github.com/kirathecat/kira-studio/internal/appupdate"
 )
+
+const repoURL = "https://github.com/vlad-cirstean/kira-space"
 
 func TestAppInfo(t *testing.T) {
 	app := wireapp.New(t)
@@ -30,8 +31,8 @@ func TestAboutGitHubLink(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.RepoURL != appupdate.RepoURL {
-		t.Fatalf("RepoURL = %q, want %q", info.RepoURL, appupdate.RepoURL)
+	if info.RepoURL != repoURL {
+		t.Fatalf("RepoURL = %q, want %q", info.RepoURL, repoURL)
 	}
 	app.Contract(t, "settings-about", "AppService.Info#about", map[string]string{
 		"appVersion": info.AppVersion,

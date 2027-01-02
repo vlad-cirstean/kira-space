@@ -10,7 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -44,7 +43,7 @@ func TestSmartScriptSurvivesUpdate(t *testing.T) {
 		run := startRunnerSmart(t, app, fakeagent.Action{MCP: []fakeagent.MCPCall{finishCall("early")}, WaitFile: hold, Name: "nofinish"})
 		testx.WaitUntil(t, waitFor, func() bool { return len(held(t, app)) == 1 })
 		items := held(t, app)
-		if items[0].Kind != proto.TagScript || items[0].Owner != run.ID {
+		if items[0].Kind != tagScript || items[0].Owner != run.ID {
 			t.Fatalf("runner holds %+v, want one script owned by run %s", items, run.ID)
 		}
 
