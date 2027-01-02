@@ -1,13 +1,13 @@
 # Test ledger, area harness. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
-apps/kira-space/internal/mcpauth.TestCheckThreeWayOutcomes: P1041 port
-apps/kira-space/internal/mcpauth.TestExpiredBoundaryIsInclusive: P1041 port
-apps/kira-space/internal/mcpauth.TestLoadOrMintTTLMintsOnceThenLoads: P1041 port
-apps/kira-space/internal/mcpauth.TestLoadOrMintTTLReMintsOnLapsedRecord: P1041 port
-apps/kira-space/internal/mcpauth.TestLoadOrMintTTLStampsZeroExpiryOnceNotRepeatedly: P1041 port
-apps/kira-space/internal/mcpauth.TestMintVerifyRoundTrip: P1041 port
-apps/kira-space/internal/mcpauth.TestSaveIsAtomicAndLeavesNoTempFile: P1041 port
-apps/kira-space/internal/mcpauth.TestVerifyRejectsWrongToken: P1041 port
-apps/kira-space/internal/mcpauth.TestZeroExpiresAtNeverExpires: P1041 port
+apps/kira-space/internal/mcpauth.TestCheckThreeWayOutcomes: P1041 keep a helper of the database agent server, which stays in Go
+apps/kira-space/internal/mcpauth.TestExpiredBoundaryIsInclusive: P1041 keep a helper of the database agent server, which stays in Go
+apps/kira-space/internal/mcpauth.TestLoadOrMintTTLMintsOnceThenLoads: P1041 keep a helper of the database agent server, which stays in Go
+apps/kira-space/internal/mcpauth.TestLoadOrMintTTLReMintsOnLapsedRecord: P1041 keep a helper of the database agent server, which stays in Go
+apps/kira-space/internal/mcpauth.TestLoadOrMintTTLStampsZeroExpiryOnceNotRepeatedly: P1041 keep a helper of the database agent server, which stays in Go
+apps/kira-space/internal/mcpauth.TestMintVerifyRoundTrip: P1041 keep a helper of the database agent server, which stays in Go
+apps/kira-space/internal/mcpauth.TestSaveIsAtomicAndLeavesNoTempFile: P1041 keep a helper of the database agent server, which stays in Go
+apps/kira-space/internal/mcpauth.TestVerifyRejectsWrongToken: P1041 keep a helper of the database agent server, which stays in Go
+apps/kira-space/internal/mcpauth.TestZeroExpiresAtNeverExpires: P1041 keep a helper of the database agent server, which stays in Go
 internal/agentmcp.TestAgentSpawnListing: P1041 ported kira-svc-agentmcp agent_spawn_is_listed_for_who_may_spawn
 internal/agentmcp.TestCreateTaskText: P1041 ported kira-svc-agentmcp create_task_says_it_waits_only_when_it_does
 internal/agentmcp.TestFinishStepServer: P1041 ported kira-svc-agentmcp finish_step_reports_each_run_to_its_own_grant

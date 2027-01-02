@@ -469,7 +469,6 @@ githostflow.TestOriginPicksTheProvider: P1031 needs code hosts
 githostflow.TestSecondGitHostRegistered: P1031 needs code hosts
 harnessflow.TestAgentContextOpenCode: P1047 needs agent sessions
 harnessflow.TestAgentContextReachesEveryLaunch: P1047 needs agent sessions
-harnessflow.TestAgentFileSizeCap: P1047 needs agent sessions
 harnessflow.TestAgentPortClaude: P1047 needs agent sessions
 harnessflow.TestAgentPortClaudeJourney: P1047 needs agent sessions
 harnessflow.TestAgentPortExportProbes: P1047 needs agent sessions
@@ -687,11 +686,10 @@ wireapp.TestEffectGitGate: P1032 needs the file workspace
 wireapp.TestEffectProofAndEditorSeams: P1049 needs proofs and agent usage
 wireapp.TestEffectLoginEnvironment: P1040 needs the login environment
 wireapp.TestEffectMCPListTTL: P1048 needs script runs
-wireapp.TestEffectNotifyCooldown: P1041 needs agent hooks
+wireapp.TestEffectNotifyCooldown: P1047 needs agent sessions
 wireapp.TestEffectPhonePageOnLoopback: P1054 needs the phone server
 wireapp.TestEffectProviders: P1047 needs the fake provider of a test program
 wireapp.TestEffectRunnerAndStandInHost: P1034 needs the runner
-wireapp.TestEffectSandboxPolicy: P1041 needs the agent sandbox
 wireapp.TestEffectScheduleTimeout: P1042 needs script definitions
 wireapp.TestEffectSecretsUnavailable: P1042 needs script definitions
 wireapp.TestEffectSessionRestoreWindow: P1048 needs session restore
@@ -705,7 +703,7 @@ wireapp.TestHeldCodeHostCancel: P1038 needs git for the app
 wireapp.TestHideRepoAgainstContract: P1032 needs the file workspace
 wireapp.TestKillDuringWrites: P1032 needs the file workspace
 wireapp.TestKillWithSessions: P1032 needs the file workspace
-wireapp.TestReleaseTwiceAndQuitHolding: P1041 needs agent servers
+wireapp.TestReleaseTwiceAndQuitHolding: P1027 needs the Test calls relayed to the data program
 wireapp.TestRestartKeepsData: P1053 needs the task board
 wireapp.TestShellSeams: P1032 needs the file workspace
 wireapp.TestShortcutAndItsEvent: P1053 needs the capture popup
