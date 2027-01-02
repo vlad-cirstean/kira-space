@@ -22,7 +22,6 @@ var permanentExemptions = map[string]string{}
 var fileCallDirs = map[string]string{
 	"internal/fileservice":                          "the service itself",
 	"internal/fswatch":                              "watch backend under the service",
-	"internal/kirapaths":                            "creates the app-home skeleton before any Service exists",
 	"internal/logging":                              "log files and sweep, below the service in the import graph",
 	"internal/filelock":                             "lock files are kernel handles, not content",
 	"internal/appupdate":                            "installs a downloaded bundle over the running app",
@@ -37,9 +36,8 @@ var fileCallDirs = map[string]string{
 
 // fileCallFiles are single files where G8 does not apply, each with its reason.
 var fileCallFiles = map[string]string{
-	"apps/kira-space/internal/config/paths.go": "resolves the app home before any Service exists",
-	"internal/sqlitex/sqlitex.go":              "creates the database file and its dir for the SQLite driver",
-	"internal/loginshell/shell.go":             "probes the user's shells",
+	"internal/sqlitex/sqlitex.go":  "creates the database file and its dir for the SQLite driver",
+	"internal/loginshell/shell.go": "probes the user's shells",
 }
 
 // codeLiteralDirs are directory prefixes (on "/" boundaries) exempt from G2, each with its reason;
