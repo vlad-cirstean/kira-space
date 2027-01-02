@@ -58,13 +58,13 @@ fn failure(tool: &str, error: ToolError) -> CallToolResult {
     }
 }
 
-/// `arguments` as `T`; the refusal names the field, never its value.
-fn arguments<T: serde::de::DeserializeOwned>(arguments: JsonObject) -> Result<T, CallToolResult> {
+/// `arguments` as `T`; the refusal text names the field, never its value.
+fn arguments<T: serde::de::DeserializeOwned>(arguments: JsonObject) -> Result<T, String> {
     serde_path_to_error::deserialize(Value::Object(arguments)).map_err(|error| {
-        refusal(format!(
+        format!(
             "arguments do not match the tool's schema at {}.",
             error.path()
-        ))
+        )
     })
 }
 
@@ -171,11 +171,9 @@ impl Handler {
         if grant.run_id.is_empty() {
             return refusal("finish_step: no run behind this call");
         }
-        let finished = match arguments::<FinishArgs>(args)
-            .and_then(|args| finish::check(args).map_err(refusal))
-        {
+        let finished = match arguments::<FinishArgs>(args).and_then(finish::check) {
             Ok(finished) => finished,
-            Err(refused) => return refused,
+            Err(refused) => return refusal(refused),
         };
         self.0.finish(&grant.run_id, finished);
         let ack = HEADLESS_FINISH_STEP_ACK.text(self.0.texts(), &NoVars::default());
@@ -236,11 +234,9 @@ impl Handler {
         let (Some(orchestrator), false) = (orchestrator, grant.task_id.is_empty()) else {
             return refusal("This tool is only available to a task's orchestrator.");
         };
-        let args = match arguments::<CreateTaskArgs>(args)
-            .and_then(|args| create_task::clean(args).map_err(refusal))
-        {
+        let args = match arguments::<CreateTaskArgs>(args).and_then(create_task::clean) {
             Ok(args) => args,
-            Err(refused) => return refused,
+            Err(refused) => return refusal(refused),
         };
         let spawn = orchestrator.spawn_task(cx, args);
         let created = match while_granted(&caller.released, left, spawn).await {
