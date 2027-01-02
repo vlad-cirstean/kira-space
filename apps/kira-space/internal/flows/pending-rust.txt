@@ -326,7 +326,7 @@ dbmcpflow.TestDbMcpCancelOperation: P1048 needs script runs
 dbmcpflow.TestDbMcpCancelReadLaneOp: P1048 needs script runs
 dbmcpflow.TestDbMcpCancelScriptRun: P1048 needs script runs
 dbmcpflow.TestDbMcpConfirmScript: P1048 needs script runs
-dbmcpflow.TestDbMcpEngineModes: P1042 needs script definitions
+dbmcpflow.TestDbMcpEngineModes: P1027 needs a complete-suite run on the Rust backend, never made
 dbmcpflow.TestDbMcpScriptApproval: P1048 needs script runs
 dbmcpflow.TestDbMcpScriptEnvironmentApproval: P1048 needs script runs
 dbmcpflow.TestDbMcpScriptLogPaging: P1048 needs script runs
