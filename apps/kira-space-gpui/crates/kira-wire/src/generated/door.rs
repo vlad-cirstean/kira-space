@@ -44,6 +44,8 @@ pub struct KeyRead {
     pub home: String,
     #[serde(rename = "mayCreate")]
     pub may_create: bool,
+    #[serde(rename = "userConfirmed")]
+    pub user_confirmed: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

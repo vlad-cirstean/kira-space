@@ -31,8 +31,9 @@ type StoreStatus struct {
 }
 
 type KeyRead struct {
-	Home      string `json:"home"`
-	MayCreate bool   `json:"mayCreate"`
+	Home          string `json:"home"`
+	MayCreate     bool   `json:"mayCreate"`
+	UserConfirmed bool   `json:"userConfirmed"`
 }
 
 type StorageKey struct {

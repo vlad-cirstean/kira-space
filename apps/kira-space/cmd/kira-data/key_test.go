@@ -22,6 +22,12 @@ func (r *running) readKey(home string, mayCreate bool) (door.StorageKey, error) 
 	return out, err
 }
 
+func (r *running) readConfirmed(home string, mayCreate bool) (door.StorageKey, error) {
+	var out door.StorageKey
+	err := r.call("DoorKey.Read", &out, door.KeyRead{Home: home, MayCreate: mayCreate, UserConfirmed: true})
+	return out, err
+}
+
 func TestKeyIsReadBeforeStartOnly(t *testing.T) {
 	r := start(t, "ok", false)
 	early := make(chan error, 1)
@@ -117,6 +123,19 @@ func TestKeyIsNeverMadeOverSealedValues(t *testing.T) {
 		if got, err := r.readKey(c.home, c.mayCreate); err != nil || got.State != c.want {
 			t.Errorf("%s: state %q, %v, want %s", name, got.State, err, c.want)
 		}
+		// Only the user's confirmation lifts the look at sealed values, and only with mayCreate.
+		confirmed := "ok"
+		if !c.mayCreate {
+			confirmed = "missing"
+		}
+		if got, err := r.readConfirmed(c.home, c.mayCreate); err != nil || got.State != confirmed {
+			t.Errorf("%s, confirmed: state %q, %v, want %s", name, got.State, err, confirmed)
+		}
+	}
+	// A confirmation never replaces an item that exists.
+	malformed := start(t, "state:"+string(secrets.KeyMalformed), false)
+	if got, err := malformed.readConfirmed(t.TempDir(), true); err != nil || got.State != string(secrets.KeyMalformed) {
+		t.Errorf("a malformed item, confirmed: state %q, %v", got.State, err)
 	}
 }
 

@@ -30,8 +30,9 @@ func (k keyDoor) Read(_ context.Context, args door.KeyRead) (door.StorageKey, er
 	if !k.p.unstarted() {
 		return door.StorageKey{}, errKeyTooLate()
 	}
-	// Each side checks its own file, so a new item never hides values either one holds.
-	create := args.MayCreate && !goblock.HoldsSealed(filepath.Join(args.Home, datastore.File))
+	// Each side checks its own file, so a new item never hides values either one holds, unless the user
+	// chose that.
+	create := args.MayCreate && (args.UserConfirmed || !goblock.HoldsSealed(filepath.Join(args.Home, datastore.File)))
 	key, state, err := readGuarded(k.p.readKey, create)
 	defer clear(key)
 	if state == "" {

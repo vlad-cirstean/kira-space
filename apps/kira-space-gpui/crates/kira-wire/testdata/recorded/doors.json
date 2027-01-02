@@ -287,7 +287,8 @@
   "DoorKey.Read": {
     "args": {
       "home": "Home",
-      "mayCreate": true
+      "mayCreate": true,
+      "userConfirmed": true
     },
     "result": {
       "key": "sample-secret",

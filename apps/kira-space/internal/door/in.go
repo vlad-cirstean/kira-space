@@ -27,10 +27,12 @@ type StoreStatus struct {
 }
 
 // KeyRead asks the program for the storage key, before Start. MayCreate says the core found no
-// sealed value of its own.
+// sealed value of its own. UserConfirmed says the user chose a new key over sealed values: it lifts
+// the program's own look, and only a missing item is ever made.
 type KeyRead struct {
-	Home      string `json:"home"`
-	MayCreate bool   `json:"mayCreate"`
+	Home          string `json:"home"`
+	MayCreate     bool   `json:"mayCreate"`
+	UserConfirmed bool   `json:"userConfirmed"`
 }
 
 // StorageKey answers KeyRead. State is ok, missing, refused, locked, malformed or failed; Key is
