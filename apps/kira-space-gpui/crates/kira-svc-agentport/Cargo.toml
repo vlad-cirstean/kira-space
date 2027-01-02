@@ -14,6 +14,9 @@ kira-process.workspace = true
 kira-svc-agentcfg.workspace = true
 kira-svc-agents.workspace = true
 kira-wire.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 tokio-util.workspace = true
 
 [dev-dependencies]
