@@ -11,7 +11,10 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
+	wsandbox "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentsandbox"
+	wlivework "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/livework"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/livework"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/blocktest"
@@ -169,7 +172,7 @@ func (t *Test) StopAnswer(_ context.Context, a testseam.SessionArgs) (testseam.T
 
 func agentEvent(a testseam.AgentEventArgs) harness.AgentEvent {
 	return harness.AgentEvent{
-		TerminalID: a.TerminalID, Event: a.Event, SessionID: a.SessionID, Cwd: a.Cwd, ToolName: a.ToolName,
+		TerminalID: a.TerminalID, Event: harness.EventKind(a.Event), SessionID: a.SessionID, Cwd: a.Cwd, ToolName: a.ToolName,
 		ToolUseID: a.ToolUseID, NotificationType: a.NotificationType, Message: a.Message, Source: a.Source,
 		Reason: a.Reason, LastAssistantMessage: a.LastAssistantMessage, PromptSeen: a.PromptSeen,
 		MailRefs: a.MailRefs, AgentID: a.AgentID, Background: a.Background, Wakes: a.Wakes,
@@ -246,9 +249,9 @@ func (t *Test) RunnerHeld(_ context.Context, a testseam.RunnerHeldArgs) (testsea
 	if fleet == nil {
 		return testseam.RunnerHeldResult{}, refused("runner is not set")
 	}
-	out := testseam.RunnerHeldResult{Items: fleet.Held()}
+	out := testseam.RunnerHeldResult{Items: convert[[]wlivework.Item](fleet.Held())}
 	if a.Item != nil {
-		out.Keeps = fleet.Keeps(*a.Item)
+		out.Keeps = fleet.Keeps(convert[livework.Item](*a.Item))
 	}
 	return out, nil
 }
@@ -366,7 +369,7 @@ func (t *Test) Sandbox(context.Context) (testseam.SandboxResult, error) {
 	if t.b.sandbox == nil {
 		return testseam.SandboxResult{}, refused("sandbox.mode is not fake")
 	}
-	return testseam.SandboxResult{Policies: t.b.sandbox.Policies(), WatchedRun: t.b.sandbox.WatchedRun()}, nil
+	return testseam.SandboxResult{Policies: convert[[]wsandbox.Policy](t.b.sandbox.Policies()), WatchedRun: t.b.sandbox.WatchedRun()}, nil
 }
 
 func (t *Test) InjectDenial(_ context.Context, a testseam.InjectDenialArgs) (testseam.InjectDenialResult, error) {

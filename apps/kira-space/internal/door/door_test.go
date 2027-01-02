@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/channeltypes"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/in"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
@@ -88,12 +88,12 @@ func TestCallList(t *testing.T) {
 
 func TestChannelsHaveRows(t *testing.T) {
 	rows := map[string]bool{}
-	for _, r := range channeltypes.Rows {
+	for _, r := range bridge.BlockChannels {
 		rows[r.Name] = true
 	}
 	for _, c := range out.Channels {
 		if !rows[c] {
-			t.Errorf("channel %s has no row in channeltypes", c)
+			t.Errorf("channel %s has no row in bridge.BlockChannels", c)
 		}
 	}
 }

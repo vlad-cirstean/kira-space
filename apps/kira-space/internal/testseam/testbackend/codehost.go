@@ -4,11 +4,13 @@ package testbackend
 
 import (
 	"context"
+	"encoding/json"
 	"net/url"
 	"sync"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/clisetup"
+	wgithost "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostadapter"
@@ -47,6 +49,19 @@ func kept[R any](p *codeHost, method string, args any) R {
 	return out
 }
 
+// convert copies v into the type of the same JSON on the other side of the host link.
+func convert[T, F any](v F) T {
+	var out T
+	raw, err := json.Marshal(v)
+	if err == nil {
+		err = json.Unmarshal(raw, &out)
+	}
+	quiet("convert", err)
+	return out
+}
+
+func wireRepo(r githost.Repo) wgithost.Repo { return convert[wgithost.Repo](r) }
+
 func failed(err error) githost.Status {
 	return githost.Status{Kind: githost.KindNotFound, Reason: err.Error()}
 }
@@ -75,7 +90,7 @@ func (p *codeHost) askList(ctx context.Context, method string, args any) ([]gith
 	if err != nil {
 		return nil, failed(err)
 	}
-	return out.Items, status(out.Status)
+	return convert[[]githost.ChangeRequest](out.Items), status(out.Status)
 }
 
 func (p *codeHost) text(s string) testseam.CodeHostTextArgs {
@@ -83,22 +98,22 @@ func (p *codeHost) text(s string) testseam.CodeHostTextArgs {
 }
 
 func (p *codeHost) repo(r githost.Repo) testseam.CodeHostRepoArgs {
-	return testseam.CodeHostRepoArgs{Provider: p.id, Repo: r}
+	return testseam.CodeHostRepoArgs{Provider: p.id, Repo: wireRepo(r)}
 }
 
 func (p *codeHost) number(r githost.Repo, n int) testseam.CodeHostNumberArgs {
-	return testseam.CodeHostNumberArgs{Provider: p.id, Repo: r, Number: n}
+	return testseam.CodeHostNumberArgs{Provider: p.id, Repo: wireRepo(r), Number: n}
 }
 
 func (p *codeHost) ID() string { return p.id }
 
 func (p *codeHost) Terms() githost.Terms {
-	return kept[githost.Terms](p, testseam.CodeHostTerms, testseam.CodeHostRef{Provider: p.id})
+	return convert[githost.Terms](kept[wgithost.Terms](p, testseam.CodeHostTerms, testseam.CodeHostRef{Provider: p.id}))
 }
 
 func (p *codeHost) ParseRemote(remoteURL string) (githost.Repo, bool) {
 	out := kept[testseam.CodeHostRemoteResult](p, testseam.CodeHostParseRemote, p.text(remoteURL))
-	return out.Repo, out.OK
+	return convert[githost.Repo](out.Repo), out.OK
 }
 
 func (p *codeHost) Claims(ctx context.Context, host string) bool {
@@ -118,11 +133,11 @@ func (p *codeHost) Account(ctx context.Context, r githost.Repo) string {
 }
 
 func (p *codeHost) ForCommit(ctx context.Context, r githost.Repo, sha string) ([]githost.ChangeRequest, githost.Status) {
-	return p.askList(ctx, testseam.CodeHostForCommit, testseam.CodeHostCommitArgs{Provider: p.id, Repo: r, SHA: sha})
+	return p.askList(ctx, testseam.CodeHostForCommit, testseam.CodeHostCommitArgs{Provider: p.id, Repo: wireRepo(r), SHA: sha})
 }
 
 func (p *codeHost) ForBranch(ctx context.Context, r githost.Repo, branch string) ([]githost.ChangeRequest, githost.Status) {
-	return p.askList(ctx, testseam.CodeHostForBranch, testseam.CodeHostBranchArgs{Provider: p.id, Repo: r, Branch: branch})
+	return p.askList(ctx, testseam.CodeHostForBranch, testseam.CodeHostBranchArgs{Provider: p.id, Repo: wireRepo(r), Branch: branch})
 }
 
 func (p *codeHost) Open(ctx context.Context, r githost.Repo) ([]githost.ChangeRequest, githost.Status) {
@@ -142,7 +157,7 @@ func (p *codeHost) RepoURL(r githost.Repo) string {
 }
 
 func (p *codeHost) BranchURL(r githost.Repo, branch string) string {
-	return p.url(testseam.CodeHostBranchURL, testseam.CodeHostBranchArgs{Provider: p.id, Repo: r, Branch: branch})
+	return p.url(testseam.CodeHostBranchURL, testseam.CodeHostBranchArgs{Provider: p.id, Repo: wireRepo(r), Branch: branch})
 }
 
 func (p *codeHost) IsChangeRequestURL(ctx context.Context, u *url.URL) bool {
@@ -153,21 +168,21 @@ func (p *codeHost) IsChangeRequestURL(ctx context.Context, u *url.URL) bool {
 
 func (p *codeHost) ParseLink(raw string) (githost.Link, bool) {
 	out := kept[testseam.CodeHostLinkResult](p, testseam.CodeHostParseLink, p.text(raw))
-	return out.Link, out.OK
+	return convert[githost.Link](out.Link), out.OK
 }
 
 func (p *codeHost) Page(ctx context.Context, r githost.Repo, cursor string, first int) (githost.ChangeRequestPage, githost.Status) {
 	out, err := ask[testseam.CodeHostPageResult](ctx, p.host, testseam.CodeHostPage,
-		testseam.CodeHostPageArgs{Provider: p.id, Repo: r, Cursor: cursor, First: first})
+		testseam.CodeHostPageArgs{Provider: p.id, Repo: wireRepo(r), Cursor: cursor, First: first})
 	if err != nil {
 		return githost.ChangeRequestPage{}, failed(err)
 	}
-	return out.Page, status(out.Status)
+	return convert[githost.ChangeRequestPage](out.Page), status(out.Status)
 }
 
 func (p *codeHost) Probe(ctx context.Context, r githost.Repo, etag string) (bool, string, githost.Status) {
 	out, err := ask[testseam.CodeHostProbeResult](ctx, p.host, testseam.CodeHostProbe,
-		testseam.CodeHostProbeArgs{Provider: p.id, Repo: r, ETag: etag})
+		testseam.CodeHostProbeArgs{Provider: p.id, Repo: wireRepo(r), ETag: etag})
 	if err != nil {
 		return false, "", failed(err)
 	}
@@ -175,7 +190,7 @@ func (p *codeHost) Probe(ctx context.Context, r githost.Repo, etag string) (bool
 }
 
 func (p *codeHost) Checks(ctx context.Context, r githost.Repo, nodeIDs []string) ([]githost.ChangeRequest, githost.Status) {
-	return p.askList(ctx, testseam.CodeHostChecks, testseam.CodeHostChecksArgs{Provider: p.id, Repo: r, NodeIDs: nodeIDs})
+	return p.askList(ctx, testseam.CodeHostChecks, testseam.CodeHostChecksArgs{Provider: p.id, Repo: wireRepo(r), NodeIDs: nodeIDs})
 }
 
 func (p *codeHost) ReviewTarget(ctx context.Context, r githost.Repo, number int) (githost.ReviewTarget, githost.Status) {
@@ -183,25 +198,25 @@ func (p *codeHost) ReviewTarget(ctx context.Context, r githost.Repo, number int)
 	if err != nil {
 		return githost.ReviewTarget{}, failed(err)
 	}
-	return out.Target, status(out.Status)
+	return convert[githost.ReviewTarget](out.Target), status(out.Status)
 }
 
 func (p *codeHost) SubmitReview(ctx context.Context, r githost.Repo, number int, rv githost.Review) githost.Status {
-	return p.askStatus(ctx, testseam.CodeHostSubmitReview, testseam.CodeHostReviewArgs{Provider: p.id, Repo: r, Number: number, Review: rv})
+	return p.askStatus(ctx, testseam.CodeHostSubmitReview, testseam.CodeHostReviewArgs{Provider: p.id, Repo: wireRepo(r), Number: number, Review: convert[wgithost.Review](rv)})
 }
 
 func (p *codeHost) Comment(ctx context.Context, r githost.Repo, number int, body string) githost.Status {
-	return p.askStatus(ctx, testseam.CodeHostComment, testseam.CodeHostCommentArgs{Provider: p.id, Repo: r, Number: number, Body: body})
+	return p.askStatus(ctx, testseam.CodeHostComment, testseam.CodeHostCommentArgs{Provider: p.id, Repo: wireRepo(r), Number: number, Body: body})
 }
 
 func (p *codeHost) ParseChangeRequestLink(ctx context.Context, raw string) (githost.Repo, int, bool) {
 	out, err := ask[testseam.CodeHostChangeRequestLinkResult](ctx, p.host, testseam.CodeHostParseChangeRequestLink, p.text(raw))
 	quiet(testseam.CodeHostParseChangeRequestLink, err)
-	return out.Repo, out.Number, out.OK
+	return convert[githost.Repo](out.Repo), out.Number, out.OK
 }
 
 func (p *codeHost) CommentOnLines(ctx context.Context, r githost.Repo, number int, c githost.LineComment) githost.Status {
-	return p.askStatus(ctx, testseam.CodeHostCommentOnLines, testseam.CodeHostLineCommentArgs{Provider: p.id, Repo: r, Number: number, Comment: c})
+	return p.askStatus(ctx, testseam.CodeHostCommentOnLines, testseam.CodeHostLineCommentArgs{Provider: p.id, Repo: wireRepo(r), Number: number, Comment: convert[wgithost.LineComment](c)})
 }
 
 func (p *codeHost) Setup() clisetup.Setup {

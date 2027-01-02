@@ -110,7 +110,7 @@ func (b *Backend) evaluate(reason string) (localauth.Outcome, error) {
 	if err != nil {
 		return localauth.Unavailable, err
 	}
-	return out.Outcome, nil
+	return localauth.Outcome(out.Outcome), nil
 }
 
 // installerSeam never touches the real agent config. Status and Command need no fake.
@@ -150,7 +150,7 @@ func (s handlerSeam) Resolve(ext string) (string, bool) {
 
 func (s handlerSeam) Default(uti string) (filehandlers.App, error) {
 	out, err := ask[testseam.FileHandlersAppResult](context.Background(), s.host, testseam.FileHandlersDefault, testseam.FileHandlersDefaultArgs{UTI: uti})
-	return out.App, err
+	return convert[filehandlers.App](out.App), err
 }
 
 func (s handlerSeam) SetDefault(uti, appPath string) error {
@@ -160,7 +160,7 @@ func (s handlerSeam) SetDefault(uti, appPath string) error {
 func (s handlerSeam) Self() filehandlers.App {
 	out, err := ask[testseam.FileHandlersAppResult](context.Background(), s.host, testseam.FileHandlersSelf, nil)
 	quiet(testseam.FileHandlersSelf, err)
-	return out.App
+	return convert[filehandlers.App](out.App)
 }
 
 type focusSeam struct{ host hostadapter.Caller }

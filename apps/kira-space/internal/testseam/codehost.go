@@ -2,7 +2,7 @@ package testseam
 
 import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/clisetup"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
 

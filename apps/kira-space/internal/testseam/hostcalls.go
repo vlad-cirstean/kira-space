@@ -1,8 +1,8 @@
 package testseam
 
 import (
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/filehandlers"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/localauth"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
 
