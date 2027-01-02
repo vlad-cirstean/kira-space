@@ -3,6 +3,7 @@
 use std::sync::{Arc, OnceLock};
 
 use kira_service::BoxFuture;
+use kira_svc_tabs::MoveTerminals;
 use kira_svc_terminal::TerminalService;
 use kira_svc_window::{LiveWork, WindowClosed, Work, WorkKind};
 
@@ -25,6 +26,15 @@ impl Terminals {
     pub fn held_output(&self, id: &str) -> Vec<u8> {
         let held = |service: &Arc<TerminalService>| service.registry().held_output(id).to_vec();
         self.0.get().map(held).unwrap_or_default()
+    }
+}
+
+/// Takes a moved tab's terminal to its new window.
+pub(crate) struct TerminalMoves(pub(crate) Arc<TerminalService>);
+
+impl MoveTerminals for TerminalMoves {
+    fn reown(&self, id: &str, from: &str, to: &str) -> bool {
+        self.0.registry().reown(id, from, to)
     }
 }
 

@@ -832,10 +832,7 @@ windowflow.TestFocusSessionAcrossWindows: P1032 needs the file workspace
 windowflow.TestOpenedFileEdit: P1032 needs opened files
 windowflow.TestOpenedFilesWindow: P1032 needs the file workspace
 windowflow.TestTabMove: P1032 needs opened files
-windowflow.TestTabMoveMany: P1040 needs terminal tab moves
 windowflow.TestTerminalFileLinks: P1032 needs the file workspace
-windowflow.TestTerminalMove: P1040 needs terminal tab moves
-windowflow.TestTerminalMoveCases: P1040 needs terminal tab moves
 wireapp.TestCancelQuitExpectsNoExit: P1032 needs the file workspace
 wireapp.TestEffectAz: P1031 needs code hosts
 wireapp.TestEffectChangeRequestSync: P1027 needs the Test calls relayed to the data program

@@ -11,6 +11,8 @@ Below `TerminalService` the crates start no task or thread: each long job is a f
   open undoes the script run, token and composing.
 - The service stops before the database and takes at most 6 s to end its terminals. A closed window ends its
   terminals; only agent terminals count as work a quit asks about.
+- A moved terminal tab's terminal is re-owned after its rows moved (`kira_svc_tabs::MoveTerminals`). One that
+  ended meanwhile is no error.
 - Once the backend is stopping, it refuses an open with `E_CANCELLED`.
 
 - End order (`session`): pump returns, session is over, end hook (skipped when detached), last output with the exit,

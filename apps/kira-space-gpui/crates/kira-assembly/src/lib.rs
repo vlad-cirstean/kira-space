@@ -43,7 +43,7 @@ use crate::popups::popups;
 use crate::program::DataProgram;
 pub use crate::program::data_program;
 pub use crate::terminals::Terminals;
-use crate::terminals::{TerminalWindows, TerminalWork};
+use crate::terminals::{TerminalMoves, TerminalWindows, TerminalWork};
 use crate::texts::TextFeed;
 pub use kira_svc_gitcred::GitCredentialService;
 pub use kira_svc_update::UpdateOptions;
@@ -209,6 +209,7 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
         ..TerminalOptions::default()
     });
     options.terminals.set(terminals.clone());
+    tabs.set_terminals(Arc::new(TerminalMoves(terminals.clone())));
     let windows = WindowService::new(WindowDeps {
         db: db.clone(),
         tabs: tabs.clone(),

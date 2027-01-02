@@ -1,4 +1,4 @@
-//! What a tab move needs of the windows, which the window service answers.
+//! What a tab move needs of the windows and of the terminals, which their services answer.
 
 use kira_service::BoxFuture;
 use kira_wire::appstorage::{WindowBounds, WindowRecord};
@@ -24,4 +24,10 @@ pub trait TabWindows: Send + Sync {
     fn raise(&self, key: String) -> BoxFuture<'static, ()>;
     /// False when there is no such window.
     fn close(&self, key: String) -> BoxFuture<'static, bool>;
+}
+
+pub trait MoveTerminals: Send + Sync {
+    /// Gives a moved tab's terminal to `to`. False when it already ended, which is no error: the
+    /// tab carries its screen and the held output its exit.
+    fn reown(&self, id: &str, from: &str, to: &str) -> bool;
 }

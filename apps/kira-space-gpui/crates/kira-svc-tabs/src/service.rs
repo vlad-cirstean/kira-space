@@ -22,7 +22,7 @@ use crate::inbox::Inbox;
 use crate::kind;
 use crate::moves::validate_move;
 use crate::tabs::{self, TabMove};
-use crate::windowing::{DropAt, TabWindows};
+use crate::windowing::{DropAt, MoveTerminals, TabWindows};
 use crate::windows;
 
 /// Tells the data program, which keeps history per tab. Best effort and after the commit: what is
@@ -51,6 +51,7 @@ pub struct TabsService {
     private: Mutex<HashSet<String>>,
     /// Weak: the window service holds this one.
     windows: OnceLock<Weak<dyn TabWindows>>,
+    terminals: OnceLock<Arc<dyn MoveTerminals>>,
 }
 
 fn window(key: &str) -> Result<(), ServiceError> {
@@ -67,6 +68,7 @@ impl TabsService {
             inbox: Inbox::default(),
             private: Mutex::default(),
             windows: OnceLock::new(),
+            terminals: OnceLock::new(),
         })
     }
 
@@ -78,6 +80,12 @@ impl TabsService {
     pub fn set_windows(&self, windows: Weak<dyn TabWindows>) {
         // A second one is never made.
         self.windows.set(windows).ok();
+    }
+
+    /// Without them a terminal tab does not move.
+    pub fn set_terminals(&self, terminals: Arc<dyn MoveTerminals>) {
+        // A second one is never made.
+        self.terminals.set(terminals).ok();
     }
 
     fn windows(&self) -> Option<Arc<dyn TabWindows>> {
@@ -148,7 +156,8 @@ impl TabsService {
         args: TabsMoveArgs,
     ) -> Result<TabsMoveResult, ServiceError> {
         let windows = self.windows();
-        validate_move(&args, false, windows.is_some())?;
+        let terminals = self.terminals.get();
+        validate_move(&args, terminals.is_some(), windows.is_some())?;
         let Some(windows) = windows else {
             return Err(ServiceError::contract("this build cannot open a window"));
         };
@@ -215,6 +224,11 @@ impl TabsService {
             entry.focus = at == focus;
         }
         for entry in entries {
+            if entry.tab.kind == "terminal"
+                && let Some(terminals) = terminals
+            {
+                terminals.reown(&entry.tab.id, &source, &target);
+            }
             self.inbox.push(&target, entry);
         }
         let opened = created.is_some();
