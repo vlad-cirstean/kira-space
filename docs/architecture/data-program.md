@@ -47,10 +47,21 @@ package `door`.
 
 ## Files
 
-- `data.db` (mode 0600): the block's tables, under the names and columns they have in `kira.db`, so one query text
-  works on both. `ade_db_audit.task_id` has no foreign key there. Steps in `datastore/migrations` number from 1. The
-  file is at `schema_version` 1 after the baseline.
+- `data.db` (mode 0600): the block's tables and its rows of `secret_values`, `config_last_valid` and
+  `runner_grants`. `ade_db_audit.task_id` has no foreign key there, as tasks are the core's. Steps in
+  `datastore/migrations` number from 1. The file is at `schema_version` 1 after the baseline.
+- The upgrade of `kira.db` to 156 creates the file from the baseline and copies the rows before the program starts
+  (`kira-svc-datamove`, which includes the baseline's text: never edit it, add a step). A home without one gets it at
+  Start.
 - `data.lock`, and `logs/data-<date>.log` with the app log's rules and sweep.
+
+## Links across the two files
+
+- A removed connection, tab or task reaches the other side as a message, sent after the commit and never awaited by the
+  save: `DoorConnections.Removed` to the core, `DoorRemoved.Tabs` and `.Tasks` to the block.
+- A lost message is caught by a clean-up after each Start: the core sends `DoorLife.Reconcile` with its live ids, the
+  answer names the live connections. Each side drops only ids it listed before the other side was asked: the block
+  lists its tab and task ids in Start.
 
 ## Test builds
 

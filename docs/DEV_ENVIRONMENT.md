@@ -153,7 +153,8 @@ See `docs/architecture/adapters.md`'s ClickHouse section for the adapter's own d
 
 ## kira.db schema identifiers (P553)
 
-- After a schema change update `apps/kira-space-gpui/crates/kira-svc-store/tests/testdata/schema.sql`, then regenerate
+- After a schema change update `apps/kira-space-gpui/crates/kira-svc-store/tests/testdata/schema.sql` (`kira.db`) or
+  add a step in `apps/kira-space/internal/datastore/migrations` (`data.db`), then regenerate
   the Go identifiers with `go generate ./internal/kiraschema`. Commit `internal/kiraschema/kiraschema_gen.go` with it.
   Without it `TestKiraSchemaGenerated` fails.
 
@@ -402,13 +403,13 @@ the flow tests drive.
   start are not covered.
 - `kira-headless upgrade --home <folder>` backs up and upgrades a home and exits, no backend
   started. Exit 0 done, 1 failed (stderr says why), 2 bad usage. `upgrade.stopAfter` in the
-  `KIRA_TEST_OPTIONS` document (a step number, `backup-copied`, `backup` or `closed`) kills it after
-  that point.
+  `KIRA_TEST_OPTIONS` document (a step number, `copy`, `compare`, `backup-copied`, `backup` or `closed`)
+  kills it after that point. `copy` and `compare` are inside the move of the block's rows, before step 156.
 - `go test ./apps/kira-space/internal/flows/upgradeflow -run '^TestCommand'` drives that command on the old homes;
   CI's `rust` job runs it.
 - **Until P1029, run a build of this branch only on a test home** (`KIRA_SPACE_HOME`), never on a real one. It upgrades
-  `kira.db` and does not copy Studio or API client rows, and the released app may refuse the newer file. Way back: put
-  the backup file back.
+  `kira.db`, moves Studio and API client rows to `data.db`, and the released app may refuse the newer file. Way back:
+  "Restore by hand" in `docs/architecture/storage.md`.
 
 ## Test ledger
 
