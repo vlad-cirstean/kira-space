@@ -1,6 +1,7 @@
 // The app itself on a private X display with openbox: `kira-testhost --window` runs `kira-app`'s
-// start with a real `kira-backend` on a scratch home. Protocol:
+// start with a real `kira-data` on a scratch home. Protocol:
 // `docs/architecture/gpui-testing.md`.
+// Held until P1027: every spec over this stage boots through a session window, so no check runs them.
 
 import { afterAll, afterEach, beforeAll } from 'bun:test';
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
@@ -119,10 +120,10 @@ export class Stage {
 
   static async start(): Promise<Stage> {
     const dir = mkdtempSync(join(tmpdir(), 'kira-desktop-'));
-    const backend = join(dir, 'kira-backend');
+    const backend = join(dir, 'kira-data');
     execFileSync(
       'go',
-      ['build', '-tags', 'server', '-o', backend, './apps/kira-space/cmd/kira-backend/'],
+      ['build', '-tags', 'server', '-o', backend, './apps/kira-space/cmd/kira-data/'],
       { cwd: REPO, stdio: ['ignore', 'ignore', 'inherit'] },
     );
     buildCrate('kira-testhost', process.env);

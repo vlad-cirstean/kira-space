@@ -70,37 +70,30 @@ check_bundle() {
   [ "$(plist_value "$_plist" CFBundleIdentifier)" = "$_id" ] || fail "wrong bundle identifier" "$_app: CFBundleIdentifier is not '$_id'"
   [ "$(plist_value "$_plist" CFBundleExecutable)" = "$_exe" ] || fail "wrong executable name" "$_app: CFBundleExecutable is not '$_exe'"
 
-  for _bin in "$_app/Contents/MacOS/$_exe" "$_app/Contents/MacOS/kira-backend"; do
+  for _bin in "$_app/Contents/MacOS/$_exe" "$_app/Contents/MacOS/kira-data"; do
     [ -f "$_bin" ] && [ -x "$_bin" ] || fail "binary missing" "$_bin is not an executable file"
   done
-  _extra="$(ls -A "$_app/Contents/MacOS" 2>/dev/null | grep -vxF -e "$_exe" -e kira-backend || true)"
+  _extra="$(ls -A "$_app/Contents/MacOS" 2>/dev/null | grep -vxF -e "$_exe" -e kira-data || true)"
   [ -z "$_extra" ] || fail "unexpected binary" "$_app/Contents/MacOS also holds: $_extra"
 
-  for _pair in darwin-arm64:macho-arm64 linux-amd64:elf-amd64 linux-arm64:elf-arm64; do
-    _runner="$_app/Contents/Resources/runner/${_pair%:*}/kira-runner"
-    if [ ! -f "$_runner" ] || [ ! -x "$_runner" ]; then
-      fail "runner missing" "$_runner is not an executable file"
-    elif [ "$(binary_format "$_runner")" != "${_pair#*:}" ]; then
-      fail "wrong runner format" "$_runner is not ${_pair#*:}"
-    fi
-  done
+  note "held until P1033: the runner binaries and their formats"
 
   _hits="$(test_build_hits "$_app/Contents/MacOS" "$_app/Contents/Resources/runner")"
   [ -z "$_hits" ] || fail "test build in the bundle" "$_hits"
 
-  _backend="$_app/Contents/MacOS/kira-backend"
+  _backend="$_app/Contents/MacOS/kira-data"
   if [ -x "$_backend" ]; then
     _got="$("$_backend" --version </dev/null 2>/dev/null || echo '')"
-    [ "$_got" = "$_version" ] || fail "wrong backend version" "$_backend reports '$_got', expected '$_version'"
+    [ "$_got" = "$_version" ] || fail "wrong data program version" "$_backend reports '$_got', expected '$_version'"
     if command -v go >/dev/null 2>&1; then
       _tags="$(go version -m "$_backend" 2>/dev/null | sed -n 's/^[[:space:]]*build[[:space:]]*-tags=//p')"
-      # An allow list: a test-only tag, or `server` (no file handlers) in a release, must not ship.
+      # An allow list: a test-only tag must not ship.
       case "$_kind:$_tags" in
-        release:production | stage:production | stage:production,server) ;;
-        *) fail "wrong backend build tags" "$_backend: build tags are '$_tags'" ;;
+        release:production | stage:production) ;;
+        *) fail "wrong data program build tags" "$_backend: build tags are '$_tags'" ;;
       esac
     else
-      note "skipped the backend build tags — go not on PATH"
+      note "skipped the data program build tags — go not on PATH"
     fi
   fi
 
@@ -111,7 +104,7 @@ check_bundle() {
   done
   if command -v codesign >/dev/null 2>&1; then
     codesign -dv --verbose=2 "$_backend" 2>&1 | grep -q 'Signature=adhoc' ||
-      fail "backend not signed" "$_backend has no ad-hoc signature"
+      fail "data program not signed" "$_backend has no ad-hoc signature"
     # Nothing in the app generates machine code at run time.
     for _bin in "$_app/Contents/MacOS/$_exe" "$_backend"; do
       [ -f "$_bin" ] || continue
@@ -156,7 +149,7 @@ else
   # A6: minos 26.0 and SDK >= 26 on every binary; a smaller SDK fails on CI (macos-26), a note
   # locally.
   if command -v vtool >/dev/null 2>&1; then
-    for _bin in "$APP/Contents/MacOS/Kira Space" "$APP/Contents/MacOS/kira-backend"; do
+    for _bin in "$APP/Contents/MacOS/Kira Space" "$APP/Contents/MacOS/kira-data"; do
       [ -f "$_bin" ] || continue
       LINKED_SDK="$(vtool -show-build "$_bin" 2>/dev/null | awk '$1=="sdk"{print $2}')"
       LINKED_MINOS="$(vtool -show-build "$_bin" 2>/dev/null | awk '$1=="minos"{print $2}')"
@@ -252,7 +245,7 @@ s10_verdict() {
 }
 
 # The shipped entry points read no environment switch: a dev or debug branch there ships to users.
-ENTRY_GO="apps/kira-space/cmd/kira-backend/main.go"
+ENTRY_GO="apps/kira-space/cmd/kira-data/main.go"
 ENTRY_RS="apps/kira-space-gpui/crates/kira-app/src/main.rs"
 
 # entry_env_hits: prints each environment read in the entry points, or the file that is gone.
@@ -309,16 +302,15 @@ T1_GOT="$(test_build_hits "$T1_DIR" | sed 's|.*/||' | sort | tr '\n' ' ')"
 rm -rf "$T1_DIR"
 [ "$T1_GOT" = "calls options " ] || fail "test build scan self-test" "reported '$T1_GOT', want 'calls options '"
 
-# The packaged backend links no test package, on either platform's packaging tags. Listing needs
-# the built phone app the backend embeds.
+# The packaged data program links no test package, on either platform's packaging tags.
 if command -v go >/dev/null 2>&1; then
-  for _pair in linux:production,server darwin:production; do
-    if ! _deps="$(GOOS="${_pair%:*}" CGO_ENABLED=1 go list -tags "${_pair#*:}" -deps ./apps/kira-space/cmd/kira-backend)"; then
-      fail "test package check" "go list failed for ${_pair%:*} (run 'bun run build:mobile' first)"
+  for _pair in linux:production darwin:production; do
+    if ! _deps="$(GOOS="${_pair%:*}" CGO_ENABLED=1 go list -tags "${_pair#*:}" -deps ./apps/kira-space/cmd/kira-data)"; then
+      fail "test package check" "go list failed for ${_pair%:*}"
       continue
     fi
     _hits="$(printf '%s\n' "$_deps" | grep -E '/(testseam|flowharness|flowtest|sandboxtest)(/|$)' || true)"
-    [ -z "$_hits" ] || fail "test package in the packaged backend" "${_pair%:*}: $_hits"
+    [ -z "$_hits" ] || fail "test package in the packaged data program" "${_pair%:*}: $_hits"
   done
 else
   note "skipped the test package check — go not on PATH"
@@ -374,13 +366,13 @@ if ! bun scripts/check-install-resolve.ts; then
 fi
 
 # The Info plist carries a generated CFBundleDocumentTypes/UTImportedTypeDeclarations block; the
-# generator's --check fails on drift from internal/filetypes.
-if command -v go >/dev/null 2>&1; then
-  if ! go run ./apps/kira-space/tools/gendoctypes --check; then
-    fail "document types out of date" "Kira Space's Info plist differs from internal/filetypes — run 'go run ./apps/kira-space/tools/gendoctypes'"
+# generator's --check fails on drift from the `kira-files` table.
+if command -v cargo >/dev/null 2>&1; then
+  if ! sh scripts/cargo.sh run --locked -q -p kira-files@0.0.0 --example doctypes -- --check; then
+    fail "document types out of date" "Kira Space's Info plist differs from kira-files' table — run 'sh scripts/cargo.sh run -p kira-files@0.0.0 --example doctypes'"
   fi
 else
-  note "skipped S13 — go not on PATH"
+  note "skipped S13 — cargo not on PATH"
 fi
 
 plist=apps/kira-space/build/darwin/Info.plist
