@@ -26,3 +26,8 @@ pub fn ms_to_iso(ms: i64) -> String {
 pub fn iso_or_zero(text: &str) -> i64 {
     iso_to_ms(text).unwrap_or(0)
 }
+
+/// `20060102T150405Z`, in UTC: the stamp in a backup's name.
+pub fn stamp(at: Timestamp) -> String {
+    at.strftime("%Y%m%dT%H%M%SZ").to_string()
+}

@@ -150,7 +150,7 @@ fn collect<'a>(env: &Env<'_>, plan: &'a Plan, choices: &Choices, now: Timestamp)
 /// A backup folder that does not exist yet, so two applies in one second never overwrite one; the
 /// suffix keeps the prune order.
 fn fresh_backup(home: &Path, now: Timestamp) -> PathBuf {
-    let base = format!("{BACKUP_PREFIX}{}", now.strftime("%Y%m%dT%H%M%SZ"));
+    let base = format!("{BACKUP_PREFIX}{}", kira_base::time::stamp(now));
     let backups = home.join("backups");
     let mut folder = backups.join(&base);
     let mut n = 2;
