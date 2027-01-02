@@ -8,13 +8,13 @@ use kira_messages::messages::catalog::backend::CORE_DOCKER_RESTORE_NOT_PENDING_B
 use kira_messages::text::backend::CoreDockerRestoreNotRestorableBody;
 use kira_service::{ServiceError, codes};
 use kira_wire::docker::{RestoreArgs, RestoreResult, RestoreResultItem, RestoreState};
-use tokio::sync::oneshot;
 
 use super::tracker::{Tracker, no_restore};
 use super::{
     Entry, HEALTH_WAIT, Snapshot, Tracking, build_state, order, rebuild_tracking, wait_dependencies,
 };
 use crate::actions;
+use crate::detach::to_its_end;
 
 fn not_pending() -> ServiceError {
     ServiceError::text(codes::CONFLICT, CORE_DOCKER_RESTORE_NOT_PENDING_BODY.text())
@@ -55,17 +55,8 @@ impl Tracker {
         args: RestoreArgs,
     ) -> Result<RestoreResult, ServiceError> {
         let this = self.clone();
-        let (done, result) = oneshot::channel();
-        self.ctx
-            .detached()
-            .spawn("docker restore containers", async move {
-                // A caller that left has nothing to get.
-                done.send(this.restore_now(args).await).ok();
-                Ok(())
-            });
-        result
-            .await
-            .map_err(|_| ServiceError::new(codes::INTERNAL, "the restore did not finish"))?
+        let work = async move { this.restore_now(args).await };
+        to_its_end(&self.ctx, "docker restore containers", work).await
     }
 
     async fn restore_now(&self, args: RestoreArgs) -> Result<RestoreResult, ServiceError> {

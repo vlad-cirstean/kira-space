@@ -35,7 +35,9 @@ const RESOLVE_AFTER: u32 = 3;
 /// The id and creation time (milliseconds) of what the engine makes anew when it starts; an empty
 /// id when it has none.
 pub type BootProbe = Arc<
-    dyn Fn(Arc<Client>) -> BoxFuture<'static, Result<(String, i64), EngineError>> + Send + Sync,
+    dyn Fn(Ctx, Arc<Client>) -> BoxFuture<'static, Result<(String, i64), EngineError>>
+        + Send
+        + Sync,
 >;
 
 /// Whether a window watches the engine, which keeps a remote one tracked.
@@ -53,7 +55,7 @@ struct Bridge {
 
 /// The default bridge network, which a starting engine creates anew.
 pub fn bridge_probe() -> BootProbe {
-    Arc::new(|client| {
+    Arc::new(|_, client| {
         Box::pin(async move {
             match client.get_json("/networks/bridge").await {
                 Ok(answer) => {
@@ -326,7 +328,7 @@ impl Tracker {
             .filter(|id| !id.is_empty())
             .ok_or_else(|| EngineError::transport(std::io::Error::other("engine has no id")))?
             .to_owned();
-        let (boot_id, boot_at) = (self.probe)(client.clone()).await?;
+        let (boot_id, boot_at) = (self.probe)(self.ctx.clone(), client.clone()).await?;
         let rows = container_rows(&client, true).await?;
         let previous = self.snapshot(&engine_id).await;
         let endpoint = client.endpoint();

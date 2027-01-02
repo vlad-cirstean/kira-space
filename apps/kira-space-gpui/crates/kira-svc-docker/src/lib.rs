@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 
 pub mod actions;
+mod detach;
 pub mod disk;
 pub mod edit;
 pub mod engine;
@@ -15,6 +16,9 @@ pub mod origin;
 pub mod raw;
 pub mod resources;
 pub mod restore;
+mod service;
 pub mod stats;
 mod streams;
 pub mod watcher;
+
+pub use service::{DockerService, Options};

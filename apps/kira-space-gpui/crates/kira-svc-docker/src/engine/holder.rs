@@ -5,13 +5,13 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use kira_base::sync::lock;
-use kira_service::{Ctx, ServiceError};
-use kira_wire::docker::{Endpoint, EngineInfo, Status};
+use kira_service::{Ctx, ServiceError, codes};
+use kira_wire::docker::{ContextInfo, Endpoint, EngineInfo, Status};
 use serde::Deserialize;
 
 use super::cli_context::CliContext;
 use super::client::Client;
-use super::endpoint::{Env, Resolved, resolve};
+use super::endpoint::{Env, Resolved, list_contexts, resolve};
 use super::error::EngineError;
 use crate::raw;
 
@@ -70,6 +70,22 @@ impl Engine {
 
     pub fn selected(&self) -> String {
         lock(&self.state).selected.clone()
+    }
+
+    /// Every docker context, the chosen or current one marked.
+    pub async fn contexts(&self) -> Result<Vec<ContextInfo>, ServiceError> {
+        let selected = self.selected();
+        list_contexts(&self.env, &selected, &self.cli)
+            .await
+            .map_err(|error| ServiceError::new(codes::INTERNAL, error.to_string()))
+    }
+
+    /// Refuses a context that cannot be used, before it is chosen.
+    pub async fn check(&self, name: &str) -> Result<(), ServiceError> {
+        resolve(&self.env, name, &self.cli)
+            .await
+            .map(drop)
+            .map_err(|error| ServiceError::new(codes::BAD_REQUEST, error.to_string()))
     }
 
     /// The client, connected on first use. No lock is held while it connects.

@@ -14,6 +14,9 @@ use std::sync::Arc;
 use kira_backend::Backend;
 pub use kira_service::{BuildError, Clock, Doors, Running, Service, SystemClock, Upstream};
 use kira_service::{Config, log};
+use kira_svc_docker::DockerService;
+pub use kira_svc_docker::Options as DockerOptions;
+pub use kira_svc_docker::restore::{BootProbe, Timing as DockerTiming, bridge_probe};
 use kira_svc_oplog::OpLogService;
 pub use kira_svc_secrets::Keyring;
 use kira_svc_secrets::{KeySource, ProgramKeys, Secrets};
@@ -37,6 +40,7 @@ pub struct Seams {
     pub upgraded: Arc<dyn Fn(&str) + Send + Sync>,
     /// Where the storage key comes from.
     pub keyring: KeyPlace,
+    pub docker: DockerOptions,
 }
 
 /// Where the storage key comes from.
@@ -54,6 +58,7 @@ impl Default for Seams {
             clock: Arc::new(SystemClock),
             upgraded: Arc::new(|_| {}),
             keyring: KeyPlace::System,
+            docker: DockerOptions::default(),
         }
     }
 }
@@ -140,13 +145,14 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     let held: Arc<dyn Service> = Arc::new(Home::new(db.clone(), secrets));
     let settings = SettingsService::new(db.clone(), settings, Arc::new(settings::ProgramBlock));
     let tabs: Arc<dyn Service> = TabsService::new(db.clone());
+    let docker: Arc<dyn Service> = DockerService::new(db.clone(), options.seams.docker);
     let oplog: Arc<dyn Service> = OpLogService::new(
         db,
         options.seams.clock.clone(),
         Arc::new(oplog::Days(settings.clone())),
         Arc::new(oplog::ProgramCancel),
     );
-    let mut services = vec![held, settings, tabs, oplog];
+    let mut services = vec![held, settings, tabs, oplog, docker];
     // After what it is answered from, so that its start finds them ready.
     services.extend(data_program.map(|program| program as Arc<dyn Service>));
     services.extend(options.services);

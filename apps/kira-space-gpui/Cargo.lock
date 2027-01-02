@@ -4447,6 +4447,7 @@ dependencies = [
  "kira-backend",
  "kira-base",
  "kira-service",
+ "kira-svc-docker",
  "kira-svc-oplog",
  "kira-svc-secrets",
  "kira-svc-settings",

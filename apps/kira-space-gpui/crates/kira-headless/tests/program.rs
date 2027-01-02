@@ -304,7 +304,16 @@ mod cases {
         let names = said.strip_prefix("running: ").unwrap().trim_end();
         let mut names: Vec<&str> = names.split(", ").collect();
         names.sort_unstable();
-        assert_eq!(names, ["RustTest.Hold", "op log flush", "op log writer"]);
+        assert_eq!(
+            names,
+            [
+                "RustTest.Hold",
+                "docker restore",
+                "docker restore kicks",
+                "op log flush",
+                "op log writer"
+            ]
+        );
 
         program.signal(Signal::TERM);
         // Every byte that follows is part of a frame.

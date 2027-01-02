@@ -9,6 +9,7 @@
 //! `kira-headless upgrade --home <folder> [--app-version <version>]` only backs the home up and
 //! upgrades it.
 
+mod docker;
 mod late_host;
 mod options;
 mod rust_test;
@@ -91,6 +92,8 @@ fn run(args: Args) -> Result<(), (u8, String)> {
     log::hook_panics();
     log::sweep(&logs, SystemClock.now().timestamp());
 
+    // Made before the services and seams, which are built before serving begins.
+    let host = LateHost::default();
     let seams = Seams {
         upgraded: upgrade::stop_after(&document.upgrade),
         keyring: match document.secrets.as_str() {
@@ -100,6 +103,7 @@ fn run(args: Args) -> Result<(), (u8, String)> {
             _ if args.data_program.is_some() => KeyPlace::Program,
             _ => KeyPlace::System,
         },
+        docker: docker::options(&document.docker, &host),
         ..Seams::default()
     };
     let version = args.app_version.unwrap_or_else(|| VERSION.to_owned());
@@ -121,8 +125,6 @@ fn run(args: Args) -> Result<(), (u8, String)> {
         ),
     };
     let running = Running::default();
-    // Made before the services and seams, which are built before serving begins.
-    let host = LateHost::default();
     let backend = kira_assembly::start(Options {
         upstream,
         doors,
