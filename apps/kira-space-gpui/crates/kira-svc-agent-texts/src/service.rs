@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use kira_agent_texts::{FILE, FOLDER, SaveError, Source as _, Store, entry, render_parts};
+use kira_agent_texts::{FILE, FOLDER, SaveError, Source, Store, entry, render_parts};
 use kira_config::watch_dir;
 use kira_messages::messages::catalog::backend as messages;
 use kira_messages::text::backend::{
@@ -111,6 +111,11 @@ impl LlmPromptsService {
             sent_wait,
             saving: tokio::sync::Mutex::default(),
         })
+    }
+
+    /// The texts as agents read them.
+    pub fn source(&self) -> Arc<dyn Source + Send + Sync> {
+        self.store.clone()
     }
 
     /// The overrides in use. A running data program holds one receiver, and drops it when it is

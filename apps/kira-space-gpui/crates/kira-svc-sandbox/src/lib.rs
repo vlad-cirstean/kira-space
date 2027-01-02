@@ -12,6 +12,7 @@ pub mod policy;
 pub mod profile;
 pub mod proxy;
 pub mod runtime;
+pub mod service;
 #[cfg(feature = "testkit")]
 pub mod testkit;
 pub mod watcher;

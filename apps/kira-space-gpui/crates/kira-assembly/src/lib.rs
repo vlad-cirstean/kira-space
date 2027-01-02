@@ -20,7 +20,12 @@ use std::time::Duration;
 use kira_backend::Backend;
 pub use kira_service::{BuildError, Clock, Doors, Running, Service, SystemClock, Upstream};
 use kira_service::{Config, log};
-use kira_svc_agentcfg::service::{AgentSettingsService, Config as AgentSettingsConfig};
+use kira_svc_agent_texts::LlmPromptsService;
+use kira_svc_agentcfg::service::{
+    AgentContextService, AgentSettingsService, Config as AgentSettingsConfig, ContextConfig,
+};
+use kira_svc_agenthooks::service::{Config as HooksConfig, HooksService, Unheard};
+use kira_svc_agentmcp::service::{AgentToolsService, Config as AgentToolsConfig};
 use kira_svc_agents::lookup::{LoginShell, process_environ};
 pub use kira_svc_agents::mcp::OUTCOME_INSTALL_FAILED;
 pub use kira_svc_agents::service::InstallOverride;
@@ -32,6 +37,8 @@ use kira_svc_docker::DockerService;
 pub use kira_svc_docker::Options as DockerOptions;
 pub use kira_svc_docker::restore::{BootProbe, Timing as DockerTiming, bridge_probe};
 use kira_svc_oplog::OpLogService;
+pub use kira_svc_sandbox::enforcer::Enforcer;
+use kira_svc_sandbox::service::SandboxService;
 pub use kira_svc_secrets::Keyring;
 use kira_svc_secrets::{KeySource, ProgramKeys, Secrets};
 use kira_svc_settings::{Loaded, SettingsService};
@@ -84,6 +91,8 @@ pub struct Seams {
     /// The system's consent sheet.
     pub os_auth: Arc<dyn OsAuth>,
     pub agents: AgentSeams,
+    /// Replaces this machine's sandbox enforcer.
+    pub sandbox: Option<Arc<dyn Enforcer>>,
 }
 
 /// What a test program replaces of the agent providers; `None` is the app's own.
@@ -118,6 +127,7 @@ impl Default for Seams {
             keep_awake: Arc::new(platform_driver),
             os_auth: Arc::new(local_auth::System),
             agents: AgentSeams::default(),
+            sandbox: None,
         }
     }
 }
@@ -225,6 +235,43 @@ fn agents(
     }))
 }
 
+/// What the agents of terminals report to, call and run in. No launch reaches them yet.
+fn agent_runtime(
+    home: &Path,
+    db: &Db,
+    settings: &Arc<SettingsService>,
+    agents: &Arc<AgentsService>,
+    texts: &Arc<LlmPromptsService>,
+    clock: &Arc<dyn Clock>,
+    sandbox: Option<Arc<dyn Enforcer>>,
+) -> [Arc<dyn Service>; 3] {
+    let tools = Arc::new(AgentToolsService::new(AgentToolsConfig {
+        home: home.to_owned(),
+        db: db.clone(),
+        providers: agents.registry(),
+        texts: texts.source(),
+        space: None,
+        orchestrator: None,
+        on_finish: None,
+        on_call: None,
+    }));
+    let sandbox = Arc::new(SandboxService::new(
+        process_environ(),
+        clock.clone(),
+        sandbox,
+    ));
+    let settings = settings.clone();
+    let hooks = Arc::new(HooksService::new(HooksConfig {
+        providers: agents.registry(),
+        dir: None,
+        status_line: Arc::new(move || settings.current().agent.usage_enabled),
+        answerer: Arc::new(Unheard),
+        events: Arc::new(Unheard),
+        usage: Arc::new(Unheard),
+    }));
+    [tools, sandbox, hooks]
+}
+
 /// Ends what the Docker service holds for a closed window.
 struct DockerWindows(Arc<DockerService>);
 
@@ -280,6 +327,13 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
         hermetic: Arc::new(move || hermetic.current().agent.hermetic),
         clock: options.seams.clock.clone(),
     }));
+    let context = Arc::new(AgentContextService::new(ContextConfig {
+        home: home.clone(),
+        db: db.clone(),
+        providers: agents.registry(),
+        clock: options.seams.clock.clone(),
+        settings: agent_settings.store(),
+    }));
     let tabs = TabsService::new(db.clone());
     let docker = DockerService::new(db.clone(), options.seams.docker);
     let terminals = TerminalService::new(TerminalOptions {
@@ -321,6 +375,15 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     );
     windows.set_router(popups.router.clone());
     windows.set_notifier(popups.notifier.clone());
+    let runtime = agent_runtime(
+        &home,
+        &db,
+        &settings,
+        &agents,
+        &popups.texts,
+        &options.seams.clock,
+        options.seams.sandbox,
+    );
     let held: Arc<dyn Service> = Arc::new(Home::new(db.clone(), secrets.clone()));
     let log = OpLogService::new(
         db.clone(),
@@ -345,12 +408,15 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
         DataProgram::new(&home, secrets, texts, cleanup, options.restarted, go)
     });
     // Terminals stop before what records them and their output.
-    let mut services: Vec<Arc<dyn Service>> = vec![
-        held, settings, tabs, log, docker, update, about, links, terminals,
-    ];
+    let mut services: Vec<Arc<dyn Service>> =
+        vec![held, settings, tabs, log, docker, update, about, links];
+    // Terminals also stop before the hooks, which then still take what a dying agent posts.
+    services.extend(runtime);
+    services.push(terminals);
     services.extend([keep_awake as Arc<dyn Service>, figures, consent]);
     services.push(agents);
     services.push(agent_settings);
+    services.push(context);
     services.extend(popups.services);
     // A stop runs newest first: the windows before what they write to.
     services.push(windows);

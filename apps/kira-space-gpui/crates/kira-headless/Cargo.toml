@@ -13,6 +13,7 @@ kira-backend.workspace = true
 kira-base.workspace = true
 kira-service.workspace = true
 kira-svc-gitclient.workspace = true
+kira-svc-sandbox = { workspace = true, features = ["testkit"] }
 kira-wire.workspace = true
 rustix = { workspace = true, features = ["process", "stdio"] }
 serde.workspace = true

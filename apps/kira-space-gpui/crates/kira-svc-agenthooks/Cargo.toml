@@ -14,6 +14,7 @@ kira-base.workspace = true
 kira-files.workspace = true
 kira-local-http.workspace = true
 kira-process.workspace = true
+kira-service.workspace = true
 kira-svc-agents.workspace = true
 kira-wire.workspace = true
 serde.workspace = true

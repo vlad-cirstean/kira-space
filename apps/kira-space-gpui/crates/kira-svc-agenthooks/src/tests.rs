@@ -12,6 +12,7 @@ use futures_util::future::{BoxFuture, join_all};
 use http_body_util::{BodyExt as _, Full};
 use hyper::Request;
 use hyper_util::rt::TokioIo;
+use kira_service::Service;
 use kira_svc_agents::claude::Claude;
 use kira_svc_agents::headless::RateLimits;
 use kira_svc_agents::lookup::{Environ, LoginShell, Lookup};
@@ -28,6 +29,7 @@ use tracing_subscriber::layer::{Context, SubscriberExt as _};
 
 use crate::delivery::{Answerer, Events, Refused, Usage};
 use crate::hub::{Hub, Launch, Options};
+use crate::service::{Config, HooksService, Unheard};
 
 const LIMIT: usize = 4 << 20;
 
@@ -422,4 +424,40 @@ async fn no_log_line_holds_a_token_or_a_body() {
         assert!(!logged.contains(&session.token), "{logged}");
     })
     .await;
+}
+
+#[test]
+fn the_service_listens_from_the_start_of_the_backend_to_its_stop() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let environ: Environ = Arc::new(Vec::new);
+    let lookup = Arc::new(Lookup::new(environ, Arc::new(LoginShell)));
+    let service = Arc::new(HooksService::new(Config {
+        providers: Arc::new(Registry::new(vec![Arc::new(Claude::new(
+            lookup,
+            Vec::new(),
+        ))])),
+        dir: Some(dir.path().to_owned()),
+        status_line: Arc::new(|| false),
+        answerer: Arc::new(Unheard),
+        events: Arc::new(Unheard),
+        usage: Arc::new(Unheard),
+    }));
+    let services = vec![service.clone() as Arc<dyn Service>];
+    let (backend, _) = kira_service::testkit::start(services).expect("starts");
+    let launched = service
+        .hub()
+        .expect("started")
+        .compose(&Launch {
+            provider: "claude",
+            terminal_id: "t1",
+            command: "claude",
+            config: None,
+            add_dirs: &[],
+        })
+        .expect("composes");
+    let mut env: HashMap<String, String> = launched.env.into_iter().collect();
+    let socket = PathBuf::from(env.remove("KIRA_AGENT_HOOK_SOCKET").expect("socket"));
+    assert!(socket.exists(), "{socket:?}");
+    backend.shutdown();
+    assert!(!socket.exists());
 }

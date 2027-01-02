@@ -40,6 +40,15 @@ pub struct Fake {
 }
 
 impl Fake {
+    /// A fake whose wrapper script goes into `dir`.
+    pub fn new(dir: PathBuf, not_enforced: bool) -> Self {
+        Self {
+            dir,
+            not_enforced,
+            ..Self::default()
+        }
+    }
+
     /// Reports a refusal on a watched run; false when the run is not watched.
     pub fn inject(&self, run_id: &str, mut denial: Denial) -> bool {
         let on = {

@@ -17,6 +17,7 @@ mod options;
 mod rust_test;
 mod system;
 mod test_calls;
+mod test_sandbox;
 mod upgrade;
 
 use std::ffi::OsString;
@@ -27,9 +28,10 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use kira_assembly::failure::{Cause, Install, classify};
-use kira_assembly::{Doors, KeyPlace, Keyring, OpenError, Options, Seams, UpdateOptions};
+use kira_assembly::{Doors, Enforcer, KeyPlace, Keyring, OpenError, Options, Seams, UpdateOptions};
 use kira_base::path::space_home;
 use kira_service::{Clock, Running, SystemClock, log};
+use kira_svc_sandbox::testkit::Fake;
 use signal_hook::consts::{SIGINT, SIGQUIT, SIGTERM};
 use signal_hook::iterator::Signals;
 
@@ -143,6 +145,11 @@ fn run(args: Args) -> Result<(), (u8, String)> {
     if document.host_seams.os_auth {
         seams.os_auth = Arc::new(system::HostAuth(host.clone()));
     }
+    let sandbox = (document.sandbox.mode == "fake").then(|| {
+        let dir = PathBuf::from(&document.sandbox.dir);
+        Arc::new(Fake::new(dir, !document.sandbox.enforced))
+    });
+    seams.sandbox = sandbox.clone().map(|fake| fake as Arc<dyn Enforcer>);
     let version = args.app_version.unwrap_or_else(|| VERSION.to_owned());
     let opened = match kira_assembly::open(&home, &version, &seams) {
         Ok(opened) => opened,
@@ -176,6 +183,7 @@ fn run(args: Args) -> Result<(), (u8, String)> {
             }),
             Arc::new(test_calls::TestCalls {
                 terminals: terminals.clone(),
+                sandbox,
             }),
         ],
         running: running.clone(),

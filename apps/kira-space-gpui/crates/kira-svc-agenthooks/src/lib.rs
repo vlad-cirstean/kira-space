@@ -6,6 +6,7 @@
 pub mod delivery;
 pub mod endpoint;
 pub mod hub;
+pub mod service;
 pub mod usage;
 
 #[cfg(test)]

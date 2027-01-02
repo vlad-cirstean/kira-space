@@ -6,8 +6,11 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use kira_assembly::Terminals;
 use kira_service::{Registry, Service};
+use kira_svc_sandbox::testkit::Fake;
 use kira_wire::Method;
 use serde::{Deserialize, Serialize};
+
+use crate::test_sandbox;
 
 const TERMINAL: Method<(TerminalArgs,), TerminalState> = Method::new("Test.Terminal");
 
@@ -28,6 +31,8 @@ struct TerminalState {
 
 pub(crate) struct TestCalls {
     pub(crate) terminals: Terminals,
+    /// `None` runs this machine's enforcer.
+    pub(crate) sandbox: Option<Arc<Fake>>,
 }
 
 impl Service for TestCalls {
@@ -47,5 +52,6 @@ impl Service for TestCalls {
                 })
             },
         );
+        test_sandbox::register(to);
     }
 }

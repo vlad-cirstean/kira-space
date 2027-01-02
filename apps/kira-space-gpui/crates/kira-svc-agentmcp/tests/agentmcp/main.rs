@@ -5,5 +5,6 @@
 mod grants;
 mod logs;
 mod parity;
+mod service;
 mod state;
 mod support;
