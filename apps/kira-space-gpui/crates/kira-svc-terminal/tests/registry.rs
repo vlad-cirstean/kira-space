@@ -142,7 +142,9 @@ mod cases {
         let (a, b) = (Fake::new(), Fake::new());
         fixture.run("a", "wa", a.clone(), Kind::Shell).await;
         fixture.run("b", "wb", b.clone(), Kind::Shell).await;
-        fixture.registry.close_window("wa").await;
+        let closing = fixture.registry.close_window("wa");
+        assert_eq!(fixture.registry.window_of("a"), None);
+        closing.await;
         assert_eq!(fixture.window("wa").exits(), [-1]);
         assert!(fixture.registry.session("a").is_none());
         assert!(b.stopped.lock().unwrap().is_empty());

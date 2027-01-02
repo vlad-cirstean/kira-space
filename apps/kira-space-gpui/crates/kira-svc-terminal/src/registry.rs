@@ -281,11 +281,11 @@ impl Registry {
         lock(&self.shared.state).session(id).cloned()
     }
 
-    /// The window of a running terminal.
+    /// The window of a running terminal that is not being closed.
     pub fn window_of(&self, id: &str) -> Option<String> {
         match lock(&self.shared.state).slots.get(id)? {
-            Slot::Open { window, .. } => Some(window.clone()),
-            Slot::Reserved { .. } => None,
+            Slot::Open { window, session } if !session.is_closing() => Some(window.clone()),
+            Slot::Open { .. } | Slot::Reserved { .. } => None,
         }
     }
 
@@ -311,8 +311,8 @@ impl Registry {
         }
     }
 
-    /// Ends every terminal of `window`. An open of it in progress gets no terminal, decided at
-    /// this call and not when the future is first polled.
+    /// Ends every terminal of `window`. At this call, and not when the future is first polled, an
+    /// open of it in progress is refused its terminal and the running ones leave the window.
     pub fn close_window(&self, window: &str) -> BoxFuture<'static, ()> {
         let sessions: Vec<_> = {
             let mut state = lock(&self.shared.state);
@@ -327,6 +327,9 @@ impl Registry {
                 .open()
                 .filter(|(of, _)| *of == window)
                 .map(|(_, session)| session.clone())
+                .inspect(|session| {
+                    session.doom(CloseCause::Window);
+                })
                 .collect()
         };
         close_each(sessions, CloseCause::Window)

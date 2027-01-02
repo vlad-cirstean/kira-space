@@ -119,11 +119,21 @@ impl Session {
         self.backend.resize(size).await
     }
 
+    /// Takes no more input from this call on, ahead of [`Session::close`].
+    pub(crate) fn doom(&self, cause: CloseCause) -> CloseCause {
+        let cause = *self.cause.get_or_init(|| cause);
+        self.closing.cancel();
+        cause
+    }
+
+    pub(crate) fn is_closing(&self) -> bool {
+        self.closing.is_cancelled()
+    }
+
     /// Stops the child and waits for the terminal to end. The first closer's cause stands.
     pub async fn close(&self, cause: CloseCause) {
         if !self.over.is_cancelled() {
-            let cause = *self.cause.get_or_init(|| cause);
-            self.closing.cancel();
+            let cause = self.doom(cause);
             self.stopped.get_or_init(|| self.backend.stop(cause)).await;
         }
         // Bounded: a backend that gave up must not hang its closer.
