@@ -8,7 +8,6 @@ mod support;
 mod parity {
     use super::support;
 
-    use std::ffi::OsString;
     use std::fs;
     use std::path::{Path, PathBuf};
     use std::sync::{Arc, Mutex};
@@ -17,7 +16,7 @@ mod parity {
     use kira_base::clock::SystemClock;
     use kira_base::sync::lock;
     use kira_messages::text::backend::SpaceAdeSandboxPathMissingBody;
-    use kira_svc_agents::opencode::{Links, Opencode, Profile, Seams};
+    use kira_svc_agents::opencode::{Inert, Opencode, Seams};
     use kira_svc_agents::sandbox::{ApiHosts, SandboxDenyInput, SandboxNeeds, Sandboxed};
     use kira_svc_agents::user_servers::{LIST_TTL, PRESENCE_TTL, UserServers};
     use regex::Regex;
@@ -35,22 +34,6 @@ mod parity {
     use kira_svc_sandbox::runtime::{Runtime, path_prefixes};
     use kira_svc_sandbox::watcher::parse_denial;
 
-    struct NoLinks;
-
-    impl Links for NoLinks {
-        fn link(&self, _: &Path, _: &Path) -> Result<(), String> {
-            Ok(())
-        }
-    }
-
-    struct NoProfile;
-
-    impl Profile for NoProfile {
-        fn config_home<'a>(&'a self, _: &'a CancellationToken) -> BoxFuture<'a, Option<OsString>> {
-            Box::pin(async { Some(OsString::new()) })
-        }
-    }
-
     fn provider(name: &str) -> Arc<dyn Sandboxed> {
         if name != "opencode" {
             return support::claude();
@@ -60,8 +43,8 @@ mod parity {
             lookup: support::lookup(),
             system_paths: Vec::new(),
             clock: clock.clone(),
-            links: Arc::new(NoLinks),
-            profile: Arc::new(NoProfile),
+            links: Arc::new(Inert),
+            profile: Arc::new(Inert),
             user_servers: Arc::new(UserServers::new(clock, LIST_TTL, PRESENCE_TTL)),
         }))
     }

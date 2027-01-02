@@ -35,6 +35,21 @@ pub trait Profile: Send + Sync {
     fn config_home<'a>(&'a self, cancel: &'a CancellationToken) -> BoxFuture<'a, Option<OsString>>;
 }
 
+/// Makes no link and answers that the shell sets no profile: for a test that only needs a provider.
+pub struct Inert;
+
+impl Links for Inert {
+    fn link(&self, _: &Path, _: &Path) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+impl Profile for Inert {
+    fn config_home<'a>(&'a self, _: &'a CancellationToken) -> BoxFuture<'a, Option<OsString>> {
+        Box::pin(async { Some(OsString::new()) })
+    }
+}
+
 pub struct LoginProfile;
 
 impl Profile for LoginProfile {

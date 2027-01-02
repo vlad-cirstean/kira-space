@@ -43,7 +43,7 @@ use crate::roles::cli_roles;
 use crate::user_servers::UserServers;
 
 pub use facts::{ID, default_system_paths};
-pub use hermetic::{Links, LoginProfile, Profile};
+pub use hermetic::{Inert, Links, LoginProfile, Profile};
 pub use install::OpencodeInstaller;
 
 const MODEL_LIST_TIMEOUT: Duration = Duration::from_secs(30);

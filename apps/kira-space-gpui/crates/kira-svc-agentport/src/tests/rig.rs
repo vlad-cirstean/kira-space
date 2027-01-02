@@ -18,7 +18,7 @@ use kira_svc_agentcfg::secrets::{Opened, SecretStore, SecretStoreError};
 use kira_svc_agentcfg::store::{self, ShellEnv, Store};
 use kira_svc_agents::claude::Claude;
 use kira_svc_agents::lookup::{Environ, LoginShell, Lookup};
-use kira_svc_agents::opencode::{Links, Opencode, Profile, Seams};
+use kira_svc_agents::opencode::{Inert, Opencode, Seams};
 use kira_svc_agents::registry::Registry;
 use kira_svc_agents::user_servers::{LIST_TTL, PRESENCE_TTL, UserServers};
 use kira_wire::Secret;
@@ -113,22 +113,6 @@ impl ShellEnv for FakeShell {
     }
 }
 
-struct NoLinks;
-
-impl Links for NoLinks {
-    fn link(&self, _: &Path, _: &Path) -> Result<(), String> {
-        Ok(())
-    }
-}
-
-struct NoProfile;
-
-impl Profile for NoProfile {
-    fn config_home<'a>(&'a self, _: &'a CancellationToken) -> BoxFuture<'a, Option<OsString>> {
-        Box::pin(async { Some(OsString::new()) })
-    }
-}
-
 /// `bin` is the only `PATH` of a provider's CLI; with no `SHELL` no login shell is asked.
 fn providers(bin: &Path) -> Arc<Registry> {
     let env: Env = vec![("PATH".into(), bin.into())];
@@ -139,8 +123,8 @@ fn providers(bin: &Path) -> Arc<Registry> {
         lookup: Arc::clone(&lookup),
         system_paths: Vec::new(),
         clock: Arc::clone(&clock),
-        links: Arc::new(NoLinks),
-        profile: Arc::new(NoProfile),
+        links: Arc::new(Inert),
+        profile: Arc::new(Inert),
         user_servers: Arc::new(UserServers::new(clock, LIST_TTL, PRESENCE_TTL)),
     });
     let claude = Claude::new(lookup, Vec::new());
