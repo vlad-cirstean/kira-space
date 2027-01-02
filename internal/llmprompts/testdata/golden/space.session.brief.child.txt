@@ -1,9 +1,0 @@
-Kira brief for this session.
-Task: Fix token refresh
-Review: this is Sara's work. Read and test freely. Ask the user before you commit, push or change their branch; propose changes in your reply or a note.
-You are the orchestrator of this task.
-Working folder: /home/me/.kira-space/tasks/t2
-Parent task: Add login form, folder /home/me/.kira-space/tasks/t1
-Task files: /home/me/.kira-space/tasks/t2; README.md there has the format. Kira applies edits on save; check state.yaml fileErrors after each.
-Playbooks: /home/me/.kira-space/config/workflows (state workflow.pick).
-Context only: act on the messages you get.

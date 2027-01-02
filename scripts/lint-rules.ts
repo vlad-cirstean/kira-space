@@ -31,9 +31,9 @@ const MEMBERS: Member[] = [
   { name: 'conventions', cmd: 'bun scripts/check-conventions.ts', installed: true },
   {
     name: 'prompts',
-    cmd: 'go run ./internal/llmprompts/cmd/checkprompts',
+    cmd: 'go run ./internal/llmprompts/cmd/checkprompts && bun scripts/checks/prompts.ts',
     reads:
-      /\.go$|(^|\/)go\.(mod|sum)$|^internal\/llmprompts\/|^packages\/theme\/src\/i18n\/|^scripts\//,
+      /\.(go|rs|ts|vue)$|(^|\/)go\.(mod|sum)$|^internal\/llmprompts\/|\/kira-agent-texts\/|^scripts\//,
     go: true,
   },
   {

@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/internal/llmprompts"
+	"github.com/kirathecat/kira-studio/internal/flowtest/agenttexts"
 )
 
 const spikeRunCap = 0.25
@@ -98,11 +98,11 @@ func (r *spikeRun) reasonClause(reason string) string {
 func (r *spikeRun) folderLine() string {
 	if r.arm == "R" {
 		r.t.Fatal("arm R's tool load hint is held until P1035 ports the providers")
-		v := llmprompts.FilesVars{Folder: r.taskDir}
+		v := map[string]any{"Folder": r.taskDir, "Draft": "", "Playbooks": "", "Proofs": []string{}, "Load": ""}
 		if r.flow != "F2" && r.flow != "F3" && r.flow != "F3b" {
-			v.Draft = benchDraftPath
+			v["Draft"] = benchDraftPath
 		}
-		return "\n\n" + llmprompts.HeadlessSpaceFiles.Text(llmprompts.Defaults(), v)
+		return "\n\n" + agenttexts.Render("headless.space.files", v)
 	}
 	return ""
 }

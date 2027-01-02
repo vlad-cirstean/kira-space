@@ -1,8 +1,0 @@
-Task: Add login form
-- Repo: kira-space · Branch: feat/a · Worktree: /wt/kira-space/feat-a
-Handover from Design:
-Form wired; validation missing.
-Git: run any git or gh command in Bash.
-Kira follows branch switches, renames, rebases, worktrees made in git.
-exec git runs fetch, pull, push and clone outside any sandbox and records the push.
-When this stage is done, write your handover to its draft file in the task folder. Write your handover draft, then state step.finish once: status done, failed or skipped.

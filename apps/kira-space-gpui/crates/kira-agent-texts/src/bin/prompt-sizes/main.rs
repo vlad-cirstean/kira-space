@@ -15,7 +15,7 @@ use kira_agent_texts::{Entry, entries, render_example};
 use kira_files::{Service, WriteOptions};
 use serde::{Deserialize, Serialize};
 
-const ALLOWED: &str = "internal/llmprompts/testdata/P289-runs/allowed-losses.tsv";
+const ALLOWED: &str = "apps/kira-space-gpui/crates/kira-agent-texts/testdata/allowed-losses.tsv";
 
 #[derive(Serialize, Deserialize)]
 struct Size {

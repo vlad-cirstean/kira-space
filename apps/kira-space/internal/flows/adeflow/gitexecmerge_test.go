@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
-	"github.com/kirathecat/kira-studio/internal/llmprompts"
+	"github.com/kirathecat/kira-studio/internal/flowtest/agenttexts"
 )
 
 // The merge prompt names fetch and push and does the rest, the target worktree
@@ -28,8 +28,8 @@ func TestGitExecMerge(t *testing.T) {
 	gitIn(t, wt, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "feat")
 	branch := f.rows(t)["feat/merge"]
 
-	prompt := llmprompts.AdeMergePrompt.Text(llmprompts.Defaults(), llmprompts.MergeVars{
-		Repo: "api", Branch: "feat/merge", Target: "develop", Remote: "origin", Push: true,
+	prompt := agenttexts.Render("ade.merge.prompt", map[string]any{
+		"Repo": "api", "Branch": "feat/merge", "Target": "develop", "Remote": "origin", "Push": true,
 	})
 	for _, s := range []string{
 		"git fetch origin",

@@ -64,7 +64,7 @@
  * `N25_RUST_LINE_ALLOW` lists whole lines. An exec-unknown default or stop gate set on in
  * `kira-core` or `kira-svc-settings` fails too. No allow marker: a new entry is a visible edit of
  * this file.
- * Prompt text that forbids is caught by `checkprompts` (`offerProblems`), which sees each registry entry with its apps.
+ * Prompt text that forbids is caught by `scripts/checks/prompts.ts`, which sees each registry entry with its apps.
  *
  * N26 app code cannot tell it is under test, and no spec names its driver: outside the GPUI hook
  * module and test hosts, tracked Rust has no hook or `test-support` feature gate, no hook switch and

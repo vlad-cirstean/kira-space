@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/repocfg"
 	"github.com/kirathecat/kira-studio/internal/configfs"
-	"github.com/kirathecat/kira-studio/internal/llmprompts"
+	"github.com/kirathecat/kira-studio/internal/flowtest/agenttexts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -25,8 +25,8 @@ func TestAdeMergePrompt(t *testing.T) {
 	f.repo.Checkout("main")
 	f.setIntegrationBranches(t, "develop")
 
-	prompt := llmprompts.AdeMergePrompt.Text(llmprompts.Defaults(), llmprompts.MergeVars{
-		Repo: "api", Branch: "feat/work", Target: "develop", Remote: "origin", Push: true,
+	prompt := agenttexts.Render("ade.merge.prompt", map[string]any{
+		"Repo": "api", "Branch": "feat/work", "Target": "develop", "Remote": "origin", "Push": true,
 	})
 	task, err := f.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{
 		Title: "Merge", CodeRepoIDs: []string{f.repoID},

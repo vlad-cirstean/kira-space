@@ -1,4 +1,0 @@
-Sandbox: write only in /wt/kira-space/feat-login and $TMPDIR.
-Read also: /specs/payments
-Network: Claude API only.
-"Operation not permitted" means the sandbox blocked it. Do not retry. Tell the user the path.

@@ -1336,9 +1336,6 @@
       }
     },
     "llmPrompts": {
-      "badEncoding": {
-        "body": "The prompt contains invalid text encoding."
-      },
       "badVars": {
         "body": "The preview variables are invalid ({cause})."
       },

@@ -7,7 +7,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/livework"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
-	"github.com/kirathecat/kira-studio/internal/llmprompts"
+	"github.com/kirathecat/kira-studio/internal/flowtest/agenttexts"
 	"regexp"
 	"strings"
 	"testing"
@@ -80,7 +80,7 @@ func plainText(parts []scripts.Part) string {
 
 // scriptReport is the text the app appends to every headless smart prompt.
 func scriptReport() string {
-	return llmprompts.HeadlessScriptReportSuffix.Text(llmprompts.Defaults(), llmprompts.NoVars{})
+	return agenttexts.Render("headless.script.reportSuffix", nil)
 }
 
 func held(t *testing.T, app *wireapp.App) []livework.Item {

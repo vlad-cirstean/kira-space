@@ -1,4 +1,0 @@
-Rebase feat/login (repo kira-space) onto origin/main:
-1. In /wt/kira-space/feat-login: git rebase origin/main
-Resolve conflicts by editing files, then git add and git rebase --continue.
-Do not push.

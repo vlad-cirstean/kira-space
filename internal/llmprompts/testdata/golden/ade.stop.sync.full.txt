@@ -1,3 +1,0 @@
-Before you stop:
-Step Implement finished: state step.decide.
-Stopping again ends this turn.

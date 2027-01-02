@@ -1,5 +1,6 @@
-// Command checkprompts fails on a prompt outside internal/llmprompts, filler words or a prohibition
-// (offerProblems) in a default, or an entry over its budget.tsv line; run from the repo root.
+// Command checkprompts fails on an MCP text in Go that bypasses the block's registry
+// (internal/llmprompts); run from the repo root. The rules over the texts themselves are
+// scripts/checks/prompts.ts.
 package main
 
 import (
@@ -11,15 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
-
-	"github.com/kirathecat/kira-studio/internal/llmprompts"
-)
-
-const (
-	longDefault  = 48
-	shortDefault = 24
 )
 
 // literalFields lists the composite literals whose text fields must come from the registry.
@@ -40,7 +33,6 @@ func main() {
 	if len(os.Args) > 1 {
 		root = os.Args[1]
 	}
-	needles := phrases()
 	var problems []string
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -54,72 +46,27 @@ func main() {
 			}
 			return nil
 		}
-		if skipFile(d.Name()) {
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
 		raw, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
-		if strings.HasSuffix(path, ".go") {
-			problems = append(problems, goProblems(rel, raw)...)
-		}
-		problems = append(problems, copies(rel, string(raw), needles)...)
+		problems = append(problems, goProblems(rel, raw)...)
 		return nil
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "checkprompts:", err)
 		os.Exit(2)
 	}
-	problems = append(problems, styleProblems()...)
-	problems = append(problems, offerProblems()...)
-	problems = append(problems, budgetProblems(root)...)
 	if len(problems) > 0 {
 		sort.Strings(problems)
 		fmt.Fprintln(os.Stderr, strings.Join(problems, "\n"))
-		fmt.Fprintf(os.Stderr, "checkprompts: %d problem(s): move prompts into internal/llmprompts, keep defaults terse, keep budget.tsv in step\n", len(problems))
+		fmt.Fprintf(os.Stderr, "checkprompts: %d problem(s): move prompts into a registry\n", len(problems))
 		os.Exit(1)
 	}
-	fmt.Println("checkprompts: every prompt lives in internal/llmprompts, terse and within budget.")
-}
-
-func skipFile(name string) bool {
-	switch filepath.Ext(name) {
-	case ".go":
-		return strings.HasSuffix(name, "_test.go")
-	case ".ts":
-		return strings.HasSuffix(name, ".spec.ts") || strings.HasSuffix(name, ".test.ts") || strings.HasSuffix(name, ".d.ts")
-	case ".vue":
-		return false
-	}
-	return true
-}
-
-// phrases returns what a copy of each registry default would carry: its first 48 characters, or all
-// of one 24 to 47 characters long.
-func phrases() map[string]string {
-	out := map[string]string{}
-	for _, in := range llmprompts.All() {
-		d := in.Default
-		switch {
-		case len(d) >= longDefault:
-			out[string(in.ID)] = d[:longDefault]
-		case len(d) >= shortDefault:
-			out[string(in.ID)] = d
-		}
-	}
-	return out
-}
-
-func copies(rel, text string, needles map[string]string) []string {
-	var out []string
-	for id, n := range needles {
-		quoted := strings.Trim(strconv.Quote(n), `"`)
-		if strings.Contains(text, n) || strings.Contains(text, quoted) {
-			out = append(out, fmt.Sprintf("%s: copies the default of %s", rel, id))
-		}
-	}
-	return out
+	fmt.Println("checkprompts: every MCP text in Go comes from the registry.")
 }
 
 func goProblems(rel string, src []byte) []string {

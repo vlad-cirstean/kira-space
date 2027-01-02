@@ -9,6 +9,7 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 )
 
+// InputSchema is T's schema with each property described by its argument entry of tool.
 // A property without an entry, or an entry without a property, panics: both are programming errors.
 func InputSchema[T any](src Source, tool ID, vars map[string]any) *jsonschema.Schema {
 	sch, err := jsonschema.For[T](nil)

@@ -20,8 +20,6 @@ var (
 // wrappers take the key as a parameter; callers name the literal key.
 var wrappers = map[string]bool{
 	"internal/ipcerr/text.go":                        true,
-	"internal/llmprompts/check.go":                   true,
-	"internal/llmprompts/validate.go":                true,
 	"apps/kira-space/internal/adapters/errors.go":    true,
 	"apps/kira-space/internal/httpclient/errors.go":  true,
 	"apps/kira-space/internal/environments/rules.go": true,

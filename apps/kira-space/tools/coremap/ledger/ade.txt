@@ -144,6 +144,7 @@ apps/kira-space/internal/taskfiles/store.TestLocalAtomicWrite: P1044 port
 apps/kira-space/internal/taskfiles/store.TestLocalCaps: P1044 port
 apps/kira-space/internal/taskfiles/store.TestLocalPaths: P1044 port
 apps/kira-space/internal/taskfiles/store.TestLocalRemoveRename: P1044 port
+internal/llmprompts.TestExamplesAreTheRecordedOnes: P1024 keep the Go block renders its texts on the examples the registry recorded
 internal/llmprompts.TestGolden: P1024 ported kira-agent-texts golden_texts_render_as_go
 internal/llmprompts.TestOneRuleSource: P1024 ported kira-agent-texts each_rule_has_one_source
 internal/llmprompts.TestRenderPartsEmptyAndMarkers: P1024 ported kira-agent-texts an_empty_value_and_a_marker_in_a_value_are_not_marked
@@ -160,4 +161,3 @@ internal/llmprompts.TestValidateText: P1024 ported kira-agent-texts odd_texts_ar
 
 # testdata folders, with the phase that moves them
 apps/kira-space/internal/taskfiles/testdata: P1044
-internal/llmprompts/testdata: P1024

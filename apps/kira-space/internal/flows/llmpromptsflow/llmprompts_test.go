@@ -3,7 +3,6 @@ package llmpromptsflow_test
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -17,8 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/llmprompts"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
+	"github.com/kirathecat/kira-studio/internal/flowtest/agenttexts"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	corellm "github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
 const (
@@ -198,18 +197,16 @@ func TestLLMPromptsPruneUnknown(t *testing.T) {
 	if strings.Contains(string(b), "kube_read") || strings.Contains(string(b), "api_request") || !strings.Contains(string(b), string(editID)) {
 		t.Fatalf("file after load = %s", b)
 	}
-	var d struct {
-		Overrides map[string]struct{ Text string }
-	}
-	if err := json.Unmarshal(b, &d); err != nil {
-		t.Fatal(err)
-	}
-	texts := map[string]string{}
-	for id, r := range d.Overrides {
-		texts[id] = r.Text
-	}
-	if msg := corellm.ValidateOverrides(texts); msg != "" {
-		t.Fatalf("sync validation = %q", msg)
+	requireValid(t, app)
+}
+
+// requireValid fails on a stored override the app does not use.
+func requireValid(t *testing.T, app *wireapp.App) {
+	t.Helper()
+	for _, p := range list(t, app).Prompts {
+		if p.Invalid != "" {
+			t.Errorf("%s is invalid: %s", p.ID, p.Invalid)
+		}
 	}
 }
 
@@ -234,8 +231,8 @@ var forbids = regexp.MustCompile(`(?i)\bnever\b|only through|not in bash|change 
 func TestSpacePromptsOffer(t *testing.T) {
 	app := wireapp.New(t)
 	// The bound list holds every app's prompts; which are Space's is the registry's fact.
-	for _, in := range corellm.All() {
-		if !slices.Contains(in.Apps, corellm.Space) {
+	for _, in := range agenttexts.All() {
+		if !slices.Contains(in.Apps, "space") {
 			continue
 		}
 		if hit := forbids.FindString(previewText(t, app, llmprompts.PreviewArgs{ID: llmprompts.ID(in.ID)})); hit != "" {
@@ -290,21 +287,5 @@ func TestOverrideWithoutGitFragments(t *testing.T) {
 	if got := previewText(t, app, llmprompts.PreviewArgs{ID: suffixID}); got != suffix {
 		t.Fatalf("suffix renders %q", got)
 	}
-	b, err := os.ReadFile(filepath.Join(app.ConfigDir("prompts"), "llm-prompts.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var d struct {
-		Overrides map[string]struct{ Text string }
-	}
-	if err := json.Unmarshal(b, &d); err != nil {
-		t.Fatal(err)
-	}
-	texts := map[string]string{}
-	for id, r := range d.Overrides {
-		texts[id] = r.Text
-	}
-	if msg := corellm.ValidateOverrides(texts); msg != "" {
-		t.Fatalf("sync validation = %q", msg)
-	}
+	requireValid(t, app)
 }

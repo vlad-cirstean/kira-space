@@ -216,7 +216,7 @@ easier, or its error clearer.
 
 ## Kira never blocks agent tools (P901)
 
-Owner 2026-12-17: Kira only tracks what happens. Prompts offer, never forbid: `checkprompts` (`offerProblems`) fails
+Owner 2026-12-17: Kira only tracks what happens. Prompts offer, never forbid: `scripts/checks/prompts.ts` fails
 a Space default with never, only through, not in Bash or change nothing; `TestSpacePromptsOffer` checks the rendered
 prompts. An agent may use any tool or command the owner has not denied.
 Kira adds no rule, gate, refusal or sandbox the owner did not configure (N25).
@@ -262,40 +262,38 @@ never a deny.
 - Never vary the cached prefix per turn (system prompt, appended context file, MCP Instructions, tool list and
   descriptions); dynamic reminders append at the tail only (`SessionStart:compact`, tool results). No per-turn hook
   (`UserPromptSubmit`, `PostToolUse`) carries reminder or state text.
-- internal/llmprompts holds every LLM prompt and LLM-facing instruction both apps send; internal/prompts is the P246 popup router, not this package.
-- registry.go is the only file with prompt text; it has 140 entries, accessed via typed handle Prompt[V] with Text(src, vars), and NoVars for entries without variables.
+- `kira-agent-texts` holds every LLM prompt and LLM-facing instruction both apps send. Go `internal/llmprompts` holds only the Go block's texts (`dbmcp.*`, each once in `block.json`, which both languages embed); `kira-svc-prompts` is the popup router, not this registry.
+- The registry (`apps/kira-space-gpui/crates/kira-agent-texts/src/registry`) is the only place with prompt text besides `block.json`; 140 entries, each a typed handle `Prompt<V>` with `text(source, vars)`, and `NoVars` for entries without variables.
 - User-authored text (smart-script bodies, workflow step prompts), tool and server names, tool error strings and result data formatting are kept out of the prompt registry.
 - Prompt kinds are system, message, suffix, instructions, tool, argument (one MCP tool property description, with Parent tool and Field), toolResult, and fragment (included via {{template}}).
 - Each agent-facing rule is stated once, as a `space.rule.*` fragment (git local, bookkeeping, network, rebase base, finish, folder, links); composites include it with `{{template}}`. `RequiredFragments` keep only finish, status, folder, links, playbooks and stopAgain where listed; the git fragments are optional in an override, so one that drops them is accepted. `TestOneRuleSource` fails when another entry restates a rule phrase.
-- InputSchema[T] sets each tool property's description from its argument entry, a mismatch panics at server build, and jsonschema tags are not used.
-- Prompts use text/template, one set per resolve, with only the funcs inc and join; an entry with NoVars and no `{{template}}` in its default is literal and never parsed.
-- After an intended default prompt change, regenerate testdata/golden with go test ./internal/llmprompts -run TestGolden -update and review the diff.
-- RenderParts wraps each string variable in marker runes and splits, so Settings Preview marks resolved values with VarText; a failed self-check returns one literal part.
+- Go `InputSchema[T]` sets each tool property's description from its argument entry, a mismatch panics at server build, and jsonschema tags are not used.
+- Prompts use Go template syntax, one set per resolve, with only the funcs inc and join; an entry with no variables and no `{{template}}` in its default is literal and never parsed.
+- `apps/kira-space-gpui/crates/kira-agent-texts/testdata/registry.json` holds every default and its rendered example as data; after an intended default change rewrite it with `KIRA_CONTRACT=write`. Go tests read it through `internal/flowtest/agenttexts`.
+- A render for Settings Preview wraps each string variable in marker runes and splits, so resolved values carry VarText; a failed self-check returns one literal part.
 - Prompt overrides are stored in <home>/config/prompts/llm-prompts.json (~/.kira-space/), written through `internal/fileservice` at mode 0600, shaped {version, revision, overrides: {id: {text, defaultHash, updatedAt}}}.
 - Saving the default text removes the override; override text must be 1 byte to 32 KiB.
 - A prompt change carries baseHash, and a stale one is refused with E_CONFLICT.
 - If the store file is corrupt or an override no longer validates, the default is used, a warning is logged, and it is flagged in Settings (storeError, invalid); defaultChanged flags an override made against an older default.
-- Server-side validation requires that the template parses, every prompt:"required" variable is referenced, every required fragment is included, and it executes against example vars.
-- There is no global prompt source; consumers get a llmprompts.Source (Resolve, Revision) through their options (mcpserver.Options, agentmcp, scriptruns, ADE, dbmcp).
-- Defaults() is the registry-only source, and Store.Resolve stats the file per call and re-reads on mtime or size change.
-- The Go block holds the overrides as last pushed (`appwire/door_texts.go`): on an in-app save, a config sync event, block start, and a change of the file (`configfs.WatchDir`). One lock orders the pushes; revisions are not compared.
-- Gate, reconcile, import, headless suffixes and ADE messages resolve per call, so an edit applies on the next call.
+- Validation (`validate_overrides`) requires that the template parses, every `prompt:"required"` variable is referenced, every required fragment is included, and it executes against example vars.
+- There is no global prompt source: a consumer gets a `Source` (`resolve`, `revision`). The store stats the file per resolve and re-reads on mtime or size change.
+- The Go block holds the overrides as the backend last sent them: in `DoorLife.Start`, then `DoorTexts.Changed` on each change (an in-app save, config sync, a hand edit of the file). It falls back to its own default for an override it cannot render, which includes one that includes a non-block entry.
+- Every consumer resolves per call, so an edit applies on the next call.
 - dbmcp and agentmcp rebuild their MCP server when Revision() changes.
 - LlmPromptsService (List, Save, Preview) exists in both apps and emits event kira:llmPrompts:changed with {revision}; Save is all-or-nothing with per-id errors returned as an E_BAD_REQUEST payload.
 - Preview with real vars renders prompts in the editor, so no TypeScript copy of a prompt exists.
 - Settings has a Prompts section (`kira-shell/src/settings/llm.rs`) for the app prompts.
-- The guard go run ./internal/llmprompts/cmd/checkprompts (part of bun run lint) fails on a jsonschema tag, on an mcp.Tool/Prompt/PromptArgument Description, mcp.ServerOptions Instructions not from llmprompts.
-- The guard also fails a copy of a registry default (first 48 characters; whole text when 24 to 47) in a non-test .go, .ts or .vue file outside internal/llmprompts and internal/flowtest.
-- The guard fails a default containing a filler word (e.g. please, just, simply, basically, actually, really, very, of course, certainly, kindly, in order to, make sure, note that, it is important, you should, feel free, →) outside template actions, backticks and double-quoted spans.
-- The guard fails an entry whose rendered example exceeds its line in internal/llmprompts/testdata/budget.tsv; it is a ratchet, so a new prompt needs a line and a longer one a visible diff.
+- The `prompts` member of `lint:rules` runs `checkprompts` (a jsonschema tag, an `mcp.Tool`/`Prompt`/`PromptArgument` Description or `mcp.ServerOptions` Instructions in Go not from `llmprompts`) and `scripts/checks/prompts.ts` over `registry.json`.
+- The script fails a copy of a registry default (first 48 characters; whole text when 24 to 47) in a non-test .go, .ts, .vue or .rs file outside `kira-agent-texts`, `internal/llmprompts` and `internal/flowtest`.
+- It fails a default containing a filler word (e.g. please, just, simply, basically, actually, really, very, of course, certainly, kindly, in order to, make sure, note that, it is important, you should, feel free, →) outside template actions, backticks and double-quoted spans.
+- It fails an entry whose rendered example exceeds its line in `apps/kira-space-gpui/crates/kira-agent-texts/testdata/budget.tsv`; it is a ratchet, so a new prompt needs a line and a longer one a visible diff.
 - Prompt defaults (P289) follow docs/WORKING_AGREEMENT.md Communication style: fragments, imperative, no filler.
 - When tersening prompt defaults, keep verbatim: the secrets clauses, the dbmcp.instructions permissions and masked-columns sentences, error strings, negations, numbers, template actions, and the fakeagent match keys.
-- promptsizes (under go run ./internal/llmprompts/cmd/...) prints sizes; -snapshot f.json writes defaults and sizes; -compare f.json prints before/after per id and fails on a lost protected token, with allowed losses in internal/llmprompts/testdata/P289-runs/allowed-losses.tsv.
+- `cargo run -p kira-agent-texts --bin prompt-sizes` prints sizes; -snapshot f.json writes defaults and sizes; -compare f.json prints before/after per id and fails on a lost protected token, with allowed losses in `apps/kira-space-gpui/crates/kira-agent-texts/testdata/allowed-losses.tsv`.
 - Protected tokens checked by -compare are actions, numbers, quoted spans, identifiers, tool argument names and negations.
 - The P289 terse rewrite reduced the registry from 126 entries' 30567 to 29507 characters (-3.5 %), -6.0 % over the 52 rewritten entries.
-- The Rust backend owns the same texts in `kira-agent-texts` (registry, templates, checks, store) and `kira-svc-agent-texts` (`LlmPromptsService`, and the overrides published for the Go program). The 69 `dbmcp.*` texts live once in `internal/llmprompts/block.json`. The app still answers from Go until the Go block takes these texts through its door.
+- `LlmPromptsService` and the overrides published for the Go program are `kira-svc-agent-texts`.
 - Rust renders the same Go template syntax with `gotmpl`, which only `kira-agent-texts` uses. Differences from Go: `urlquery` takes one argument; a record printed whole (`{{.Files}}`) shows as a map; only an unknown field's render error has Go's line and column; output is capped at 1 MiB and a `range` at 100,000 rounds.
-- `cargo run -p kira-agent-texts --bin prompt-sizes` is the Rust `promptsizes`, with the same flags and snapshot format. `kira-agent-texts/testdata/registry.json` holds every default as data; rewrite it with `KIRA_CONTRACT=write`.
 
 ## Agent MCP grants on a runner (P842 Part 13)
 
