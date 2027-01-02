@@ -17,7 +17,6 @@ use kira_svc_settings::SettingsService;
 use kira_svc_store::Db;
 use kira_svc_tabs::TabWindows as _;
 use kira_svc_window::WindowService;
-use kira_wire::appstorage::WindowRecord;
 
 type BoxFuture = kira_service::BoxFuture<'static, ()>;
 
@@ -61,20 +60,19 @@ impl Checks for ModuleChecks {
 struct Reviews(Arc<WindowService>);
 
 impl ReviewWindows for Reviews {
-    fn focus(&self, key: &str) -> bool {
-        let open = self.0.registered(key);
-        if open {
-            self.0.focus(key);
-        }
-        open
+    fn focus(&self, key: String) -> kira_service::BoxFuture<'static, bool> {
+        let open = self.0.registered(&key);
+        let raised = open.then(|| self.0.raise(key));
+        Box::pin(async move {
+            if let Some(raised) = raised {
+                raised.await;
+            }
+            open
+        })
     }
 
     fn open(&self, key: String) -> BoxFuture {
-        self.0.open(WindowRecord {
-            key,
-            order: 0,
-            bounds: None,
-        })
+        self.0.open_keyed(key)
     }
 
     fn close(&self, key: String) -> BoxFuture {

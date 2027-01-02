@@ -45,7 +45,7 @@ const START_DELAY: Duration = Duration::from_secs(60);
 /// The one window that shows a pull before it happens.
 pub trait ReviewWindows: Send + Sync {
     /// Shows the window; false when there is none.
-    fn focus(&self, key: &str) -> bool;
+    fn focus(&self, key: String) -> BoxFuture<'static, bool>;
     fn open(&self, key: String) -> BoxFuture<'static, ()>;
     fn close(&self, key: String) -> BoxFuture<'static, ()>;
 }
@@ -742,7 +742,7 @@ impl ConfigSyncService {
     /// Opens the review window, or shows the one already open.
     async fn open_review(self: &Arc<Self>, ctx: &Ctx) -> Result<(), ServiceError> {
         let mut review = self.review.lock().await;
-        if !review.is_empty() && self.windows.focus(&review) {
+        if !review.is_empty() && self.windows.focus(review.clone()).await {
             return Ok(());
         }
         *review = format!("{REVIEW_KEY_PREFIX}{}", kira_base::ids::new_id());

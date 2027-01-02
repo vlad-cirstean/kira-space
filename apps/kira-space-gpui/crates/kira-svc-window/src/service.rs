@@ -189,6 +189,23 @@ impl WindowService {
         self.ask_open(ctx, kind, record).await;
     }
 
+    /// Shows a window one service owns under its own key, such as a review window. Nothing is
+    /// done before the start.
+    pub fn open_keyed(&self, key: String) -> BoxFuture<'static, ()> {
+        let (ctx, service) = (self.ctx().cloned(), self.me.upgrade());
+        Box::pin(async move {
+            let (Some(ctx), Some(service)) = (ctx, service) else {
+                return;
+            };
+            let record = WindowRecord {
+                key,
+                order: 0,
+                bounds: None,
+            };
+            service.open(&ctx, WindowKind::KEYED, record).await;
+        })
+    }
+
     /// Calls `window.close` or `window.raise` for `key`, logging a failure.
     pub(crate) async fn window_call(&self, ctx: &Ctx, method: &'static str, key: &str) {
         let args = WindowKeyArgs {

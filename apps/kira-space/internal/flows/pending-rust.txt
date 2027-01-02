@@ -319,22 +319,12 @@ captureflow.TestTextToLater: P1053 needs the task board
 captureflow.TestTodayLandsOnDay: P1053 needs the task board
 claudeflow.TestClaudeSettingsUntouched: P1047 needs agent sessions
 claudeflow.TestHermeticClaude: P1047 needs agent sessions
-configsyncflow.TestAgentSettingsReferencesStayText: P1042 needs config sync
-configsyncflow.TestApplyRollsBackOnWriteFailure: P1042 needs config sync
-configsyncflow.TestConfigSync: P1042 needs config sync
-configsyncflow.TestConfigSyncRepos: P1042 needs config sync
-configsyncflow.TestConfigSyncReposWatchFolderRescan: P1042 needs config sync
-configsyncflow.TestEnvironmentsModuleAndMovedFile: P1042 needs config sync
-configsyncflow.TestMidApplyFailureRestoresReplacedFiles: P1042 needs config sync
-configsyncflow.TestRecoverFinishesCommittedJournal: P1042 needs config sync
-configsyncflow.TestRecoverRollsBackInterruptedApply: P1042 needs config sync
-configsyncflow.TestSameSecondBackupsStayDistinct: P1042 needs config sync
-configsyncflow.TestStalePreviewWritesNothing: P1042 needs config sync
+configsyncflow.TestConfigSyncRepos: P1044 needs the repository files of config sync
+configsyncflow.TestConfigSyncReposWatchFolderRescan: P1044 needs the repository files of config sync
 dbmcpflow.TestDbMcpApprovalFocus: P1048 needs script runs
 dbmcpflow.TestDbMcpCancelOperation: P1048 needs script runs
 dbmcpflow.TestDbMcpCancelReadLaneOp: P1048 needs script runs
 dbmcpflow.TestDbMcpCancelScriptRun: P1048 needs script runs
-dbmcpflow.TestDbMcpConfirmScript: P1042 needs script definitions
 dbmcpflow.TestDbMcpEngineModes: P1042 needs script definitions
 dbmcpflow.TestDbMcpScriptApproval: P1048 needs script runs
 dbmcpflow.TestDbMcpScriptEnvironmentApproval: P1048 needs script runs
@@ -346,7 +336,6 @@ dbmcpflow.TestExecKube: P1027 needs the git write-protection door
 dbmcpflow.TestExecRedirectWaitsForReview: P1038 needs git for the app
 dbmcpflow.TestThrottleCancelFreesSlot: P1048 needs script runs
 dockerflow.TestSessionRestoreDocker: P1048 needs script runs
-envflow.TestRunsEnvironment: P1042 needs script definitions
 gitflow.TestBlameLine: P1038 needs git for the app
 gitflow.TestBlameLineAtRevision: P1038 needs git for the app
 gitflow.TestCheckoutDirtyAutostash: P1038 needs git for the app
@@ -577,8 +566,6 @@ reviewflow.TestTwoConnectionsReviewIndependently: P1050 needs git review and the
 reviewflow.TestUnmarkingPartOfAFullFileDemotesIt: P1050 needs git review and the doors it serves
 termflow.TestAppMetricsCountsScripts: P1048 needs script runs
 termflow.TestClaudeCodeLaunchWithoutClaude: P1040 needs the agent CLI lookup
-termflow.TestCollectionsMoveAndDelete: P1042 needs script definitions
-termflow.TestCustomScriptUpdateRemove: P1042 needs script definitions
 termflow.TestHeadlessScriptSurvivesUpdate: P1034 needs the updater and agent placement
 termflow.TestRunLogPaging: P1048 needs script runs
 termflow.TestRunScheduleNow: P1048 needs script runs
@@ -600,11 +587,9 @@ termflow.TestScheduleOverlap: P1048 needs script runs
 termflow.TestScheduleRestart: P1048 needs script runs
 termflow.TestScheduleTicksRestartAndPause: P1048 needs script runs
 termflow.TestScheduleValidation: P1048 needs script runs
-termflow.TestScriptCollections: P1042 needs script definitions
 termflow.TestScriptFolders: P1048 needs script runs
 termflow.TestScriptInPickedFolder: P1048 needs script runs
 termflow.TestScriptLaunchIgnoresForgedCommand: P1048 needs script runs
-termflow.TestScriptOrder: P1042 needs script definitions
 termflow.TestScriptParamsReachProcess: P1048 needs script runs
 termflow.TestScriptRunLifecycle: P1048 needs script runs
 termflow.TestScriptRunNonZeroExit: P1048 needs script runs
@@ -646,7 +631,6 @@ windowflow.TestTerminalFileLinks: P1032 needs the file workspace
 wireapp.TestCancelQuitExpectsNoExit: P1032 needs the file workspace
 wireapp.TestEffectAz: P1031 needs code hosts
 wireapp.TestEffectChangeRequestSync: P1038 needs git for the app
-wireapp.TestEffectClocks: P1042 needs script definitions
 wireapp.TestEffectFakeDocker: P1040 needs the login environment door
 wireapp.TestEffectGhAbsent: P1031 needs code hosts
 wireapp.TestEffectGitGate: P1032 needs the file workspace
@@ -657,10 +641,7 @@ wireapp.TestEffectNotifyCooldown: P1047 needs agent sessions
 wireapp.TestEffectPhonePageOnLoopback: P1054 needs the phone server
 wireapp.TestEffectProviders: P1047 needs the fake provider of a test program
 wireapp.TestEffectRunnerAndStandInHost: P1034 needs the runner
-wireapp.TestEffectScheduleTimeout: P1042 needs script definitions
-wireapp.TestEffectSecretsUnavailable: P1042 needs script definitions
 wireapp.TestEffectSessionRestoreWindow: P1048 needs session restore
-wireapp.TestEffectSmartTimeout: P1042 needs script definitions
 wireapp.TestEffectStartOperation: P1029 needs a test call that starts an operation
 wireapp.TestEffectTaskRequestWait: P1053 needs the task board
 wireapp.TestEffectTrackerGrace: P1032 needs the file workspace
