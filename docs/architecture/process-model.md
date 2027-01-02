@@ -34,25 +34,23 @@ adapter spawns and never joins, for instance) still ends the backend.
 **One process for all connections**: no per-connection Go process exists. The adapter host multiplexes every open
 connection through its own registry and cache regardless of how many are open at once.
 
-**Keep-awake is a short-lived child process the backend can spawn**, beside
-`internal/startupfail`'s `osascript`/`pbcopy`. `internal/keepawake` composes
-independent, level-shaped reasons onto one `Controller`, a set of held reasons rather than a
-refcount (a refcount double-acquires the moment either source re-asserts a level it already holds).
-The title bar toggle is the manual reason. The agent reason (P188) is
-Settings leaf `agent.keepAwakeWithAgents` (Agent pane), applied by the package-level
-`bridge.KeepAwakeRecompute` against the live count of terminal-registry agent sessions. It emits `ChannelKeepAwake` only when the agent reason flips. Triggers:
-terminal `Registry.OnChange`, ade board `OnSessions`, `SettingsService.OnChanged`, boot. While the set is
-non-empty, macOS runs
-`caffeinate -i -s -w <our pid>` as a child process — argv-only, no shell, the only variable in the
-line is this app's own pid; `-w` makes `caffeinate` exit on its own if the app crashes, so a missed
-teardown can never orphan an assertion that keeps the machine awake forever. `-s` (system sleep) is
-honoured only on AC power, a macOS constraint `-i` (idle sleep) does not share; the title bar
-tooltip and the Settings helper text both state this rather than promising more than `-s` delivers.
-A live `caffeinate` process's assertion does not reliably survive a sleep/wake cycle (confirmed
-against Orca, `stablyai/orca`), so the app reports each system wake (`kira-app/src/os_events.rs`,
-OS event `wake`) and the backend re-arms the assertion (release, then re-acquire), a
-no-op while nothing is held. Every non-darwin build gets a documented no-op driver instead, and the
-title bar hides its button.
+**Keep-awake is a short-lived child process the backend can spawn.** `kira-svc-system/src/keep_awake` composes
+independent, level-shaped reasons onto one `Controller`, a set of held reasons rather than a refcount (a refcount
+double-acquires the moment either source re-asserts a level it already holds). The title bar toggle is the manual
+reason. The agent reason is the setting `agent.keepAwakeWithAgents` (Agent pane) against the live count of agent
+terminals, followed on each change of either (`KeepAwakeService`), which emits only when the reason flips. While the
+set is non-empty, macOS runs `caffeinate -i -s -w <our pid>` as a child process: argv-only, no shell. `-w` makes
+`caffeinate` exit on its own if the app crashes, so a missed teardown never leaves the machine awake forever. `-s`
+(system sleep) is honoured only on AC power, a macOS constraint `-i` (idle sleep) does not share; the title bar
+tooltip and the Settings helper text both state this. A live assertion does not reliably survive a sleep/wake cycle
+(confirmed against Orca, `stablyai/orca`), so the app reports each system wake (`kira-app/src/os_events.rs`, OS event
+`wake`) and the backend re-arms it (release, then re-acquire), a no-op while nothing is held. Other systems get a
+no-op driver, and the title bar hides its button.
+
+**A failed start is shown in the app's own window.** `kira-assembly/src/failure.rs` words each cause: headline,
+advice, one bounded detail line, and the text "Copy Details" puts on the clipboard. Order: log, stderr, window once;
+exit code 1. A home another copy holds is logged and ends with 0. `KIRA_NO_STARTUP_ALERT` turns the window off. A
+backend that ends while running uses the same window. A home that takes over 1 s to open shows "Preparing your data".
 
 **Hook monitoring is a shared, host-wired package (P127), now the Claude provider's optional hook role (P316).**
 `internal/harness/claude/hooks` holds `Server` (start/stop/status, plus
@@ -174,11 +172,9 @@ opens and streams the file itself (`internal/httpclient/body.go`, `internal/adap
 - `internal/appevent.Emitter` (`appcore.Emitter` is a plain alias) has three delivery shapes: Emit (broadcast), EmitTo(windowKey, …) (exactly one window by key), and EmitFocused (the focused window).
 - Emit broadcast is used for the seven state-change channels and for the quit handshake's flush-before-close signal, which every window must answer; EmitTo is used for the per-window close-flush handshake; EmitFocused is used for the menu's twelve signal channels.
 - Never broadcast a menu command: Cmd+W then closes a tab in every window, and a menu-driven Run can execute a statement in a window the user is not looking at.
-- App-wide CPU/footprint metrics (internal/metrics/, `NewAppTicker(appName, agentRoots, scriptRoots)`) find the app's own processes by executable-path substring match, not a pid-tree walk.
-- Agents are a second, disjoint group: the descendant trees of the root pids tracked in `procroots.Agents` at the four spawn sites (headless Claude and OpenCode runs, RunStructured, agent terminals), walked over the one process table listed per tick. Agents win over helper matches (a Linux bwrap sandbox counts once, as an agent). Descendants reparented to launchd/init after their agent exits drop out. Sample carries App, Agents, Scripts and totals.
-- Scripts are a third, disjoint group: descendant trees of root pids in `procroots.Scripts`, tracked at three spawn sites (script-run terminals, headless script runs, DB pre-connect scripts). Precedence Agents > Scripts > App. Smart scripts run an agent CLI and count as Agents.
-- The metrics anchor needle is the shipping executable name, "Kira Space".
-- Process matching does one full process-table scan per 60 s (CachedPIDs), revalidated cheaply on every 5 s tick in between rather than a full scan per tick.
+- App-wide CPU and memory figures (`kira-svc-system/src/metrics`) list the process table on each 5 s tick. The app is its own process with its descendants, plus any process whose executable path holds "Kira Space" (a runner that outlived it).
+- Agents are a second, disjoint group: the descendant trees of the roots tracked in `kira_process::roots::AGENTS`. Agents win over the app (a Linux bwrap sandbox counts once, as an agent). Descendants reparented to launchd/init after their agent exits drop out. The sample carries App, Agents, Scripts and totals.
+- Scripts are a third, disjoint group: descendant trees of roots in `kira_process::roots::SCRIPTS`; the Go data program's script processes reach it over the door. Precedence Agents > Scripts > App. Smart scripts run an agent CLI and count as Agents.
 - On darwin the memory metric is ri_phys_footprint read via proc_pid_rusage(pid, RUSAGE_INFO_V2) per pid per tick, matching Activity Monitor's "Memory" column, rather than pti_resident_size (RSS), because summing RSS counts shared pages (dyld shared cache, framework text) once per process.
 - On non-darwin platforms the memory metric sums RSS.
 - The status bar CPU readout uses the normalized convention (0…100, share of the machine's whole capacity, matching Activity Monitor's CPU-load pane), not the per-process "% CPU" column's unnormalized per-core sum (0…100×N).

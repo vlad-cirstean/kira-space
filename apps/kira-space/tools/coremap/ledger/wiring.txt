@@ -50,7 +50,7 @@ internal/sidecar/hostadapter.TestCloseDecisions: P1027 ported kira-svc-window a_
 internal/sidecar/hostadapter.TestFailedOpenLeavesNoWindow: P1027 ported kira-svc-window a_refused_window_is_dropped_and_its_row_stays
 internal/sidecar/hostadapter.TestSecondCloseDuringFlushGetsItsOutcome: P1027 ported kira-svc-window a_second_close_during_the_flush_gets_its_answer
 internal/sidecar/hostadapter.TestSlowOpenKeepsTheWindow: P1027 ported kira-svc-window a_slow_window_is_kept
-internal/sidecar/hostadapter.TestWindowState: P1027 port
+internal/sidecar/hostadapter.TestWindowState: P1027 ported kira-svc-window the_source_wins_then_the_last_focused_window_else_a_torn_one
 
 # testdata folders, with the phase that moves them
 apps/kira-space/cmd/genwire/testdata: P1022

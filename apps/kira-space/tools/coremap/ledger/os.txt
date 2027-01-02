@@ -1,5 +1,5 @@
 # Test ledger, area os. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
-apps/kira-space/internal/bridge.TestLinkService_OpenExternal: P1027 port
+apps/kira-space/internal/bridge.TestLinkService_OpenExternal: P1027 ported kira-svc-window only_web_addresses_with_a_host_open
 apps/kira-space/internal/imageclip.TestWriteImagesPrivatePasteboard: P1027 ported kira-app several_images_keep_their_order_on_a_private_pasteboard
 apps/kira-space/internal/localauth.TestAuthorizeDecisionTable: P1027 ported kira-svc-system a_grant_holds_for_five_minutes_without_sliding
 apps/kira-space/internal/localauth.TestConcurrentAuthorizePromptsOnce: P1027 ported kira-svc-system racing_requests_ask_once
@@ -56,10 +56,10 @@ internal/secrets.TestScopeBindsCiphertextToItsKind: P1018 ported kira-svc-secret
 internal/secrets.TestScopeStringsAndEnvelopePrefixAreFrozen: P1018 ported kira-svc-secrets scope_names_and_the_prefix_are_frozen
 internal/secrets.TestTamperDetectionFailsAuthentication: P1018 ported kira-svc-secrets a_changed_envelope_fails_authentication
 internal/shell.TestCloseDecision: P1027 ported kira-svc-window only_the_last_real_window_hides
-internal/shell.TestDropPoint: P1027 port
+internal/shell.TestDropPoint: P1027 ported kira-svc-window the_source_wins_then_the_last_focused_window_else_a_torn_one
 internal/shell.TestFlushAckCompletesTeardown: P1027 ported kira-svc-window a_quit_ends_once_every_window_flushed
 internal/shell.TestFlushTimeoutStillTearsDown: P1027 ported kira-svc-window a_quit_does_not_wait_for_a_silent_window
-internal/shell.TestHotkeyApplyKeepsOldChordOnFailure: P1027 port
+internal/shell.TestHotkeyApplyKeepsOldChordOnFailure: P1027 ported kira-svc-window a_refused_chord_keeps_the_old_one
 internal/shell.TestPersistBounds: P1027 ported kira-svc-window bounds_are_written_once_the_window_rests
 internal/shell.TestQuitWaitsForEveryWindowAck: P1027 ported kira-svc-window a_quit_ends_once_every_window_flushed
 internal/shell.TestRegistryEphemeralNeverCounts: P1027 ported kira-svc-window ephemeral_windows_never_count_and_the_main_window_has_the_lowest_order
@@ -80,11 +80,11 @@ internal/startupfail.TestClassifySchemaTooOldArm: P1027 ported kira-assembly a_d
 internal/startupfail.TestClassifyStorageGenericArm: P1027 ported kira-assembly a_database_of_another_age_names_both_versions
 internal/startupfail.TestCollapseDetail: P1027 ported kira-assembly the_detail_is_one_bounded_line_cut_at_a_character
 internal/startupfail.TestCollapseDetailKeepsRuneBoundary: P1027 ported kira-assembly the_detail_is_one_bounded_line_cut_at_a_character
-internal/startupfail.TestReportAlertOnceAtMostOneSpawnPerReporter: P1027 port
-internal/startupfail.TestReportCopyDetailsSpawnsPbcopyWithClipboardPayload: P1027 port
+internal/startupfail.TestReportAlertOnceAtMostOneSpawnPerReporter: P1027 drop a start fails once, so one process shows one failure window
+internal/startupfail.TestReportCopyDetailsSpawnsPbcopyWithClipboardPayload: P1027 ported kira-core copies_the_details_and_leaves
 internal/startupfail.TestReportEnvVarDisablesAlert: P1027 ported kira-assembly the_environment_turns_the_window_off
-internal/startupfail.TestReportLogsHeadlineAndStep: P1027 port
-internal/startupfail.TestReportOKPressedNoSecondSpawn: P1027 port
+internal/startupfail.TestReportLogsHeadlineAndStep: P1027 ported kira-assembly the_report_and_the_copied_text_hold_what_a_report_needs
+internal/startupfail.TestReportOKPressedNoSecondSpawn: P1027 ported kira-core copies_the_details_and_leaves
 internal/startupfail.TestReportOsascriptAbsent: P1027 drop no osascript: the app shows its own window
 internal/startupfail.TestReportOsascriptNonZeroExitNoPanic: P1027 drop no osascript: the app shows its own window
 internal/startupfail.TestReportOsascriptPresentSpawnsExpectedArgv: P1027 drop no osascript: the app shows its own window

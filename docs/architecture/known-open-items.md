@@ -16,9 +16,6 @@ Known open items: real, currently-true limitations, one list.
 - **A proof screenshot over about 48 MiB cannot be saved or copied to a folder batch (P1013).** The PNG goes as base64 in
   one call, and the app refuses a call over 64 MiB (`kira-backend` `CallError::TooLarge`). `ProofService`'s own 64 MiB
   image limit is never reached. Read from the code, not seen in the app.
-- **A window move followed by a quit within 300 ms loses the new bounds (P1001).** `shell.PersistBounds` debounces the write and quit does not flush it. Seen in the wire harness; not checked in the real shell.
-- **A refused global shortcut shows raw JSON as its reason (P1010).** `internal/shell/hotkey.go` puts `err.Error()` into
-  `HotkeyState.Reason`, and for a refusal from the shell that is the wire error's JSON text.
 - **Tab drag-out is off on Linux Wayland (P722).** No global window position exists; the tab menu moves tabs there.
 - **The GPUI app package is not checked on a Mac (P967).** v0.4.7's `install smoke (macOS)` passed install, start
   and self-update on a runner. Update and reopen, keychain prompt, file handlers and `test:claude:db` are not checked
