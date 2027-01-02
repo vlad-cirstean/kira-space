@@ -5567,9 +5567,11 @@ version = "0.0.0"
 dependencies = [
  "futures-util",
  "jiff 1.1.1",
+ "kira-agent-texts",
  "kira-base",
  "kira-messages",
  "kira-process",
+ "kira-svc-agentcfg",
  "kira-svc-agentmcp",
  "kira-svc-agents",
  "kira-svc-runner",
