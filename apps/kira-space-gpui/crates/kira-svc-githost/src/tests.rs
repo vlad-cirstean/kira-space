@@ -928,10 +928,12 @@ fn az_calls_name_their_organization() {
     let call = ctx.child();
     let (status, found) = wait(&ctx, async move {
         let cli = host.cli().unwrap().cli_status(&call, false).await;
-        (
-            cli,
-            host.for_branch(&call, &web_app(), "feature/login").await,
-        )
+        let found = host.for_branch(&call, &web_app(), "feature/login").await;
+        // `az` would read the file `notes/todo` for a bare `@notes/todo`.
+        host.for_branch(&call, &web_app(), "@notes/todo")
+            .await
+            .unwrap();
+        (cli, found)
     });
     assert_eq!(
         (status.kind, status.account.as_str()),
@@ -949,7 +951,13 @@ fn az_calls_name_their_organization() {
             "account show --query user.name -o tsv --only-show-errors".to_owned(),
         ]
     );
-    let list = calls.last().unwrap();
+    let [.., list, at] = &calls[..] else {
+        panic!("{calls:?}");
+    };
+    assert!(
+        at.contains(" --source-branch=refs/heads/@notes/todo "),
+        "{at}"
+    );
     assert!(
         list.starts_with("repos pr list --project Web App --repository api --query "),
         "{list}"
@@ -958,25 +966,6 @@ fn az_calls_name_their_organization() {
         list.ends_with(&format!(
             " --source-branch=refs/heads/feature/login --status all --top 5{tail}"
         )),
-        "{list}"
-    );
-}
-
-/// `az` would read the file `notes/todo` for a bare `@notes/todo`.
-#[test]
-fn az_never_gets_a_branch_it_reads_as_a_file() {
-    let (_backend, ctx) = backend();
-    let runner = Arc::new(Az::default());
-    let host = azure_host(runner.clone());
-    let call = ctx.child();
-    wait(&ctx, async move {
-        host.for_branch(&call, &web_app(), "@notes/todo").await
-    })
-    .unwrap();
-    let calls = runner.0.lock().unwrap().clone();
-    let list = calls.last().unwrap();
-    assert!(
-        list.contains(" --source-branch=refs/heads/@notes/todo "),
         "{list}"
     );
 }
