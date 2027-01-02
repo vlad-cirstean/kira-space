@@ -56,22 +56,31 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 - A source file saved by an editor produces no event on the git watcher, and its output (chan Signal) carries no path.
 - Nothing else in the app watches the worktree; the task Files window's tree and search are refresh-on-demand by design, not backed by a second watcher.
 - Watcher events are debounced 200 ms and delivered to each subscriber over its own coalescing buffered channel, so one slow client cannot stall the watcher for others.
-- The repo watcher calls `internal/fswatch` (P699); the darwin backend is FSEvents (`internal/fswatch/backend_fsevents_darwin.go`, darwin && cgo), fsnotify the !darwin || !cgo companion used by Linux dev/test. It watches commonDir's top, refs/**, worktrees and each `worktrees/<name>` one level deep (plus gitDir's top when it differs), so a linked worktree's own HEAD or index write raises refsChanged on either backend; nothing deeper is watched.
-- FSEvents was chosen over fsnotify on macOS because kqueue needs one open file descriptor per watched directory under commonDir/refs, a cost against kern.maxfilesperproc on repositories with many loose refs; FSEvents watches recursively through one stream. `fswatch` filters that recursive stream down to the same dirs fsnotify would watch.
+- The repo watcher is `kira_svc_gitclient::watch`: it watches the common folder and the git folder through `kira-files`, cuts `.lock` from a name, and a rescan raises both signals. The debounce is a leading window of 200 ms.
+- It watches the common folder's top, `refs/**`, `worktrees` and each `worktrees/<name>` one level deep (plus the git folder's top when it differs), so a linked worktree's own HEAD or index write raises the refs signal; nothing deeper is watched.
+- On macOS the watch is FSEvents: kqueue needs one open file descriptor per watched folder, a cost against `kern.maxfilesperproc` on repositories with many loose refs.
 - A client disconnect never kills a write: on plane close the graph streams are cancelled and a bound call cancelled by its page abandons the reply, the connection's log-session processes are killed and RepoEntry refcounts released, but an in-flight write is detached and finishes with its result delivered nowhere.
 - Closing a window (`GitWindows.Close`) behaves the same: the Conn closes, a pending credential prompt is withdrawn and its remote op fails with its auth error, but a local write finishes. The repository entry lingers 5 minutes with zero holders before teardown can force-cancel an op slot.
 - Writes are detached on disconnect because a half-applied checkout from a closed window is far worse than a result nobody reads.
 - A window's Conn is created on its first git call and released by `GitWindows.Close` (from OnWindowClosing) or `GitService.ResetWindow` (page boot). A call on a closed window answers `E_CONFLICT` and never recreates the Conn; only `ResetWindow` revives the key. Credential routing and auto-fetch off are set once at creation.
-- Credential prompts open in Kira Space's own window (P178): internal/gitcred.Relay holds each prompt labelled "<source> · <repo folder>" and pushes the full pending list on kira:git:credential.
+- Credential prompts open in Kira Space's own window: `kira_svc_gitcred::Relay` holds each prompt labelled with the asking client and the repository folder, opens it in the prompt router and pushes the full pending list on `kira:git:credential`. The note and popup title name the repository only, never the prompt text.
 - `kira-core/src/work/git_credential.rs` holds the relayed prompts and `kira-shell/src/prompts/git_credential.rs` draws the dialog. Closing it hides it and the operation waits; Cancel fails it. When the relay withdraws a prompt (answered elsewhere, op cancelled, 120 s timeout) the next snapshot closes the stale dialog.
 - With no Space window open, an arriving credential prompt opens one as a Dock click would (U1); otherwise it focuses the first window. ADE's board connection uses the same relay.
-- internal/gitaskpass brokers prompts over its own private socket behind a GIT_ASKPASS shim, routed by the gitsession.Conn owning the op to the relay.
-- If the owning connection dies mid-prompt, the askpass broker fails the credential request non-zero rather than hanging, and the wait is bounded at 120 s (gitaskpass.DefaultTimeout), so git never blocks forever on an unanswered prompt.
+- `kira_svc_gitcred::Broker` brokers prompts over its own private socket behind a `GIT_ASKPASS` shim. The shim runs this program as `askpass`, which `kira_assembly::run_helper` answers before anything opens. An operation's `Prompter` says which repository and client a prompt belongs to. The user's own `core.askPass` or inherited `GIT_ASKPASS` wins: no shim.
+- If the owning connection dies mid-prompt, the broker fails the credential request non-zero rather than hanging, and the wait is bounded at 120 s (`kira_svc_gitcred::DEFAULT_TIMEOUT`), so git never blocks forever on an unanswered prompt.
+- A broker that cannot start is one warning, and remote operations run without askpass.
 - The credential dialog has no client-side timeout because the broker's 120 s bound covers it, and answering a request the broker already gave up on is a documented no-op.
 - Never log, persist, or store credential prompt data beyond the one in-flight prompt; the typed secret lives only in the dialog field, cleared on submit, cancel, Escape or frame close, and the prompt text is treated the same since it may contain a typed username.
 - protectedBranches, fetch.autoInterval and git.path are server-owned settings, edited in Kira Space's Settings dialog (Git section) and read fresh on every push pre-flight and auto-fetch tick, never cached, because two windows disagreeing about a protected-branch list is a safety bug.
 - Per-viewer display settings (graph page size and scope, stash visibility, and similar) are per repository, stored in the repo's settings file (Repo config files, P474) and edited from a dialog opened in the graph view.
 - `worktreeRemove` takes `OpRequest.MoveAsideTo` (Go callers): the write gate renames the worktree folder there, then git removes only the admin entry; a failed rename removes in place, a failed git remove renames back. The caller deletes the folder off the gate.
+
+### Git is a program
+
+Kira runs the user's `git`; it links no git library. Push, rebase, stash, merge, hooks, ssh config, credential helpers, signing, LFS and merge drivers behave as the user set them up, Kira holds no git credential, and the op log shows the real command. `gix` and `git2` lack part of that or would make Kira handle the credential.
+
+- `kira-svc-gitclient` is the one place that starts git: the pinned `-c` options and hygiene environment, cancel by SIGTERM then SIGKILL to the group, error kinds, discovery (version floor 2.38, Xcode shim gate on macOS), the read and write gate, the two `cat-file` processes and the paged log.
+- `kira-git-porcelain` builds each argument list beside the parser that reads its output. Paths stay bytes until they leave; the commit store packs pages.
 
 ### Go packages
 
@@ -82,11 +91,6 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 
 | Package | Owns |
 |---|---|
-| `gitclient` | Spawn discipline (argv-only, no shell, env hygiene, `-c core.quotepath=false`, `--no-optional-locks`, `Setpgid` plus group-kill on cancellation, a graceful `WaitDelay`), a streaming runner returning a live pipe rather than a buffered `[]byte`, discovery (macOS-only, a **git 2.38 floor**, an explicit Xcode Command-Line-Tools-shim gate so the shim is never spawned blind, a short TTL cache, from `cliprobe`), the capability probe, the typed error vocabulary, and the per-repository reader/writer gate |
-| `gitclient/porcelain` | Framing and parsing for `log`, `for-each-ref`, `status --porcelain=v2`, `diff-tree`, `diff`, `stash list`, `merge-tree` and `cat-file --batch` — NUL and `%x1f` record splitting, against a committed golden-byte corpus rather than hand-written expectations. Working-tree reads (`StatusArgs`, `WorkingNameStatusArgs`, `WorktreeDiffArgs`) pass `--ignore-submodules=all`: git would run status inside each populated submodule, whose config (a `filter.*.clean`) an agent writes |
-| `gitclient/catfile`, `gitclient/logsession` | The two persistent child processes: one `cat-file --batch` pair per repository, and the pausable/resumable paged log walk |
-| `gitpath` | The module's single Unicode-canonicalisation point (below) |
-| `gitstore` | The column-wise commit store, sha table, string interner and `PackedCommitChunk` builder. It only ever appends and packs — a parent's sha is stored directly and never resolved to a row, because resolving is a client concern |
 | `gitpreflight` | Hazard classification for checkout, push, pull, stash-branch and worktree add/remove, plus the protected-branch glob matcher. Computed server-side and crossed as data — never duplicated client-side, so the two can't disagree |
 | `gitops` | The write side: branch, checkout, tag, stash, fetch, push, pull, worktree, conflict handling, and stderr progress parsing |
 | `gitsearch` | The cancellable, time-boxed tail scan and the Go matcher (regexp2, ECMAScript mode) |
@@ -95,7 +99,6 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 | `gitrpc` | The method table (`app.init` through `preflight.worktreeRemove`, plus the one `graph.stream` stream method), and the wire types |
 | `gitwire` | Generated FlatBuffers code for the git data plane |
 | `graphplane` | The credit-gated chunk-stream server behind the `gitgraph` stream (Transport, above); it never learns what a chunk is |
-| `gitaskpass` | The credential broker and its `GIT_ASKPASS` shim, over its own private socket, with a bounded wait |
 | `gitprepare` | The worktree prepare script's execution seam, called by ADE only — the one shell exception, below |
 | `cliprobe` | Shared CLI discovery seams for git, gh and az: `Locator` plus `PathLocator` (configured path, PATH, Homebrew), bounded probe `Step`, generic TTL `Cache` (5 min ok / 30 s not, caller cancellation never cached), version-line parse and compare. Spawns nothing, no credentials |
 | `githost` | Provider-neutral code host contract and registry (see Git host abstraction, below). `githost/github` is the `gh` provider: CLI discovery and spawn discipline on `cliprobe`'s Locator, probe step and TTL cache, a status classification, `gh` spawned through `procgroup.RunSession`, and change request lookup through `gh api`. `githost/providers` builds the registry |

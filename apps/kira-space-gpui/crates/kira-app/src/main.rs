@@ -6,6 +6,9 @@ use std::sync::atomic::Ordering;
 use kira_app::desktop::{self, Desktop, VERSION};
 
 fn main() -> ExitCode {
+    if let Some(code) = kira_assembly::run_helper(std::env::args_os()) {
+        return code;
+    }
     let data_dir = desktop::data_dir(std::env::args_os().skip(1));
     let desktop = match Desktop::launch(VERSION, None, &data_dir) {
         Ok(desktop) => desktop,

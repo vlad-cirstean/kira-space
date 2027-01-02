@@ -143,6 +143,7 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
 - **Work outside the runner ends with the app (P279, P701).** Plain shell terminals, scripts with a prompt over 512 KiB, providers that cannot stream output, prepare scripts of host tasks stay local: a quit or crash stops them. The restore dialog resumes the session with `claude --resume`; the turn in flight is lost. Agent terminals survive on the runner (`docs/architecture/runner.md`).
 
 - **Quit discards staged grid edits (P267).** Tab close and dialogs guard unsaved edits; app quit asks only for unsaved file edits. Accepted by the user (P266 decision).
+- **A branch name that is not UTF-8 cannot be passed back to git.** The Rust parsers turn refs, names and subjects into text with one replacement mark per invalid byte. Paths stay raw bytes and can be passed back.
 - **Backend and git-core text is English-only (P265).** Accepted by the user. Go errors outside the catalog and `packages/git-core` strings stay English.
 - **Claude Code usage limits show only what Kira-started sessions report (P239).** Claude Code sends
   `rate_limits` only for claude.ai Pro and Max plans and only after the first API response of a

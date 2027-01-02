@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod failure;
+mod helper;
 mod home;
 mod oplog;
 mod program;
@@ -24,6 +25,7 @@ use kira_svc_settings::{Loaded, SettingsService};
 pub use kira_svc_store::{Db, OpenError, ensure_layout, points as upgrade_points};
 use kira_svc_tabs::TabsService;
 
+pub use crate::helper::run_helper;
 use crate::home::Home;
 use crate::program::DataProgram;
 pub use crate::program::data_program;

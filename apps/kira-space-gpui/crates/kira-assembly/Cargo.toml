@@ -9,6 +9,7 @@ kira-backend.workspace = true
 kira-base.workspace = true
 kira-service.workspace = true
 kira-svc-docker.workspace = true
+kira-svc-gitcred.workspace = true
 kira-svc-oplog.workspace = true
 kira-svc-secrets.workspace = true
 kira-svc-settings.workspace = true

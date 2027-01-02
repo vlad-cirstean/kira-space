@@ -158,6 +158,9 @@ fn run(args: Args) -> Result<(), (u8, String)> {
 }
 
 fn main() -> ExitCode {
+    if let Some(code) = kira_assembly::run_helper(std::env::args_os()) {
+        return code;
+    }
     let mut given = std::env::args_os().skip(1).peekable();
     if given.peek().is_some_and(|arg| arg == "upgrade") {
         return upgrade::command(given.skip(1));
