@@ -1,0 +1,59 @@
+branch_create	branch	b	s
+fast_forward_ref	update-ref	refs/heads/b	new	old
+branch_create_and_switch	switch	-c	b	s
+branch_set_upstream	branch	--set-upstream-to=o/b	b
+branch_unset_upstream	branch	--unset-upstream	b
+branch_rename	branch	-m	a	b
+detach_head	switch	--no-guess	--detach
+rewritten_paths	diff	--name-only	-z	HEAD	t	--
+fetch_refspec	fetch	--progress	o	refs/heads/b:refs/remotes/o/b
+fetch_refspec prune	fetch	--progress	--prune	o	refs/heads/b:refs/remotes/o/b
+fetch_refspecs	fetch	--progress	o	a:b	c:d
+merge_ff_only	merge	--ff-only	o/b
+merge	merge	--no-edit	o/b
+delete_remote_branch	push	--porcelain	--progress	o	--delete	refs/heads/b
+remotes	remote
+head_ref	rev-parse	--symbolic-full-name	HEAD
+remote_get_url	remote	get-url	o
+remote_tip	rev-parse	-q	--verify	refs/remotes/o/b
+ahead_behind	rev-list	--left-right	--count	b...o/b
+pull_config	config	--null	--get-regexp	^(pull\.(rebase|ff)|branch\.a\.b\.rebase)$
+core_ask_pass	config	--get	core.askPass
+is_ancestor	merge-base	--is-ancestor	a	b
+check_ref_format_branch	check-ref-format	--branch	b
+stash_branch	stash	branch	b	stash@{2}
+stash_drop	stash	drop	stash@{2}
+stash_rev_parse	rev-parse	stash@{2}
+tag_delete	tag	-d	v
+tag_create	tag	v	t
+tag_create message force	tag	-f	-a	-m	msg	v	t
+stash_push	stash	push
+stash_push all	stash	push	-u	-k	-m	msg	--	:(literal)p
+worktree_add_existing_branch	worktree	add	--	/w	b
+worktree_add_new_branch	worktree	add	-b	b	--	/w	s
+worktree_add_detach	worktree	add	--detach	--	/w	c
+branch_delete false	branch	-d	b
+switch false	switch	--no-guess	b
+switch_detach false	switch	--no-guess	--detach	t
+switch_create_tracking false	switch	-c	b	o/b
+rebase false	rebase	o/b
+push false	push	--porcelain	--progress	o	refs/heads/a:refs/heads/b
+force_push false	push	--porcelain	--progress	--force-with-lease	--force-if-includes	o	refs/heads/a:refs/heads/b
+stash_apply false	stash	apply	sha
+stash_pop false	stash	pop	stash@{2}
+worktree_remove false	worktree	remove	/w
+fetch false false	fetch	--progress	o
+fetch false true	fetch	--progress	--prune-tags	o
+branch_delete true	branch	-D	b
+switch true	switch	--no-guess	--discard-changes	b
+switch_detach true	switch	--no-guess	--discard-changes	--detach	t
+switch_create_tracking true	switch	--discard-changes	-c	b	o/b
+rebase true	rebase	--rebase-merges	o/b
+push true	push	--porcelain	--progress	--set-upstream	o	refs/heads/a:refs/heads/b
+force_push true	push	--porcelain	--progress	--force	o	refs/heads/a:refs/heads/b
+stash_apply true	stash	apply	--index	sha
+stash_pop true	stash	pop	--index	stash@{2}
+worktree_remove true	worktree	remove	--force	/w
+fetch true false	fetch	--progress	--prune	o
+fetch true true	fetch	--progress	--prune	--prune-tags	o
+switch_track	switch	--no-guess	-c	b	--track	o/b

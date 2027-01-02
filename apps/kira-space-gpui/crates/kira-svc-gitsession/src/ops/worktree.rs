@@ -16,7 +16,7 @@ use super::{Prepared, refusal};
 use crate::entry::RepoEntry;
 use crate::error::GitError;
 use crate::git::words;
-use crate::worktree::{NewWorktree, dirty_token, find};
+use crate::worktree::{NewWorktree, dirty_token, find, record_path};
 
 /// Left in a folder that could not move back; the trash sweep skips a folder holding it.
 pub const TRASH_KEEP_MARKER: &str = ".kira-keep";
@@ -172,10 +172,13 @@ impl RepoEntry {
                 Some(_) => {}
             }
         }
-        let path = OsStr::new(&request.path);
-        let mut prepared = Prepared::run(worktree_remove_args(path, force));
+        // The wire's text is lossy for a path that is no UTF-8: git gets the listed bytes.
+        let records = self.worktree_records(call).await?;
+        let path =
+            find(&records, &request.path).map_or_else(|| PathBuf::from(&request.path), record_path);
+        let mut prepared = Prepared::run(worktree_remove_args(path.as_os_str(), force));
         prepared.move_aside = move_aside_to.map(|to| MoveAside {
-            path: PathBuf::from(path),
+            path,
             to,
             force,
             token: request.confirm_token.clone(),
@@ -190,8 +193,10 @@ impl RepoEntry {
         let Ok(records) = self.worktree_records_held(call).await else {
             return Ok(false);
         };
-        let path = plan.path.to_string_lossy();
-        if find(&records, &path).is_none_or(|target| target.locked) {
+        let target = records
+            .iter()
+            .find(|record| record_path(record) == plan.path);
+        if target.is_none_or(|target| target.locked) {
             return Ok(false);
         }
         let Ok(status) = self.status_held(call, &plan.path).await else {

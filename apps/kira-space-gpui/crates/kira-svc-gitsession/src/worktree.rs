@@ -30,7 +30,7 @@ pub struct NewWorktree {
     pub start_point: String,
 }
 
-fn record_path(record: &WorktreeRecord) -> PathBuf {
+pub(crate) fn record_path(record: &WorktreeRecord) -> PathBuf {
     PathBuf::from(OsStr::from_bytes(&record.path))
 }
 

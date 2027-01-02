@@ -13,6 +13,8 @@ mod live;
 #[cfg(test)]
 mod log;
 #[cfg(test)]
+mod op_args;
+#[cfg(test)]
 mod ops;
 #[cfg(test)]
 mod refs;

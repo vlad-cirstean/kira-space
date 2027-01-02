@@ -1,7 +1,7 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use kira_service::{BoxFuture, Ctx, SystemClock, testkit};
@@ -55,13 +55,22 @@ pub(crate) struct Counting {
     pub(crate) attached: AtomicUsize,
     pub(crate) stopped: Arc<AtomicUsize>,
     pub(crate) closed: AtomicUsize,
+    /// What happened, in order.
+    pub(crate) order: Order,
 }
 
-struct One(Arc<AtomicUsize>);
+pub(crate) type Order = Arc<Mutex<Vec<&'static str>>>;
+
+struct One(Arc<AtomicUsize>, Order);
 
 impl Attached for One {
+    fn refs_changed(&self) {
+        self.1.lock().unwrap().push("extension hears");
+    }
+
     fn stop(&self) -> BoxFuture<'_, ()> {
         Box::pin(async move {
+            self.1.lock().unwrap().push("extension stops");
             self.0.fetch_add(1, Ordering::SeqCst);
         })
     }
@@ -70,7 +79,7 @@ impl Attached for One {
 impl EntryExtension for Counting {
     fn attach(&self, _entry: &Arc<RepoEntry>) -> Box<dyn Attached> {
         self.attached.fetch_add(1, Ordering::SeqCst);
-        Box::new(One(self.stopped.clone()))
+        Box::new(One(self.stopped.clone(), self.order.clone()))
     }
 
     fn closed(&self) {

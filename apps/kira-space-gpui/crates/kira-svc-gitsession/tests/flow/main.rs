@@ -9,4 +9,6 @@ mod registry;
 #[cfg(test)]
 mod remote;
 #[cfg(test)]
+mod teardown;
+#[cfg(test)]
 mod walk;

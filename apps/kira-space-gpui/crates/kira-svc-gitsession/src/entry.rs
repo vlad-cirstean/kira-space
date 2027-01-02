@@ -410,6 +410,8 @@ impl RepoEntry {
             attached.stop().await;
         }
         self.remote.force_cancel();
+        // A local write finishes; its git is not left behind.
+        drop(self.repo.write(&self.ctx.detached()).await);
         self.watch_done.cancelled().await;
         if let Some(session) = self.detach_cat_file() {
             session.close().await;
