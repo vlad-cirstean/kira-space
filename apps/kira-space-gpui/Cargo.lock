@@ -5784,6 +5784,7 @@ dependencies = [
  "jiff 1.1.1",
  "kira-backend",
  "kira-base",
+ "kira-files",
  "kira-messages",
  "kira-process",
  "kira-release",

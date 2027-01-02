@@ -3,14 +3,13 @@
 //! never shipped with, so an incompatible contract marker refuses it.
 
 use std::ffi::OsString;
-use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{self, Read as _, Seek as _, SeekFrom, Write as _};
-use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use jiff::tz::TimeZone;
 use kira_base::sync::lock;
+use kira_files::{File, FileError, Service as Files, TempFile};
 use kira_messages::messages::catalog::backend::{
     CORE_APP_UPDATE_CANCELED_BODY, CORE_APP_UPDATE_IN_PROGRESS_BODY,
     CORE_APP_UPDATE_NOT_RELEASE_BODY, CORE_APP_UPDATE_TIMED_OUT_BODY,
@@ -26,7 +25,6 @@ use kira_release::consts::{
 use kira_release::script::check_script;
 use kira_release::version::{is_release_build, release_version};
 use kira_service::{Ctx, ServiceError, codes};
-use tempfile::TempPath;
 use tokio_util::sync::CancellationToken;
 
 use crate::fetch;
@@ -120,12 +118,11 @@ impl Installer {
             installer: self,
             handed_off: false,
         };
-        let deadline = tokio::time::Instant::now() + STAGE_TIMEOUT;
         let stopped = async {
             tokio::select! {
                 () = cancel.cancelled() => Stop::Cancelled,
                 () = ctx.cancelled() => Stop::Cancelled,
-                () = tokio::time::sleep_until(deadline) => Stop::TimedOut,
+                () = tokio::time::sleep(STAGE_TIMEOUT) => Stop::TimedOut,
             }
         };
         tokio::pin!(stopped);
@@ -161,7 +158,7 @@ impl Installer {
     }
 
     /// Fetches the installer and starts it.
-    async fn start(&self, ctx: &Ctx, tag: &str) -> Result<(Handoff, TempPath), ServiceError> {
+    async fn start(&self, ctx: &Ctx, tag: &str) -> Result<(Handoff, TempFile), ServiceError> {
         let target = &self.target;
         let body = fetch::get(
             &target.script_url,
@@ -187,7 +184,7 @@ impl Installer {
             "/bin/sh".into(),
             "-c".into(),
             REDIRECT.into(),
-            script.as_os_str().to_owned(),
+            script.path().as_os_str().to_owned(),
             format!("--wait-pid={}", target.wait_pid).into(),
             "--notify-fd=3".into(),
             format!("--tag={tag}").into(),
@@ -218,51 +215,32 @@ impl Stop {
     }
 }
 
-/// A file only the person may run, removed when dropped.
-fn write_script(body: &[u8]) -> io::Result<TempPath> {
-    let mut file = tempfile::Builder::new()
-        .prefix("kira-install-")
-        .suffix(".sh")
-        .permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700))
-        .tempfile()?;
-    file.write_all(body)?;
-    Ok(file.into_temp_path())
+/// A file only the person may read, removed when dropped.
+fn write_script(body: &[u8]) -> Result<TempFile, FileError> {
+    Files::host_private().temp_file(None, "kira-install-*.sh", body)
 }
 
 /// The log the installer writes to, headed by this run.
-fn open_log(target: &Target, now: &str) -> io::Result<File> {
-    if let Some(folder) = target.log.parent() {
-        DirBuilder::new()
-            .recursive(true)
-            .mode(0o700)
-            .create(folder)?;
-    }
-    if fs::metadata(&target.log).is_ok_and(|info| info.len() > MAX_LOG) {
-        OpenOptions::new()
-            .write(true)
-            .truncate(true)
-            .open(&target.log)?;
-    }
-    let mut log = OpenOptions::new()
-        .append(true)
-        .create(true)
-        .mode(0o600)
-        .open(&target.log)?;
+fn open_log(target: &Target, now: &str) -> Result<File, String> {
+    let mut log = Files::host_private()
+        .append(&target.log, MAX_LOG)
+        .map_err(|e| e.to_string())?;
     writeln!(
         log,
         "---- {now} self-update app=Kira Space version={} pid={} wait-pid={} ----",
         target.running,
         std::process::id(),
         target.wait_pid,
-    )?;
+    )
+    .map_err(|e| e.to_string())?;
     Ok(log)
 }
 
 /// The last `ERROR:` line of the log's end, else its last line: the detail of a failed install.
 fn tail_error(log: &Path) -> String {
     let tail = || -> io::Result<String> {
-        let mut file = File::open(log)?;
-        let from = file.metadata()?.len().saturating_sub(TAIL);
+        let (mut file, info) = Files::host().open(log).map_err(io::Error::other)?;
+        let from = info.size.saturating_sub(TAIL);
         file.seek(SeekFrom::Start(from))?;
         let mut bytes = Vec::new();
         file.read_to_end(&mut bytes)?;

@@ -323,6 +323,34 @@ impl Service {
         pending.commit()
     }
 
+    /// The file at `name` open for appending, made with its parents when absent, and emptied
+    /// first when it holds more than `cap` bytes. For a log that another program writes too.
+    pub fn append(&self, name: &Path, cap: u64) -> Result<File, FileError> {
+        let target = self.target(name, false, true)?;
+        if let Some(parent) = target.name.parent() {
+            target
+                .fsys
+                .mkdir_all(parent, self.dir_perm())
+                .map_err(|e| target.fail("mkdir", e))?;
+        }
+        let how = Open {
+            write: true,
+            create: true,
+            append: true,
+            mode: self.file_perm(),
+            guarded: true,
+            ..Open::default()
+        };
+        let file = target
+            .fsys
+            .open(&target.name, how)
+            .map_err(|e| target.fail("append", e))?;
+        if file.metadata().map_err(|e| target.fail("append", e))?.len() > cap {
+            file.set_len(0).map_err(|e| target.fail("truncate", e))?;
+        }
+        Ok(file)
+    }
+
     /// The folder temporary files go in; `None` is the system's (host-wide) or the root.
     fn temp_base(&self, dir: Option<&Path>) -> Result<PathBuf, FileError> {
         match dir {

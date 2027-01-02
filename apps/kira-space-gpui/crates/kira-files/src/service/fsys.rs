@@ -39,7 +39,8 @@ macro_rules! set_open {
             .write($how.write || $how.create || $how.create_new)
             .create($how.create)
             .create_new($how.create_new)
-            .truncate($how.truncate);
+            .truncate($how.truncate)
+            .append($how.append);
         if $how.mode != 0 {
             $options.mode($how.mode);
         }
@@ -88,6 +89,7 @@ pub(super) struct Open {
     pub(super) create: bool,
     pub(super) create_new: bool,
     pub(super) truncate: bool,
+    pub(super) append: bool,
     pub(super) mode: u32,
     /// Never follow a leaf link, nor block on a FIFO swapped in after the check.
     pub(super) guarded: bool,

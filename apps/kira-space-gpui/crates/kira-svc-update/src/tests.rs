@@ -180,7 +180,7 @@ impl Rig {
 
     fn pid(&self, name: &str) -> rustix::process::Pid {
         let file: PathBuf = self.folder.path().join(name);
-        let until = Instant::now() + Duration::from_secs(5);
+        let until = SystemClock.instant() + Duration::from_secs(5);
         loop {
             let read = std::fs::read_to_string(&file).unwrap_or_default();
             if let Some(pid) = read
@@ -191,7 +191,11 @@ impl Rig {
             {
                 return pid;
             }
-            assert!(Instant::now() < until, "no pid in {}", file.display());
+            assert!(
+                SystemClock.instant() < until,
+                "no pid in {}",
+                file.display()
+            );
             std::thread::sleep(Duration::from_millis(10));
         }
     }
@@ -294,9 +298,9 @@ fn a_cancel_ends_the_whole_group() {
     rig.installer.cancel();
     let code = from.recv_timeout(Duration::from_secs(12)).expect("an end");
     assert_eq!(code, Err("E_CANCELLED".to_owned()));
-    let until = Instant::now() + Duration::from_secs(2);
+    let until = SystemClock.instant() + Duration::from_secs(2);
     while alive(own) || alive(child) {
-        assert!(Instant::now() < until, "the group lives");
+        assert!(SystemClock.instant() < until, "the group lives");
         std::thread::sleep(Duration::from_millis(10));
     }
 }

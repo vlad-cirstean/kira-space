@@ -13,3 +13,5 @@ pub use service::{
     Entry, FileKind, Flow, Info, Pending, Perm, Policy, RenameOptions, Service, Symlinks, TempDir,
     TempFile, Version, WalkOptions, WriteOptions, valid_name,
 };
+/// The open file [`Service::open`] and [`Service::append`] give.
+pub use std::fs::File;
