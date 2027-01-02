@@ -35,14 +35,6 @@ mod cases {
         found.unwrap().0
     }
 
-    async fn mark(repo: &mut Repo, path: &str) {
-        let review = repo.review().await;
-        review
-            .mark(&repo.call, "main", path, true, None)
-            .await
-            .unwrap();
-    }
-
     async fn comment_on_line_two(repo: &mut Repo, branch: &str, at: &str) -> CommentEntry {
         let review = repo.review().await;
         let added = review
@@ -86,7 +78,7 @@ mod cases {
     /// A repository holding `a.txt`, marked reviewed.
     async fn marked(ctx: kira_service::Ctx) -> (Repo, String) {
         let (mut repo, sha) = with_file(ctx, THREE).await;
-        mark(&mut repo, "a.txt").await;
+        repo.mark("a.txt").await;
         (repo, sha)
     }
 
@@ -278,7 +270,7 @@ mod cases {
             let mut repo = Repo::new(ctx).await;
             repo.write("img.bin", [0x89, b'P', 0, 1, 2]);
             repo.commit().await;
-            mark(&mut repo, "img.bin").await;
+            repo.mark("img.bin").await;
             repo.write("img.bin", [0x89, b'P', 0, 0xff, 0xfe]);
             repo.amend().await;
 
@@ -331,11 +323,7 @@ mod cases {
     fn a_mark_stores_the_blob_git_names() {
         run(async |ctx| {
             let (mut repo, sha) = with_file(ctx, THREE).await;
-            let review = repo.review().await;
-            let record = review
-                .mark(&repo.call, "main", "a.txt", true, None)
-                .await
-                .unwrap();
+            let record = repo.mark("a.txt").await;
             assert_eq!(record.blob_oid, repo.blob(&sha, "a.txt").await);
             assert_eq!(record.state, ReviewState::Full);
         });

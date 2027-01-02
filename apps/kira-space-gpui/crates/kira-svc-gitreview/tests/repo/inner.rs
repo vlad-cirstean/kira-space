@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use kira_service::{BoxFuture, Ctx, testkit};
 use kira_svc_gitclient::{Call, Input, Output, Process, RunError, Runner, Spec, UserRunner};
-use kira_svc_gitreview::{GitReviews, RepoReview, WorkingReview};
+use kira_svc_gitreview::{FileRecord, GitReviews, RepoReview, WorkingReview};
 use kira_svc_gitsession::{AppGit, Deps, GitSettings, Hold, Registry, RepoEntry, RepoGit};
 use kira_wire::gitreview::LineRange;
 
@@ -201,6 +201,13 @@ impl Repo {
     }
 
     /// The uncommitted review of the repository's own worktree.
+    /// Marks the whole of `path` on `main`.
+    pub(crate) async fn mark(&mut self, path: &str) -> FileRecord {
+        let review = self.review().await;
+        let marked = review.mark(&self.call, "main", path, true, None).await;
+        marked.unwrap()
+    }
+
     pub(crate) async fn working(&mut self) -> WorkingReview {
         let review = self.review().await;
         let dir = self.dir();

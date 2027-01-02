@@ -55,17 +55,14 @@ mod cases {
             let first = repo.commit().await;
 
             assert_eq!(status(&mut repo).await.kind, "none");
-            let review = repo.review().await;
-            let record = review
-                .mark(&repo.call, "main", "a.txt", true, None)
-                .await
-                .unwrap();
+            let record = repo.mark("a.txt").await;
             assert_eq!(record.blob_oid, repo.blob(&first, "a.txt").await);
             // Unmoved refs answer the next listing's merge base from the cache.
             status(&mut repo).await;
             let asked = repo.merge_bases.load(Ordering::SeqCst);
             status(&mut repo).await;
             assert_eq!(repo.merge_bases.load(Ordering::SeqCst), asked);
+            let review = repo.review().await;
             let draft = Draft {
                 path: "a.txt",
                 range: lr(4, 4),
