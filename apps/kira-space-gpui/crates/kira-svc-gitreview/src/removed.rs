@@ -50,47 +50,34 @@ pub(crate) trait Reviewed {
     fn lines(&self) -> Vec<kira_wire::gitreview::LineRange>;
 }
 
-impl Reviewed for FileRecord {
-    fn source(&self) -> RemovedSource {
-        RemovedSource {
-            origin: Origin::Commit,
-            path: self.path.clone(),
-            reviewed_at: self.reviewed_at,
-            reviewed_at_sha: self.reviewed_at_sha.clone(),
-            snapshot_key: self.blob_oid.clone(),
-            content_kind: self.content_kind,
+/// Both records keep the same fields under two names for the commit and the content key.
+macro_rules! reviewed {
+    ($record:ty, $origin:expr, $sha:ident, $key:ident) => {
+        impl Reviewed for $record {
+            fn source(&self) -> RemovedSource {
+                RemovedSource {
+                    origin: $origin,
+                    path: self.path.clone(),
+                    reviewed_at: self.reviewed_at,
+                    reviewed_at_sha: self.$sha.clone(),
+                    snapshot_key: self.$key.clone(),
+                    content_kind: self.content_kind,
+                }
+            }
+
+            fn state(&self) -> ReviewState {
+                self.state
+            }
+
+            fn lines(&self) -> Vec<kira_wire::gitreview::LineRange> {
+                record_ranges(self.state, self.line_count, &self.ranges)
+            }
         }
-    }
-
-    fn state(&self) -> ReviewState {
-        self.state
-    }
-
-    fn lines(&self) -> Vec<kira_wire::gitreview::LineRange> {
-        record_ranges(self.state, self.line_count, &self.ranges)
-    }
+    };
 }
 
-impl Reviewed for WorkingRecord {
-    fn source(&self) -> RemovedSource {
-        RemovedSource {
-            origin: Origin::Working,
-            path: self.path.clone(),
-            reviewed_at: self.reviewed_at,
-            reviewed_at_sha: self.head_sha.clone(),
-            snapshot_key: self.content_hash.clone(),
-            content_kind: self.content_kind,
-        }
-    }
-
-    fn state(&self) -> ReviewState {
-        self.state
-    }
-
-    fn lines(&self) -> Vec<kira_wire::gitreview::LineRange> {
-        record_ranges(self.state, self.line_count, &self.ranges)
-    }
-}
+reviewed!(FileRecord, Origin::Commit, reviewed_at_sha, blob_oid);
+reviewed!(WorkingRecord, Origin::Working, head_sha, content_hash);
 
 /// Whether anything of the record can be found missing later.
 fn reviewed_something(kind: ContentKind, record: &impl Reviewed) -> bool {

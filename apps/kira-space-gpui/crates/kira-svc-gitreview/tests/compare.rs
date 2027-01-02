@@ -68,11 +68,32 @@ mod cases {
         (listed.at, listed.comments.remove(0))
     }
 
+    /// A repository holding `a.txt` with a comment on its second line.
+    async fn commented(ctx: kira_service::Ctx) -> (Repo, String, CommentEntry) {
+        let (mut repo, sha) = with_file(ctx, THREE).await;
+        let added = comment_on_line_two(&mut repo, "main", &sha).await;
+        (repo, sha, added)
+    }
+
+    /// [`commented`], then the commit amended with another third line.
+    async fn amended(ctx: kira_service::Ctx) -> (Repo, String) {
+        let (repo, sha, _) = commented(ctx).await;
+        repo.write("a.txt", "line1\nline2\nline3-changed\n");
+        repo.amend().await;
+        (repo, sha)
+    }
+
+    /// A repository holding `a.txt`, marked reviewed.
+    async fn marked(ctx: kira_service::Ctx) -> (Repo, String) {
+        let (mut repo, sha) = with_file(ctx, THREE).await;
+        mark(&mut repo, "a.txt").await;
+        (repo, sha)
+    }
+
     #[test]
     fn a_comment_stays_exact_after_unrelated_commits() {
         run(async |ctx| {
-            let (mut repo, sha) = with_file(ctx, THREE).await;
-            let added = comment_on_line_two(&mut repo, "main", &sha).await;
+            let (mut repo, _, added) = commented(ctx).await;
             repo.write("b.txt", "unrelated\n");
             repo.commit().await;
 
@@ -86,8 +107,7 @@ mod cases {
     #[test]
     fn a_comment_is_projected_when_lines_shift_above() {
         run(async |ctx| {
-            let (mut repo, sha) = with_file(ctx, THREE).await;
-            comment_on_line_two(&mut repo, "main", &sha).await;
+            let (mut repo, _, _) = commented(ctx).await;
             repo.write("a.txt", format!("x1\nx2\nx3\nx4\nx5\n{THREE}"));
             repo.commit().await;
 
@@ -100,8 +120,7 @@ mod cases {
     #[test]
     fn a_comment_is_removed_when_its_lines_are_deleted() {
         run(async |ctx| {
-            let (mut repo, sha) = with_file(ctx, THREE).await;
-            comment_on_line_two(&mut repo, "main", &sha).await;
+            let (mut repo, _, _) = commented(ctx).await;
             repo.write("a.txt", "line1\nline3\n");
             repo.commit().await;
 
@@ -114,10 +133,7 @@ mod cases {
     #[test]
     fn a_comment_is_stale_after_an_amend() {
         run(async |ctx| {
-            let (mut repo, sha) = with_file(ctx, THREE).await;
-            comment_on_line_two(&mut repo, "main", &sha).await;
-            repo.write("a.txt", "line1\nline2\nline3-changed\n");
-            repo.amend().await;
+            let (mut repo, sha) = amended(ctx).await;
 
             let (_, got) = only_comment(&mut repo, None).await;
             assert_eq!(got.anchor, CommentAnchor::STALE);
@@ -129,10 +145,7 @@ mod cases {
     #[test]
     fn a_comment_is_stale_after_a_prune() {
         run(async |ctx| {
-            let (mut repo, sha) = with_file(ctx, THREE).await;
-            comment_on_line_two(&mut repo, "main", &sha).await;
-            repo.write("a.txt", "line1\nline2\nline3-changed\n");
-            repo.amend().await;
+            let (mut repo, _) = amended(ctx).await;
             repo.prune().await;
 
             let (_, got) = only_comment(&mut repo, None).await;
@@ -143,8 +156,7 @@ mod cases {
     #[test]
     fn a_comment_is_exact_at_an_older_revision_asked_for() {
         run(async |ctx| {
-            let (mut repo, sha) = with_file(ctx, THREE).await;
-            comment_on_line_two(&mut repo, "main", &sha).await;
+            let (mut repo, sha, _) = commented(ctx).await;
             repo.write("a.txt", "line1\nline2-changed\nline3\n");
             repo.commit().await;
 
@@ -174,8 +186,7 @@ mod cases {
     #[test]
     fn a_file_is_unchanged_after_unrelated_commits() {
         run(async |ctx| {
-            let (mut repo, _) = with_file(ctx, THREE).await;
-            mark(&mut repo, "a.txt").await;
+            let (mut repo, _) = marked(ctx).await;
             repo.write("b.txt", "unrelated\n");
             repo.commit().await;
 
@@ -185,16 +196,20 @@ mod cases {
         });
     }
 
+    /// Commits the edit and reads the diff of `a.txt`, which the fast tier must answer.
+    async fn committed_fast(repo: &mut Repo) -> ReviewFileDiffResult {
+        repo.commit().await;
+        let got = diff(repo, "main", "main", "a.txt").await;
+        assert_eq!(got.delta_source, "fast");
+        got
+    }
+
     #[test]
     fn an_ordinary_edit_takes_the_fast_tier() {
         run(async |ctx| {
-            let (mut repo, sha) = with_file(ctx, THREE).await;
-            mark(&mut repo, "a.txt").await;
+            let (mut repo, sha) = marked(ctx).await;
             repo.write("a.txt", format!("{THREE}line4\n"));
-            repo.commit().await;
-
-            let got = diff(&mut repo, "main", "main", "a.txt").await;
-            assert_eq!(got.delta_source, "fast");
+            let got = committed_fast(&mut repo).await;
             assert_eq!(got.body.kind, FileDiffBodyKind::TEXT);
             assert!(!got.body.hunks.is_empty());
             assert_eq!(got.line_count, 4);
@@ -207,8 +222,7 @@ mod cases {
     #[test]
     fn a_fast_patch_over_the_limit_still_reports_the_line_count() {
         run(async |ctx| {
-            let (mut repo, _) = with_file(ctx, THREE).await;
-            mark(&mut repo, "a.txt").await;
+            let (mut repo, _) = marked(ctx).await;
             let mut big = String::new();
             for at in 0..15_000 {
                 writeln!(
@@ -219,18 +233,14 @@ mod cases {
                 .unwrap();
             }
             repo.write("a.txt", big);
-            repo.commit().await;
-
-            let got = diff(&mut repo, "main", "main", "a.txt").await;
-            assert_eq!(got.delta_source, "fast");
+            let got = committed_fast(&mut repo).await;
             assert_eq!(got.body.kind, FileDiffBodyKind::TOO_LARGE);
             assert_eq!(got.line_count, 15_000);
         });
     }
 
     async fn rewritten(ctx: kira_service::Ctx, prune: bool) -> ReviewFileDiffResult {
-        let (mut repo, sha) = with_file(ctx, THREE).await;
-        mark(&mut repo, "a.txt").await;
+        let (mut repo, sha) = marked(ctx).await;
         repo.write("a.txt", format!("{THREE}line4\n"));
         repo.amend().await;
         if prune {
@@ -557,7 +567,7 @@ mod cases {
         });
     }
 
-    /// The count of a ready range is kept for the graph, and dropped with the refs it was read from.
+    /// The count of a ready range is kept for the graph, and dropped with its refs.
     #[test]
     fn the_range_count_goes_with_the_refs() {
         run(async |ctx| {
@@ -584,8 +594,7 @@ mod cases {
     #[test]
     fn a_dropped_mark_keeps_record_and_captured_block_together() {
         run(async |ctx| {
-            let (mut repo, _) = with_file(ctx, THREE).await;
-            mark(&mut repo, "a.txt").await;
+            let (mut repo, _) = marked(ctx).await;
             let first = repo.head().await;
             repo.write("a.txt", "line1\nline3\n");
             let second = repo.commit().await;
