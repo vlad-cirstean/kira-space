@@ -368,6 +368,9 @@ Measured on one machine, 2026-12-31: 12 GB free, Rust build folder 12 GB, Go bui
   The unit is blocked and keeps its base.
 - Script sharing check: `export PASSWORD=value` passes, in Go and in Rust. Only token shapes and addresses with a
   password are caught. Tightening it is not part of this chapter.
+- Imported native agent config: new files get two-space indent, not Go's tabs with aligned values; an older tab file gets
+  new entries on one line. Import keeps the layout of `settings.yaml`; Go rewrote the file.
+- Script run log: when the log store falls over 5,000 lines behind, the oldest waiting lines are neither stored nor shown.
 
 ## Risks
 
