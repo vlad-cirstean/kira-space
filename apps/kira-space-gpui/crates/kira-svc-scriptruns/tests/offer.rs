@@ -1,9 +1,13 @@
 #![cfg(test)]
 
+#[path = "support/agents.rs"]
+mod agents;
 #[path = "support/clock.rs"]
 mod clock;
 #[path = "support/replan.rs"]
 mod replan;
+#[path = "support/resume.rs"]
+mod resuming;
 #[path = "support/scripts.rs"]
 mod scripts;
 #[path = "support/store.rs"]
@@ -15,20 +19,14 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use jiff::ZonedDateTime;
-use kira_agent_texts::Defaults;
 use kira_base::mask::MASK;
-use kira_svc_agents::claude::Claude;
-use kira_svc_agents::lookup::{LoginShell, Lookup};
-use kira_svc_agents::registry::{Registry, Selector};
 use kira_svc_scriptruns::error::ErrorKind;
 use kira_svc_scriptruns::launches::{Bound, Launches, TTL};
 use kira_svc_scriptruns::model::{Planned, RunMode, Secrets};
 use kira_svc_scriptruns::offer::Offer;
-use kira_svc_scriptruns::resume::Resume;
 use kira_svc_scriptruns::seams::RunStore;
 use kira_wire::scriptruns::{Preview, RestoreArgs, RestoreChoice, Run, RunArgs, RunParam, Trigger};
 use kira_wire::scripts::{CustomScript, Dir, Param, Smart};
-use tokio_util::sync::CancellationToken;
 
 use clock::FakeClock;
 use replan::FakeReplan;
@@ -124,25 +122,14 @@ fn rig(runs: &[Run], plans: usize, fails_resume: bool) -> Rig {
         fails_resume,
         ..FakeReplan::default()
     });
-    let lookup = Lookup::new(Arc::new(Default::default), Arc::new(LoginShell));
-    let registry = Registry::new(vec![Arc::new(Claude::new(Arc::new(lookup), Vec::new()))]);
     let scripts = MemScripts(Mutex::new(vec![script("s1"), script("s2")]));
-    let clock = Arc::new(FakeClock::at(start_time()));
-    let resume = Resume {
-        store: store.clone(),
-        scripts: Arc::new(scripts),
-        replan: replan.clone(),
-        agents: Selector::new(Arc::new(registry), Arc::new(String::new)),
-        texts: Arc::new(Defaults),
-        config: None,
-        context: None,
-        launches: Arc::new(Launches::new(clock)),
-        hermetic: Box::new(|| false),
-        environ: Vec::new(),
-        home: PathBuf::from("/nonexistent"),
-        app: "Space".to_owned(),
-        closing: CancellationToken::new(),
-    };
+    let resume = resuming::resume(
+        store.clone(),
+        Arc::new(scripts),
+        replan.clone(),
+        Arc::new(FakeClock::at(start_time())),
+        PathBuf::from("/nonexistent"),
+    );
     let offer = Offer::new(Arc::new(resume), Arc::default());
     offer.set(runs.iter().map(|one| one.id.clone()).collect());
     Rig {

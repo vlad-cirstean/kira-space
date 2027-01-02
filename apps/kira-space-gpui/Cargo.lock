@@ -5577,6 +5577,7 @@ dependencies = [
  "kira-svc-agents",
  "kira-svc-runner",
  "kira-svc-scripts",
+ "kira-svc-terminal",
  "kira-wire",
  "serde_json",
  "tempfile",

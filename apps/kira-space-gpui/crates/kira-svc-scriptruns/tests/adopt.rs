@@ -47,13 +47,7 @@ impl Reattachable for Scripted {
         let mut limits = self.limits.lock().unwrap_or_else(PoisonError::into_inner);
         limits.push(io.timeout);
         (io.stdout)(format!("got {MARKER}\n").as_bytes());
-        Box::pin(future::ready(Ok(Exit {
-            code: 0,
-            signal: None,
-            timed_out: false,
-            cancelled: false,
-            incomplete: false,
-        })))
+        runner::clean_exit()
     }
 }
 
@@ -67,14 +61,7 @@ struct Fixture {
 fn fixture(held: &[&str]) -> Fixture {
     let masks = Arc::new(masks::MemMasks::default());
     let session = Arc::new(Scripted::default());
-    let runner = Arc::new(runner::FakeRunner {
-        session: session.clone(),
-        ready: true,
-        port: Some(1),
-        held: held.iter().map(|id| (*id).to_owned()).collect(),
-        placed: Mutex::default(),
-        dropped: Mutex::default(),
-    });
+    let runner = runner::FakeRunner::up(session.clone(), held);
     let mut parts = runs::Parts::new();
     parts.masks = Some(masks.clone());
     parts.runner = Some(runner.clone());

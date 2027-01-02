@@ -54,10 +54,10 @@ impl fmt::Debug for Secrets {
 
 /// A hold on a branch, released on drop.
 #[must_use = "dropping releases the branch"]
-pub struct Claim(Option<Box<dyn FnOnce() + Send>>);
+pub struct Claim(Option<Box<dyn FnOnce() + Send + Sync>>);
 
 impl Claim {
-    pub fn new(release: impl FnOnce() + Send + 'static) -> Self {
+    pub fn new(release: impl FnOnce() + Send + Sync + 'static) -> Self {
         Self(Some(Box::new(release)))
     }
 }

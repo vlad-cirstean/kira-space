@@ -22,8 +22,8 @@ pub const DEFAULT_LATE: Duration = Duration::from_secs(60);
 /// again this often.
 pub const MAX_WAIT: Duration = Duration::from_secs(30);
 
-const TURNED_OFF: &str = "the schedule was turned off";
-const REMOVED: &str = "the script was removed";
+pub(crate) const TURNED_OFF: &str = "the schedule was turned off";
+pub(crate) const REMOVED: &str = "the script was removed";
 
 struct Entry {
     next: ZonedDateTime,

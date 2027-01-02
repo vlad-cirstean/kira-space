@@ -59,7 +59,8 @@ pub fn check_zone(name: &str) -> Result<(), ScriptError> {
     zone(name, &TimeZone::UTC).map(drop)
 }
 
-fn zone(name: &str, local: &TimeZone) -> Result<TimeZone, ScriptError> {
+/// The zone a name stands for, as [`next`] reads it: empty is UTC, `Local` is `local`.
+pub fn zone(name: &str, local: &TimeZone) -> Result<TimeZone, ScriptError> {
     let found = match name {
         "" | "UTC" => Some(TimeZone::UTC),
         "Local" => Some(local.clone()),

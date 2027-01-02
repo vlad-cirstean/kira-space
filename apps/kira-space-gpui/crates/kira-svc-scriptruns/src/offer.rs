@@ -269,7 +269,7 @@ impl Offer {
     }
 }
 
-fn already_running(name: &str) -> RunError {
+pub(crate) fn already_running(name: &str) -> RunError {
     let text = CoreScriptRunAlreadyRunningBody { name: &name };
     RunError::new(ErrorKind::Conflict, text.to_string())
 }

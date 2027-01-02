@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use futures_util::future::{self, BoxFuture};
-use kira_svc_agents::spawn::Reattachable;
+use kira_svc_agents::spawn::{Exit, Reattachable, SpawnError};
 use kira_svc_runner::launch::RunKind;
 use kira_svc_scriptruns::seams::RunnerPlace;
 
@@ -14,6 +14,20 @@ pub(crate) struct FakeRunner {
     /// The run ids given a session, then those dropped.
     pub(crate) placed: Mutex<Vec<String>>,
     pub(crate) dropped: Mutex<Vec<String>>,
+}
+
+impl FakeRunner {
+    /// A runner that is up and keeps the sessions of `held`.
+    pub(crate) fn up(session: Arc<dyn Reattachable>, held: &[&str]) -> Arc<Self> {
+        Arc::new(Self {
+            session,
+            ready: true,
+            port: Some(1),
+            held: held.iter().map(|id| (*id).to_owned()).collect(),
+            placed: Mutex::default(),
+            dropped: Mutex::default(),
+        })
+    }
 }
 
 impl RunnerPlace for FakeRunner {
@@ -46,4 +60,15 @@ impl RunnerPlace for FakeRunner {
         dropped.push(run_id.to_owned());
         Box::pin(future::ready(()))
     }
+}
+
+/// A child that ended well at once.
+pub(crate) fn clean_exit<'a>() -> BoxFuture<'a, Result<Exit, SpawnError>> {
+    Box::pin(future::ready(Ok(Exit {
+        code: 0,
+        signal: None,
+        timed_out: false,
+        cancelled: false,
+        incomplete: false,
+    })))
 }

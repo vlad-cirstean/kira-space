@@ -14,8 +14,6 @@ pub(crate) struct FakeTasks {
     pub(crate) busy: String,
     /// The branches claimed and not yet released.
     pub(crate) claimed: Arc<Mutex<Vec<String>>>,
-    /// Smart runs on a task need the test's own `state` tool.
-    pub(crate) tools: Arc<dyn SpaceTools>,
 }
 
 impl Tasks for FakeTasks {
@@ -50,6 +48,6 @@ impl Tasks for FakeTasks {
     }
 
     fn tools(&self) -> Arc<dyn SpaceTools> {
-        Arc::clone(&self.tools)
+        unreachable!("no run of this double reaches a grant")
     }
 }

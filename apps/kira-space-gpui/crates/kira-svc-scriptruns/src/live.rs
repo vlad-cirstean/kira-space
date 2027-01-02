@@ -170,6 +170,11 @@ impl Live {
         }
     }
 
+    /// Whether a quit began, after which no run is taken.
+    pub fn is_closed(&self) -> bool {
+        lock(&self.state).closed
+    }
+
     pub fn smart_running(&self) -> usize {
         lock(&self.state).smart()
     }
@@ -270,6 +275,12 @@ pub struct Journal {
 }
 
 impl Journal {
+    /// Tells of a changed row. The notifier picks the changes it words.
+    pub fn tell(&self, run: &Run) {
+        self.told.changed(run);
+        self.told.notify(run);
+    }
+
     /// Keeps the newest finished runs.
     pub fn purge(&self) {
         if let Err(error) = self.store.purge() {
@@ -283,7 +294,7 @@ impl Journal {
             tracing::warn!(scope = "scriptruns", %error, "record run");
             return false;
         }
-        self.told.changed(run);
+        self.tell(run);
         self.purge();
         true
     }
@@ -293,14 +304,14 @@ impl Journal {
     pub fn begin(&self, run: &Run, existing: bool) -> Result<(), RunError> {
         if !existing {
             self.store.insert(run)?;
-            self.told.changed(run);
+            self.tell(run);
             return Ok(());
         }
         if !self.store.begin_waiting(&run.id, run)? {
             let text = CORE_SCRIPT_RUN_ANSWERED_BODY.text();
             return Err(RunError::new(ErrorKind::Conflict, text));
         }
-        self.told.changed(run);
+        self.tell(run);
         self.told.prompt_closed(&run.id);
         Ok(())
     }
@@ -309,7 +320,7 @@ impl Journal {
     pub fn finished(&self, done: Result<Option<Run>, StoreError>) {
         match done {
             Ok(Some(run)) => {
-                self.told.changed(&run);
+                self.tell(&run);
                 self.purge();
                 self.live.ended();
             }
@@ -325,7 +336,7 @@ impl Journal {
             return;
         }
         if let Ok(Some(run)) = self.store.get(run_id) {
-            self.told.changed(&run);
+            self.tell(&run);
         }
     }
 }

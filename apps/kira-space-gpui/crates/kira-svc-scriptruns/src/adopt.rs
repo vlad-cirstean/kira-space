@@ -197,16 +197,21 @@ async fn reclaim(runs: &Runs, adopted: &Adopted) -> Option<Claim> {
 
 /// The limit of an adopted normal script, from its current definition.
 fn headless_limit(runs: &Runs, adopted: &Adopted) -> (Duration, String) {
-    if let Some(limit) = &runs.schedule_limit {
-        return (limit.wait, limit.text.clone());
+    match &runs.schedule_limit {
+        Some(limit) => (limit.wait, limit.text.clone()),
+        None => own_limit(adopted.script.as_ref(), &adopted.run.trigger),
     }
+}
+
+/// A background script's time limit: its `mcp` block's for an agent's run, else its schedule's,
+/// else the default.
+pub(crate) fn own_limit(script: Option<&CustomScript>, trigger: &Trigger) -> (Duration, String) {
     let parse = |text: &str| go_duration(text).and_then(|d| Duration::try_from(d).ok());
     let default = (
         parse(DEFAULT_SCHEDULE_TIMEOUT),
         DEFAULT_SCHEDULE_TIMEOUT.to_owned(),
     );
-    let script = adopted.script.as_ref();
-    let own = if adopted.run.trigger == Trigger::MCP {
+    let own = if *trigger == Trigger::MCP {
         script.map(|script| {
             let access = script.mcp.clone().unwrap_or_default();
             (

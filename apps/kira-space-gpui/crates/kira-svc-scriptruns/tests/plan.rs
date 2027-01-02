@@ -2,15 +2,17 @@
 
 #[path = "support/agents.rs"]
 mod agents;
+#[path = "support/planning.rs"]
+mod planning;
 #[path = "support/scripts.rs"]
 mod scripts;
+#[path = "support/servers.rs"]
+mod servers;
 
-use std::collections::{BTreeMap, HashMap};
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
 
 use futures_util::future::{self, BoxFuture};
-use kira_agent_texts::Defaults;
 use kira_base::mask::MASK;
 use kira_svc_agentmcp::tools::SpaceTools;
 use kira_svc_scriptruns::model::{Claim, Planned, RunMode};
@@ -18,42 +20,10 @@ use kira_svc_scriptruns::plan::Planner;
 use kira_svc_scriptruns::seams::{TaskContext, Tasks};
 use kira_svc_scripts::env_binding::{EnvSource, RunEnv, RunEnvVar};
 use kira_svc_scripts::model::StoreError;
-use kira_svc_scripts::rows::{ParamSecrets, SecretValues};
-use kira_wire::Secret;
 use kira_wire::scriptruns::{BranchChoice, RunArgs, TaskChoice};
-use kira_wire::scripts::{CustomScript, Param, Smart};
-use kira_wire::secrets::Status;
-use tokio_util::sync::CancellationToken;
+use kira_wire::scripts::{CustomScript, Smart};
 
 const MARKER: &str = "marker-7f3a";
-
-struct Saved(Mutex<String>);
-
-impl ParamSecrets for Saved {
-    fn status(&self) -> Status {
-        Status::default()
-    }
-
-    fn names(&self) -> Result<HashMap<String, Vec<String>>, StoreError> {
-        Ok(HashMap::new())
-    }
-
-    fn values(&self, _id: &str) -> Result<SecretValues, StoreError> {
-        let value = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        Ok(SecretValues {
-            values: BTreeMap::from([("token".to_owned(), Secret(value.clone()))]),
-            unreadable: BTreeMap::new(),
-        })
-    }
-
-    fn set(&self, _: &str, _: &[String], _: &[(String, Secret)]) -> Result<(), StoreError> {
-        Ok(())
-    }
-
-    fn prune(&self, _: &str, _: &[String]) -> Result<(), StoreError> {
-        Ok(())
-    }
-}
 
 /// Answers every binding with one secret, or fails.
 struct Environment {
@@ -123,41 +93,23 @@ impl Tasks for Board {
 
 fn script(kind: &str) -> CustomScript {
     CustomScript {
-        id: "s1".to_owned(),
-        name: "Deploy".to_owned(),
-        command: "echo {task} {token}".to_owned(),
-        kind: kind.to_owned(),
         environment: "dev".to_owned(),
-        params: vec![Param {
-            name: "token".to_owned(),
-            r#type: "text".to_owned(),
-            secret: true,
-            ..Param::default()
-        }],
-        saved_secrets: vec!["token".to_owned()],
         smart: (kind == "smart").then(|| Smart {
             model: "sonnet".to_owned(),
             timeout: "15m".to_owned(),
             ..Smart::default()
         }),
         use_ade_dir: true,
-        ..CustomScript::default()
+        ..planning::secret_script(kind, "echo {task} {token}")
     }
 }
 
 fn planner(script: CustomScript, saved: &str, fails: bool) -> Planner {
     let scripts = scripts::MemScripts(Mutex::new(vec![script]));
+    let board: Arc<dyn Tasks> = Arc::new(Board);
     Planner {
-        scripts: Arc::new(scripts),
-        saved: Arc::new(Saved(Mutex::new(saved.to_owned()))),
         environment: Some(Arc::new(Environment { fails })),
-        tasks: Some(Arc::new(Board)),
-        agents: agents::selector(),
-        servers: agents::servers(),
-        texts: Arc::new(Defaults),
-        smart_running: Box::new(|| 0),
-        home: PathBuf::from("/nonexistent"),
-        closing: CancellationToken::new(),
+        ..planning::planner(Arc::new(scripts), Some(board), saved)
     }
 }
 
