@@ -70,7 +70,7 @@ Stack, toolchain and dependency choices, cross-cutting invariants, id scheme.
 - Worktree folder names (wt_) come from the internal/shortid package (github.com/matoous/go-nanoid/v2 v2.1.0, Crockford base32 lowercase); folder ids 10.
 - SQL lexing, splitting, linting and completion are in-house (`kira-studio/src/sql`); the console's Format uses the `sqlformat` crate. API dynamic values are generated in `kira-studio/src/api/dynamic.rs`.
 - Database drivers are Go-native for all ten kinds as of P58e M9.3: pgx/v5 (postgres), go-sql-driver/mysql (mariadb/mysql via shared mysqlfamily core), modernc.org/sqlite (pure Go), hand-rolled net/http client (clickhouse), mongo-driver/v2, go-redis/v9, aws-sdk-go-v2 sqs/s3 (shared awscfg package), franz-go + kadm (kafka).
-- The database/adapter surface is cgo-free, but some darwin-only files use cgo for OS integrations (repo-root `internal/secrets` and `internal/metrics`, `apps/kira-space/internal/localauth`, the `internal/fswatch` FSEvents backend), each behind a `darwin && cgo` build tag with a non-cgo companion.
+- The database/adapter surface is cgo-free, but some darwin-only files use cgo for OS integrations (repo-root `internal/secrets`, the `internal/fswatch` FSEvents backend), each behind a `darwin && cgo` build tag with a non-cgo companion.
 - `CGO_ENABLED=1` is needed for real darwin builds but never for a Linux dev/test loop.
 - Kira Space is the only app (P537). Organisation kirathecat, bundle ID `com.kirathecat.kira-space`, executable `Contents/MacOS/Kira Space` (space included). Studio, Api and Docker are Space modes.
 - There is no silent auto-update; a user-initiated update runs `scripts/install.sh` (`docs/PACKAGING.md`).

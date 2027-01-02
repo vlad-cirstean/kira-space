@@ -8,6 +8,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam"
+	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
@@ -29,6 +31,8 @@ type Test struct {
 	// execScale and execPath are the test's exec time cap scale and search path.
 	execScale atomic.Pointer[float64]
 	execPath  atomic.Pointer[string]
+	// grants maps a DbMcpGrant id to what ends it.
+	grants sync.Map
 }
 
 // New serves the calls over the block block returns, which may be built later.
@@ -176,4 +180,28 @@ func (t *Test) WaitMaskReview(ctx context.Context, a testseam.WaitMaskReviewArgs
 		return testseam.WaitMaskReviewResult{}, err
 	}
 	return testseam.WaitMaskReviewResult{Pending: review.PendingCount(a.ConnectionID)}, nil
+}
+
+// DbMcpGrant grants a database MCP session as the door does, and returns its token.
+func (t *Test) DbMcpGrant(_ context.Context, a testseam.DbMcpGrantArgs) (testseam.Grant, error) {
+	grant, release, err := t.block().DbMcpSessions.Grant(dbmcp.SessionIdentity{
+		SessionID: a.SessionID, TaskID: a.TaskID, StepID: a.StepID, RunID: a.RunID, Cwd: a.Cwd,
+		Scope: a.Scope, RunnerPort: a.RunnerPort,
+	})
+	if err != nil {
+		return testseam.Grant{}, ipcerr.Wrap(err)
+	}
+	id := ids.NewID()
+	t.grants.Store(id, release)
+	return testseam.Grant{
+		ID: id, URL: grant.URL, Token: strings.TrimPrefix(string(grant.Headers["Authorization"]), "Bearer "),
+	}, nil
+}
+
+// Release ends a grant of DbMcpGrant.
+func (t *Test) Release(_ context.Context, a testseam.HoldArgs) error {
+	if release, ok := t.grants.LoadAndDelete(a.ID); ok {
+		release.(func())()
+	}
+	return nil
 }
