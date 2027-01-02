@@ -4459,6 +4459,7 @@ dependencies = [
  "kira-svc-settings",
  "kira-svc-store",
  "kira-svc-tabs",
+ "kira-svc-update",
  "kira-svc-window",
  "kira-wire",
  "serde",
@@ -5768,6 +5769,27 @@ dependencies = [
  "kira-base",
  "kira-process",
  "kira-wire",
+ "rustix",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
+name = "kira-svc-update"
+version = "0.0.0"
+dependencies = [
+ "futures-util",
+ "jiff 1.1.1",
+ "kira-backend",
+ "kira-base",
+ "kira-messages",
+ "kira-process",
+ "kira-release",
+ "kira-service",
+ "kira-wire",
+ "reqwest",
  "rustix",
  "tempfile",
  "tokio",

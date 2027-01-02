@@ -312,7 +312,6 @@ apiflow.TestVariableHistoryAndRevert: P1027 needs the Test calls relayed to the 
 apiflow.TestVariablePrecedence: P1027 needs the Test calls relayed to the data program
 apiflow.TestVariablesTwoWindows: P1027 needs the Test calls relayed to the data program
 appflow.TestAppMetricsCountsAgents: P1047 needs agent sessions
-appflow.TestCheckForUpdatesRefusedInDevBuild: P1027 needs the updater
 appflow.TestCliTools: P1031 needs code hosts
 appflow.TestDateFormatReachesGit: P1038 needs git for the app
 appflow.TestFileHandlersSetAndRestore: P1032 needs file handlers
@@ -325,9 +324,6 @@ appflow.TestOpenLinks: P1031 needs code hosts
 appflow.TestOpsEveryGitSpawn: P1038 needs git for the app
 appflow.TestOpsLogAndCancel: P1038 needs git for the app
 appflow.TestQuitConfirm: P1032 needs the file workspace
-appflow.TestUpdateCheckFailsClosed: P1027 needs the updater
-appflow.TestUpdateRefusedInDevBuild: P1027 needs the updater
-appflow.TestUpdateStepsOneMinorAtATime: P1027 needs the updater
 captureflow.TestChangeRequestLinks: P1053 needs the task board
 captureflow.TestChangeRequestUnknownRepo: P1053 needs the task board
 captureflow.TestEmptyClipboard: P1053 needs the task board
@@ -872,8 +868,6 @@ wireapp.TestEffectSmartTimeout: P1042 needs script definitions
 wireapp.TestEffectStartOperation: P1027 needs the Test calls relayed to the data program
 wireapp.TestEffectTaskRequestWait: P1053 needs the task board
 wireapp.TestEffectTrackerGrace: P1032 needs the file workspace
-wireapp.TestEffectUpdateChecker: P1027 needs the updater
-wireapp.TestEffectUpdateOffer: P1027 needs the updater
 wireapp.TestEveryCodeHostCall: P1027 needs the Test calls relayed to the data program
 wireapp.TestEveryTestCall: P1054 needs every Test call
 wireapp.TestHeldCodeHostCancel: P1027 needs the Test calls relayed to the data program
@@ -888,6 +882,6 @@ wireapp.TestShortcutAndItsEvent: P1053 needs the capture popup
 wireapp.TestSnapshotAndKillDuring: P1053 needs the task board
 wireapp.TestStreams: P1032 needs the file workspace
 wireapp.TestTwoBackendsAtOnce: P1035 needs the MCP installer door
-wireapp.TestUpdateBootsNewRunnerVersion: P1027 needs the updater
+wireapp.TestUpdateBootsNewRunnerVersion: P1034 needs the runner
 wireapp.TestWindowlessGitStreamReleasesTheRepo: P1027 needs the Test calls relayed to the data program
 wireapp.TestWindowsAndQuit: P1032 needs the file workspace

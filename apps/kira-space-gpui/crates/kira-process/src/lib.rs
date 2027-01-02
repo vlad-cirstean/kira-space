@@ -6,6 +6,7 @@
 pub mod detach;
 pub mod drain;
 mod forward;
+pub mod handoff;
 pub mod lines;
 pub mod locate;
 pub mod probe;

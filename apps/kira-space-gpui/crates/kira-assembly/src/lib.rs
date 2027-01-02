@@ -42,6 +42,8 @@ use crate::program::DataProgram;
 pub use crate::program::data_program;
 use crate::texts::TextFeed;
 pub use kira_svc_gitcred::GitCredentialService;
+pub use kira_svc_update::UpdateOptions;
+use kira_svc_update::UpdateService;
 use kira_wire::DATA_SERVICES;
 
 /// Every method of the app.
@@ -58,6 +60,7 @@ pub struct Seams {
     pub docker: DockerOptions,
     /// A Wayland session.
     pub wayland: bool,
+    pub update: UpdateOptions,
 }
 
 /// Where the storage key comes from.
@@ -77,6 +80,7 @@ impl Default for Seams {
             keyring: KeyPlace::System,
             docker: DockerOptions::default(),
             wayland: on_wayland(),
+            update: UpdateOptions::default(),
         }
     }
 }
@@ -221,6 +225,8 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     );
     // Closed at once without a data program, which drops its end.
     let (go, said) = watch::channel(String::new());
+    let user = std::env::home_dir().unwrap_or_default();
+    let update: Arc<dyn Service> = UpdateService::new(&version, &user, options.seams.update);
     let about: Arc<dyn Service> = AppService::new(version, home.clone(), said);
     let links: Arc<dyn Service> = Arc::new(LinkService);
     let data_program = options.upstream.is_some().then(|| {
@@ -233,7 +239,8 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
         let texts = TextFeed::new(popups.texts.clone());
         DataProgram::new(&home, secrets, texts, cleanup, options.restarted, go)
     });
-    let mut services: Vec<Arc<dyn Service>> = vec![held, settings, tabs, log, docker, about, links];
+    let mut services: Vec<Arc<dyn Service>> =
+        vec![held, settings, tabs, log, docker, update, about, links];
     services.extend(popups.services);
     // A stop runs newest first: the windows before what they write to.
     services.push(windows);

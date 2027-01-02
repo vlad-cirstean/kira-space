@@ -140,6 +140,7 @@ describe('Rust families', () => {
     ['a.rs', 'fn get() {\n    let m: Mutex<HashMap<u32, u32>> = seen();\n}', ['cache:get']],
     ['a.rs', 'fn get() {\n    let m: HashMap<u32, u32> = seen();\n}', []],
     ['a.rs', 'fn next_id() -> u64 {\n    0\n}', ['id-gen:next_id']],
+    ['a.rs', 'fn client() {\n    reqwest::Client::new();\n}', ['http-client:client']],
     ['a.rs', 'fn head() {\n    check("# kira-release-index 1");\n}', ['release-index:head']],
     ['a.rs', 'fn usage() {\n    libc::proc_pid_rusage(pid, 2, out);\n}', ['os-call:usage']],
     ['a.rs', 'fn opener() {\n    NSWorkspace::sharedWorkspace();\n}', ['os-file-types:opener']],

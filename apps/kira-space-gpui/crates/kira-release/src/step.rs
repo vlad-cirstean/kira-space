@@ -35,7 +35,7 @@ pub fn lines<'a>(
 }
 
 /// The answer for one running version; versions carry no `v`.
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Step {
     /// Next version to install; empty when none.
     pub target: String,

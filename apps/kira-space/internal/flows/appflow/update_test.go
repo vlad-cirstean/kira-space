@@ -2,15 +2,21 @@ package appflow_test
 
 import (
 	"errors"
+	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/releaseline"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 const (
@@ -136,4 +142,34 @@ func TestCheckForUpdatesRefusedInDevBuild(t *testing.T) {
 	if _, err := app.W.Update.Check(ctx); !errors.As(err, &ie) || ie.Code != "E_CONFLICT" || ie.Message != "Updates are available only in release builds." {
 		t.Fatalf("Check in a dev build = %v, want the coded notRelease error", err)
 	}
+}
+
+// The installer waits for the app's process, so the app quits once the bundle is staged and the
+// installer goes on without it.
+func TestInstallerOutlivesApp(t *testing.T) {
+	dir := t.TempDir()
+	goOn, done := filepath.Join(dir, "go"), filepath.Join(dir, "done")
+	script := fmt.Sprintf("#!/bin/sh\n# kira-install-contract: 2\nprintf 'staged v0.4.0\\n' >&3\nexec 3>&-\n"+
+		"while [ ! -e %q ]; do sleep 0.1; done\n: > %q\n", goOn, done)
+	scripts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, script)
+	}))
+	t.Cleanup(scripts.Close)
+	index := indexServer(t, []releaseline.Release{updateRelease("v0.4.0", nil)}, nil)
+
+	app := wireapp.New(t, wireapp.WithOptions(func(d *testopts.Document) {
+		d.Update = testopts.Update{Running: "0.3.9", Server: index.URL, Asset: updateAsset, Script: scripts.URL}
+	}))
+	app.ExpectQuit(t)
+	if err := app.W.Update.InstallUpdate(ctx); err != nil {
+		t.Fatalf("InstallUpdate: %v", err)
+	}
+	app.WaitExit(t)
+	if err := os.WriteFile(goOn, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, 10*time.Second, func() bool {
+		_, err := os.Stat(done)
+		return err == nil
+	})
 }

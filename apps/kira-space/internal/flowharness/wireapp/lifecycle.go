@@ -126,6 +126,16 @@ func (a *App) requestQuit(t testing.TB, p *process) {
 	}
 }
 
+// ExpectQuit says the next call makes the app quit by itself; then WaitExit.
+func (a *App) ExpectQuit(t testing.TB) {
+	t.Helper()
+	p := a.current()
+	if p == nil {
+		t.Fatal(ErrNoBackend)
+	}
+	a.expectEnd(p)
+}
+
 // WaitExit waits for the exit a quit ends in and checks its code.
 func (a *App) WaitExit(t testing.TB) {
 	t.Helper()

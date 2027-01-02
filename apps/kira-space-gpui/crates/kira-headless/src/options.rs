@@ -93,7 +93,7 @@ document! {
         stand_in: Option<StandIn>,
     }
     StandIn { state: String, work: String, }
-    Update { running: String, server: String, asset: String, }
+    Update { running: String, server: String, asset: String, script: String, }
     HostSeams {
         editor: bool,
         image_clipboard: bool,

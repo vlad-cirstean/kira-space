@@ -777,6 +777,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /kira_release::/ },
   },
   {
+    // One HTTP client in the backend, beside the two reads it serves.
+    id: 'http-client',
+    rs: {
+      body: /\breqwest::/,
+      notIn: /(?:^|\/)crates\/kira-svc-update\/src\/fetch\.rs$/,
+    },
+    lib: 'reqwest',
+  },
+  {
     id: 'git-output',
     // A git output format is spelled beside its parser, once.
     rs: {

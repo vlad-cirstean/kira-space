@@ -68,6 +68,7 @@ kira-svc-settings = { path = "crates/kira-svc-settings" }
 kira-svc-store = { path = "crates/kira-svc-store" }
 kira-svc-docker = { path = "crates/kira-svc-docker" }
 kira-svc-tabs = { path = "crates/kira-svc-tabs" }
+kira-svc-update = { path = "crates/kira-svc-update" }
 kira-svc-terminal = { path = "crates/kira-svc-terminal" }
 kira-svc-window = { path = "crates/kira-svc-window" }
 kira-file-search = { path = "crates/kira-file-search" }
@@ -86,6 +87,7 @@ serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 rmcp = { version = "3.17", default-features = false, features = ["server", "transport-streamable-http-server"] }
 schemars = { version = "1.2", features = ["derive"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots"] }
 semver = "1"
 anyhow = "1"
 hdrhistogram = { version = "7", default-features = false }

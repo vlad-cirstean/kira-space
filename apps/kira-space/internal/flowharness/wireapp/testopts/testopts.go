@@ -158,6 +158,8 @@ type Update struct {
 	Server string `json:"server,omitempty"`
 	// Asset names the index's asset to install; "" is the product's.
 	Asset string `json:"asset,omitempty"`
+	// Script is the URL of the installer; "" is the real one.
+	Script string `json:"script,omitempty"`
 }
 
 // HostSeams says which app seams answer through the host lane.

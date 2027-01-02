@@ -4,6 +4,14 @@ use std::time::Duration;
 
 pub const REPO_URL: &str = "https://github.com/vlad-cirstean/kira-space";
 
+/// Metadata, never a binary: the latest release's index asset (a web redirect, so no API rate
+/// limit). S10 in `scripts/verify-packaging.sh` allows exactly this address.
+pub const INDEX_URL: &str =
+    "https://github.com/vlad-cirstean/kira-space/releases/latest/download/kira-space-releases.txt";
+/// Fetched fresh for every install, never bundled.
+pub const INSTALL_SCRIPT_URL: &str =
+    "https://raw.githubusercontent.com/vlad-cirstean/kira-space/main/scripts/install.sh";
+
 /// The one shipped artifact; `scripts/install.sh`'s `ASSET` equals it.
 pub const MAC_ASSET: &str = "kira-space-macos-arm64.dmg";
 pub const INDEX_ASSET: &str = "kira-space-releases.txt";

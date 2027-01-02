@@ -77,7 +77,8 @@
   "update": {
     "running": "1.0.0",
     "server": "http://127.0.0.1:1/releases",
-    "asset": "app.zip"
+    "asset": "app.zip",
+    "script": "http://127.0.0.1:1/install.sh"
   },
   "upgrade": {
     "stopAfter": "backup"

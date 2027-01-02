@@ -776,6 +776,9 @@
         "canceled": {
           "body": "The update was cancelled."
         },
+        "checkFailed": {
+          "body": "Couldn’t check for updates ({cause})."
+        },
         "downloadFailed": {
           "body": "Couldn’t download the installer ({cause})."
         },
@@ -787,6 +790,9 @@
         },
         "logOpenFailed": {
           "body": "Couldn’t open the install log ({cause})."
+        },
+        "noNewerRelease": {
+          "body": "No newer release is available."
         },
         "notRelease": {
           "body": "Updates are available only in release builds."

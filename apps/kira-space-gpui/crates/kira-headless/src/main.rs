@@ -23,7 +23,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use kira_assembly::{Doors, KeyPlace, Keyring, OpenError, Options, Seams};
+use kira_assembly::{Doors, KeyPlace, Keyring, OpenError, Options, Seams, UpdateOptions};
 use kira_base::path::space_home;
 use kira_service::{Clock, Running, SystemClock, log};
 use signal_hook::consts::{SIGINT, SIGQUIT, SIGTERM};
@@ -72,6 +72,18 @@ pub(crate) fn app_version(given: Option<OsString>) -> Result<String, String> {
 /// Keeps the real stdin and stdout for frames, on descriptors no child inherits, and points fd 0
 /// at /dev/null and fd 1 at stderr: a stray write or child can then neither corrupt the stream nor
 /// hold the pipe open.
+/// The harness stands for the app: its process is what an install waits for.
+fn update(given: &options::Update) -> UpdateOptions {
+    let set = |value: &str| (!value.is_empty()).then(|| value.to_owned());
+    UpdateOptions {
+        running: set(&given.running),
+        index_url: set(&given.server),
+        asset: set(&given.asset),
+        script_url: set(&given.script),
+        wait_pid: Some(std::os::unix::process::parent_id()),
+    }
+}
+
 fn reserve_stdio() -> io::Result<(File, File)> {
     let input = rustix::io::fcntl_dupfd_cloexec(rustix::stdio::stdin(), 3)?;
     let output = rustix::io::fcntl_dupfd_cloexec(rustix::stdio::stdout(), 3)?;
@@ -108,6 +120,7 @@ fn run(args: Args) -> Result<(), (u8, String)> {
         },
         docker: docker::options(&document.docker, &host),
         wayland: document.wayland,
+        update: update(&document.update),
         ..Seams::default()
     };
     let version = args.app_version.unwrap_or_else(|| VERSION.to_owned());
