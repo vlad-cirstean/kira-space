@@ -126,6 +126,7 @@ host_calls! {
     DIALOG_OPEN_FILE => dialog_open_file(OpenFileArgs) -> PathResult;
     DIALOG_OPEN_FILES => dialog_open_files(OpenFileArgs) -> PathsResult;
     DIALOG_OPEN_DIRECTORY => dialog_open_directory(OpenDirectoryArgs) -> PathResult;
+    DIALOG_CONFIRM_NEW_KEY => dialog_confirm_new_key(Empty) -> ConfirmResult;
     CLIPBOARD_TEXT => clipboard_text(Empty) -> ClipboardTextResult;
     CLIPBOARD_SET_IMAGE => clipboard_set_image(SetImageArgs) -> Empty;
     BROWSER_OPEN_URL => browser_open_url(UrlArgs) -> Empty;

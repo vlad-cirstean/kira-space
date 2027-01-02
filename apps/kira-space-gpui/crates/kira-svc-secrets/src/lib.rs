@@ -5,6 +5,7 @@
 mod cipher;
 mod key;
 mod keyring;
+mod program;
 mod scope;
 
 use std::sync::Arc;
@@ -17,6 +18,7 @@ use tokio::sync::{OnceCell, oneshot};
 pub use cipher::{Cipher, ENVELOPE_PREFIX, Plain};
 pub use key::{KEY_BYTES, Key};
 pub use keyring::{KeyAnswer, KeySource, Keyring, Loaded};
+pub use program::ProgramKeys;
 pub use scope::Scope;
 
 /// The key of one backend, read on first use and once for all callers: a prompt must not hold the
@@ -81,5 +83,7 @@ impl Secrets {
     }
 }
 
+#[cfg(test)]
+mod program_tests;
 #[cfg(test)]
 mod tests;

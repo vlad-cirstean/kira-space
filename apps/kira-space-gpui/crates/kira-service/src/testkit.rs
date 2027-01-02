@@ -33,13 +33,22 @@ impl Service for Probe {
 /// # Errors
 ///
 /// When the services do not build or start.
-pub fn start(mut services: Vec<Arc<dyn Service>>) -> Result<(Arc<dyn Backend>, Ctx), BuildError> {
-    let (to, from) = mpsc::channel();
-    services.push(Arc::new(Probe(Mutex::new(Some(to)))));
-    let backend = crate::start(Config {
+pub fn start(services: Vec<Arc<dyn Service>>) -> Result<(Arc<dyn Backend>, Ctx), BuildError> {
+    start_with(Config {
         services,
         ..Config::default()
-    })?;
+    })
+}
+
+/// [`start`] of a whole configuration, such as one with a data program.
+///
+/// # Errors
+///
+/// When the services do not build or start.
+pub fn start_with(mut config: Config) -> Result<(Arc<dyn Backend>, Ctx), BuildError> {
+    let (to, from) = mpsc::channel();
+    config.services.push(Arc::new(Probe(Mutex::new(Some(to)))));
+    let backend = crate::start(config)?;
     let ctx = from
         .recv()
         .map_err(|_| BuildError::Runtime("the services did not start".into()))?;

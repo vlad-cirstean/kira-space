@@ -6330,6 +6330,12 @@ pub(super) const RECORDED: &[(&str, &str, &str, Decoder)] = &[
     ),
     (
         "host.json",
+        "dialog.confirmNewKey",
+        "result",
+        rt::<hostcall::ConfirmResult>,
+    ),
+    (
+        "host.json",
         "dialog.openDirectory",
         "args",
         rt::<hostcall::OpenDirectoryArgs>,

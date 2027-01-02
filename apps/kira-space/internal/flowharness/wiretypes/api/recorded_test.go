@@ -756,6 +756,7 @@ var coreRows = []recordedRow{
 	{"host.json", "dialog.openFile", "result", false, []any{new(hostcall.PathResult)}},
 	{"host.json", "dialog.openFiles", "args", false, []any{new(hostcall.OpenFileArgs)}},
 	{"host.json", "dialog.openFiles", "result", false, []any{new(hostcall.PathsResult)}},
+	{"host.json", "dialog.confirmNewKey", "result", false, []any{new(hostcall.ConfirmResult)}},
 	{"host.json", "dialog.openDirectory", "args", false, []any{new(hostcall.OpenDirectoryArgs)}},
 	{"host.json", "dialog.openDirectory", "result", false, []any{new(hostcall.PathResult)}},
 	{"host.json", "clipboard.text", "result", false, []any{new(hostcall.ClipboardTextResult)}},

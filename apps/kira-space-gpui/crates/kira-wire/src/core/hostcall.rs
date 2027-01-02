@@ -51,6 +51,13 @@ pub struct PathsResult {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 #[serde(default)]
+pub struct ConfirmResult {
+    pub confirmed: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+#[serde(default)]
 pub struct ClipboardTextResult {
     pub text: String,
     pub ok: bool,
@@ -212,6 +219,9 @@ pub const DIALOG_OPEN_FILE: Method<OpenFileArgs, PathResult> = Method::new("dial
 pub const DIALOG_OPEN_FILES: Method<OpenFileArgs, PathsResult> = Method::new("dialog.openFiles");
 pub const DIALOG_OPEN_DIRECTORY: Method<OpenDirectoryArgs, PathResult> =
     Method::new("dialog.openDirectory");
+/// Asks whether to make a new storage key, which leaves what the old one sealed unreadable.
+pub const DIALOG_CONFIRM_NEW_KEY: Method<Empty, ConfirmResult> =
+    Method::new("dialog.confirmNewKey");
 pub const CLIPBOARD_TEXT: Method<Empty, ClipboardTextResult> = Method::new("clipboard.text");
 pub const CLIPBOARD_SET_IMAGE: Method<SetImageArgs, Empty> = Method::new("clipboard.setImage");
 pub const BROWSER_OPEN_URL: Method<UrlArgs, Empty> = Method::new("browser.openUrl");

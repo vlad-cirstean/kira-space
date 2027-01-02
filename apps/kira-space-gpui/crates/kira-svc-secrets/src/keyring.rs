@@ -1,5 +1,5 @@
-//! Where the key comes from. On macOS the Go program reads the Keychain and hands the key over the
-//! private pipe between the two; this program never reads or creates the item.
+//! Where the key comes from. On macOS the data program reads the Keychain and hands the key over
+//! the private pipe between the two; this program never reads or creates the item.
 
 use std::fmt;
 use std::sync::Arc;

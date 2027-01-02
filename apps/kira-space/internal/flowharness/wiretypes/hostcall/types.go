@@ -23,6 +23,10 @@ type OpenDirectoryArgs struct {
 	Title string `json:"title"`
 }
 
+type ConfirmResult struct {
+	Confirmed bool `json:"confirmed"`
+}
+
 type PathResult struct {
 	Path string `json:"path"`
 }

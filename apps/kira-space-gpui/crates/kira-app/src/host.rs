@@ -10,9 +10,9 @@ use gpui::{App, ImageFormat, PathPromptOptions};
 use kira_backend::message::WireError;
 use kira_backend::{HostCalls, HostResult, codes};
 use kira_wire::hostcall::{
-    ClipboardTextResult, Empty, Notification, NotifyClearArgs, OpenDirectoryArgs, OpenFileArgs,
-    PathArgs, PathResult, PathsResult, SaveFileArgs, SetImageArgs, ShortcutArgs, UrlArgs,
-    WindowKeyArgs, WindowOpenArgs, WindowResult, WindowTitleArgs,
+    ClipboardTextResult, ConfirmResult, Empty, Notification, NotifyClearArgs, OpenDirectoryArgs,
+    OpenFileArgs, PathArgs, PathResult, PathsResult, SaveFileArgs, SetImageArgs, ShortcutArgs,
+    UrlArgs, WindowKeyArgs, WindowOpenArgs, WindowResult, WindowTitleArgs,
 };
 
 use crate::lifecycle::Lifecycle;
@@ -179,6 +179,11 @@ impl HostCalls for Host {
 
     fn dialog_open_directory(&self, args: OpenDirectoryArgs) -> HostResult<PathResult> {
         self.pick_first(false, &args.title)
+    }
+
+    fn dialog_confirm_new_key(&self, _: Empty) -> HostResult<ConfirmResult> {
+        // "Not now".
+        Ok(ConfirmResult::default())
     }
 
     fn clipboard_text(&self, _: Empty) -> HostResult<ClipboardTextResult> {
