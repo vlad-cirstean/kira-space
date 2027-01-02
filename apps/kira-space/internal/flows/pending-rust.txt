@@ -341,17 +341,9 @@ dbmcpflow.TestDbMcpScriptEnvironmentApproval: P1048 needs script runs
 dbmcpflow.TestDbMcpScriptLogPaging: P1048 needs script runs
 dbmcpflow.TestDbMcpScriptLongRunning: P1048 needs script runs
 dbmcpflow.TestDbMcpScriptRunAndLogs: P1048 needs script runs
-dbmcpflow.TestE2EExecKubeSelect: P1027 needs the user environment door
-dbmcpflow.TestE2EPrepare: P1027 needs the prepared prompts of the data program listed
-dbmcpflow.TestE2EPrepareRefusals: P1027 needs the prepared prompts of the data program listed
-dbmcpflow.TestE2EReviewRequestKubectl: P1048 needs the user environment door
-dbmcpflow.TestExecCLI: P1027 needs the user environment door
 dbmcpflow.TestExecCurl: P1038 needs git for the app
-dbmcpflow.TestExecKube: P1027 needs the user environment door and the git write-protection door
+dbmcpflow.TestExecKube: P1027 needs the git write-protection door
 dbmcpflow.TestExecRedirectWaitsForReview: P1038 needs git for the app
-dbmcpflow.TestExecReviewKube: P1048 needs the user environment door
-dbmcpflow.TestExecStop: P1027 needs the user environment door
-dbmcpflow.TestExecTool: P1027 needs the user environment door and the git write-protection door
 dbmcpflow.TestThrottleCancelFreesSlot: P1048 needs script runs
 dockerflow.TestSessionRestoreDocker: P1048 needs script runs
 envflow.TestRunsEnvironment: P1042 needs script definitions
