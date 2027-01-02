@@ -365,6 +365,22 @@ mod tests {
         assert!(!text.contains("error line"), "{text}");
     }
 
+    /// `rmcp` logs whole messages, tool arguments included, below `warn`.
+    #[test]
+    fn no_level_lowers_the_cap_on_rmcp() {
+        let _lock = hold();
+        let text = logged("rmcp", || {
+            set_level("debug");
+            tracing::info!(target: "rmcp::service", "secret info");
+            tracing::debug!(target: "rmcp::service", "secret debug");
+            tracing::trace!(target: "rmcp::transport::streamable_http_server::tower", "secret trace");
+            tracing::info!(target: "rmcp", "secret root");
+            tracing::warn!(target: "rmcp::service", "heard");
+        });
+        assert!(!text.contains("secret"), "{text}");
+        assert!(text.contains("msg=heard"), "{text}");
+    }
+
     #[test]
     fn unrecognized_level_changes_nothing() {
         let _lock = hold();
