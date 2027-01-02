@@ -5,7 +5,9 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use kira_backend::fake::{Fake, FakeHost};
 use kira_service::{Config, Upstream, testkit};
-use kira_svc_store::{Connection, Db};
+use kira_svc_store::Db;
+use kira_svc_store::steps::KIRA;
+use kira_svc_store::testkit::fresh;
 use kira_wire::door::{KeyRead, StorageKey};
 use kira_wire::door_in::DOOR_KEY_READ;
 use kira_wire::hostcall::{ConfirmResult, DIALOG_CONFIRM_NEW_KEY};
@@ -16,6 +18,8 @@ use super::*;
 /// `DoorKey.Read` as it crosses: its one argument in a list.
 const READ: Method<[KeyRead; 1], StorageKey> = Method::new(DOOR_KEY_READ.name());
 
+const SEAL: &str = "INSERT INTO secret_values (scope, owner, name, value, updated_ms) VALUES ('s', 'o', 'n', 'x', 0)";
+
 #[derive(Debug, Default)]
 struct Seen {
     /// `(may_create, user_confirmed)` of each read.
@@ -25,12 +29,9 @@ struct Seen {
 
 /// One read of a source over a program that answers `first`, and `ok` to a confirmed read.
 fn run(sealed: bool, first: &'static str, create: bool) -> (&'static str, Seen) {
-    let conn = Connection::open_in_memory().unwrap();
-    conn.execute_batch("CREATE TABLE secret_values (value TEXT)")
-        .unwrap();
+    let conn = fresh(KIRA).unwrap();
     if sealed {
-        conn.execute_batch("INSERT INTO secret_values VALUES ('x')")
-            .unwrap();
+        conn.execute(SEAL, []).unwrap();
     }
     let seen = Arc::new(Mutex::new(Seen::default()));
     let program = Fake::new();

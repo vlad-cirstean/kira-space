@@ -3,7 +3,6 @@
 package main
 
 import (
-	"crypto/rand"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -13,6 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/blocktest"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/testdoc"
+	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
@@ -51,10 +51,7 @@ func fileKey(path string, create bool) ([]byte, secrets.KeyState, error) {
 	case !create:
 		return nil, secrets.KeyMissing, nil
 	}
-	key = make([]byte, testKeyBytes)
-	if _, err := rand.Read(key); err != nil {
-		return nil, secrets.KeyFailed, err
-	}
+	key = []byte(ids.Token(testKeyBytes))
 	if err := os.WriteFile(path, key, 0o600); err != nil {
 		return nil, secrets.KeyFailed, err
 	}

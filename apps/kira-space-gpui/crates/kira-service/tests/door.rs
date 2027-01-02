@@ -6,7 +6,7 @@ mod cases {
     use std::time::Duration;
 
     use kira_backend::fake::Fake;
-    use kira_backend::message::Event;
+    use kira_backend::message::{Event, Events};
     use kira_backend::relay::{DATA_LOST, DATA_RESTARTED, RESTARTED};
     use kira_backend::{Backend, DoorCalls, HostCancel, codes};
     use kira_service::{
@@ -104,6 +104,16 @@ mod cases {
         .unwrap()
     }
 
+    /// A backend over a fake data program, and what its probe hears.
+    fn over_a_program() -> (mpsc::Receiver<i64>, Arc<Fake>, Arc<dyn Backend>, Events) {
+        let (probe, heard) = Probe::new(false);
+        let program = Fake::new();
+        let upstream = Some(Upstream::new(program.clone()));
+        let backend = backend(probe, upstream, Doors::default());
+        let events = backend.events();
+        (heard, program, backend, events)
+    }
+
     fn ask(backend: &Arc<dyn Backend>) -> Result<Json, String> {
         let call = backend.call_raw(ASK.name(), json!([]));
         call.wait_blocking().map_err(|error| match error {
@@ -133,11 +143,7 @@ mod cases {
 
     #[test]
     fn notices_are_heard_in_wire_order_and_reach_no_window() {
-        let (probe, heard) = Probe::new(false);
-        let program = Fake::new();
-        let upstream = Some(Upstream::new(program.clone()));
-        let backend = backend(probe, upstream, Doors::default());
-        let events = backend.events();
+        let (heard, program, backend, events) = over_a_program();
         let event = |channel: &str, payload| Event {
             channel: channel.into(),
             window: None,
@@ -162,11 +168,7 @@ mod cases {
 
     #[test]
     fn a_loss_is_heard_between_the_notices_of_the_two_programs() {
-        let (probe, heard) = Probe::new(false);
-        let program = Fake::new();
-        let upstream = Some(Upstream::new(program.clone()));
-        let backend = backend(probe, upstream, Doors::default());
-        let events = backend.events();
+        let (heard, program, backend, events) = over_a_program();
         let notice = |pid: i64| {
             program.emit(Event {
                 channel: DOOR_PROCESSES_TRACK.name().into(),
