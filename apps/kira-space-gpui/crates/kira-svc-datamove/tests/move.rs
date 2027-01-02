@@ -95,14 +95,49 @@ fn a_row_changed_after_the_copy_is_not_removed() -> Outcome {
         "UPDATE config_last_valid SET recorded_at = 2 WHERE folder = 'environments'",
     )?;
     kira.pragma_update(None, "foreign_keys", false)?;
+    let before = dump(&kira)?;
     let tx = kira.unchecked_transaction()?;
-    mover.remove(&tx)?;
-    let left: i64 = tx.query_row(
-        "SELECT count(*) FROM config_last_valid WHERE folder IN ('api-collections', 'environments')",
-        [],
-        |row| row.get(0),
-    )?;
-    assert_eq!(left, 1);
+    // The step's transaction fails, so the row cannot be stranded where nothing reads it.
+    assert!(matches!(
+        mover.remove(&tx),
+        Err(Error::Changed { table }) if table == "config_last_valid"
+    ));
+    drop(tx);
+    assert_eq!(dump(&kira)?, before);
+    drop(mover);
+    drop(kira);
+    // The next start finds another `data.db`, keeps it aside and copies again.
+    let before = home.dump("kira.db")?;
+    upgrade(&home, &|_| {})?;
+    assert_eq!(home.both()?, before);
+    assert_eq!(home.asides()?.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn commits_are_synced_from_the_copy_to_the_end() -> Outcome {
+    let home = Home::filled()?;
+    let kira = connect(&home.path("kira.db"))?;
+    let pragmas = || -> Result<Vec<i64>, kira_svc_store::Error> {
+        Ok(["synchronous", "fullfsync", "checkpoint_fullfsync"]
+            .map(|name| {
+                kira.pragma_query_value(None, name, |row| row.get(0))
+                    .unwrap_or(-1)
+            })
+            .to_vec())
+    };
+    let before = pragmas()?;
+    let after = |_| {};
+    let mut mover = BlockMove::new(home.dir(), jiff::Timestamp::now(), &after);
+    mover.prepare(&kira)?;
+    assert_eq!(pragmas()?, [2, 1, 1]);
+    apply_step(&kira, Some(&mover))?;
+    let wal = home.path("kira.db-wal");
+    assert!(std::fs::metadata(&wal)?.len() > 0);
+    mover.finish(&kira)?;
+    // With the connection still open, only the checkpoint empties the WAL.
+    assert_eq!(std::fs::metadata(&wal)?.len(), 0);
+    assert_eq!(pragmas()?, before);
     Ok(())
 }
 

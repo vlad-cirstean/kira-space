@@ -16,6 +16,7 @@ pub mod steps;
 mod tasks;
 pub mod testkit;
 
+pub use backup::FOLDER_TIME;
 pub use db::Db;
 pub use error::{Error, Part, StageError};
 pub use home::{OpenError, Request, ensure_layout, lock_data, open_home, points};

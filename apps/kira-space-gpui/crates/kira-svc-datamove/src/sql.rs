@@ -154,6 +154,15 @@ pub(crate) fn remove(table: &Table) -> String {
     )
 }
 
+/// Whether a row that moves is still in `kira.db`.
+pub(crate) fn has_selected(table: &Table) -> String {
+    format!(
+        "SELECT EXISTS (SELECT 1 FROM main.{} AS a WHERE {})",
+        table.quoted,
+        selected(table, "a")
+    )
+}
+
 /// `quoted` is a table of the file opened alone.
 pub(crate) fn has_rows(quoted: &str) -> String {
     format!("SELECT EXISTS (SELECT 1 FROM main.{quoted})")

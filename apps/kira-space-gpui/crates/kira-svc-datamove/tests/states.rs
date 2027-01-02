@@ -3,6 +3,7 @@
 mod common;
 
 use std::os::unix::fs::MetadataExt as _;
+use std::os::unix::net::UnixListener;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use common::{BASELINE, Home, Outcome, apply_step, upgrade};
@@ -132,6 +133,67 @@ fn the_next_start_puts_a_moved_commit_on_disk() -> Outcome {
     upgrade(&home, &|_| {})?;
 
     assert_eq!(std::fs::metadata(&wal)?.len(), 0);
+    Ok(())
+}
+
+/// Something else reads `kira.db` inside a transaction: a shell, a backup tool.
+fn reading(home: &Home) -> Result<kira_svc_store::Connection, Box<dyn std::error::Error>> {
+    let reader = connect(&home.path("kira.db"))?;
+    reader.execute_batch("BEGIN; SELECT count(*) FROM tabs")?;
+    Ok(reader)
+}
+
+#[test]
+fn a_reader_stops_neither_the_move_nor_a_later_start() -> Outcome {
+    let home = Home::filled()?;
+    let kira = connect(&home.path("kira.db"))?;
+    let after = |_| {};
+    let mut mover = BlockMove::new(home.dir(), jiff::Timestamp::now(), &after);
+    mover.prepare(&kira)?;
+    apply_step(&kira, Some(&mover))?;
+    let reader = reading(&home)?;
+    // A commit the reader's snapshot lacks: no checkpoint can empty the WAL now.
+    kira.execute_batch("UPDATE windows SET sort_order = sort_order + 1")?;
+    mover.finish(&kira)?;
+    assert!(std::fs::metadata(home.path("kira.db-wal"))?.len() > 0);
+    upgrade(&home, &|_| {})?;
+    drop(reader);
+    Ok(())
+}
+
+#[test]
+fn a_copy_that_differs_never_becomes_the_data_file() -> Outcome {
+    let home = Home::filled()?;
+    let before = home.dump("kira.db")?;
+    let new = home.path("data.db.new");
+    let change = |point: Point| {
+        if point == Point::Copied {
+            let copy = connect(&new).unwrap();
+            copy.execute_batch("UPDATE config_last_valid SET recorded_at = recorded_at + 1")
+                .unwrap();
+        }
+    };
+    let kira = connect(&home.path("kira.db"))?;
+    let mut mover = BlockMove::new(home.dir(), jiff::Timestamp::now(), &change);
+    assert!(matches!(mover.prepare(&kira), Err(Error::Differs { .. })));
+    assert_eq!(home.dump("kira.db")?, before);
+    assert!(!home.path("data.db").exists());
+    Ok(())
+}
+
+#[test]
+fn a_failed_move_aside_leaves_no_partial_folder() -> Outcome {
+    let home = copied()?;
+    home.run("UPDATE config_last_valid SET value_json = '[1]' WHERE folder = 'environments'")?;
+    // What cannot be copied, after `data.db` itself was.
+    let _socket = UnixListener::bind(home.path("data.db-wal"))?;
+    let file = std::fs::read(home.path("data.db"))?;
+    let kira = connect(&home.path("kira.db"))?;
+    let after = |_| {};
+    let mut mover = BlockMove::new(home.dir(), jiff::Timestamp::now(), &after);
+    assert!(mover.prepare(&kira).is_err());
+    assert!(home.asides()?.is_empty());
+    assert_eq!(std::fs::read(home.path("data.db"))?, file);
     Ok(())
 }
 

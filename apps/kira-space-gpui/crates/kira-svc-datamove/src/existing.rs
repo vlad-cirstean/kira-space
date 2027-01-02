@@ -4,13 +4,12 @@
 use std::path::Path;
 
 use kira_files::Service;
-use kira_svc_store::{Connection, connect, stored_version};
+use kira_svc_store::{Connection, FOLDER_TIME, connect, stored_version};
 
 use crate::error::Error;
 use crate::tables::{self, Table};
 use crate::{DATA, DATA_SHM, DATA_WAL, attach, compare, detach, drop_connection, sql};
 
-const TIME: &str = "%Y%m%dT%H%M%S%.3fZ";
 /// The database goes first: what a kill then leaves alone is a WAL, which no next start opens.
 const FILES: [&str; 3] = [DATA, DATA_WAL, DATA_SHM];
 
@@ -119,7 +118,7 @@ fn aside(files: &Service, home: &Path, now: jiff::Timestamp) -> Result<(), Error
         return Ok(());
     }
     let backups = home.join("backups");
-    let stamp = format!("data-{}", now.strftime(TIME));
+    let stamp = format!("data-{}", now.strftime(FOLDER_TIME));
     let mut folder = backups.join(&stamp);
     let mut taken = 1;
     while files.exists(&folder)? {
@@ -128,7 +127,14 @@ fn aside(files: &Service, home: &Path, now: jiff::Timestamp) -> Result<(), Error
     }
     files.mkdir_all(&folder)?;
     for name in &present {
-        files.copy(&home.join(name), files, &folder.join(name))?;
+        if let Err(error) = files.copy(&home.join(name), files, &folder.join(name)) {
+            // The originals are all still there. A part left behind would take the room each
+            // further start needs.
+            if let Err(left) = files.remove_all(&folder) {
+                tracing::warn!(scope = "storage", error = %left, "partial folder left");
+            }
+            return Err(error.into());
+        }
     }
     for name in present {
         files.remove(&home.join(name))?;

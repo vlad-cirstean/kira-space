@@ -109,7 +109,7 @@ impl Backups {
             Ok(manifest) => manifest,
             Err(error) => {
                 tracing::warn!(scope = "storage", %error, "unreadable open backup moved aside");
-                self.move_open(&format!("unreadable-{}", time.strftime(TIME)))?;
+                self.move_open(&format!("unreadable-{}", time.strftime(FOLDER_TIME)))?;
                 return Ok(false);
             }
         };
@@ -308,10 +308,11 @@ fn private() -> WriteOptions {
     }
 }
 
-const TIME: &str = "%Y%m%dT%H%M%S%.3fZ";
+/// The time in the name of a folder under `backups/`, in UTC.
+pub const FOLDER_TIME: &str = "%Y%m%dT%H%M%S%.3fZ";
 
 fn closed_name(version: i64, time: jiff::Timestamp) -> String {
-    format!("{version}-{}", time.strftime(TIME))
+    format!("{version}-{}", time.strftime(FOLDER_TIME))
 }
 
 /// The time part of a closed copy's name; `None` for any other name.

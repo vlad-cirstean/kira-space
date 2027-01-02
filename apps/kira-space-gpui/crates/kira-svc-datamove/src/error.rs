@@ -34,8 +34,10 @@ pub enum Error {
     },
     ForeignKeysOn,
     NotPrepared,
-    /// The WAL of `kira.db` could not be emptied.
-    Checkpoint,
+    /// Rows of a shared table that changed after the comparison, so the removal left them.
+    Changed {
+        table: String,
+    },
 }
 
 impl Error {
@@ -54,7 +56,7 @@ impl Error {
             | Self::StrayFile { .. }
             | Self::ForeignKeysOn
             | Self::NotPrepared
-            | Self::Checkpoint => false,
+            | Self::Changed { .. } => false,
         }
     }
 }
@@ -91,7 +93,7 @@ impl fmt::Display for Error {
             Self::StrayFile { name } => write!(f, "{name} is in the way"),
             Self::ForeignKeysOn => f.write_str("foreign keys are on"),
             Self::NotPrepared => f.write_str("nothing was prepared"),
-            Self::Checkpoint => f.write_str("the WAL of kira.db is still in use"),
+            Self::Changed { table } => write!(f, "{table} changed while its rows were moved"),
         }
     }
 }

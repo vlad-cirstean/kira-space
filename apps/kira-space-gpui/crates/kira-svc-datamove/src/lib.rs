@@ -15,6 +15,7 @@ mod tables;
 
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use kira_files::lock::FileLock;
 use kira_files::{RenameOptions, Service};
@@ -31,6 +32,14 @@ use tables::Table;
 const DATA: &str = "data.db";
 const DATA_WAL: &str = "data.db-wal";
 const DATA_SHM: &str = "data.db-shm";
+const KIRA_WAL: &str = "kira.db-wal";
+/// Each, once on, makes a commit or a checkpoint reach the disk itself; the last two matter on
+/// macOS, where a plain sync stops at the drive's cache.
+const DURABLE: [(&str, i64); 3] = [
+    ("synchronous", 2),
+    ("fullfsync", 1),
+    ("checkpoint_fullfsync", 1),
+];
 const NEW: &str = "data.db.new";
 const NEW_FILES: [&str; 3] = [NEW, "data.db.new-wal", "data.db.new-shm"];
 
@@ -55,6 +64,8 @@ pub enum Point {
 /// What `prepare` left behind: `data.db` attached, and the home's data lock held.
 struct Prepared {
     tables: Vec<Table>,
+    /// The values [`DURABLE`] replaced.
+    restore: [i64; 3],
     _lock: FileLock,
 }
 
@@ -66,6 +77,7 @@ pub struct BlockMove<'a> {
     after: &'a dyn Fn(Point),
     files: Service,
     prepared: Option<Prepared>,
+    data_missing: bool,
     /// Makes the copy run out of room.
     #[cfg(test)]
     page_cap: Option<u32>,
@@ -79,19 +91,22 @@ impl<'a> BlockMove<'a> {
             after,
             files: Service::host_private(),
             prepared: None,
+            data_missing: false,
             #[cfg(test)]
             page_cap: None,
         }
     }
 
     /// Before the step, outside a transaction. Ends with a complete, compared `data.db` attached
-    /// as `moved`. Once the rows are `data.db`'s it only puts the commit that moved them on disk:
-    /// a run killed before [`BlockMove::finish`] left that to the next start.
+    /// as `moved`, and with commits synced until [`BlockMove::finish`]. Once the rows are
+    /// `data.db`'s it only makes sure the commit that moved them is on disk: a run killed during
+    /// that commit may have left it in the system's cache.
     pub fn prepare(&mut self, kira: &Connection) -> Result<(), Error> {
         let version = stored_version(&self.home.join("kira.db"))?.unwrap_or(0);
         if version >= BLOCK_VERSION {
-            checkpoint(kira)?;
+            self.sync_commit(kira)?;
             if !self.files.exists(&self.path(DATA))? {
+                self.data_missing = true;
                 tracing::warn!(
                     scope = "storage",
                     "data.db is missing; the program makes a new one"
@@ -111,11 +126,30 @@ impl<'a> BlockMove<'a> {
         let restored = set_foreign_keys(kira, keys);
         let tables = built?;
         restored?;
+        let restore = durable(kira)?;
         self.prepared = Some(Prepared {
             tables,
+            restore,
             _lock: lock,
         });
         Ok(())
+    }
+
+    /// Whether the rows had moved and `data.db` was not there when [`BlockMove::prepare`] ran.
+    pub fn data_was_missing(&self) -> bool {
+        self.data_missing
+    }
+
+    /// Syncs the WAL of `kira.db` itself, which no reader can hold up, unlike a checkpoint.
+    fn sync_commit(&self, kira: &Connection) -> Result<(), Error> {
+        let wal = self.path(KIRA_WAL);
+        if self.files.exists(&wal)? {
+            let (file, _) = self.files.open(&wal)?;
+            file.sync_all().map_err(Error::Io)?;
+        }
+        let restore = durable(kira)?;
+        checkpoint(kira);
+        set_pragmas(kira, restore)
     }
 
     /// Inside the step's transaction, before its SQL. Deletes only rows equal in `moved`.
@@ -128,12 +162,14 @@ impl<'a> BlockMove<'a> {
         remove::rows(tx, &prepared.tables)
     }
 
-    /// After the commit: empties the WAL of `kira.db`, detaches, lets go of `data.lock`.
+    /// After the commit, which is on disk already: empties the WAL of `kira.db` when no reader
+    /// is in the way, detaches, lets go of `data.lock`.
     pub fn finish(&mut self, kira: &Connection) -> Result<(), Error> {
-        if self.prepared.is_none() {
+        let Some(prepared) = self.prepared.as_ref() else {
             return Ok(());
-        }
-        checkpoint(kira)?;
+        };
+        checkpoint(kira);
+        set_pragmas(kira, prepared.restore)?;
         kira.execute_batch(sql::DETACH)?;
         self.prepared = None;
         Ok(())
@@ -272,14 +308,41 @@ pub(crate) fn detach(kira: &Connection) -> Result<(), Error> {
     Ok(())
 }
 
-/// A commit is not synced, so without this a power cut could bring the old version back after the
-/// program changed `data.db`.
-fn checkpoint(kira: &Connection) -> Result<(), Error> {
-    let busy: i64 = kira.query_row(sql::CHECKPOINT, [], |row| row.get(0))?;
-    if busy != 0 {
-        return Err(Error::Checkpoint);
+/// Sets [`DURABLE`] and gives the values it replaced.
+fn durable(kira: &Connection) -> Result<[i64; 3], Error> {
+    let mut before = [0; 3];
+    for (value, (name, _)) in before.iter_mut().zip(DURABLE) {
+        *value = kira.pragma_query_value(None, name, |row| row.get(0))?;
+    }
+    set_pragmas(kira, DURABLE.map(|(_, value)| value))?;
+    Ok(before)
+}
+
+fn set_pragmas(kira: &Connection, values: [i64; 3]) -> Result<(), Error> {
+    for ((name, _), value) in DURABLE.iter().zip(values) {
+        kira.pragma_update(None, name, value)?;
     }
     Ok(())
+}
+
+/// Best effort and without waiting: another program reading `kira.db` must not stop a start, and
+/// nothing rests on this.
+fn checkpoint(kira: &Connection) {
+    let tried = || -> Result<i64, rusqlite::Error> {
+        let wait: i64 = kira.pragma_query_value(None, "busy_timeout", |row| row.get(0))?;
+        kira.busy_timeout(Duration::ZERO)?;
+        let busy = kira.query_row(sql::CHECKPOINT, [], |row| row.get(0));
+        kira.busy_timeout(Duration::from_millis(wait.unsigned_abs()))?;
+        busy
+    };
+    match tried() {
+        Ok(0) => {}
+        Ok(_) => tracing::warn!(
+            scope = "storage",
+            "the WAL of kira.db is in use; left as it is"
+        ),
+        Err(error) => tracing::warn!(scope = "storage", %error, "kira.db not checkpointed"),
+    }
 }
 
 fn foreign_keys(conn: &Connection) -> Result<bool, Error> {
@@ -341,6 +404,7 @@ mod tests {
                 sql::differing(table),
                 sql::extra(table),
                 sql::remove(table),
+                sql::has_selected(table),
                 sql::has_rows(&table.quoted),
             ] {
                 kira.prepare(&sql).unwrap();

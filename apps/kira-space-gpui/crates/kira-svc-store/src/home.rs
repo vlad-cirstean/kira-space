@@ -19,7 +19,8 @@ use crate::open::{connect, set_mode, stored_version};
 use crate::steps::{BLOCK_VERSION, DATA_VERSION, KIRA, REVIEW, Step};
 
 const DATA_LOCK_WAIT: Duration = Duration::from_millis(100);
-const DATA_LOCK_TRIES: usize = 50;
+/// 10 s in all: longer than the data program takes to stop (8 s).
+const DATA_LOCK_TRIES: usize = 100;
 
 /// The lock the data program holds while it runs, waited for: it may still be going away.
 /// `None` when it stays held.
