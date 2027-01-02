@@ -30,7 +30,7 @@ mod parity {
     use kira_svc_sandbox::owner::{NetworkMode, Owner, Places, check_host, owner_policy};
     use kira_svc_sandbox::policy::{Access, GitLayout, Policy, PolicyInput, resolve};
     use kira_svc_sandbox::profile::profile;
-    use kira_svc_sandbox::proxy::{Dial, HostAllowlist, Proxy, ProxyUrl, Upstream};
+    use kira_svc_sandbox::proxy::{Dial, HostAllowlist, Proxy, ProxyUrl, Upstream, UserRoute};
     use kira_svc_sandbox::runtime::{Runtime, path_prefixes};
     use kira_svc_sandbox::watcher::parse_denial;
 
@@ -863,5 +863,36 @@ mod parity {
         stop.cancel();
         serving.await.expect("served");
         assert_eq!(tunnel.read(&mut back).await.unwrap_or(0), 0);
+    }
+
+    #[tokio::test]
+    async fn an_allowed_host_is_dialled_through_the_users_proxy() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("listen");
+        let address = listener.local_addr().expect("address");
+        let user_proxy = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.expect("accept");
+            let mut head = Vec::new();
+            while !head.ends_with(b"\r\n\r\n") {
+                head.push(stream.read_u8().await.expect("head"));
+            }
+            stream
+                .write_all(b"HTTP/1.1 200 Connection established\r\n\r\n")
+                .await
+                .expect("answer");
+            String::from_utf8(head).expect("ascii")
+        });
+        let route = UserRoute::new(Arc::new(move || {
+            vec![("HTTPS_PROXY".into(), format!("http://{address}").into())]
+        }));
+
+        route.dial("api.invalid", 443).await.expect("tunnel");
+
+        let head = user_proxy.await.expect("proxy");
+        assert!(
+            head.starts_with("CONNECT api.invalid:443 HTTP/1.1\r\n"),
+            "{head}"
+        );
     }
 }

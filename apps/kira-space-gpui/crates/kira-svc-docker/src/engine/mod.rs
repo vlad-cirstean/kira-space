@@ -7,7 +7,6 @@ mod connector;
 mod endpoint;
 mod error;
 mod holder;
-mod proxy;
 mod tls;
 
 pub use cli_context::CliContext;

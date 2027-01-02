@@ -11,11 +11,12 @@ bytes.workspace = true
 futures-util.workspace = true
 http-body-util.workspace = true
 hyper.workspace = true
-hyper-util = { workspace = true, features = ["client-proxy"] }
+hyper-util.workspace = true
 kira-base.workspace = true
 kira-files.workspace = true
 kira-messages.workspace = true
 kira-process.workspace = true
+kira-proxy.workspace = true
 kira-runner-proto.workspace = true
 kira-service.workspace = true
 kira-svc-store.workspace = true

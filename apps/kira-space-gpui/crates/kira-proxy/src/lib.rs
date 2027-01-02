@@ -1,36 +1,42 @@
-//! `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` for an engine reached over TCP. The proxy itself is
-//! asked over plain TCP, TLS or SOCKS5, as its URL says.
+//! The user's own proxy, from `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY`, and the connection
+//! through it. The proxy itself is asked over plain TCP, TLS or SOCKS5, as its URL says.
+
+#![forbid(unsafe_code)]
 
 use std::io;
 use std::net::IpAddr;
 
+use std::sync::Arc;
+
 use hyper::Uri;
 use hyper::header::HeaderValue;
 use hyper_util::client::proxy::matcher::Matcher;
+use rustls::{ClientConfig, RootCertStore};
 
-use super::endpoint::Env;
-use super::error::EngineError;
+mod dial;
+
+pub use dial::{Stream, dial_proxy, socks, tunnel};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Kind {
+pub enum Kind {
     Http,
     Https,
     Socks5,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Proxy {
-    pub(crate) kind: Kind,
-    pub(crate) uri: Uri,
+pub struct Proxy {
+    pub kind: Kind,
+    pub uri: Uri,
     /// `Proxy-Authorization` of an HTTP or HTTPS proxy.
-    pub(crate) auth: Option<HeaderValue>,
+    pub auth: Option<HeaderValue>,
     /// User and password of a SOCKS proxy.
-    pub(crate) login: Option<(String, String)>,
+    pub login: Option<(String, String)>,
 }
 
 impl Proxy {
     /// `host:port` of the proxy.
-    pub(crate) fn address(&self) -> String {
+    pub fn address(&self) -> String {
         let port = self.uri.port_u16().unwrap_or(match self.kind {
             Kind::Http => 80,
             Kind::Https => 443,
@@ -40,13 +46,13 @@ impl Proxy {
     }
 
     /// The host name the proxy's certificate is checked against.
-    pub(crate) fn host(&self) -> &str {
+    pub fn host(&self) -> &str {
         self.uri.host().unwrap_or_default().trim_matches(['[', ']'])
     }
 }
 
 /// The host of `host:port`, without an IPv6 literal's brackets.
-pub(crate) fn host_of(authority: &str) -> &str {
+pub fn host_of(authority: &str) -> &str {
     let host = match authority.rsplit_once(':') {
         Some((host, port)) if port.bytes().all(|byte| byte.is_ascii_digit()) => host,
         _ => authority,
@@ -54,9 +60,10 @@ pub(crate) fn host_of(authority: &str) -> &str {
     host.trim_matches(['[', ']'])
 }
 
-fn either(env: &Env, upper: &str) -> String {
-    env.var(upper)
-        .or_else(|| env.var(&upper.to_lowercase()))
+fn either(var: &dyn Fn(&str) -> Option<String>, upper: &str) -> String {
+    let set = |name: &str| var(name).filter(|value| !value.is_empty());
+    set(upper)
+        .or_else(|| set(&upper.to_lowercase()))
         .unwrap_or_default()
 }
 
@@ -112,25 +119,29 @@ fn split_no_proxy(list: &str) -> (Vec<Exclusion>, String) {
     (ours, theirs.join(","))
 }
 
-/// The proxy for `authority`, or `None`. Loopback is never proxied, whatever `NO_PROXY` says.
-pub(crate) fn lookup(env: &Env, tls: bool, authority: &str) -> Result<Option<Proxy>, EngineError> {
+/// The proxy for `authority`, or `None`, from the variables `var` reads. Loopback is never proxied,
+/// whatever `NO_PROXY` says.
+pub fn lookup(
+    var: &dyn Fn(&str) -> Option<String>,
+    tls: bool,
+    authority: &str,
+) -> io::Result<Option<Proxy>> {
     let host = host_of(authority);
     if host == "localhost" || host.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback()) {
         return Ok(None);
     }
-    let (ours, theirs) = split_no_proxy(&either(env, "NO_PROXY"));
+    let (ours, theirs) = split_no_proxy(&either(var, "NO_PROXY"));
     let port = authority.rsplit_once(':').map(|(_, port)| port);
     if ours.iter().any(|entry| entry.excludes(host, port)) {
         return Ok(None);
     }
     let matcher = Matcher::builder()
-        .http(either(env, "HTTP_PROXY"))
-        .https(either(env, "HTTPS_PROXY"))
+        .http(either(var, "HTTP_PROXY"))
+        .https(either(var, "HTTPS_PROXY"))
         .no(theirs)
         .build();
     let scheme = if tls { "https" } else { "http" };
-    let target =
-        Uri::try_from(format!("{scheme}://{authority}/")).map_err(EngineError::transport)?;
+    let target = Uri::try_from(format!("{scheme}://{authority}/")).map_err(io::Error::other)?;
     let Some(found) = matcher.intercept(&target) else {
         return Ok(None);
     };
@@ -140,10 +151,10 @@ pub(crate) fn lookup(env: &Env, tls: bool, authority: &str) -> Result<Option<Pro
         // Both send the engine's name to the proxy to resolve.
         Some("socks5" | "socks5h") => Kind::Socks5,
         _ => {
-            return Err(EngineError::transport(io::Error::other(format!(
+            return Err(io::Error::other(format!(
                 "unsupported proxy scheme in {}",
                 found.uri()
-            ))));
+            )));
         }
     };
     Ok(Some(Proxy {
@@ -154,6 +165,19 @@ pub(crate) fn lookup(env: &Env, tls: bool, authority: &str) -> Result<Option<Pro
             .raw_auth()
             .map(|(user, pass)| (user.to_owned(), pass.to_owned())),
     }))
+}
+
+/// TLS settings that trust the system's roots, for the connection to an HTTPS proxy.
+pub fn system_tls() -> io::Result<Arc<ClientConfig>> {
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    let mut roots = RootCertStore::empty();
+    roots.add_parsable_certificates(rustls_native_certs::load_native_certs().certs);
+    let config = ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(io::Error::other)?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+    Ok(Arc::new(config))
 }
 
 #[cfg(test)]

@@ -11,7 +11,7 @@ use kira_svc_agents::lookup::Environ;
 use tokio_util::sync::CancellationToken;
 
 use crate::enforcer::{Enforcer, SystemEnforcer};
-use crate::proxy::Direct;
+use crate::proxy::UserRoute;
 
 pub struct SandboxService {
     enforcer: Arc<dyn Enforcer>,
@@ -27,8 +27,8 @@ impl SandboxService {
         let (enforcer, driver) = match given {
             Some(enforcer) => (enforcer, None),
             None => {
-                let (system, driver) =
-                    SystemEnforcer::new(environ, clock, Arc::new(Direct), stop.clone());
+                let route = Arc::new(UserRoute::new(Arc::clone(&environ)));
+                let (system, driver) = SystemEnforcer::new(environ, clock, route, stop.clone());
                 (system as Arc<dyn Enforcer>, Some(driver.boxed()))
             }
         };

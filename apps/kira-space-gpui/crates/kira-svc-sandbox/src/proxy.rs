@@ -22,8 +22,9 @@ use kira_base::{random, token};
 use kira_local_http::reply::status;
 use kira_local_http::serve::{HEADER_LIMIT, serve};
 use kira_process::socket::serve_listener;
+use kira_proxy::Kind;
 use kira_runner_proto::relay;
-use tokio::io::{AsyncRead, AsyncWrite};
+use kira_svc_agents::lookup::Environ;
 use tokio::net::TcpStream;
 use tokio_util::sync::CancellationToken;
 use tower_service::Service as _;
@@ -50,17 +51,15 @@ impl HostAllowlist {
 }
 
 /// The far end of a tunnel.
-pub trait Upstream: AsyncRead + AsyncWrite + Unpin + Send {}
+pub use kira_proxy::Stream as Upstream;
 
-impl<T: AsyncRead + AsyncWrite + Unpin + Send> Upstream for T {}
-
-/// How the proxy reaches a host it admitted. A dialer through the user's own proxy goes here.
+/// How the proxy reaches a host it admitted.
 pub trait Dial: Send + Sync {
     fn dial<'a>(&'a self, host: &'a str, port: u16)
     -> BoxFuture<'a, io::Result<Box<dyn Upstream>>>;
 }
 
-/// The limit of one direct connection, name lookup included.
+/// The limit of one connection, name lookup and proxy handshake included.
 const DIAL_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// A direct connection.
@@ -89,6 +88,55 @@ impl Dial for Direct {
                 .map_err(|_| io::Error::from(io::ErrorKind::TimedOut))?
                 .map_err(io::Error::other)?;
             Ok(Box::new(stream.into_inner()) as Box<dyn Upstream>)
+        })
+    }
+}
+
+/// Through the user's own proxy when their environment names one for the host, else [`Direct`].
+pub struct UserRoute {
+    environ: Environ,
+}
+
+impl UserRoute {
+    pub fn new(environ: Environ) -> Self {
+        Self { environ }
+    }
+
+    fn proxy_for(&self, authority: &str) -> io::Result<Option<kira_proxy::Proxy>> {
+        let environ = (self.environ)();
+        let var = |name: &str| {
+            kira_process::env_value(&environ, name)
+                .and_then(|value| value.to_str())
+                .map(str::to_owned)
+        };
+        kira_proxy::lookup(&var, true, authority)
+    }
+}
+
+impl Dial for UserRoute {
+    fn dial<'a>(
+        &'a self,
+        host: &'a str,
+        port: u16,
+    ) -> BoxFuture<'a, io::Result<Box<dyn Upstream>>> {
+        Box::pin(async move {
+            let authority = format!("{host}:{port}");
+            let Some(proxy) = self.proxy_for(&authority)? else {
+                return Direct.dial(host, port).await;
+            };
+            let through = async {
+                match proxy.kind {
+                    Kind::Socks5 => kira_proxy::socks(&proxy, "https", &authority).await,
+                    Kind::Http => kira_proxy::tunnel(&proxy, None, &authority).await,
+                    Kind::Https => {
+                        let tls = kira_proxy::system_tls()?;
+                        kira_proxy::tunnel(&proxy, Some(tls), &authority).await
+                    }
+                }
+            };
+            tokio::time::timeout(DIAL_TIMEOUT, through)
+                .await
+                .map_err(|_| io::Error::from(io::ErrorKind::TimedOut))?
         })
     }
 }

@@ -176,14 +176,14 @@ impl SystemEnforcer {
             allow.exact.extend(exact);
             allow.suffixes.extend(suffixes);
         }
-        let proxy = self.proxy(&getenv)?;
+        let proxy = self.proxy()?;
         let url = proxy
             .register(&policy.run_id, allow)
             .map_err(|error| SandboxError::Proxy(std::io::Error::other(error)))?;
         Ok((url, proxy.port()))
     }
 
-    fn proxy(&self, getenv: &dyn Fn(&str) -> Option<String>) -> Result<Arc<Proxy>, SandboxError> {
+    fn proxy(&self) -> Result<Arc<Proxy>, SandboxError> {
         let mut slot = lock(&self.proxy);
         if let Some(proxy) = slot.as_ref() {
             return Ok(Arc::clone(proxy));
@@ -191,16 +191,6 @@ impl SystemEnforcer {
         let stopped = || SandboxError::Proxy(std::io::Error::other("stopped"));
         if self.stop.is_cancelled() {
             return Err(stopped());
-        }
-        // The value can hold a password, so only its name is logged.
-        if ["HTTPS_PROXY", "https_proxy"]
-            .iter()
-            .any(|name| getenv(name).is_some_and(|value| !value.is_empty()))
-        {
-            tracing::warn!(
-                scope = "agentsandbox",
-                "sandbox: HTTPS_PROXY is set; allowed hosts are dialled directly"
-            );
         }
         let (proxy, serving) = Proxy::start(
             Arc::clone(&self.hub),

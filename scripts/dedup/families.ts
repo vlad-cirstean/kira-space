@@ -860,6 +860,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bowner::owner_policy\(/ },
   },
   {
+    id: 'outbound-proxy',
+    rs: {
+      // Reading the proxy variables or shaking hands with a proxy outside the crate that owns it.
+      body: /\bMatcher::builder\(|\bSocksV5::new\b|\bTunnel::new\(/,
+      notIn: /(?:^|\/)crates\/kira-proxy\/src\//,
+    },
+    lib: { rs: /\bkira_proxy::/ },
+  },
+  {
     id: 'mcp-http',
     go: {
       body: /mcp\.NewStreamableHTTPHandler\(|auth\.RequireBearerToken\(/,

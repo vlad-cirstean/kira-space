@@ -22,6 +22,7 @@ kira-local-http.workspace = true
 kira-messages.workspace = true
 kira-os.workspace = true
 kira-process.workspace = true
+kira-proxy.workspace = true
 kira-runner-proto.workspace = true
 kira-service.workspace = true
 kira-svc-agents.workspace = true

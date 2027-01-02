@@ -19,12 +19,12 @@ use kira_wire::docker::Endpoint;
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use serde_json::Value;
 
+use kira_proxy::{Kind, Proxy};
+
 use super::connector::Connector;
 use super::endpoint::{Env, Resolved, Target};
 use super::error::EngineError;
-use super::proxy::Kind;
-use super::tls::TlsFiles;
-use super::{proxy, tls};
+use super::tls;
 
 type BoxError = Box<dyn std::error::Error + Send + Sync>;
 type Body = UnsyncBoxBody<Bytes, BoxError>;
@@ -86,6 +86,10 @@ fn full(bytes: Bytes) -> Body {
         .boxed_unsync()
 }
 
+fn proxy_for(env: &Env, tls: bool, authority: &str) -> Result<Option<Proxy>, EngineError> {
+    kira_proxy::lookup(&|name| env.var(name), tls, authority).map_err(EngineError::transport)
+}
+
 impl Client {
     /// Builds the transport and agrees the API version with the engine. `ctx` runs what a
     /// connection needs beside it.
@@ -99,7 +103,7 @@ impl Client {
             Target::Tcp { authority } => (
                 format!("http://{authority}"),
                 None,
-                proxy::lookup(env, false, authority)?,
+                proxy_for(env, false, authority)?,
             ),
             Target::Tls {
                 authority,
@@ -108,7 +112,7 @@ impl Client {
             } => (
                 format!("https://{authority}"),
                 Some(tls::config(files, *skip_verify)?),
-                proxy::lookup(env, true, authority)?,
+                proxy_for(env, true, authority)?,
             ),
             Target::Unix(_) | Target::Npipe | Target::Ssh { .. } => {
                 ("http://docker".to_owned(), None, None)
@@ -118,7 +122,7 @@ impl Client {
         let proxy_tls = match &proxy {
             Some(proxy) if proxy.kind == Kind::Https => Some(match &tls {
                 Some(tls) => tls.clone(),
-                None => tls::config(&TlsFiles::default(), false)?,
+                None => kira_proxy::system_tls().map_err(EngineError::transport)?,
             }),
             _ => None,
         };

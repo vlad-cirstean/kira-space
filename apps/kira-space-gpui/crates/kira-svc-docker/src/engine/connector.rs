@@ -7,30 +7,23 @@ use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, ready};
 use std::time::Duration;
 
-use hyper::Uri;
-use hyper_util::client::legacy::connect::proxy::{SocksV5, Tunnel};
 use hyper_util::client::legacy::connect::{Connected, Connection};
-use hyper_util::rt::TokioIo;
 use kira_base::sync::lock;
+use kira_proxy::{Kind, Proxy, Stream, dial_proxy, host_of, socks, tunnel};
 use kira_runner_proto::transport::{ByteStream, ProcessLink, Transport as _};
 use kira_service::Ctx;
 use rustls::ClientConfig;
 use rustls_pki_types::ServerName;
-use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
+use tokio::io::{AsyncRead, ReadBuf};
 use tokio::net::{TcpStream, UnixStream};
 use tokio::time::timeout;
 use tokio_rustls::TlsConnector;
 use tokio_util::sync::{CancellationToken, WaitForCancellationFutureOwned};
-use tower_service::Service;
 
 use super::endpoint::Target;
-use super::proxy::{Kind, Proxy, host_of};
 
 const DIAL_TIMEOUT: Duration = Duration::from_secs(15);
 const STDERR_TAIL: usize = 4 << 10;
-
-trait Stream: AsyncRead + AsyncWrite + Send + Unpin {}
-impl<T: AsyncRead + AsyncWrite + Send + Unpin> Stream for T {}
 
 pub(crate) struct Io {
     stream: Box<dyn Stream>,
@@ -191,94 +184,4 @@ fn plain(stream: TcpStream) -> Box<dyn Stream> {
     Box::new(stream)
 }
 
-/// The connection to the proxy itself.
-async fn dial_proxy(proxy: &Proxy, tls: Option<Arc<ClientConfig>>) -> io::Result<Box<dyn Stream>> {
-    let tcp = TcpStream::connect(proxy.address()).await?;
-    if proxy.kind != Kind::Https {
-        return Ok(plain(tcp));
-    }
-    let name = ServerName::try_from(proxy.host().to_owned()).map_err(io::Error::other)?;
-    let stream = TlsConnector::from(settings(tls)?)
-        .connect(name, tcp)
-        .await?;
-    Ok(Box::new(stream))
-}
-
-/// [`dial_proxy`] for `hyper-util`'s tunnel and SOCKS handshakes, which dial through a service.
-#[derive(Clone)]
-struct ProxyDial {
-    proxy: Proxy,
-    tls: Option<Arc<ClientConfig>>,
-}
-
-/// A `tower` service that is always ready and dials afresh on each call.
-macro_rules! dial_service {
-    ($dialer:ty, $io:ty, |$this:ident| $dial:expr) => {
-        impl Service<Uri> for $dialer {
-            type Response = TokioIo<$io>;
-            type Error = io::Error;
-            type Future = Pin<Box<dyn Future<Output = io::Result<TokioIo<$io>>> + Send>>;
-
-            fn poll_ready(&mut self, _: &mut Context<'_>) -> Poll<io::Result<()>> {
-                Poll::Ready(Ok(()))
-            }
-
-            fn call(&mut self, _: Uri) -> Self::Future {
-                let $this = self.clone();
-                Box::pin(async move { $dial.await.map(TokioIo::new) })
-            }
-        }
-    };
-}
-
-dial_service!(ProxyDial, Box<dyn Stream>, |this| dial_proxy(
-    &this.proxy,
-    this.tls
-));
-dial_service!(Connector, Io, |this| this.open());
-
-async fn through<S>(mut handshake: S, scheme: &str, authority: &str) -> io::Result<Box<dyn Stream>>
-where
-    S: Service<Uri, Response = TokioIo<Box<dyn Stream>>>,
-    S::Error: std::error::Error + Send + Sync + 'static,
-{
-    let target = Uri::try_from(format!("{scheme}://{authority}/")).map_err(io::Error::other)?;
-    std::future::poll_fn(|cx| handshake.poll_ready(cx))
-        .await
-        .map_err(io::Error::other)?;
-    let stream = handshake.call(target).await.map_err(io::Error::other)?;
-    Ok(stream.into_inner())
-}
-
-/// A `CONNECT` tunnel, for TLS through an HTTP or HTTPS proxy.
-async fn tunnel(
-    proxy: &Proxy,
-    tls: Option<Arc<ClientConfig>>,
-    authority: &str,
-) -> io::Result<Box<dyn Stream>> {
-    let mut tunnel = Tunnel::new(
-        proxy.uri.clone(),
-        ProxyDial {
-            proxy: proxy.clone(),
-            tls,
-        },
-    );
-    if let Some(auth) = &proxy.auth {
-        tunnel = tunnel.with_auth(auth.clone());
-    }
-    through(tunnel, "https", authority).await
-}
-
-async fn socks(proxy: &Proxy, scheme: &str, authority: &str) -> io::Result<Box<dyn Stream>> {
-    let mut socks = SocksV5::new(
-        proxy.uri.clone(),
-        ProxyDial {
-            proxy: proxy.clone(),
-            tls: None,
-        },
-    );
-    if let Some((user, pass)) = &proxy.login {
-        socks = socks.with_auth(user.clone(), pass.clone());
-    }
-    through(socks, scheme, authority).await
-}
+kira_proxy::dial_service!(Connector, Io, |this| this.open());

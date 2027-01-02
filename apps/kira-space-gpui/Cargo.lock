@@ -4912,6 +4912,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-proxy"
+version = "0.0.0"
+dependencies = [
+ "hyper",
+ "hyper-util",
+ "rustls",
+ "rustls-native-certs",
+ "rustls-pki-types",
+ "tokio",
+ "tokio-rustls",
+ "tower-service",
+]
+
+[[package]]
 name = "kira-query"
 version = "0.0.0"
 dependencies = [
@@ -5386,6 +5400,7 @@ dependencies = [
  "kira-files",
  "kira-messages",
  "kira-process",
+ "kira-proxy",
  "kira-runner-proto",
  "kira-service",
  "kira-svc-store",
@@ -5638,6 +5653,7 @@ dependencies = [
  "kira-messages",
  "kira-os",
  "kira-process",
+ "kira-proxy",
  "kira-runner-proto",
  "kira-service",
  "kira-svc-agents",

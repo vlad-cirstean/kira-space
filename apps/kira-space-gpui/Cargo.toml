@@ -24,6 +24,7 @@ kira-assembly = { path = "crates/kira-assembly" }
 kira-backend = { path = "crates/kira-backend" }
 kira-base = { path = "crates/kira-base" }
 kira-process = { path = "crates/kira-process" }
+kira-proxy = { path = "crates/kira-proxy" }
 kira-runner-proto = { path = "crates/kira-runner-proto" }
 kira-connect = { path = "crates/kira-connect" }
 kira-core = { path = "crates/kira-core" }
