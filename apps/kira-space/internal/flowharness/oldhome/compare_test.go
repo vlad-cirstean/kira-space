@@ -1,6 +1,7 @@
 package oldhome
 
 import (
+	"maps"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -55,7 +56,7 @@ func TestEveryStepHasAnEntry(t *testing.T) {
 
 func sample() *State {
 	return &State{
-		Versions: map[string]int{"kira.db": 155},
+		Versions: map[string]int{"kira.db": 156},
 		Files:    map[string]string{"config/a.yaml": "1"},
 		Tables: map[string]*Table{
 			"ade_tasks":    {DB: "kira.db", Rows: map[string]Row{"t1": {"id": "t1", "title": "Sample"}, "t2": {"id": "t2", "title": "Other"}}},
@@ -104,7 +105,11 @@ func TestCompare(t *testing.T) {
 
 func TestUpgradeMustReachTheNewestStep(t *testing.T) {
 	at := func(kira, review int) *State {
-		return &State{Versions: map[string]int{"kira.db": kira, "review.db": review}, Tables: map[string]*Table{}}
+		versions := map[string]int{"kira.db": kira, "review.db": review}
+		if kira >= dataStep {
+			versions["data.db"] = dataVersion
+		}
+		return &State{Versions: versions, Tables: map[string]*Table{}}
 	}
 	newest := Latest()
 	for name, c := range map[string]struct {
@@ -133,7 +138,7 @@ func home(t *testing.T, doc, null, number any) *State {
 		t.Fatal(err)
 	}
 	for _, q := range []string{
-		`CREATE TABLE schema_version (version INTEGER)`, `INSERT INTO schema_version VALUES (155)`,
+		`CREATE TABLE schema_version (version INTEGER)`, `INSERT INTO schema_version VALUES (156)`,
 		`CREATE TABLE notes (id TEXT PRIMARY KEY, doc, maybe, num)`,
 	} {
 		if _, err := db.Exec(q); err != nil {
@@ -177,5 +182,39 @@ func TestPrivate(t *testing.T) {
 		if Private("a", []byte(s), "vm") == nil {
 			t.Errorf("%q passes", s)
 		}
+	}
+}
+
+// A split table is whole only with the rows of both files, and no row may be in both.
+func TestReadJoinsSplitTables(t *testing.T) {
+	space := t.TempDir()
+	for file, rows := range map[string]string{"kira.db": `('a', 'k1'), ('b', 'twice')`, "data.db": `('c', 'k2'), ('b', 'twice')`} {
+		db, err := sqlitex.Open(filepath.Join(space, file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, q := range []string{
+			`CREATE TABLE secret_values (scope TEXT, name TEXT, PRIMARY KEY (scope, name))`,
+			`INSERT INTO secret_values VALUES ` + rows,
+			`CREATE TABLE notes (id TEXT PRIMARY KEY)`,
+		} {
+			if _, err := db.Exec(q); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := db.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s, err := Read(space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := slices.Sorted(maps.Keys(s.Tables["secret_values"].Rows))
+	if want := []string{"a|k1", "b|twice", "b|twice in data.db too", "c|k2"}; !slices.Equal(got, want) {
+		t.Errorf("rows %q, want %q", got, want)
+	}
+	if !slices.Equal(s.Doubled, []string{"notes"}) {
+		t.Errorf("doubled %q, want notes", s.Doubled)
 	}
 }

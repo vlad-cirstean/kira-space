@@ -21,6 +21,9 @@ import (
 // Databases are the files Read looks for; data.db appears once the block's rows have moved.
 var Databases = []string{"kira.db", "review.db", "data.db"}
 
+// splitTables hold rows of both sides, each row in one of kira.db and data.db.
+var splitTables = []string{"config_last_valid", "runner_grants", "secret_values"}
+
 // Row is one row's columns as text, "NULL" for a null. Text that reads like a null, a number or a
 // blob is quoted, so the type stays part of the value.
 type Row map[string]string
@@ -36,7 +39,7 @@ type State struct {
 	// Versions is schema_version per database file.
 	Versions map[string]int
 	Tables   map[string]*Table
-	// Doubled are tables found in more than one file.
+	// Doubled are tables found in more than one file, the split ones apart.
 	Doubled []string
 	// Files is the hash of each file below config/ and tasks/.
 	Files map[string]string
@@ -138,7 +141,8 @@ func (s *State) readDB(name, p string) (err error) {
 			s.Versions[name] = v
 			continue
 		}
-		if s.Tables[table] != nil {
+		held := s.Tables[table]
+		if held != nil && !slices.Contains(splitTables, table) {
 			s.Doubled = append(s.Doubled, table)
 			continue
 		}
@@ -146,9 +150,23 @@ func (s *State) readDB(name, p string) (err error) {
 		if err != nil {
 			return fmt.Errorf("%s: %w", table, err)
 		}
-		s.Tables[table] = &Table{DB: name, Rows: rows}
+		if held == nil {
+			s.Tables[table] = &Table{DB: name, Rows: rows}
+			continue
+		}
+		join(held.Rows, rows, name)
 	}
 	return nil
+}
+
+// join adds the rows of a split table's second file. A row in both shows as one more row.
+func join(into, rows map[string]Row, db string) {
+	for k, r := range rows {
+		if into[k] != nil {
+			k += " in " + db + " too"
+		}
+		into[k] = r
+	}
 }
 
 func readRows(db *sql.DB, table string, cols []column) (map[string]Row, error) {

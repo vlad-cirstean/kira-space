@@ -97,6 +97,12 @@ func reach(old, after *State) map[string]int {
 			to[db] = max(newest, from)
 		}
 	}
+	// An upgrade that passes the move makes data.db, and a data.db once there stays.
+	if v, ok := old.Versions["data.db"]; ok {
+		to["data.db"] = v
+	} else if old.Versions["kira.db"] < dataStep && after.Versions["kira.db"] >= dataStep {
+		to["data.db"] = dataVersion
+	}
 	return to
 }
 

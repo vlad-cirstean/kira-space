@@ -16,6 +16,12 @@ type Step struct {
 	Apply   func(*State)
 }
 
+// The step that moves the block's rows to data.db, and the version that file then has.
+const (
+	dataStep    = 156
+	dataVersion = 1
+)
+
 const heldTaskFile = "a held edit was dropped by the update: write the file again"
 
 // SQLSteps are the .sql steps, in order. All go at the next minor version.
@@ -118,6 +124,8 @@ var SQLSteps = []Step{
 	{ID: "155", DB: "kira.db", Version: 155, Apply: func(s *State) {
 		s.add("ade_task_events", Row{"sent_at": "NULL", "mail_ref": "NULL"})
 	}},
+	// Rows move between files and none changes: Read takes each table from the file that holds it.
+	{ID: "156", DB: "kira.db", Version: dataStep, Apply: func(*State) {}},
 	{ID: "9", DB: "review.db", Version: 9, Apply: applyReplies},
 }
 
@@ -242,13 +250,13 @@ func jsonField(doc, name string) string {
 	return v
 }
 
-// UnchangedSteps lists the .sql steps still to run on old that change none of its rows, index-only
-// steps apart: a home must hold a row for each.
+// UnchangedSteps lists the .sql steps still to run on old that change none of its rows, apart from
+// an index-only step and the move: a home must hold a row for each.
 func UnchangedSteps(old *State) []string {
 	_, changed := Expect(old, Latest())
 	var out []string
 	for _, step := range SQLSteps {
-		if n, ran := changed[step.ID]; ran && n == 0 && step.ID != "144" {
+		if n, ran := changed[step.ID]; ran && n == 0 && step.ID != "144" && step.Version != dataStep {
 			out = append(out, step.ID)
 		}
 	}
