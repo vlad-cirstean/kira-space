@@ -38,10 +38,11 @@ func TestParity(t *testing.T) {
 		bound[m.Name] = n
 	}
 	typed := map[string]int{}
-	services := reflect.ValueOf(api.New(nil)).Elem()
 	wired := reflect.TypeFor[appwire.Wired]()
-	for i := range services.NumField() {
-		field := services.Type().Field(i)
+	for _, field := range reflect.VisibleFields(reflect.TypeFor[api.Services]()) {
+		if field.Anonymous {
+			continue
+		}
 		of, ok := wired.FieldByName(field.Name)
 		if field.Name != testseam.Service && (!ok || of.Type.Elem().Name() != field.Type.Elem().Name()) {
 			t.Errorf("api.Services.%s is no field of the same service in appwire.Wired", field.Name)

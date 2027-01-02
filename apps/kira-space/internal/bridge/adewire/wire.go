@@ -733,11 +733,6 @@ type DbAuditResult struct {
 	Total   int            `json:"total"`
 }
 
-// DbAuditEvent is the payload of ChannelDbAudit: the task whose trail changed.
-type DbAuditEvent struct {
-	TaskID string `json:"taskId"`
-}
-
 type UpdateHandoverArgs struct {
 	ID string `json:"id"`
 	// Body '' deletes the row.

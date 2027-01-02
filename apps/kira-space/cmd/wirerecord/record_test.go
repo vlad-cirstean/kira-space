@@ -1,5 +1,6 @@
-// Package wirerecord records one value of every wire message by running the flow tests, whose
-// harness reports the bound calls, events and stream frames that cross the backend's pipes.
+// Package wirerecord records one value of every wire message of the Go block and its doors by
+// running the flow tests, whose harness reports the bound calls, events and stream frames that
+// cross the backend's pipes. The recorded values of the other services are fixed data.
 //
 //	KIRA_WIRE_RECORD=write go test -tags server ./apps/kira-space/cmd/wirerecord -run TestRecord
 //
@@ -18,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
+	goblock "github.com/kirathecat/kira-studio/apps/kira-space/internal/block"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/doorwire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reporoot"
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
@@ -31,7 +32,7 @@ const (
 	recordCmd    = "KIRA_WIRE_RECORD=write go test -tags server ./apps/kira-space/cmd/wirerecord -run TestRecord"
 )
 
-func boundServices() []boundmethods.Method { return boundmethods.Of((&appwire.Wired{}).Bound()) }
+func boundServices() []boundmethods.Method { return boundmethods.Of((&goblock.Block{}).Services()) }
 
 func TestRecord(t *testing.T) {
 	mode := os.Getenv("KIRA_WIRE_RECORD")

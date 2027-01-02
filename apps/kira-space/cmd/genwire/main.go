@@ -1,6 +1,6 @@
-// Command genwire writes the Rust wire types of the GPUI app from the Go types behind the bound
-// services, push channels, host calls, stream protocols and the Go block's doors, their schema hash
-// for Go, and the flow tests' copy of those types with typed services.
+// Command genwire writes the Rust wire types of the GPUI app from the Go types behind the Go
+// block's bound services, push channels, engine stream and doors, their schema hash for Go, and the
+// flow tests' copy of those types with typed services.
 //
 //	go run -tags server ./apps/kira-space/cmd/genwire [-check]
 package main
@@ -13,22 +13,22 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/channeltypes"
+	goblock "github.com/kirathecat/kira-studio/apps/kira-space/internal/block"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	doorin "github.com/kirathecat/kira-studio/apps/kira-space/internal/door/in"
 	doorout "github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
-	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
 
 const (
 	workspaceDir = "apps/kira-space-gpui"
 	generatedDir = workspaceDir + "/crates/kira-wire/src/generated"
-	registryFile = workspaceDir + "/crates/kira-wire/tests/registry/mod.rs"
+	registryFile = workspaceDir + "/crates/kira-wire/tests/registry/generated.rs"
 	hashFile     = "internal/wireschema/schema_gen.go"
 	contractFile = "apps/kira-space/cmd/genwire/testdata/contract-types.json"
 
@@ -40,7 +40,7 @@ var schemaFiles = []string{"packages/shared/protocol/wire.fbs", "packages/git-ip
 // moduleAlias names a package whose last path element another package also has.
 var moduleAlias = map[string]string{}
 
-// streamTypes are the JSON structs of the engine and git graph streams. Engine responses travel as
+// streamTypes are the JSON structs of the engine stream. Engine responses travel as
 // FlatBuffers. A struct the UI reads must say "toUi": only those are marked sent.
 var streamTypes = []streamType{
 	{spacePkg + "adapterhost.requestFrame", "toGo"},
@@ -51,22 +51,39 @@ var streamTypes = []streamType{
 	{spacePkg + "adapterhost.MutateRequestWire", "toGo"},
 	{spacePkg + "adapterhost.ExecuteRequestWire", "toGo"},
 	{spacePkg + "adapterhost.ObjectDownloadRequestWire", "toGo"},
-	{spacePkg + "graphplane.inFrame", "toGo"},
-	{spacePkg + "graphplane.outHeader", "toUi"},
-	{spacePkg + "gitrpc.GraphStreamParams", "toGo"},
-	{spacePkg + "gitrpc.graphChunk", "toUi"},
 }
 
 var loadPatterns = []string{
-	"./apps/kira-space/internal/appwire",
-	"./apps/kira-space/internal/bridge/channeltypes",
+	"./apps/kira-space/internal/block",
 	"./apps/kira-space/internal/door",
+	"./apps/kira-space/internal/door/in",
+	"./apps/kira-space/internal/door/out",
 	"./apps/kira-space/internal/adapterhost",
-	"./apps/kira-space/internal/graphplane",
-	"./apps/kira-space/internal/gitrpc",
-	"./internal/sidecar/hostcall",
 	"./apps/kira-space/internal/testseam",
 	"./apps/kira-space/cmd/genwire",
+	"./internal/mcpcall",
+}
+
+// plainTypes are the contract types of deleted services, which kira-wire keeps by hand: a whole
+// module when the list is nil.
+var plainTypes = map[string][]string{
+	"adewire": nil, "agentcfg": nil, "agentmcp": nil, "agentport": nil, "approvals": nil, "codeworkspace": nil,
+	"configsync": nil, "docker": nil, "filesearch": nil, "githost": nil, "gitrpc": nil, "gitsession": nil,
+	"llmprompts": nil, "mobileweb": nil, "openedfiles": nil, "oplog": nil, "porcelain": nil, "prompts": nil,
+	"repocfg": nil, "scriptruns": nil, "scripts": nil, "terminal": nil,
+	"bridge": {"AdeTaskFileDir", "AdeTaskFileStatus", "AdeTaskLaunchers", "AppInfo", "TabCaps", "TabsMoveArgs", "TabsMoveResult"},
+}
+
+var exprName = regexp.MustCompile(`(\w+)\.(\w+)`)
+
+// knownExprs drops the expressions that name a plain type.
+func knownExprs(exprs []string) []string {
+	return slices.DeleteFunc(exprs, func(expr string) bool {
+		return slices.ContainsFunc(exprName.FindAllStringSubmatch(expr, -1), func(m []string) bool {
+			names, plain := plainTypes[m[1]]
+			return plain && (names == nil || slices.Contains(names, m[2]))
+		})
+	})
 }
 
 func appInput(root string) (input, error) {
@@ -75,16 +92,15 @@ func appInput(root string) (input, error) {
 		return input{}, err
 	}
 	return input{
-		services:    (&appwire.Wired{}).Bound(),
-		channels:    channeltypes.Rows,
-		hostCalls:   hostcall.Methods,
-		hostReports: []any{hostcall.WindowState{}, hostcall.CloseAnswer{}, hostcall.OsEvent{}},
+		// The methods are named by type, so a zero block serves.
+		services:    (&goblock.Block{}).Services(),
+		channels:    bridge.BlockChannels,
 		doorOut:     doorout.Rows(),
 		doorIn:      doorin.Rows(),
 		streams:     streamTypes,
 		testCalls:   testseam.Calls,
 		testAsks:    testseam.HostCalls,
-		exprs:       exprs,
+		exprs:       knownExprs(exprs),
 		patterns:    loadPatterns,
 		alias:       moduleAlias,
 		shapes:      shapes,

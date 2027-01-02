@@ -1,6 +1,7 @@
 package bridge
 
 import (
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/appevent"
 )
@@ -74,4 +75,33 @@ func AttachDb(out appevent.Emitter, s DbSources) (detach func()) {
 		unsubInvalidated()
 		unsubList()
 	}
+}
+
+// ChannelRow is one push channel of the block. Payload is a zero value of the emitted type.
+type ChannelRow struct {
+	Name    string
+	Payload any
+}
+
+// DbAuditEvent is the payload of door.ChannelDbAudit: the task whose trail changed.
+type DbAuditEvent struct {
+	TaskID string `json:"taskId"`
+}
+
+// BlockChannels are the channels of door/out.Channels with their payload types.
+var BlockChannels = []ChannelRow{
+	{ChannelConnectionState, model.ConnectionState{}},
+	{ChannelMetadataInvalidated, ""},
+	{ChannelConnectionsChanged, []model.ConnectionSummary(nil)},
+	{ChannelConnectionConfigChanged, ConnectionConfigChangedEvent{}},
+	{ChannelConnectionFiltersChanged, ConnectionFiltersChangedEvent{}},
+	{ChannelSchemaChanged, model.ConnectionDDL{}},
+	{ChannelGrpcCall, GrpcCallEvent{}},
+	{ChannelMaskRulesChanged, MaskRulesChangedEvent{}},
+	{ChannelApiDataChanged, ApiDataChanged{}},
+	{ChannelEnvironmentsChanged, ApiDataChanged{}},
+	{ChannelSavedQueriesChanged, SavedQueriesChangedEvent{}},
+	{ChannelFilterHistoryChanged, FilterHistoryChangedEvent{}},
+	{ChannelKeptChanged, KeptChanged{}},
+	{door.ChannelDbAudit, DbAuditEvent{}},
 }

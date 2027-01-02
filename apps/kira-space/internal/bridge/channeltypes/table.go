@@ -37,7 +37,17 @@ func git(event string, payload any) Row {
 }
 
 // Rows lists every channel once.
-var Rows = []Row{
+var Rows = append(blockRows(), coreRows...)
+
+func blockRows() []Row {
+	rows := make([]Row, len(bridge.BlockChannels))
+	for i, r := range bridge.BlockChannels {
+		rows[i] = Row(r)
+	}
+	return rows
+}
+
+var coreRows = []Row{
 	{appevent.ChannelFlushBeforeClose, nil},
 	{appevent.ChannelWindowFlushBeforeClose, nil},
 	{appevent.ChannelWindowCloseHeld, nil},
@@ -104,22 +114,9 @@ var Rows = []Row{
 	{bridge.ChannelConfigSyncChanged, configsync.Status{}},
 	{bridge.ChannelCaptureItem, bridge.CaptureItem{}},
 	{bridge.ChannelCaptureStatus, shell.HotkeyState{}},
-	{bridge.ChannelKeptChanged, bridge.KeptChanged{}},
 	{openedfiles.ChannelArrived, nil},
 	{proof.ChannelChanged, proof.Changed{}},
 
-	{bridge.ChannelConnectionState, model.ConnectionState{}},
-	{bridge.ChannelMetadataInvalidated, ""},
-	{bridge.ChannelConnectionsChanged, []model.ConnectionSummary(nil)},
-	{bridge.ChannelConnectionConfigChanged, bridge.ConnectionConfigChangedEvent{}},
-	{bridge.ChannelConnectionFiltersChanged, bridge.ConnectionFiltersChangedEvent{}},
-	{bridge.ChannelSchemaChanged, model.ConnectionDDL{}},
-	{bridge.ChannelGrpcCall, bridge.GrpcCallEvent{}},
-	{bridge.ChannelMaskRulesChanged, bridge.MaskRulesChangedEvent{}},
-	{bridge.ChannelApiDataChanged, bridge.ApiDataChanged{}},
-	{bridge.ChannelEnvironmentsChanged, bridge.ApiDataChanged{}},
-	{bridge.ChannelSavedQueriesChanged, bridge.SavedQueriesChangedEvent{}},
-	{bridge.ChannelFilterHistoryChanged, bridge.FilterHistoryChangedEvent{}},
 	{bridge.ChannelEngineState, nil},
 
 	{adewire.ChannelBoard, adewire.BoardChangedEvent{}},
@@ -131,7 +128,6 @@ var Rows = []Row{
 	{adewire.ChannelFilesOpen, adewire.FileOpen{}},
 	{adewire.ChannelReviewAgent, nil},
 	{adewire.ChannelReview, adewire.ReviewEvent{}},
-	{adewire.ChannelDbAudit, adewire.DbAuditEvent{}},
 
 	{docker.ChannelChanged, docker.ChangedEvent{}},
 	{docker.ChannelStatus, docker.Status{}},

@@ -17,12 +17,12 @@ use crate::service::{ApprovalsService, Owner};
 
 /// The approval kinds the data program raises and answers.
 pub const BLOCK_KINDS: [&str; 6] = [
-    "db.query",
-    "db.response",
-    "db.exemption",
-    "script.run",
-    "exec.run",
-    "exec.response",
+    door::APPROVAL_DB_QUERY,
+    door::APPROVAL_DB_RESPONSE,
+    door::APPROVAL_DB_EXEMPTION,
+    door::APPROVAL_SCRIPT_RUN,
+    door::APPROVAL_EXEC_RUN,
+    door::APPROVAL_EXEC_RESPONSE,
 ];
 
 /// The prompts it opens.
@@ -174,23 +174,5 @@ impl ApprovalsService {
             .block_prompts
             .remove(&(kind.0.clone(), prompt.r#ref.clone()));
         self.router.close(&kind, &prompt.r#ref);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::BLOCK_KINDS;
-
-    /// The program's own constants, which the door generator does not write out.
-    const GO: &str = include_str!("../../../../kira-space/internal/door/shared.go");
-
-    #[test]
-    fn the_kinds_are_the_programs() {
-        let theirs: Vec<&str> = GO
-            .lines()
-            .filter(|line| line.trim_start().starts_with("Approval"))
-            .filter_map(|line| line.split('"').nth(1))
-            .collect();
-        assert_eq!(theirs, BLOCK_KINDS);
     }
 }

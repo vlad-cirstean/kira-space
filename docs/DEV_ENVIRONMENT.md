@@ -332,7 +332,8 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 ## Recorded wire values (P963)
 
 - `apps/kira-space-gpui/crates/kira-wire/testdata/recorded/*.json` holds one value per method, channel, host call and
-  stream message, per direction. `kira-wire/tests/contract.rs` fails on a missing or stale one.
+  stream message, per direction. `kira-wire/tests/contract.rs` fails on a missing or stale one. `wirerecord` writes
+  the Go block's and the doors' only; the other values are fixed data, edited by hand.
 - Re-record: `KIRA_WIRE_RECORD=write go test -tags server ./apps/kira-space/cmd/wirerecord -run TestRecord`. It runs the
   flow suites: 6 to 12 minutes. Container flows need a running Docker daemon.
 - One method or a few: add `KIRA_WIRE_METHODS=Service.Method,…` (door calls too; `Door` is every door). `KIRA_WIRE_RAW=<dir>` keeps the reported values and

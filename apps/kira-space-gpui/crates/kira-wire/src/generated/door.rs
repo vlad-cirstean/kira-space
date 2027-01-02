@@ -881,3 +881,19 @@ pub struct Process {
     pub pid: i64,
     pub alive: bool,
 }
+
+pub const APPROVAL_DB_EXEMPTION: &str = "db.exemption";
+pub const APPROVAL_DB_QUERY: &str = "db.query";
+pub const APPROVAL_DB_RESPONSE: &str = "db.response";
+pub const APPROVAL_EXEC_RESPONSE: &str = "exec.response";
+pub const APPROVAL_EXEC_RUN: &str = "exec.run";
+pub const APPROVAL_SCRIPT_RUN: &str = "script.run";
+pub const DEFAULT_EXPENSIVE_QUERY_ROWS: u64 = 100000;
+pub const GIT_OP_CLONE: &str = "clone";
+pub const GIT_OP_FETCH: &str = "fetch";
+pub const GIT_OP_PULL: &str = "pull";
+pub const GIT_OP_PUSH: &str = "push";
+pub const GIT_OP_PUSH_DELETE: &str = "push.rm";
+pub const GIT_OP_READ: &str = "read";
+pub const SESSION_SERVER_NAME: &str = "kira-studio-session";
+pub const ANSWER_WAIT: std::time::Duration = std::time::Duration::from_secs(600);

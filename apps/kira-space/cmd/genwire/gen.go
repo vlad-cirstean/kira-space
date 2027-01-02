@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"go/constant"
 	"go/types"
@@ -18,8 +19,8 @@ import (
 
 	"golang.org/x/tools/go/packages"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/channeltypes"
+	goblock "github.com/kirathecat/kira-studio/apps/kira-space/internal/block"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
@@ -31,15 +32,15 @@ const (
 	// doorsFile holds the recorded values of every door.
 	doorsFile = "doors.json"
 	ipcerrPkg = "github.com/kirathecat/kira-studio/internal/ipcerr"
+	// doorPkg and mcpcallPkg hold the values both sides name.
+	doorPkg    = "github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
+	mcpcallPkg = "github.com/kirathecat/kira-studio/internal/mcpcall"
 )
 
 // input is what the generated types cover.
 type input struct {
 	services []any
-	channels []channeltypes.Row
-	// hostCalls are the calls to the shell, hostReports the other host-lane values.
-	hostCalls   []hostcall.Method
-	hostReports []any
+	channels []bridge.ChannelRow
 	// doorOut are the Go block's calls and notices to the core, doorIn the core's calls into it.
 	doorOut, doorIn []door.Row
 	// streams names the JSON structs of the two stream protocols.
@@ -102,9 +103,6 @@ func generate(in input) (*output, error) {
 	if err := g.services(in.services); err != nil {
 		return nil, err
 	}
-	if err := g.hostCalls(in.hostCalls, in.hostReports); err != nil {
-		return nil, err
-	}
 	// Go is the block: it writes what it asks and what it answers.
 	if err := g.doors("door_out", in.doorOut, func(c methodConst) *rtype { return c.args[0] }); err != nil {
 		return nil, err
@@ -147,13 +145,34 @@ func generate(in input) (*output, error) {
 	if err != nil {
 		return nil, err
 	}
-	fields, err := serviceFields(reflect.TypeFor[appwire.Wired](), in.services)
+	testRoots, err := testRoots(u, in)
+	if err != nil {
+		return nil, err
+	}
+	fields, err := serviceFields(reflect.TypeFor[goblock.Block](), in.services)
 	if err != nil {
 		return nil, err
 	}
 	rows := g.recordedRows()
 	out.goFiles = func(hash string) (map[string]string, error) {
-		return goFiles(u, goInput{services: in.services, fields: fields, roots: roots, recorded: rows, wire: in}, hash)
+		return goFiles(u, goInput{
+			services: in.services, fields: fields, roots: roots, testRoots: testRoots, recorded: rows, wire: in,
+		}, hash)
+	}
+	return out, nil
+}
+
+// testRoots are the types of the test calls, which only the Go copy covers.
+func testRoots(u *universe, in input) ([]types.Type, error) {
+	var out []types.Type
+	for _, m := range slices.Concat(in.testCalls, in.testAsks) {
+		for _, v := range []any{m.Args, m.Result} {
+			t, err := u.fromReflect(reflect.TypeOf(v))
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, t)
+		}
 	}
 	return out, nil
 }
@@ -161,10 +180,7 @@ func generate(in input) (*output, error) {
 // goRoots are the wire types beside the bound methods' own.
 func goRoots(u *universe, in input) ([]types.Type, error) {
 	var out []types.Type
-	values := append([]any{}, in.hostReports...)
-	for _, m := range slices.Concat(in.hostCalls, in.testCalls, in.testAsks) {
-		values = append(values, m.Args, m.Result)
-	}
+	var values []any
 	for _, r := range in.channels {
 		if r.Payload != nil {
 			values = append(values, r.Payload)
@@ -207,26 +223,20 @@ type generator struct {
 	methods map[string][]methodConst
 	events  []methodConst
 	bound   []methodConst
-	// hosts, reports and streams are kept for the registry's recorded values.
-	hosts []methodConst
+	// streams are kept for the registry's recorded values.
 	// doorRows are the doors' methods, and doorSent the door values Go writes.
 	doorRows []methodConst
 	doorSent []*rtype
-	reports  []message
 	streams  []message
 }
 
-// markSent marks what Go writes: results, payloads, host call arguments and stream messages to
-// the UI.
+// markSent marks what Go writes: results, payloads, door values and stream messages to the UI.
 func (g *generator) markSent() {
 	for _, c := range g.bound {
 		markSent(c.result)
 	}
 	for _, c := range g.events {
 		markSent(c.result)
-	}
-	for _, c := range g.hosts {
-		markSent(c.args[0])
 	}
 	for _, t := range g.doorSent {
 		markSent(t)
@@ -241,7 +251,7 @@ func (g *generator) markSent() {
 // streamType is a stream struct as "package/path.Name" and who reads it.
 type streamType struct{ name, dir string }
 
-// message is one host report or stream struct, sent in one direction.
+// message is one stream struct, sent in one direction.
 type message struct {
 	name, dir string
 	typ       *rtype
@@ -315,26 +325,6 @@ func serviceInstance(services []any, name string) any {
 	return nil
 }
 
-func (g *generator) hostCalls(calls []hostcall.Method, reports []any) error {
-	const mod = "hostcall"
-	for _, v := range reports {
-		t := reflect.TypeOf(v)
-		r, err := g.rust(t, mod+" report")
-		if err != nil {
-			return err
-		}
-		g.reports = append(g.reports, message{name: shortName(t.PkgPath() + "." + t.Name()), dir: "toGo", typ: r})
-	}
-	for _, m := range calls {
-		c, err := g.call(mod, m.Name, reflect.TypeOf(m.Args), reflect.TypeOf(m.Result))
-		if err != nil {
-			return err
-		}
-		g.hosts = append(g.hosts, c)
-	}
-	return nil
-}
-
 // doors writes one door's methods; sent picks the value of a method that Go writes.
 func (g *generator) doors(mod string, rows []door.Row, sent func(methodConst) *rtype) error {
 	for _, r := range rows {
@@ -365,7 +355,7 @@ func (g *generator) call(mod, name string, args, result reflect.Type) (methodCon
 	return c, nil
 }
 
-func (g *generator) channels(rows []channeltypes.Row) error {
+func (g *generator) channels(rows []bridge.ChannelRow) error {
 	for _, r := range rows {
 		c := methodConst{name: screaming(strings.TrimPrefix(r.Name, "kira:")), wire: r.Name}
 		if r.Payload != nil {
@@ -428,6 +418,15 @@ func (g *generator) render(exprs map[string]*rtype) (*output, error) {
 	if pkg := g.u.pkgs[ipcerrPkg]; pkg != nil {
 		errorCodes(mod("codes"), pkg)
 	}
+	if pkg := g.u.pkgs[doorPkg]; pkg != nil {
+		wait := g.u.pkgs[mcpcallPkg]
+		if wait == nil {
+			return nil, fmt.Errorf("package %s is not loaded", mcpcallPkg)
+		}
+		if err := sharedConstants(mod("door"), pkg, wait); err != nil {
+			return nil, err
+		}
+	}
 	out := &output{modules: map[string]string{}}
 	for name, m := range mods {
 		out.modules[name] = m.source()
@@ -460,6 +459,39 @@ func errorCodes(m *module, pkg *types.Package) {
 		value := constant.StringVal(c.Val())
 		fmt.Fprintf(&m.body, "pub const %s: &str = %q;\n", strings.TrimPrefix(value, "E_"), value)
 	}
+}
+
+// sharedConstants writes the untyped exported constants of door, channel names apart since the
+// channels module has them, and how long an agent's call waits for the user.
+func sharedConstants(m *module, door, mcpcall *types.Package) error {
+	m.body.WriteByte('\n')
+	// Names are sorted, so the output is stable.
+	for _, name := range door.Scope().Names() {
+		c, ok := door.Scope().Lookup(name).(*types.Const)
+		if !ok || !c.Exported() || strings.HasPrefix(name, "Channel") {
+			continue
+		}
+		t, ok := c.Type().(*types.Basic)
+		if !ok {
+			continue
+		}
+		switch {
+		case t.Info()&types.IsString != 0:
+			fmt.Fprintf(&m.body, "pub const %s: &str = %q;\n", screaming(name), constant.StringVal(c.Val()))
+		case t.Info()&types.IsInteger != 0:
+			fmt.Fprintf(&m.body, "pub const %s: u64 = %s;\n", screaming(name), c.Val().ExactString())
+		default:
+			return fmt.Errorf("door.%s: no Rust constant for %s", name, t)
+		}
+	}
+	answer, ok := mcpcall.Scope().Lookup("AnswerWait").(*types.Const)
+	if !ok {
+		return errors.New("mcpcall.AnswerWait is gone")
+	}
+	wait, _ := constant.Int64Val(answer.Val())
+	fmt.Fprintf(&m.body, "pub const ANSWER_WAIT: std::time::Duration = std::time::Duration::from_secs(%d);\n",
+		wait/int64(time.Second))
+	return nil
 }
 
 // registry lists a strict decoder for every method, channel and contract type.
@@ -540,17 +572,6 @@ func (g *generator) recordedRows() []recordedRow {
 		if carries(c.result) {
 			row("events.json", c.wire, "payload", c.result)
 		}
-	}
-	for _, c := range g.hosts {
-		if carries(c.args[0]) {
-			row("host.json", c.wire, "args", c.args[0])
-		}
-		if carries(c.result) {
-			row("host.json", c.wire, "result", c.result)
-		}
-	}
-	for _, r := range g.reports {
-		row("host.json", r.name, r.dir, r.typ)
 	}
 	for _, c := range g.doorRows {
 		// A method without a result is a notice: its argument is the payload of its channel.

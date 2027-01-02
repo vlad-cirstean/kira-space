@@ -6,12 +6,15 @@ import (
 	"go/format"
 	"go/types"
 	"maps"
+	"path"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
+	"github.com/kirathecat/kira-studio/apps/kira-space/tools/coremap/areas"
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
@@ -41,45 +44,34 @@ var goHand = map[string]bool{
 	spacePkg + "storage/model.RowValues":     true,
 }
 
-// goReplaced are types with no copy: a marker the graph plane replaces with the FlatBuffers blob.
-var goReplaced = map[string]string{spacePkg + "gitrpc.commitsBlob": rawMessage}
+// testseamPath is the package whose types the test calls add to the copy.
+const testseamPath = spacePkg + "testseam"
 
-// goExtraTypes are named types no bound method, channel or stream reaches but a test or the fake
-// agent reads: payloads that travel as raw JSON, and the types of constants tests compare with.
+// goExtraTypes are named types no bound method, channel or stream reaches but a test reads:
+// payloads that travel as raw JSON, and the types of constants tests compare with.
 var goExtraTypes = []string{
 	spacePkg + "adapters.ErrorCode",
 	spacePkg + "adapters.TxState",
-	spacePkg + "agentnotify.Kind",
 	spacePkg + "dbmcp.Scope",
 	spacePkg + "environments.Binding",
 	spacePkg + "execcmd.Shape",
 	spacePkg + "execcmd.View",
 	spacePkg + "httpclient.ErrorCode",
-	spacePkg + "livework.Item",
 	repoModule + "internal/ipcerr.Code",
-	repoModule + "internal/llmprompts.App",
 	repoModule + "internal/secrets.Scope",
-	repoModule + "internal/agentmcp.CreateTaskArgs",
-	repoModule + "internal/agentmcp.CreateTaskRepo",
-	repoModule + "internal/agentmcp.CreateTaskResult",
-	repoModule + "internal/agentmcp.FinishStepArgs",
-	repoModule + "internal/agentmcp.Item",
-	repoModule + "internal/agentmcp.LaunchAgentArgs",
-	repoModule + "internal/agentmcp.LaunchAgentResult",
-	repoModule + "internal/agentmcp.PrepareResult",
-	repoModule + "internal/agentmcp.SpaceCall",
-	repoModule + "internal/agentmcp.StepEntry",
 }
 
 // goPackages have no wire type of their own, but tests use their channel names or aliases. Such a
 // package, like every copied one, gets all its exported constants and aliases of copied types.
-var goPackages = []string{repoModule + "internal/appevent", repoModule + "internal/shell"}
+var goPackages = []string{repoModule + "internal/appevent"}
 
 type goInput struct {
 	services []any
-	// fields names each service after its field of appwire.Wired.
+	// fields names each service after its field of block.Block.
 	fields map[string]string
 	roots  []types.Type
+	// testRoots reach the test seam's types; what they name beside those is not copied.
+	testRoots []types.Type
 	// recorded are the rows the recorded values cover; wire names their types.
 	recorded []recordedRow
 	wire     input
@@ -97,10 +89,15 @@ type goGen struct {
 	u    *universe
 	pkgs map[string]*goPackage // by package path
 	seen map[types.Type]bool
+	// testOnly is set while the test seam is walked.
+	testOnly bool
+	// areas tells which files of a mixed folder are the block's.
+	areas *areas.Map
+	root  string
 }
 
-func newGoGen(u *universe) *goGen {
-	return &goGen{u: u, pkgs: map[string]*goPackage{}, seen: map[types.Type]bool{}}
+func newGoGen(u *universe, root string) *goGen {
+	return &goGen{u: u, pkgs: map[string]*goPackage{}, seen: map[types.Type]bool{}, areas: areas.New(), root: root}
 }
 
 func inModule(pkg *types.Package) bool { return strings.HasPrefix(pkg.Path(), repoModule) }
@@ -189,10 +186,11 @@ func (g *goGen) visitNamed(n *types.Named, path string) error {
 		}
 		return nil
 	}
-	key := obj.Pkg().Path() + "." + obj.Name()
-	if _, ok := goReplaced[key]; ok {
+	// A test call names other types by their copy, made here or kept by hand.
+	if g.testOnly && obj.Pkg().Path() != testseamPath {
 		return nil
 	}
+	key := obj.Pkg().Path() + "." + obj.Name()
 	if n.TypeArgs().Len() > 0 {
 		return fmt.Errorf("%s: generic type %s has no Go copy", path, n)
 	}
@@ -212,8 +210,8 @@ func (g *goGen) visitNamed(n *types.Named, path string) error {
 	return g.visit(n.Underlying(), key)
 }
 
-// collect walks the roots and the extra types.
-func (g *goGen) collect(roots []types.Type) error {
+// collect walks the roots, the extra types and then the test seam's.
+func (g *goGen) collect(roots, testRoots []types.Type) error {
 	for _, t := range roots {
 		if err := g.visit(t, "wire"); err != nil {
 			return err
@@ -236,10 +234,26 @@ func (g *goGen) collect(roots []types.Type) error {
 		}
 		g.pack(pkg)
 	}
+	g.testOnly = true
+	for _, t := range testRoots {
+		if err := g.visit(t, "test"); err != nil {
+			return err
+		}
+	}
 	for _, p := range g.pkgs {
 		g.fill(p)
 	}
 	return nil
+}
+
+// keeps is false for a declaration in a core file of a mixed folder, which the copy keeps by hand.
+func (g *goGen) keeps(o types.Object) bool {
+	rel, err := filepath.Rel(g.root, g.u.fset.Position(o.Pos()).Filename)
+	if err != nil {
+		return true
+	}
+	rel = filepath.ToSlash(rel)
+	return !areas.Mixed(path.Dir(rel)) || areas.Shared[rel] != "" || areas.IsBlock(g.areas.File(rel))
 }
 
 // fill adds p's exported constants of an untyped, built-in or copied type, and its aliases of
@@ -247,6 +261,9 @@ func (g *goGen) collect(roots []types.Type) error {
 func (g *goGen) fill(p *goPackage) {
 	scope := p.pkg.Scope()
 	for _, name := range scope.Names() {
+		if !g.keeps(scope.Lookup(name)) {
+			continue
+		}
 		switch o := scope.Lookup(name).(type) {
 		case *types.Const:
 			if n, ok := o.Type().(*types.Named); o.Exported() && (!ok || g.seen[n]) {
@@ -322,10 +339,6 @@ func (f *goFile) named(n *types.Named) string {
 	}
 	if !inModule(obj.Pkg()) {
 		return f.use(obj.Pkg().Path(), obj.Pkg().Name()) + obj.Name()
-	}
-	if r, ok := goReplaced[obj.Pkg().Path()+"."+obj.Name()]; ok {
-		f.use("encoding/json", "json")
-		return r
 	}
 	p := f.g.pack(obj.Pkg())
 	if obj.Pkg().Path() == f.self {
@@ -438,23 +451,13 @@ func (g *goGen) apiFile(in goInput, hash string) (string, error) {
 	body.WriteString("// SchemaHash is the schema these types were written from.\n")
 	fmt.Fprintf(&body, "const SchemaHash = %q\n\n", hash)
 	f.use("context", "context")
-	body.WriteString("// Caller sends one bound call and decodes its result into result, unless that is nil.\n")
-	body.WriteString("type Caller interface {\nCall(ctx context.Context, method string, args []any, result any) error\n")
-	body.WriteString("// Broke ends the test for a failed call whose method has no error to report it.\nBroke(err error)\n}\n\n")
-	body.WriteString("// Services has the backend's bound services, named as the fields of appwire.Wired.\n")
-	body.WriteString("type Services struct {\n")
+	body.WriteString("// BlockServices are the Go block's bound services.\ntype BlockServices struct {\n")
 	for _, s := range services {
 		fmt.Fprintf(&body, "%s *%s\n", in.fields[s], s)
 	}
-	if len(in.wire.testCalls) > 0 {
-		body.WriteString("// Test is the service only a test build binds.\nTest *Test\n")
-	}
-	body.WriteString("}\n\n// New returns the services of one connection.\nfunc New(c Caller) *Services {\nreturn &Services{\n")
+	body.WriteString("}\n\nfunc newBlockServices(c Caller) BlockServices {\nreturn BlockServices{\n")
 	for _, s := range services {
 		fmt.Fprintf(&body, "%s: &%s{c: c},\n", in.fields[s], s)
-	}
-	if len(in.wire.testCalls) > 0 {
-		body.WriteString("Test: &Test{c: c},\n")
 	}
 	body.WriteString("}\n}\n\n")
 	for _, s := range services {
@@ -471,23 +474,17 @@ func (g *goGen) apiFile(in goInput, hash string) (string, error) {
 	if err := g.testMethods(f, &body, in.wire.testCalls); err != nil {
 		return "", err
 	}
-	if err := g.eventCheck(f, &body, in); err != nil {
+	if err := g.eventTable(f, &body, in); err != nil {
 		return "", err
 	}
 	return f.source("api", "// Package api calls the backend's bound services over the wire.\n", body.String())
 }
 
-// eventCheck writes CheckEvent from the channel table.
-func (g *goGen) eventCheck(f *goFile, body *strings.Builder, in goInput) error {
-	f.use("fmt", "fmt")
-	f.use(repoModule+"internal/jsonx", "jsonx")
-	body.WriteString("// eventPayloads has a new value of each channel's payload type; nil: the channel carries none.\n")
-	body.WriteString("var eventPayloads = map[string]func() any{\n")
+// eventTable writes the payload types of the block's channels.
+func (g *goGen) eventTable(f *goFile, body *strings.Builder, in goInput) error {
+	body.WriteString("// blockEvents has a new value of each block channel's payload type.\n")
+	body.WriteString("var blockEvents = map[string]func() any{\n")
 	for _, r := range in.wire.channels {
-		if r.Payload == nil {
-			fmt.Fprintf(body, "%q: nil,\n", r.Name)
-			continue
-		}
 		t, err := g.u.fromReflect(reflect.TypeOf(r.Payload))
 		if err != nil {
 			return err
@@ -495,13 +492,6 @@ func (g *goGen) eventCheck(f *goFile, body *strings.Builder, in goInput) error {
 		fmt.Fprintf(body, "%q: func() any { return new(%s) },\n", r.Name, f.expr(t))
 	}
 	body.WriteString("}\n\n")
-	body.WriteString("// CheckEvent reports a payload that is not of its channel's type, and a channel that has no row.\n")
-	body.WriteString("func CheckEvent(channel string, payload []byte) error {\n")
-	body.WriteString("value, known := eventPayloads[channel]\n")
-	body.WriteString("switch {\ncase !known:\nreturn fmt.Errorf(\"channel %q has no row\", channel)\n")
-	body.WriteString("case value == nil:\nif len(payload) > 0 && string(payload) != \"null\" {\n")
-	body.WriteString("return fmt.Errorf(\"channel %q carries no payload, got %d bytes\", channel, len(payload))\n}\n")
-	body.WriteString("return nil\n}\nreturn jsonx.Strict(payload, value())\n}\n\n")
 	return nil
 }
 
@@ -550,10 +540,6 @@ func (g *goGen) testMethods(f *goFile, body *strings.Builder, calls []hostcall.M
 	return nil
 }
 
-// addedError names the bound methods without an error whose typed client returns one, because a
-// test calls them while the backend may be gone.
-var addedError = map[string]bool{"DockerService.Status": true}
-
 // method writes m with the signature the bound method has.
 func (g *goGen) method(f *goFile, body *strings.Builder, in goInput, m boundmethods.Method) error {
 	sig, err := g.signature(in.services, m)
@@ -590,7 +576,6 @@ func (g *goGen) method(f *goFile, body *strings.Builder, in goInput, m boundmeth
 	if n > 1 {
 		return fmt.Errorf("%s: %d results are not supported", m.FullName(), n)
 	}
-	hasErr = hasErr || addedError[m.FullName()]
 	call := fmt.Sprintf("s.c.Call(%s, %q, %s, ", ctx, m.FullName(), argList)
 	head := fmt.Sprintf("func (s *%s) %s(%s)", m.Service, m.Name, strings.Join(params, ", "))
 	switch {
@@ -688,22 +673,8 @@ func (g *goGen) recordedTypes(in goInput) (map[string][]types.Type, error) {
 			}
 		}
 	}
-	for _, m := range in.wire.hostCalls {
-		if err := add(m.Name, "args", m.Args); err != nil {
-			return nil, err
-		}
-		if err := add(m.Name, "result", m.Result); err != nil {
-			return nil, err
-		}
-	}
 	if err := addDoorTypes(add, slices.Concat(in.wire.doorOut, in.wire.doorIn)); err != nil {
 		return nil, err
-	}
-	for _, v := range in.wire.hostReports {
-		t := reflect.TypeOf(v)
-		if err := add(shortName(t.PkgPath()+"."+t.Name()), "toGo", v); err != nil {
-			return nil, err
-		}
 	}
 	for _, s := range in.wire.streams {
 		cut := strings.LastIndexByte(s.name, '.')
@@ -744,9 +715,9 @@ func (g *goGen) rowsFile(in goInput) (string, error) {
 	}
 	f := g.file("")
 	var body strings.Builder
-	body.WriteString("// recordedRows are the recorded file, name and direction of every message that carries data, and a\n")
-	body.WriteString("// new value of each of its Go types; a bound method's arguments are one array.\n")
-	body.WriteString("var recordedRows = []struct {\nfile, name, dir string\ntuple bool\nvalues []any\n}{\n")
+	body.WriteString("// blockRows are the recorded rows of the block and the doors, each with a new value of its Go\n")
+	body.WriteString("// types; a bound method's arguments are one array.\n")
+	body.WriteString("var blockRows = []recordedRow{\n")
 	for _, r := range in.recorded {
 		ts := byRow[r.name+" "+r.dir]
 		if len(ts) == 0 {
@@ -783,7 +754,7 @@ func serviceFields(wired reflect.Type, services []any) (map[string]string, error
 
 // goFiles renders the test copy: every types file and the typed services, keyed by path.
 func goFiles(u *universe, in goInput, hash string) (map[string]string, error) {
-	g := newGoGen(u)
+	g := newGoGen(u, in.wire.dir)
 	roots := in.roots
 	bound, err := g.boundTypes(in.services)
 	if err != nil {
@@ -792,7 +763,7 @@ func goFiles(u *universe, in goInput, hash string) (map[string]string, error) {
 	for _, m := range bound {
 		roots = append(append(roots, m.params...), m.results...)
 	}
-	if err := g.collect(roots); err != nil {
+	if err := g.collect(roots, in.testRoots); err != nil {
 		return nil, err
 	}
 	api, err := g.apiFile(in, hash)

@@ -9,6 +9,7 @@ use kira_messages::messages::catalog::backend as catalog;
 use kira_messages::text::backend as texts;
 use kira_svc_agents::mcp::{McpTools, ToolPolicy};
 use kira_svc_agents::provider::Catalog;
+use kira_wire::door;
 use kira_wire::scripts::{McpChoice, Smart};
 use regex::Regex;
 
@@ -45,7 +46,7 @@ fn valid_mcp_name(name: &str) -> bool {
 }
 
 /// The servers of Kira's own tools.
-const OWN_SERVERS: [&str; 2] = ["kira-studio", "kira-studio-session"];
+const OWN_SERVERS: [&str; 2] = ["kira-studio", door::SESSION_SERVER_NAME];
 
 const OWN_TOOLS: [&str; 7] = [
     "list",

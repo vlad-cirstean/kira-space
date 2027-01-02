@@ -33,11 +33,3 @@ pub struct Levels {
     pub write: Action,
     pub destructive: Action,
 }
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-pub struct ReviewClasses {
-    pub read: bool,
-    pub write: bool,
-    pub destructive: bool,
-}

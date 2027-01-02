@@ -32,12 +32,6 @@ type Levels struct {
 	Destructive Action `json:"destructive"`
 }
 
-type ReviewClasses struct {
-	Read        bool `json:"read"`
-	Write       bool `json:"write"`
-	Destructive bool `json:"destructive"`
-}
-
 type Shape string
 
 type Tone string

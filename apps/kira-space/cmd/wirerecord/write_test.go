@@ -17,27 +17,23 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/channeltypes"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/doorwire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
-	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
 
-// Directions of a recorded value. Methods and host calls have args and result, events payload,
-// stream messages toGo or toUi.
+// Directions of a recorded value. Methods have args and result, events payload, stream messages
+// toGo.
 const (
 	dirArgs    = "args"
 	dirResult  = "result"
 	dirPayload = "payload"
 	dirToGo    = "toGo"
-	dirToUI    = "toUi"
 )
 
 const (
 	eventsFile  = "events.json"
-	hostFile    = "host.json"
 	streamsFile = "streams.json"
 	listCap     = 3
 	stringCap   = 512
@@ -79,7 +75,6 @@ var (
 
 // secretValues names the methods that carry a secret in a field called "value".
 var secretValues = map[string]bool{
-	"AgentSettingsService.SetSecret":    true,
 	"ApiConfigService.SetSecret":        true,
 	"ConnectionConfigService.SetSecret": true,
 	"ConnectionsService.Reveal":         true,
@@ -242,8 +237,8 @@ type collector struct {
 	best map[key]candidate
 }
 
-// offer takes one value of k. A sample is written by hand, so it describes no machine.
-func (col *collector) offer(k key, ok, sample bool, root string, raw []byte) {
+// offer takes one value of k.
+func (col *collector) offer(k key, ok bool, root string, raw []byte) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	var v any
@@ -251,12 +246,8 @@ func (col *collector) offer(k key, ok, sample bool, root string, raw []byte) {
 		col.t.Fatalf("%s %s: %v", k.name, k.dir, err)
 	}
 	c := &cleaner{root: root, repo: col.repo, digests: map[string]int{}, secretValue: secretValues[k.name]}
-	// An argument list is the method's arity, so nothing is dropped from it.
-	if k.dir != dirArgs && !sample {
-		v = scrubDocker(k.name, v)
-	}
 	// The argument list itself is never cut: its length is the method's arity.
-	if list, isList := v.([]any); isList && k.dir == dirArgs && k.file != hostFile {
+	if list, isList := v.([]any); isList && k.dir == dirArgs {
 		for i := range list {
 			list[i] = c.clean("", list[i], false)
 		}
@@ -272,14 +263,6 @@ func (col *collector) offer(k key, ok, sample bool, root string, raw []byte) {
 	if have, found := col.best[k]; !found || next.better(have) {
 		col.best[k] = next
 	}
-}
-
-// fileOf is the recorded file of a bound method or a door.
-func fileOf(name string) string {
-	if doorwire.IsDoor(name) {
-		return doorsFile
-	}
-	return serviceFile(name)
 }
 
 func serviceFile(method string) string {
@@ -317,7 +300,7 @@ func (col *collector) read(raw string) {
 		default:
 			k = key{streamsFile, r.N, r.K}
 		}
-		col.offer(k, r.OK, false, r.Root, r.V)
+		col.offer(k, r.OK, r.Root, r.V)
 		if r.N == "adapterhost.requestFrame" {
 			col.offerPayload(r.Root, r.V)
 		}
@@ -358,7 +341,7 @@ func (col *collector) offerPayload(root string, frame []byte) {
 		return
 	}
 	name := "adapterhost." + reflect.TypeOf(v).Elem().Name()
-	col.offer(key{streamsFile, name, dirToGo}, true, false, root, b)
+	col.offer(key{streamsFile, name, dirToGo}, true, root, b)
 }
 
 // carries says whether a value of type t holds anything: an empty struct does not.
@@ -378,32 +361,15 @@ func wanted(methods []boundmethods.Method) []key {
 			out = append(out, key{serviceFile(name), name, dirResult})
 		}
 	}
-	for _, r := range channeltypes.Rows {
-		if r.Payload != nil && carries(reflect.TypeOf(r.Payload)) {
+	for _, r := range bridge.BlockChannels {
+		if carries(reflect.TypeOf(r.Payload)) {
 			out = append(out, key{eventsFile, r.Name, dirPayload})
-		}
-	}
-	for _, m := range hostcall.Methods {
-		if carries(reflect.TypeOf(m.Args)) {
-			out = append(out, key{hostFile, m.Name, dirArgs})
-		}
-		if carries(reflect.TypeOf(m.Result)) {
-			out = append(out, key{hostFile, m.Name, dirResult})
 		}
 	}
 	for _, d := range doorValues() {
 		out = append(out, d.key)
 	}
-	out = append(out,
-		key{hostFile, "hostcall.WindowState", dirToGo},
-		key{hostFile, "hostcall.CloseAnswer", dirToGo},
-		key{hostFile, "hostcall.OsEvent", dirToGo},
-		key{streamsFile, "graphplane.inFrame", dirToGo},
-		key{streamsFile, "graphplane.outHeader", dirToUI},
-		key{streamsFile, "gitrpc.GraphStreamParams", dirToGo},
-		key{streamsFile, "gitrpc.graphChunk", dirToUI},
-		key{streamsFile, "adapterhost.requestFrame", dirToGo},
-	)
+	out = append(out, key{streamsFile, "adapterhost.requestFrame", dirToGo})
 	for _, op := range []string{"Read", "Count", "Invalidate", "Preview", "Mutate", "Execute", "ObjectDownload"} {
 		out = append(out, key{streamsFile, "adapterhost." + op + "RequestWire", dirToGo})
 	}
@@ -431,7 +397,7 @@ func write(t *testing.T, root, raw string, methods []boundmethods.Method, only [
 		if err != nil {
 			t.Fatalf("sample %s %s: %v", k.name, k.dir, err)
 		}
-		col.offer(k, true, true, "", b)
+		col.offer(k, true, "", b)
 	}
 
 	for _, d := range doorValues() {
@@ -444,19 +410,21 @@ func write(t *testing.T, root, raw string, methods []boundmethods.Method, only [
 		if err != nil {
 			t.Fatalf("sample %s %s: %v", d.key.name, d.key.dir, err)
 		}
-		col.offer(d.key, true, true, "", b)
+		col.offer(d.key, true, "", b)
 	}
 
 	dir := filepath.Join(root, recordedDir)
+	// A file is read first: events.json and streams.json also hold rows this command does not
+	// write.
 	files := map[string]file{}
-	if only != nil {
-		for _, name := range only {
-			f := fileOf(name)
-			if files[f] == nil {
-				files[f] = readFile(t, filepath.Join(dir, f))
-			}
-			delete(files[f], name)
+	for _, k := range all {
+		if only != nil && !slices.Contains(only, k.name) {
+			continue
 		}
+		if files[k.file] == nil {
+			files[k.file] = readFile(t, filepath.Join(dir, k.file))
+		}
+		delete(files[k.file], k.name)
 	}
 	missing := map[string][]string{}
 	written := 0
@@ -468,9 +436,6 @@ func write(t *testing.T, root, raw string, methods []boundmethods.Method, only [
 		if !found {
 			missing[k.dir] = append(missing[k.dir], k.name)
 			continue
-		}
-		if files[k.file] == nil {
-			files[k.file] = file{}
 		}
 		if files[k.file][k.name] == nil {
 			files[k.file][k.name] = map[string]any{}
@@ -494,17 +459,6 @@ func write(t *testing.T, root, raw string, methods []boundmethods.Method, only [
 
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
-	}
-	if only == nil {
-		old, err := filepath.Glob(filepath.Join(dir, "*.json"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, f := range old {
-			if err := os.Remove(f); err != nil {
-				t.Fatal(err)
-			}
-		}
 	}
 	var paths []string
 	for name, b := range encoded {

@@ -1,7 +1,12 @@
-//! Wire types shared with the Go backend. `generated` is written by `cmd/genwire` and `flatc`.
+//! The wire types of the app. `generated` is written by `cmd/genwire`, for the Go block, and by
+//! `flatc`; `core` holds the rest by hand.
 
 mod custom;
 mod generated;
+mod merge;
+// Not `core`: that name is the standard crate's.
+#[path = "core/mod.rs"]
+mod plain;
 mod preview;
 
 use std::collections::BTreeMap;
@@ -11,8 +16,107 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer};
 
 pub use custom::{Empty, RowValues, Secret, StringList};
-pub use generated::methods::METHODS;
-pub use generated::*;
+pub use generated::SCHEMA_HASH;
+pub use methods::METHODS;
+
+pub use generated::adapterhost;
+pub use generated::agentapi;
+pub use generated::apifiles;
+pub use plain::ade;
+pub use plain::adewire;
+pub use plain::agentcfg;
+pub use plain::agentctx;
+pub use plain::agentmcp;
+pub use plain::agentport;
+pub use plain::agentsvc;
+pub use plain::agentusage;
+pub use plain::approvals;
+pub use plain::appstorage;
+pub mod bridge {
+    pub use crate::generated::bridge::*;
+    pub use crate::plain::bridge::*;
+}
+pub mod channels {
+    pub use crate::generated::channels::*;
+    pub use crate::plain::channels::*;
+}
+pub use generated::clisetup;
+pub use generated::codes;
+pub use generated::configfs;
+pub use generated::connections;
+pub use generated::connfiles;
+pub use generated::datagrip;
+pub use generated::dbmcp;
+pub use generated::door;
+pub use generated::door_in;
+pub use generated::door_out;
+pub use generated::environments;
+pub use plain::codeworkspace;
+pub use plain::configsync;
+pub use plain::docker;
+pub mod execcmd {
+    pub use crate::generated::execcmd::*;
+    pub use crate::plain::execcmd::*;
+}
+pub use generated::gitwire_generated;
+pub use generated::grpcclient;
+pub use generated::httpclient;
+pub use generated::ipcerr;
+pub use generated::maskreview;
+pub use plain::execrules;
+pub use plain::filehandlers;
+pub use plain::filesearch;
+pub use plain::gitclient;
+pub use plain::githost;
+pub use plain::gitops;
+pub use plain::gitpreflight;
+pub use plain::gitreview;
+pub use plain::gitrpc;
+pub use plain::gitsession;
+pub use plain::graphplane;
+pub use plain::harness;
+pub use plain::hostcall;
+pub use plain::hosts;
+pub use plain::livework;
+pub use plain::llmprompts;
+pub use plain::metrics;
+pub use plain::mobileterm;
+pub use plain::mobileweb;
+pub mod model {
+    pub use crate::generated::model::*;
+    pub use crate::plain::model::*;
+}
+pub use generated::prepared;
+pub use plain::openedfiles;
+pub use plain::oplog;
+pub use plain::porcelain;
+pub mod prompts {
+    pub use crate::generated::prompts::*;
+    pub use crate::plain::prompts::*;
+}
+pub use generated::queryplan;
+pub use generated::secrets;
+pub use generated::tree;
+pub use generated::wire_generated;
+pub use plain::proof;
+pub use plain::repocfg;
+pub use plain::runoutcome;
+pub use plain::scriptruns;
+pub use plain::scripts;
+pub use plain::sessionrestore;
+pub use plain::shell;
+pub use plain::terminal;
+pub use plain::windowsvc;
+/// Every method of the app.
+pub mod methods {
+    use crate::generated::methods::METHODS as BLOCK;
+    use crate::plain::methods::METHODS as CORE;
+
+    const LIST: [&str; BLOCK.len() + CORE.len()] = crate::merge::sorted(BLOCK, CORE);
+
+    /// Sorted, each name once.
+    pub const METHODS: &[&str] = &LIST;
+}
 pub use preview::{PreviewPart, preview_text};
 
 /// Any JSON value: Go's `any` and raw JSON.

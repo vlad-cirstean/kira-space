@@ -137,7 +137,9 @@ A window with unsaved edits stays. The other two kinds are closed only after `wi
 ## Generated types
 
 `crates/kira-wire/src/generated` comes from `cmd/genwire` (types, method and channel constants) and
-`scripts/generate-wire.sh` (FlatBuffers readers). Never edit by hand.
+`scripts/generate-wire.sh` (FlatBuffers readers). Never edit by hand. `genwire` covers the Go block, its doors
+and the engine streams. `crates/kira-wire/src/core` holds the types of every other service, kept by hand; `lib.rs`
+re-exports both under one name per module.
 
 | Go | Rust |
 |---|---|
