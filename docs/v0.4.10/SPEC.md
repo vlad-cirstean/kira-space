@@ -284,7 +284,7 @@ S1 and S2 are the sessions. Every row is sized for one writer, ports at 3,000 to
 
 | Phase | S | Scope | Needs | Status |
 |---|---|---|---|---|
-| P1044: Task board 2: task files | S1 | `taskfiles`, `state.yaml`, repo settings, watching, saves, their upgrade steps: about 6,500 lines | P1043 | Open |
+| P1044: Task board 2: task files | S1 | `taskfiles`, `state.yaml`, repo settings, watching, saves, their upgrade steps: about 6,500 lines. File-backed task details (`details*.go`, from P1039) | P1043 | Open |
 | P1045: Task board 3: worktrees | S1 | Worktrees, setup, archive, rebase, integration, git facts: about 6,000 lines. `gitprepare` (from P1030; needs `termtext` of P1040) | P1043 | Open |
 | P1046: Proofs | S1 | Proof pages, screenshots, cache: about 3,000 lines | P1043 | Open |
 | P1047: Task board 4: agent sessions | S2 | Tracker, launch, restart, restore, supervision, sandboxed terminals: about 6,500 lines | P1043 | Open |
