@@ -1,4 +1,4 @@
-package textloss
+package main
 
 import (
 	"slices"

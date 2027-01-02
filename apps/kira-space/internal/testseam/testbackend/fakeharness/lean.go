@@ -1,4 +1,4 @@
-package fakeprovider
+package fakeharness
 
 import (
 	"bufio"
@@ -9,15 +9,11 @@ import (
 	"path/filepath"
 
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/flowtest/fakeprovider"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/harness/claude"
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
-
-const LeanID = "fake-lean"
-
-// LeanEnv is the env entry every lean launch carries; the persona records it.
-const LeanEnv = fakeagent.EnvPersonaConfig + "=lean-config"
 
 // Lean is a minimal-agent provider (no headless, hooks or usage): launches carry env, FindSession
 // reads the agent's session id; the rest is Claude's.
@@ -31,7 +27,7 @@ func NewLean() *Lean {
 	return &Lean{MCPHost: c, Sandboxed: c}
 }
 
-func (*Lean) ID() string            { return LeanID }
+func (*Lean) ID() string            { return fakeprovider.LeanID }
 func (*Lean) Label() string         { return "Lean agent" }
 func (*Lean) Command() string       { return fakeagent.Persona }
 func (*Lean) ProductLabel() string  { return "Lean agent" }
@@ -54,7 +50,7 @@ func (p *Lean) Available() error {
 
 // InteractiveCommand starts a session with no id up front; a resume names the id it continues.
 func (*Lean) InteractiveCommand(s harness.InteractiveSpec) harness.Launch {
-	l := harness.Launch{Command: sandboxPrefix(s.Sandbox) + fakeagent.Persona + " " + fakeagent.LeanArg, Env: []string{LeanEnv}}
+	l := harness.Launch{Command: sandboxPrefix(s.Sandbox) + fakeagent.Persona + " " + fakeagent.LeanArg, Env: []string{fakeprovider.LeanEnv}}
 	for _, t := range s.DisallowedTools {
 		l.Command += " --disallowed " + loginshell.Quote(t)
 	}

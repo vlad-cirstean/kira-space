@@ -54,7 +54,7 @@ var table = map[string]string{
 		"internal/agentsandbox/sandboxtest internal/scripts/scriptstest @repocfg/repocfgtest @apifiles/apifilestest scripts " +
 		"internal/llmprompts/cmd internal/sidecar/client internal/wirereport",
 	Util: "internal/ids internal/ipcerr internal/jsonx internal/kiratime internal/bytelru internal/lenframe internal/credshape " +
-		"internal/palette internal/redact @clisetup internal/textloss internal/tokenauth packages/theme/src/i18n @door",
+		"internal/palette internal/redact @clisetup internal/tokenauth packages/theme/src/i18n @door",
 }
 
 // exactAreas hold packages a prefix must not reach: the app's internal root holds only a layering

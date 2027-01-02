@@ -16,7 +16,7 @@ var shared = strings.Fields(
 		"internal/kiraschema internal/appstorage internal/notify internal/procgroup internal/procroots internal/toolexec " +
 		"internal/loginshell internal/linewriter internal/mcphttp internal/mcpcall internal/appevent.New internal/appevent.Coalescer " +
 		"internal/kirapaths internal/drainread internal/termtext internal/ids internal/ipcerr internal/jsonx internal/kiratime " +
-		"internal/bytelru internal/lenframe internal/credshape internal/palette internal/textloss internal/tokenauth " +
+		"internal/bytelru internal/lenframe internal/credshape internal/palette internal/tokenauth " +
 		"internal/localsock internal/runoutcome internal/logging internal/boundmethods internal/ptyfile internal/llmprompts " +
 		"internal/secrets @mcpauth @config @buildinfo @cliprobe @gitpath @filetypes @storage/model packages/")
 

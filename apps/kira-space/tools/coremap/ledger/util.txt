@@ -11,9 +11,9 @@ internal/bytelru.TestMaxShareOneRefusesOnlyOverWholeBudget: P1019 ported kira-ba
 internal/bytelru.TestMaxShareRefusesAndEvictsNothing: P1019 ported kira-base max_share_refuses_and_evicts_nothing
 internal/bytelru.TestSetBudgetShrinksImmediately: P1019 ported kira-base set_budget_shrinks_immediately
 internal/bytelru.TestUpdateKeepsPositionAndTimestamp: P1019 ported kira-base update_keeps_position_and_timestamp
+internal/llmprompts/cmd/promptsizes.TestLost: P1024 ported kira-agent-texts a_rewrite_is_reported_by_what_it_dropped
 internal/redact.TestArgv: P1018 ported kira-svc-oplog argv_hides_keyed_values_and_url_credentials
 internal/redact.TestJSON: P1018 ported kira-svc-oplog json_hides_secrets_and_keeps_numbers
-internal/textloss.TestLost: P1024 ported kira-agent-texts a_rewrite_is_reported_by_what_it_dropped
 packages/theme/src/i18n.TestBackendMessagesUseNamedPlaceholdersOnly: P1019 keep checks the shared message catalog, stays with the helper
 packages/theme/src/i18n.TestEveryGoCallNamesBackendKeyWithAllPlaceholders: P1019 drop the compiler checks the key and placeholders of each Rust call
 packages/theme/src/i18n.TestTReplacesPlaceholdersAndPanicsOnUnknownKey: P1019 ported kira-messages a_value_is_not_read_for_placeholders

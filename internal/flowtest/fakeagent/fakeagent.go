@@ -22,9 +22,11 @@ import (
 	"time"
 
 	"github.com/google/renameio/v2"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
+
+// mcpServer is the name the app gives its MCP server in the config it writes.
+const mcpServer = "kira-space"
 
 const (
 	EnvScenario = "KIRA_FAKE_SCEN"
@@ -485,7 +487,7 @@ func runMCPCalls(action Action, dir string, args []string) (code int, done bool)
 func finishAction(action Action, args []string, headless bool) int {
 	cfg := argAfter(args, "--mcp-config")
 	finish := func(status string) int {
-		if _, err := callTool(lastPrompt, []string{cfg}, nil, agentmcp.ServerName, "finish_step", map[string]any{"status": status, "reason": "summary-" + status}); err != nil {
+		if _, err := callTool(lastPrompt, []string{cfg}, nil, mcpServer, "finish_step", map[string]any{"status": status, "reason": "summary-" + status}); err != nil {
 			fmt.Fprintln(os.Stderr, "finish_step:", err)
 			return 3
 		}

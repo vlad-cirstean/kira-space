@@ -23,11 +23,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/blocktest"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/splitblock"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/standin"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/testbackend/fakeharness"
 	"github.com/kirathecat/kira-studio/internal/agentsandbox/sandboxtest"
 	"github.com/kirathecat/kira-studio/internal/appupdate"
 	"github.com/kirathecat/kira-studio/internal/docker"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeclock"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeprovider"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/harness/claude"
 	"github.com/kirathecat/kira-studio/internal/harness/opencode"
@@ -48,7 +48,7 @@ type Backend struct {
 	tasks, phone, azAt *offsetClock
 
 	sandbox *sandboxtest.Fake
-	agent   *fakeprovider.Provider
+	agent   *fakeharness.Provider
 	standIn *standin.Host
 
 	wired *appwire.Wired
@@ -210,10 +210,10 @@ func (b *Backend) agents(o *appwire.Options) {
 	var extra []harness.Provider
 	for _, id := range b.doc.Agents.Providers {
 		if id == testopts.ProviderLean {
-			extra = append(extra, fakeprovider.NewLean())
+			extra = append(extra, fakeharness.NewLean())
 			continue
 		}
-		b.agent = fakeprovider.New()
+		b.agent = fakeharness.New()
 		extra = append(extra, b.agent)
 	}
 	if len(extra) > 0 {

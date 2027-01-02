@@ -1,6 +1,4 @@
-// Package textloss lists protected tokens (numbers, quoted spans, identifiers, negations) a
-// rewrite dropped. Pure.
-package textloss
+package main
 
 import (
 	"fmt"
@@ -19,10 +17,8 @@ var (
 	wordRe     = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`)
 )
 
-// Lost lists the protected tokens of old that cur dropped, for prompt text (template actions,
-// spans, numbers, identifiers, schema fields, negations).
-func Lost(old, cur string, fields []string) []string { return lost(old, cur, fields) }
-
+// lost lists the protected tokens of old that cur dropped, for prompt text: template actions,
+// spans, numbers, identifiers, schema fields, negations.
 func lost(old, cur string, fields []string) []string {
 	var out []string
 	oa, na := actionRe.FindAllString(old, -1), actionRe.FindAllString(cur, -1)

@@ -3,8 +3,6 @@ package notifysink
 import (
 	"context"
 	"encoding/json"
-
-	"github.com/kirathecat/kira-studio/internal/desknotify"
 )
 
 // Show and Clear answer the notify.show and notify.clear host calls of a backend process, so the
@@ -20,7 +18,7 @@ func (s *Sink) Show(_ context.Context, args json.RawMessage) (any, error) {
 	if err := json.Unmarshal(args, &n); err != nil {
 		return nil, err
 	}
-	return struct{}{}, s.Send(desknotify.Note{ID: n.ID, Title: n.Title, Body: n.Body, Thread: n.Thread, Data: n.Data})
+	return struct{}{}, s.Send(Note{ID: n.ID, Title: n.Title, Body: n.Body, Thread: n.Thread, Data: n.Data})
 }
 
 func (s *Sink) Clear(_ context.Context, args json.RawMessage) (any, error) {
