@@ -160,6 +160,14 @@ pub(crate) fn apply_step(
     Ok(())
 }
 
+/// `kira.db` of `home` with the move prepared on it.
+pub(crate) fn prepared(home: &Home) -> Result<(Connection, BlockMove<'_>), Box<dyn Error>> {
+    let kira = connect(&home.path("kira.db"))?;
+    let mut mover = BlockMove::new(home.dir(), jiff::Timestamp::now(), &|_| {});
+    mover.prepare(&kira)?;
+    Ok((kira, mover))
+}
+
 /// One start of the app.
 pub(crate) fn upgrade(home: &Home, after: &dyn Fn(Point)) -> Outcome {
     let kira = connect(&home.path("kira.db"))?;

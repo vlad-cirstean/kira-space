@@ -6,7 +6,7 @@ use std::os::unix::fs::MetadataExt as _;
 use std::os::unix::net::UnixListener;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use common::{BASELINE, Home, Outcome, apply_step, upgrade};
+use common::{BASELINE, Home, Outcome, apply_step, prepared, upgrade};
 use kira_files::lock;
 use kira_svc_datamove::{BlockMove, Error, Point};
 use kira_svc_store::{connect, migrate, steps::Step};
@@ -146,10 +146,7 @@ fn reading(home: &Home) -> Result<kira_svc_store::Connection, Box<dyn std::error
 #[test]
 fn a_reader_stops_neither_the_move_nor_a_later_start() -> Outcome {
     let home = Home::filled()?;
-    let kira = connect(&home.path("kira.db"))?;
-    let after = |_| {};
-    let mut mover = BlockMove::new(home.dir(), jiff::Timestamp::now(), &after);
-    mover.prepare(&kira)?;
+    let (kira, mut mover) = prepared(&home)?;
     apply_step(&kira, Some(&mover))?;
     let reader = reading(&home)?;
     // A commit the reader's snapshot lacks: no checkpoint can empty the WAL now.

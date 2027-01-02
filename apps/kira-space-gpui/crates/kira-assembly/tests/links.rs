@@ -41,35 +41,35 @@ struct Run {
 }
 
 /// The clean-up tells of its end only in the log, which every test here shares.
-fn log() -> &'static Path {
-    static LOG: OnceLock<tempfile::TempDir> = OnceLock::new();
-    let dir = LOG.get_or_init(|| {
-        let dir = tempfile::tempdir().expect("log folder");
+fn log() -> TestResult<&'static Path> {
+    static LOG: OnceLock<Result<tempfile::TempDir, String>> = OnceLock::new();
+    let made = LOG.get_or_init(|| {
+        let dir = tempfile::tempdir().map_err(|error| error.to_string())?;
         let target = kira_service::log::Target::Daily(dir.path().to_owned());
-        kira_service::log::init(target, false).expect("log");
-        dir
+        kira_service::log::init(target, false).map_err(|error| error.to_string())?;
+        Ok(dir)
     });
-    dir.path()
+    Ok(made.as_ref().map_err(String::clone)?.path())
 }
 
-fn logged(line: &str) -> usize {
-    let files = std::fs::read_dir(log()).into_iter().flatten().flatten();
-    files
-        .filter_map(|file| std::fs::read_to_string(file.path()).ok())
-        .map(|text| text.matches(line).count())
-        .sum()
+fn logged(line: &str) -> TestResult<usize> {
+    let mut found = 0;
+    for file in std::fs::read_dir(log()?)? {
+        found += std::fs::read_to_string(file?.path())?.matches(line).count();
+    }
+    Ok(found)
 }
 
 /// Waits for one more `line` than `before`.
 fn wait_logged(line: &str, before: usize) -> TestResult {
-    eventually(line, || (logged(line) > before).then_some(()))?;
+    eventually(line, || logged(line).ok().filter(|found| *found > before))?;
     Ok(())
 }
 
 /// A home with [`ROWS`], changed by `prepare`, started against a program that answers
 /// `Reconcile` with `known`.
 fn run(known: Option<&'static str>, prepare: fn(&Path) -> TestResult) -> TestResult<Run> {
-    log();
+    log()?;
     assert!(METHODS.contains(&"TabsService.Save"));
     let home = tempfile::tempdir()?;
     let seams = Seams {
@@ -128,6 +128,26 @@ fn unchanged(_: &Path) -> TestResult {
     Ok(())
 }
 
+/// A run whose clean-up has dropped what the program, knowing `kept`, does not have.
+fn cleaned() -> TestResult<Run> {
+    let run = run(Some("kept"), unchanged)?;
+    run.asked.recv_timeout(WAIT)?;
+    eventually("the clean-up", || {
+        tabs(&run.db).ok().filter(|ids| ids == &["stays"])
+    })?;
+    Ok(run)
+}
+
+/// The run's clean-up ended, as `line` says once more than `before`, without asking the program
+/// or dropping a row.
+fn assert_untouched(run: Run, line: &str, before: usize) -> TestResult {
+    wait_logged(line, before)?;
+    assert!(run.asked.try_recv().is_err());
+    assert_eq!(tabs(&run.db)?, ["lost", "stays"]);
+    run.backend.shutdown();
+    Ok(())
+}
+
 fn save(run: &Run, tabs: Json, private: Json) -> TestResult {
     let args = serde_json::json!([{ "windowKey": "w", "tabs": tabs, "privateIds": private }]);
     run.backend
@@ -153,12 +173,7 @@ fn the_clean_up_drops_what_the_program_does_not_have() -> TestResult {
 
 #[test]
 fn a_tab_made_private_is_not_told_as_removed() -> TestResult {
-    let run = run(Some("kept"), unchanged)?;
-    run.asked.recv_timeout(WAIT)?;
-    eventually("the clean-up", || {
-        tabs(&run.db).ok().filter(|ids| ids == &["stays"])
-    })?;
-
+    let run = cleaned()?;
     save(&run, serde_json::json!([]), serde_json::json!(["stays"]))?;
     assert_eq!(tabs(&run.db)?, Vec::<String>::new());
     // A tab that did close, so that a message has something to say.
@@ -183,8 +198,7 @@ const NOT_DONE: &str = "clean-up not done";
 #[test]
 fn a_clean_up_without_the_programs_list_drops_nothing() -> TestResult {
     let _one = FAILED_CLEAN_UPS.lock();
-    log();
-    let before = logged(NOT_DONE);
+    let before = logged(NOT_DONE)?;
     let run = run(None, unchanged)?;
     run.asked.recv_timeout(WAIT)?;
     wait_logged(NOT_DONE, before)?;
@@ -196,40 +210,29 @@ fn a_clean_up_without_the_programs_list_drops_nothing() -> TestResult {
 #[test]
 fn a_clean_up_that_cannot_read_its_own_ids_asks_nothing() -> TestResult {
     let _one = FAILED_CLEAN_UPS.lock();
-    log();
-    let before = logged(NOT_DONE);
+    let before = logged(NOT_DONE)?;
     let run = run(Some("kept"), |home| {
         let kira = kira_svc_store::connect(&home.join("kira.db"))?;
         kira.execute_batch("ALTER TABLE ade_tasks RENAME TO away")?;
         Ok(())
     })?;
-    wait_logged(NOT_DONE, before)?;
-    assert!(run.asked.try_recv().is_err());
-    assert_eq!(tabs(&run.db)?, ["lost", "stays"]);
-    run.backend.shutdown();
-    Ok(())
+    assert_untouched(run, NOT_DONE, before)
 }
 
 #[test]
 fn a_home_without_its_data_file_is_not_cleaned() -> TestResult {
     const SKIPPED: &str = "clean-up skipped";
-    log();
-    let before = logged(SKIPPED);
+    let before = logged(SKIPPED)?;
     let run = run(Some("kept"), |home| {
         Ok(std::fs::remove_file(home.join("data.db"))?)
     })?;
-    wait_logged(SKIPPED, before)?;
-    assert!(run.asked.try_recv().is_err());
-    assert_eq!(tabs(&run.db)?, ["lost", "stays"]);
-    run.backend.shutdown();
-    Ok(())
+    assert_untouched(run, SKIPPED, before)
 }
 
 #[test]
 fn a_restarted_program_is_not_cleaned_up_after_again() -> TestResult {
     const LEFT: &str = "clean-up left to the next launch";
-    log();
-    let before = logged(LEFT);
+    let before = logged(LEFT)?;
     let run = run(Some("kept"), unchanged)?;
     run.asked.recv_timeout(WAIT)?;
     run.program.publish(RESTARTED, &())?;

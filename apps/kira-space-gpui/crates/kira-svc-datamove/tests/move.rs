@@ -3,7 +3,7 @@ mod common;
 use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use common::{BASELINE, Home, Outcome, Rows, apply_step, dump, step, tables, upgrade};
+use common::{BASELINE, Home, Outcome, Rows, apply_step, dump, prepared, step, tables, upgrade};
 use kira_svc_datamove::{BLOCK_VERSION, BlockMove, Error, Point};
 use kira_svc_store::{Connection, connect};
 
@@ -87,10 +87,7 @@ fn a_run_killed_anywhere_ends_as_a_whole_one() -> Outcome {
 #[test]
 fn a_row_changed_after_the_copy_is_not_removed() -> Outcome {
     let home = Home::filled()?;
-    let kira = connect(&home.path("kira.db"))?;
-    let after = |_| {};
-    let mut mover = BlockMove::new(home.dir(), jiff::Timestamp::now(), &after);
-    mover.prepare(&kira)?;
+    let (kira, mover) = prepared(&home)?;
     kira.execute_batch(
         "UPDATE config_last_valid SET recorded_at = 2 WHERE folder = 'environments'",
     )?;
