@@ -918,6 +918,65 @@ describe('N34 credentials of an agent CLI', () => {
   });
 });
 
+describe('N34 the crate that opens agent config files', () => {
+  const src = 'apps/kira-space-gpui/crates/kira-svc-agentport/src';
+  const targets = `${src}/targets.rs`;
+  const claude = `${src}/claude_import.rs`;
+
+  test('no credential file, login command, header or helper key', () => {
+    for (const path of [`${src}/export.rs`, claude, `${src}/sandbox.rs`]) {
+      for (const line of [
+        'home.join(".claude.json")',
+        'dir.join("opencode.json")',
+        'dir.join("auth.json")',
+        'home.join(".local/share/opencode")',
+        'dir.join(".credentials.json")',
+        'env.get("apiKeyHelper")',
+        'let args = ["mcp", "get", name];',
+        'headers.insert("Authorization", token);',
+        '"Authorization: Bearer $KIRA_AGENT_HOOK_TOKEN"',
+      ]) {
+        expect(agentCredentialHits(path, line)).toHaveLength(1);
+      }
+    }
+  });
+
+  test('targets.rs spells the two config files and nothing else', () => {
+    for (const line of ['dir.join(".claude.json")', 'dir.join("opencode.json")']) {
+      expect(agentCredentialHits(targets, line)).toEqual([]);
+    }
+    for (const line of [
+      'dir.join("auth.json")',
+      'dir.join(".credentials.json")',
+      'join(".claude.json").join(".local/share/opencode")',
+      'env.get("apiKeyHelper")',
+      'headers.insert("Authorization", token);',
+    ]) {
+      expect(agentCredentialHits(targets, line)).toHaveLength(1);
+    }
+  });
+
+  test('the skipped login keys are one list in claude_import.rs', () => {
+    const list = 'const LOGIN_KEYS: [&str; 2] = [\n    "apiKeyHelper",\n    "awsAuthRefresh",\n];';
+    expect(agentCredentialHits(claude, list)).toEqual([]);
+    expect(agentCredentialHits(claude, `${list}\nfound.get("apiKeyHelper");`)).toEqual([
+      expect.objectContaining({ path: `${claude}:5` }),
+    ]);
+    expect(agentCredentialHits(`${src}/import.rs`, list)).toHaveLength(1);
+    const run = 'const LOGIN_KEYS: [&str; 1] = [run("apiKeyHelper")];';
+    expect(agentCredentialHits(claude, run)).toHaveLength(1);
+  });
+
+  test('the other agent crates get none of its exemptions', () => {
+    const agents = 'apps/kira-space-gpui/crates/kira-svc-agents/src';
+    for (const line of ['dir.join(".claude.json")', 'dir.join("opencode.json")']) {
+      expect(agentCredentialHits(`${agents}/targets.rs`, line)).toHaveLength(1);
+    }
+    const shim = `${agents}/claude/hooks/shim.sh`;
+    expect(agentCredentialHits(shim, '"Authorization: Bearer $KIRA_AGENT_HOOK_TOKEN"')).toEqual([]);
+  });
+});
+
 describe('N35 credentials of the Rust code hosts', () => {
   const src = 'apps/kira-space-gpui/crates/kira-svc-githost/src';
 

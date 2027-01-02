@@ -96,6 +96,9 @@
  * shim's `"Authorization: Bearer $KIRA_AGENT_HOOK_TOKEN"`, Kira's own token. `kira-svc-agentmcp`
  * is exempt from the header rule alone: it writes Kira's own bearer. A file named `sandbox.rs` may
  * name those files, to deny or allow them, and reads nothing at all. The CLI owns its credentials.
+ * `kira-svc-agentport`, which opens config files of a CLI on a click, is held to all of it with no
+ * exemption but one: its `targets.rs` spells `.claude.json` and `opencode.json`. It also names no
+ * `.credentials.json`, and `apiKeyHelper` only in the `LOGIN_KEYS` list of `claude_import.rs`.
  *
  * N35 the Rust code host crates (`kira-svc-githost/src`, `kira-svc-changerequests/src`) touch no
  * credential of `gh` or `az`: no token command, variable or file, no auth header and no HTTP client
@@ -1669,7 +1672,7 @@ export function dockerCredentialHits(path: string, source: string): Hit[] {
 }
 
 const N34_RUST =
-  /^apps\/kira-space-gpui\/crates\/kira-svc-(?:agents|agentcfg|agenthooks|agentmcp|sandbox)\/src\//;
+  /^apps\/kira-space-gpui\/crates\/kira-svc-(?:agents|agentcfg|agenthooks|agentmcp|agentport|sandbox)\/src\//;
 // Writes Kira's own bearer into the MCP config it makes for an agent.
 const N34_OWN_BEARER = /\/kira-svc-agentmcp\/src\//;
 const N34_SANDBOX = /\/sandbox\.rs$/;
@@ -1682,19 +1685,34 @@ const N34_FILES = /\.claude\.json|\bauth\.json|\.local\/share\/opencode|\bopenco
 const N34_COMMANDS =
   /OPENCODE_AUTH_CONTENT|\bmcp get\b|"mcp",\s*"get"|\bopencode (?:auth|providers)\b|(?:\barg\(|\bargs\b|\bargv\b|\[)[^;\n]*"(?:auth|providers)"/;
 const N34_READS = /\bkira_files\b|\.read\(|\.open\(|\bstd::fs\b/;
+const N34_PORT = /\/kira-svc-agentport\/src\//;
+const N34_PORT_TARGETS = /\/kira-svc-agentport\/src\/targets\.rs$/;
+const N34_PORT_TARGET_NAMES = /\.claude\.json|\bopencode\.json\b/g;
+const N34_PORT_IMPORT = /\/kira-svc-agentport\/src\/claude_import\.rs$/;
+// The keys an import skips unread: one list of plain names, nothing else in it.
+const N34_PORT_LOGIN_KEYS =
+  /^(?:pub(?:\(crate\))? )?const LOGIN_KEYS\b[^=\n]*=\s*&?\[(?:\s*"\w+",?)*\s*\];/m;
+const N34_PORT_BANS = /\.credentials\.json|\bapiKeyHelper\b/;
 
 export function agentCredentialHits(path: string, source: string): Hit[] {
   if (!N34_RUST.test(path) || /\/tests(?:\.rs$|\/)/.test(path)) return [];
-  const code = source.split(/^#\[cfg\(test\)\]\s*\nmod \w+ \{/m, 1)[0] ?? '';
-  const sandbox = N34_SANDBOX.test(path);
+  let code = source.split(/^#\[cfg\(test\)\]\s*\nmod \w+ \{/m, 1)[0] ?? '';
+  if (N34_PORT_IMPORT.test(path)) {
+    // Line numbers stay.
+    code = code.replace(N34_PORT_LOGIN_KEYS, (list) => list.replace(/[^\n]/g, ''));
+  }
+  const port = N34_PORT.test(path);
+  const sandbox = !port && N34_SANDBOX.test(path);
   return code.split('\n').flatMap((line, i) => {
     if (/^\s*\/\//.test(line)) return [];
     const header =
-      line.replace(N34_HOOK_HEADER, '').includes('Authorization') &&
+      (port ? line : line.replace(N34_HOOK_HEADER, '')).includes('Authorization') &&
       !N34_OWN_BEARER.test(path) &&
       !(N34_SNIPPET.test(path) && N34_PLACEHOLDER.test(line));
-    const named = sandbox ? N34_READS.test(line) : N34_FILES.test(line);
-    if (!header && !named && !N34_COMMANDS.test(line)) return [];
+    const spelled = N34_PORT_TARGETS.test(path) ? line.replace(N34_PORT_TARGET_NAMES, '') : line;
+    const named = sandbox ? N34_READS.test(line) : N34_FILES.test(spelled);
+    const banned = port && N34_PORT_BANS.test(line);
+    if (!header && !named && !banned && !N34_COMMANDS.test(line)) return [];
     return [
       {
         rule: 'N34',

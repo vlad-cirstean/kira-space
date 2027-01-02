@@ -687,6 +687,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // Byte ranges of a JSON file with comments: one reader and one editor of them.
+    id: 'jsonc-edit',
+    rs: {
+      body: /\bjsonc_parser::/,
+      notIn: /(?:^|\/)crates\/kira-svc-agentport\/src\/(?:jsonc|read)\.rs$/,
+    },
+  },
+  {
     id: 'config-edit',
     go: {
       body: /ErrConflict\)\s*&&\s*attempt|\.Read\(\w+\)[\s\S]*EditYAML\([\s\S]*\.Save\(\w+,\s*hash/,
