@@ -5,16 +5,14 @@ use std::sync::Arc;
 
 use kira_agent_texts::registry::{HEADLESS_SCRIPT_REPORT_SUFFIX, HEADLESS_SPACE_SUFFIX};
 use kira_base::script_vars;
-use kira_messages::messages::catalog::backend::{
-    CORE_AGENT_PROVIDER_GONE_BODY, CORE_SCRIPT_RUN_PROMPT_EMPTY_BODY,
-};
+use kira_messages::messages::catalog::backend::CORE_SCRIPT_RUN_PROMPT_EMPTY_BODY;
 use kira_messages::text::backend::{
     CoreAgentModelUnknownBody, CoreAgentNoCostCapBody, CoreScriptRunPromptSecretBody,
     CoreScriptRunPromptTooLongBody, CoreScriptRunSmartCapBody,
 };
 use kira_svc_agentcfg::servers::Presence;
 use kira_svc_agentmcp::space::{FINISH_STEP, STATE, mcp_tool};
-use kira_svc_agents::error::{AgentError, ErrorKind as AgentErrorKind};
+use kira_svc_agents::error::AgentError;
 use kira_svc_agents::provider::Provider;
 use kira_svc_scripts::compose::compose;
 use kira_svc_scripts::smart::{MAX_PROMPT, tool_policy};
@@ -22,9 +20,10 @@ use kira_wire::preview_text;
 use kira_wire::scriptruns::RunArgs;
 use kira_wire::scripts::{CustomScript, Param, Smart};
 
-use crate::error::{ErrorKind, RunError};
+use crate::error::RunError;
 use crate::model::RunMode;
 use crate::plan::{Draft, Planner, Resolved};
+use crate::resume::provider_error;
 use crate::task_vars;
 
 /// How many smart runs go at once.
@@ -92,13 +91,7 @@ fn agent_for(planner: &Planner, pinned: &str) -> Result<Arc<dyn Provider>, RunEr
     if pinned.is_empty() {
         return Ok(planner.agents.active());
     }
-    planner.agents.of(pinned).map_err(|error| {
-        if error.kind == AgentErrorKind::Gone {
-            RunError::new(ErrorKind::Conflict, CORE_AGENT_PROVIDER_GONE_BODY.text())
-        } else {
-            RunError::internal(error.to_string())
-        }
-    })
+    planner.agents.of(pinned).map_err(provider_error)
 }
 
 /// Why a one-off prompt cannot run.

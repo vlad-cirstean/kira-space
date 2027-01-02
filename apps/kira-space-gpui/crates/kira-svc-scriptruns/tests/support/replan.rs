@@ -15,6 +15,8 @@ pub(crate) struct FakeReplan {
     pub(crate) started: Mutex<Vec<StartArgs>>,
     /// The conversations resumed.
     pub(crate) resumed: Mutex<Vec<String>>,
+    /// Makes every resumed start fail.
+    pub(crate) fails_resume: bool,
 }
 
 fn begun(run_id: String) -> Started {
@@ -49,7 +51,11 @@ impl Replan for FakeReplan {
     fn start_resumed(&self, planned: Planned) -> BoxFuture<'_, Result<Started, RunError>> {
         let mut resumed = self.resumed.lock().unwrap_or_else(PoisonError::into_inner);
         resumed.push(planned.resume);
-        let answer = begun(format!("resumed-{}", resumed.len()));
-        Box::pin(future::ready(Ok(answer)))
+        let answer = if self.fails_resume {
+            Err(RunError::internal("no launch"))
+        } else {
+            Ok(begun(format!("resumed-{}", resumed.len())))
+        };
+        Box::pin(future::ready(answer))
     }
 }

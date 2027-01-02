@@ -10,6 +10,7 @@ futures-util.workspace = true
 jiff.workspace = true
 kira-agent-texts.workspace = true
 kira-base.workspace = true
+kira-files.workspace = true
 kira-messages.workspace = true
 kira-process.workspace = true
 kira-svc-agentcfg.workspace = true

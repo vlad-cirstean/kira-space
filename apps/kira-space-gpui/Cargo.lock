@@ -5569,6 +5569,7 @@ dependencies = [
  "jiff 1.1.1",
  "kira-agent-texts",
  "kira-base",
+ "kira-files",
  "kira-messages",
  "kira-process",
  "kira-svc-agentcfg",
