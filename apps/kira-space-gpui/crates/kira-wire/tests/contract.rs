@@ -154,6 +154,33 @@ fn difference(want: &Value, got: &Value, partial: bool) -> Option<String> {
     }
 }
 
+/// Zero values a hand-kept type writes and Go omits: message and path.
+const OMITTED_BY_GO: [(&str, &str); 2] = [
+    ("GitService.OpRun", "[0].params.op.force"),
+    ("graphplane.inFrame", ".n"),
+];
+
+/// The paths of the keys `got` has and `want` leaves out, zero values included.
+fn unrecorded(want: &Value, got: &Value, path: &str, out: &mut Vec<String>) {
+    match (want, got) {
+        (Value::Object(want), Value::Object(got)) => {
+            for (key, got) in got {
+                let path = format!("{path}.{key}");
+                match want.get(key) {
+                    Some(want) => unrecorded(want, got, &path, out),
+                    None => out.push(path),
+                }
+            }
+        }
+        (Value::Array(want), Value::Array(got)) => {
+            for (i, (want, got)) in want.iter().zip(got).enumerate() {
+                unrecorded(want, got, &format!("{path}[{i}]"), out);
+            }
+        }
+        _ => {}
+    }
+}
+
 /// The recorded name a contract key's value comes from.
 fn source(key: &str) -> String {
     let name = key.split_once('#').map_or(key, |(name, _)| name);
@@ -367,9 +394,23 @@ fn every_message_has_a_recorded_value_that_round_trips() -> Result<(), String> {
             failures.push(format!("{name} {direction}: no recorded value in {file}"));
             continue;
         };
+        let plain = registry::PLAIN_RECORDED
+            .iter()
+            .any(|row| row.1 == name && row.2 == direction);
         match decoder(&want) {
             Err(error) => failures.push(format!("{name} {direction}: {error}")),
             Ok(got) => {
+                let mut added = Vec::new();
+                if plain {
+                    unrecorded(&want, &got, "", &mut added);
+                }
+                for at in added {
+                    if !OMITTED_BY_GO.contains(&(name, at.as_str())) {
+                        failures.push(format!(
+                            "{name} {direction}: {at}: not in the recorded value"
+                        ));
+                    }
+                }
                 if let Some(at) = difference(&want, &got, false) {
                     failures.push(format!("{name} {direction}: {at}"));
                 }

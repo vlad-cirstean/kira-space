@@ -32,3 +32,6 @@ join!(METHODS: MethodRow);
 join!(CHANNELS: Row);
 join!(TYPES: Row);
 join!(RECORDED: Recorded);
+
+/// The rows of the types kept by hand, which no generator holds to the Go copy.
+pub(super) const PLAIN_RECORDED: &[Recorded] = plain::RECORDED;

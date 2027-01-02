@@ -29,6 +29,7 @@ import (
 const (
 	flowPackages = "./apps/kira-space/internal/flows/..."
 	recordedDir  = "apps/kira-space-gpui/crates/kira-wire/testdata/recorded"
+	registryDir  = "apps/kira-space-gpui/crates/kira-wire/tests/registry"
 	recordCmd    = "KIRA_WIRE_RECORD=write go test -tags server ./apps/kira-space/cmd/wirerecord -run TestRecord"
 )
 

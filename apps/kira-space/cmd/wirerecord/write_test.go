@@ -414,6 +414,10 @@ func write(t *testing.T, root, raw string, methods []boundmethods.Method, only [
 	}
 
 	dir := filepath.Join(root, recordedDir)
+	var stale []string
+	if only == nil {
+		stale = dropUnlisted(t, root, dir)
+	}
 	// A file is read first: events.json and streams.json also hold rows this command does not
 	// write.
 	files := map[string]file{}
@@ -425,6 +429,12 @@ func write(t *testing.T, root, raw string, methods []boundmethods.Method, only [
 			files[k.file] = readFile(t, filepath.Join(dir, k.file))
 		}
 		delete(files[k.file], k.name)
+	}
+	// A file that lost a row is written again, even when nothing else in it was recorded.
+	for _, name := range stale {
+		if files[name] == nil {
+			files[name] = readFile(t, filepath.Join(dir, name))
+		}
 	}
 	missing := map[string][]string{}
 	written := 0
@@ -446,15 +456,8 @@ func write(t *testing.T, root, raw string, methods []boundmethods.Method, only [
 
 	encoded := map[string][]byte{}
 	for name, f := range files {
-		var buf bytes.Buffer
-		enc := json.NewEncoder(&buf)
-		enc.SetEscapeHTML(false)
-		enc.SetIndent("", "  ")
-		if err := enc.Encode(f); err != nil {
-			t.Fatal(err)
-		}
-		checkNoLocalNames(t, name, buf.String())
-		encoded[name] = buf.Bytes()
+		encoded[name] = encodeFile(t, f)
+		checkNoLocalNames(t, name, string(encoded[name]))
 	}
 
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -492,6 +495,70 @@ func readFile(t *testing.T, path string) file {
 		t.Fatal(err)
 	}
 	return f
+}
+
+// registryRow is the file, name and direction of one row of the contract test's registry.
+var registryRow = regexp.MustCompile(`"([^"]+\.json)",\s*"([^"]+)",\s*"([^"]+)",\s*rt::`)
+
+// dropUnlisted removes the recorded values neither registry half lists and returns the files it
+// changed. A core row this command cannot record stays, because the hand-kept half lists it.
+func dropUnlisted(t *testing.T, root, dir string) []string {
+	t.Helper()
+	listed := map[key]bool{}
+	for _, half := range []string{"generated.rs", "plain.rs"} {
+		b, err := os.ReadFile(filepath.Join(root, registryDir, half))
+		if err != nil {
+			t.Fatal(err)
+		}
+		rows := registryRow.FindAllStringSubmatch(string(b), -1)
+		// No row read would drop every value the half covers.
+		if len(rows) == 0 {
+			t.Fatalf("%s holds no recorded row", half)
+		}
+		for _, row := range rows {
+			listed[key{row[1], row[2], row[3]}] = true
+		}
+	}
+	paths, err := filepath.Glob(filepath.Join(dir, "*.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var changed []string
+	for _, path := range paths {
+		name, f, dropped := filepath.Base(path), readFile(t, path), false
+		for message, directions := range f {
+			for direction := range directions {
+				if listed[key{name, message, direction}] {
+					continue
+				}
+				t.Logf("dropped %s %s from %s", message, direction, name)
+				delete(directions, direction)
+				dropped = true
+			}
+			if len(directions) == 0 {
+				delete(f, message)
+			}
+		}
+		if dropped {
+			if err := os.WriteFile(path, encodeFile(t, f), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			changed = append(changed, name)
+		}
+	}
+	return changed
+}
+
+func encodeFile(t *testing.T, f file) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(f); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
 }
 
 // checkNoLocalNames fails when text holds this machine's home directory, user or host name.
