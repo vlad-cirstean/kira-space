@@ -1,5 +1,6 @@
 use std::fmt;
 
+use kira_service::ServiceError;
 use kira_svc_gitclient::{ErrorKind, RunError};
 use kira_wire::codes;
 
@@ -48,6 +49,13 @@ impl std::error::Error for GitError {
         self.source
             .as_deref()
             .map(|source| source as &(dyn std::error::Error + 'static))
+    }
+}
+
+/// A panic in blocking work, or a backend that is ending.
+impl From<ServiceError> for GitError {
+    fn from(error: ServiceError) -> Self {
+        Self::new(codes::INTERNAL, error.into_wire().message)
     }
 }
 

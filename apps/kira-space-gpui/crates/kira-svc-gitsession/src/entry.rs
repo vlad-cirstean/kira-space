@@ -4,15 +4,19 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
+use std::time::Instant;
 
 use kira_base::sync::lock;
 use kira_service::Ctx;
 use kira_svc_gitclient::catfile::Session;
 use kira_svc_gitclient::{Call, Repo, Signal, resolve_head};
+use kira_svc_oplog::Log;
 use kira_wire::gitclient::HeadState;
-use tokio::sync::mpsc;
+use kira_wire::gitsession::RefsResult;
+use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
+use crate::cache::Slot;
 use crate::error::GitError;
 use crate::extension::{Attached, EntryExtension};
 use crate::subscriber::{ChangeKind, Subscriber};
@@ -28,8 +32,22 @@ struct Head {
     stale: bool,
 }
 
+pub(crate) struct Caches {
+    pub(crate) refs: Slot<RefsResult>,
+}
+
+/// What an entry gets from the registry.
+#[derive(Clone)]
+pub(crate) struct Wiring {
+    pub(crate) log: Option<Log>,
+    /// Whether another holder has the repository at a path open.
+    pub(crate) is_open: Arc<dyn Fn(&str) -> bool + Send + Sync>,
+}
+
 pub struct RepoEntry {
     pub repo: Repo,
+    pub(crate) wiring: Wiring,
+    pub(crate) caches: Caches,
     ctx: Ctx,
     /// Cancelled first in teardown: work that outlives its caller ends with it.
     life: CancellationToken,
@@ -42,6 +60,14 @@ pub struct RepoEntry {
     attached: OnceLock<Vec<Box<dyn Attached>>>,
     /// Cancelled once the watcher and its reader are gone.
     watch_done: CancellationToken,
+}
+
+struct Stale<'a>(&'a RepoEntry);
+
+impl Drop for Stale<'_> {
+    fn drop(&mut self) {
+        self.0.invalidate_after_write();
+    }
 }
 
 /// Unsubscribes when dropped.
@@ -68,6 +94,7 @@ impl RepoEntry {
         repo: Repo,
         signals: mpsc::Receiver<Signal>,
         watch: impl Future<Output = ()> + Send + 'static,
+        wiring: Wiring,
         extensions: &[Arc<dyn EntryExtension>],
     ) -> Arc<Self> {
         let (ctx, life) = ctx.detached().cancellable();
@@ -77,6 +104,10 @@ impl RepoEntry {
         };
         let entry = Arc::new(Self {
             repo,
+            wiring,
+            caches: Caches {
+                refs: Slot::new(None),
+            },
             ctx,
             life,
             torn: AtomicBool::new(false),
@@ -159,6 +190,56 @@ impl RepoEntry {
         }
     }
 
+    pub(crate) fn log(&self) -> Option<&Log> {
+        self.wiring.log.as_ref()
+    }
+
+    pub(crate) fn is_open_elsewhere(&self, path: &str) -> bool {
+        (self.wiring.is_open)(path)
+    }
+
+    pub(crate) fn now(&self) -> Instant {
+        self.ctx.clock().instant()
+    }
+
+    /// Runs `work` in a task of the entry and waits for it: a caller that leaves does not drop it.
+    pub(crate) async fn own_task<T: Send + 'static>(
+        &self,
+        name: &'static str,
+        work: impl Future<Output = Result<T, GitError>> + Send + 'static,
+    ) -> Result<T, GitError> {
+        let (done, result) = oneshot::channel();
+        self.ctx.spawn(name, async move {
+            done.send(work.await).ok();
+            Ok(())
+        });
+        // Only a task that panicked drops the sender.
+        result.await.unwrap_or_else(|_| Err(GitError::torn_down()))
+    }
+
+    /// Drops what a write changes, without waiting for the watcher, which may have been lost.
+    fn invalidate_after_write(&self) {
+        self.generation.fetch_add(1, Ordering::SeqCst);
+        lock(&self.head).stale = true;
+    }
+
+    pub(crate) fn invalidate_on_drop(&self) -> impl Drop + '_ {
+        Stale(self)
+    }
+
+    /// Keeps a head read in `generation`, unless the refs moved since.
+    pub(crate) fn set_head(&self, generation: u64, state: &HeadState) {
+        let mut head = lock(&self.head);
+        if self.generation() == generation {
+            head.state = state.clone();
+            head.stale = false;
+        }
+    }
+
+    pub(crate) fn last_head(&self) -> HeadState {
+        lock(&self.head).state.clone()
+    }
+
     pub fn signal_change_requests(&self) {
         self.publish(ChangeKind::ChangeRequests);
     }
@@ -198,11 +279,7 @@ impl RepoEntry {
         let runner = self.repo.runner();
         let state = resolve_head(call, runner.as_ref(), &self.repo.git(), self.dir()).await?;
         drop(permit);
-        if self.generation() == generation {
-            let mut head = lock(&self.head);
-            head.state = state.clone();
-            head.stale = false;
-        }
+        self.set_head(generation, &state);
         Ok(state)
     }
 

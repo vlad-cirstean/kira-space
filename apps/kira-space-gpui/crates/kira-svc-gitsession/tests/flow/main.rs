@@ -1,0 +1,6 @@
+#[cfg(test)]
+mod fixture;
+#[cfg(test)]
+mod ops;
+#[cfg(test)]
+mod registry;

@@ -10,14 +10,16 @@ kira-files.workspace = true
 kira-git-porcelain.workspace = true
 kira-service.workspace = true
 kira-svc-gitclient.workspace = true
+kira-svc-oplog.workspace = true
+sha2.workspace = true
 kira-wire.workspace = true
 tokio-util.workspace = true
-tokio = { workspace = true, features = ["sync", "time"] }
+tokio = { workspace = true, features = ["macros", "sync", "time"] }
 tracing.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
-tokio = { workspace = true, features = ["rt", "sync", "time"] }
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
 
 [lints]
 workspace = true

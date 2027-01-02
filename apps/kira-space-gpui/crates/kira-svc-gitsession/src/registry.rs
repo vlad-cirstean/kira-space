@@ -9,10 +9,11 @@ use std::time::Duration;
 use kira_base::sync::lock;
 use kira_service::Ctx;
 use kira_svc_gitclient::{Call, Identity, Repo, Runner, identify, pin_common_dir, watch};
+use kira_svc_oplog::Log;
 use kira_wire::codes;
 use tokio_util::sync::CancellationToken;
 
-use crate::entry::RepoEntry;
+use crate::entry::{RepoEntry, Wiring};
 use crate::error::GitError;
 use crate::extension::EntryExtension;
 
@@ -22,6 +23,8 @@ pub const LINGER: Duration = Duration::from_secs(5 * 60);
 pub struct Deps {
     pub ctx: Ctx,
     pub runner: Arc<dyn Runner>,
+    /// The log of operations; `runner` records the runs themselves.
+    pub log: Option<Log>,
     pub extensions: Vec<Arc<dyn EntryExtension>>,
     pub linger: Duration,
 }
@@ -133,7 +136,11 @@ impl Registry {
         }))
     }
 
-    async fn open(&self, identity: Identity, git: &Path) -> Result<Arc<RepoEntry>, GitError> {
+    async fn open(
+        self: &Arc<Self>,
+        identity: Identity,
+        git: &Path,
+    ) -> Result<Arc<RepoEntry>, GitError> {
         let (common_dir, git_dir) = (identity.common_dir.clone(), identity.git_dir.clone());
         let watched = common_dir.clone();
         let (signals, watch) = self
@@ -150,8 +157,21 @@ impl Registry {
             repo,
             signals,
             watch,
+            self.wiring(),
             &self.deps.extensions,
         ))
+    }
+
+    fn wiring(self: &Arc<Self>) -> Wiring {
+        let registry = Arc::downgrade(self);
+        Wiring {
+            log: self.deps.log.clone(),
+            is_open: Arc::new(move |path| {
+                registry
+                    .upgrade()
+                    .is_some_and(|registry| registry.is_open(path))
+            }),
+        }
     }
 
     /// The last release closes the `cat-file` pair and starts the linger timer.
