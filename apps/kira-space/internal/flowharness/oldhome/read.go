@@ -21,8 +21,9 @@ import (
 // Databases are the files Read looks for; data.db appears once the block's rows have moved.
 var Databases = []string{"kira.db", "review.db", "data.db"}
 
-// splitTables hold rows of both sides, each row in one of kira.db and data.db.
-var splitTables = []string{"config_last_valid", "runner_grants", "secret_values"}
+// SplitTables hold rows of both sides, each row in one of kira.db and data.db. A test of
+// tools/coremap/areas holds the list equal to its own: this package imports nothing of the app.
+var SplitTables = []string{"config_last_valid", "runner_grants", "secret_values"}
 
 // Row is one row's columns as text, "NULL" for a null. Text that reads like a null, a number or a
 // blob is quoted, so the type stays part of the value.
@@ -142,7 +143,7 @@ func (s *State) readDB(name, p string) (err error) {
 			continue
 		}
 		held := s.Tables[table]
-		if held != nil && !slices.Contains(splitTables, table) {
+		if held != nil && !slices.Contains(SplitTables, table) {
 			s.Doubled = append(s.Doubled, table)
 			continue
 		}

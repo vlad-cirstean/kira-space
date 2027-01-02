@@ -386,6 +386,54 @@ func TestCommandAfterABackupRestoredByHand(t *testing.T) {
 	}
 }
 
+// Once the rows are data.db's, an upgrade with work to do copies that file too. An older review.db
+// put back by hand gives it work.
+func TestCommandBacksUpTheDataFile(t *testing.T) {
+	program := upgrader(t)
+	var home string
+	for _, tag := range oldhome.Tags {
+		space := unpacked(t, tag).Space
+		if v, ok := read(t, space).Versions["review.db"]; ok && v < oldhome.Latest()["review.db"] {
+			home = space
+			break
+		}
+	}
+	if home == "" {
+		t.Fatal("no old home has a step of review.db to run")
+	}
+	upgradeAlone(t, program, home)
+	first := backups(t, home)
+	if len(first) != 1 {
+		t.Fatalf("backups %v", first)
+	}
+	for _, suffix := range []string{"", "-wal", "-shm"} {
+		if err := os.Remove(filepath.Join(home, "review.db"+suffix)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			t.Fatal(err)
+		}
+	}
+	b, err := os.ReadFile(filepath.Join(home, "backups", first[0], "review.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(home, "review.db"), b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stopped := read(t, home)
+
+	upgradeAlone(t, program, home)
+	made := slices.DeleteFunc(backups(t, home), func(name string) bool { return name == first[0] })
+	if len(made) != 1 {
+		t.Fatalf("new backups %v", made)
+	}
+	dir := filepath.Join(home, "backups", made[0])
+	checkMode(t, filepath.Join(dir, "data.db"), 0o600)
+	copied := read(t, dir)
+	if copied.Versions["data.db"] != stopped.Versions["data.db"] || copied.Tables["connections"] == nil {
+		t.Errorf("the backup holds versions %v", copied.Versions)
+	}
+	sameRows(t, stopped, copied)
+}
+
 func setVersion(t *testing.T, home string, version int) {
 	t.Helper()
 	change(t, home, `UPDATE schema_version SET version = `+strconv.Itoa(version))
