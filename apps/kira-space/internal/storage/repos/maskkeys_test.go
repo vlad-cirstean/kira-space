@@ -13,11 +13,10 @@ import (
 
 // Every concurrent caller must converge on the exact same key, and it must be the one stored.
 func TestEnsureKeyConcurrentFirstMintConverges(t *testing.T) {
-	t.Setenv("KIRA_INSECURE_SECRETS", "1")
-	db := newRepos(t).DB
+	db := newRepos(t)
 	connID := uuid.NewString()
 	seedConnection(t, db, connID)
-	keys := repos.NewMaskKeys(db, secrets.New())
+	keys := repos.NewMaskKeys(db, secrets.NewInsecure(true))
 
 	const n = 8
 	results := make([][]byte, n)
@@ -58,9 +57,8 @@ func TestEnsureKeyConcurrentFirstMintConverges(t *testing.T) {
 // EnsureKey on an id with no connections row must fail closed, never returning a key it could not
 // store.
 func TestEnsureKeyNoSuchConnectionReturnsNilNotAnUnpersistedKey(t *testing.T) {
-	t.Setenv("KIRA_INSECURE_SECRETS", "1")
-	db := newRepos(t).DB
-	keys := repos.NewMaskKeys(db, secrets.New())
+	db := newRepos(t)
+	keys := repos.NewMaskKeys(db, secrets.NewInsecure(true))
 
 	key, err := keys.EnsureKey(uuid.NewString())
 	if err != nil {
@@ -73,9 +71,8 @@ func TestEnsureKeyNoSuchConnectionReturnsNilNotAnUnpersistedKey(t *testing.T) {
 
 // Regenerate against a missing connection must fail, not no-op (setKey's RowsAffected guard).
 func TestRegenerateNoSuchConnectionErrors(t *testing.T) {
-	t.Setenv("KIRA_INSECURE_SECRETS", "1")
-	db := newRepos(t).DB
-	keys := repos.NewMaskKeys(db, secrets.New())
+	db := newRepos(t)
+	keys := repos.NewMaskKeys(db, secrets.NewInsecure(true))
 
 	if err := keys.Regenerate(uuid.NewString()); err == nil {
 		t.Fatal("Regenerate(missing connection) = nil error, want an error")

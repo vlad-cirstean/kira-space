@@ -7,7 +7,7 @@ import (
 )
 
 func TestOpLogHotPlans(t *testing.T) {
-	db := planDB(t)
+	db := corePlanDB(t)
 	oplog := &OpLogRepo{DB: db}
 	category := func(c *sqlbuilder.Cond) string { return c.Equal("category", "git") }
 	checkPlans(t, db,

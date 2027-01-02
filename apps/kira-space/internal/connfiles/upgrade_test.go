@@ -1,21 +1,20 @@
 package connfiles_test
 
 import (
+	"database/sql"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/migrations"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/datastore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/secrets"
-	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
 type oldRow struct {
@@ -23,31 +22,41 @@ type oldRow struct {
 	file       connfiles.File
 }
 
-// upgraded seeds a database at the previous schema with rows as the old app left them, then runs
-// the upgrade and the first load.
+// holdStep is the upgrade step that turns queries off and holds connections, as the Rust store runs
+// it on an old home.
+const holdStep = "../../../kira-space-gpui/crates/kira-svc-store/migrations/kira/0153_p972_upgrade_hold.sql"
+
+// applyHolds runs the data changes of holdStep; data.db has its columns already.
+func applyHolds(t *testing.T, db *sql.DB) {
+	t.Helper()
+	b, err := os.ReadFile(holdStep)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ran := 0
+	for _, stmt := range strings.Split(regexp.MustCompile(`--[^\n]*`).ReplaceAllString(string(b), ""), ";") {
+		if stmt = strings.TrimSpace(stmt); strings.HasPrefix(stmt, "UPDATE") {
+			if _, err := db.Exec(stmt); err != nil {
+				t.Fatal(err)
+			}
+			ran++
+		}
+	}
+	if ran != 2 {
+		t.Fatalf("%d updates in %s, want 2", ran, holdStep)
+	}
+}
+
+// upgraded seeds rows as the old app left them, then runs the upgrade's data step and the first
+// load.
 func upgraded(t *testing.T, rows []oldRow) (*connfiles.Loader, *repos.ConnectionsRepo, string) {
 	t.Helper()
 	home := t.TempDir()
-	if err := config.EnsureLayoutAt(home); err != nil {
-		t.Fatal(err)
-	}
-	all, err := migrations.All()
+	db, err := datastore.Open(home)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var before []sqlitex.Migration
-	for _, m := range all {
-		if m.Version < 153 {
-			before = append(before, m)
-		}
-	}
-	old, err := sqlitex.Open(config.DbPathAt(home))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := sqlitex.Migrate(old, before); err != nil {
-		t.Fatal(err)
-	}
+	t.Cleanup(func() { _ = db.Close() })
 	dir := filepath.Join(home, "connections")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
@@ -67,7 +76,7 @@ func upgraded(t *testing.T, rows []oldRow) (*connfiles.Loader, *repos.Connection
 		}
 		// The old app enabled MCP on these rows whatever masks they held.
 		enabled := r.file.MCP != nil && r.file.MCP.Enabled
-		if _, err := old.Exec(`INSERT INTO connections (id, name, kind, mode, color, stem, config_json, mcp_enabled,
+		if _, err := db.Exec(`INSERT INTO connections (id, name, kind, mode, color, stem, config_json, mcp_enabled,
 			mcp_read_mode, mcp_write_mode, mcp_ddl_mode, mcp_masked_mode, mcp_tables_json, created_at, updated_at)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`,
 			r.stem, f.Name, f.Kind, f.Mode, f.Color, r.stem, string(js), enabled,
@@ -75,25 +84,17 @@ func upgraded(t *testing.T, rows []oldRow) (*connfiles.Loader, *repos.Connection
 			t.Fatal(err)
 		}
 		for _, m := range r.file.Masks {
-			if _, err := old.Exec(`INSERT INTO connection_mask_rules (id, connection_id, table_name, column_name, mask_kind,
+			if _, err := db.Exec(`INSERT INTO connection_mask_rules (id, connection_id, table_name, column_name, mask_kind,
 				created_at, updated_at) VALUES (?, ?, '*', ?, ?, 1, 1)`, r.stem+"-"+m.Column, r.stem, m.Column, m.Kind); err != nil {
 				t.Fatal(err)
 			}
 		}
 	}
-	if err := old.Close(); err != nil {
-		t.Fatal(err)
-	}
-
-	db, err := storage.OpenAt(home)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	r := repos.NewBlockRepos(db.DB, nil)
+	applyHolds(t, db)
+	r := repos.NewBlockRepos(db, nil)
 	l, err := connfiles.New(connfiles.Options{
-		DB: db.DB, Dir: dir,
-		Secrets: &connfiles.Secrets{Store: secrets.NewStore(db.DB, secrets.New()), DB: db.DB},
+		DB: db, Dir: dir,
+		Secrets: &connfiles.Secrets{Store: secrets.NewStore(db, secrets.NewInsecure(true)), DB: db},
 	})
 	if err != nil {
 		t.Fatal(err)

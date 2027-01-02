@@ -12,11 +12,12 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/uuid"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/datastore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/preconnect"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/configfs"
@@ -176,17 +177,16 @@ type harness struct {
 func newHarness(t *testing.T) *harness {
 	t.Helper()
 	t.Setenv("KIRA_SPACE_HOME", t.TempDir())
-	t.Setenv("KIRA_INSECURE_SECRETS", "1")
 
-	db, err := storage.Open()
+	db, err := datastore.Open(config.KiraSpaceHome())
 	if err != nil {
-		t.Fatalf("storage.Open: %v", err)
+		t.Fatalf("datastore.Open: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
 
-	r := repos.NewBlockRepos(db.DB, nil)
+	r := repos.NewBlockRepos(db, nil)
 
-	cipher := secrets.New()
+	cipher := secrets.NewInsecure(true)
 	if !cipher.Status().Available {
 		t.Fatalf("cipher unavailable: %+v", cipher.Status())
 	}
@@ -196,8 +196,8 @@ func newHarness(t *testing.T) *harness {
 
 	var svc *connections.Service
 	files, err := connfiles.New(connfiles.Options{
-		DB: db.DB, Dir: filepath.Join(t.TempDir(), "connections"),
-		Secrets:  &connfiles.Secrets{Store: secrets.NewStore(db.DB, cipher), DB: db.DB},
+		DB: db, Dir: filepath.Join(t.TempDir(), "connections"),
+		Secrets:  &connfiles.Secrets{Store: secrets.NewStore(db, cipher), DB: db},
 		NewID:    uuid.NewString,
 		OnChange: func(ch connfiles.Changes) { svc.ConfigChanged(ch) },
 		OnForget: func(id string) { svc.Removed(id) },

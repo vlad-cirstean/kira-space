@@ -9,9 +9,10 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles/apifilestest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/datastore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
@@ -78,19 +79,18 @@ func TestResolveAgainstTheSharedCorpus(t *testing.T) {
 // a secret and references it.
 func newResolveService(t *testing.T) (svc *environments.Service, collectionID string, addSecret func(name, value string)) {
 	t.Helper()
-	t.Setenv("KIRA_INSECURE_SECRETS", "1")
 	t.Setenv("KIRA_SPACE_HOME", t.TempDir())
-	db, err := storage.Open()
+	db, err := datastore.Open(config.KiraSpaceHome())
 	if err != nil {
-		t.Fatalf("storage.Open: %v", err)
+		t.Fatalf("datastore.Open: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	cipher := secrets.New()
-	fx := apifilestest.New(t, db.DB, cipher)
+	cipher := secrets.NewInsecure(true)
+	fx := apifilestest.New(t, db, cipher)
 	seeder := apifilestest.Seeder{Store: fx.Store, Env: fx.Env}
 	vars := []apifilestest.Var{}
 	seeder.Collection(t, "Orders", vars...)
-	cols, _, err := (&repos.CollectionsRepo{DB: db.DB}).List()
+	cols, _, err := (&repos.CollectionsRepo{DB: db}).List()
 	if err != nil || len(cols) != 1 {
 		t.Fatalf("collections = %+v (%v), want the seeded one", cols, err)
 	}
@@ -98,7 +98,7 @@ func newResolveService(t *testing.T) (svc *environments.Service, collectionID st
 		vars = append(vars, apifilestest.Var{Name: name, Value: value, Secret: true})
 		seeder.Collection(t, "Orders", vars...)
 	}
-	return environments.NewService(repos.NewEnvironments(db.DB, cipher), repos.NewVariables(db.DB, cipher), nil, fx.EnvSecrets, fx.Secrets), cols[0].ID, addSecret
+	return environments.NewService(repos.NewEnvironments(db, cipher), repos.NewVariables(db, cipher), nil, fx.EnvSecrets, fx.Secrets), cols[0].ID, addSecret
 }
 
 // findUsed reports whether name is in used and what it rendered to, ignoring order.

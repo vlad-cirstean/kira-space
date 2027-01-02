@@ -61,7 +61,7 @@ func TestOpLogRepo_Prune(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r := &repos.OpLogRepo{DB: newRepos(t).DB}
+			r := &repos.OpLogRepo{DB: newCoreRepos(t).DB}
 			seed(t, r)
 			if err := tc.run(r); err != nil {
 				t.Fatal(err)

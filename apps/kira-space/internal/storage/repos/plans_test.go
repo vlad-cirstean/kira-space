@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/datastore"
 )
 
 type planCase struct {
@@ -17,12 +17,12 @@ type planCase struct {
 
 func planDB(t *testing.T) *sql.DB {
 	t.Helper()
-	sdb, err := storage.OpenAt(t.TempDir())
+	db, err := datastore.Open(t.TempDir())
 	if err != nil {
-		t.Fatalf("OpenAt: %v", err)
+		t.Fatalf("datastore.Open: %v", err)
 	}
-	t.Cleanup(func() { _ = sdb.Close() })
-	return sdb.DB
+	t.Cleanup(func() { _ = db.Close() })
+	return db
 }
 
 func planOf(t *testing.T, db *sql.DB, query string, args []any) string {

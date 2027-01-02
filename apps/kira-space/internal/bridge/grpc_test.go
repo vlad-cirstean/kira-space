@@ -2,6 +2,7 @@ package bridge
 
 import (
 	"context"
+	"database/sql"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,9 +11,10 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles/apifilestest"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/datastore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/grpcclient"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
@@ -117,22 +119,21 @@ func TestGrpcHasAnyReference(t *testing.T) {
 	}
 }
 
-func newGrpcServiceForTest(t *testing.T) (svc *GrpcService, db *storage.DB, seedProbes func(secretVars map[string]string) string) {
+func newGrpcServiceForTest(t *testing.T) (svc *GrpcService, db *sql.DB, seedProbes func(secretVars map[string]string) string) {
 	t.Helper()
-	t.Setenv("KIRA_INSECURE_SECRETS", "1")
 	t.Setenv("KIRA_SPACE_HOME", t.TempDir())
-	db, err := storage.Open()
+	db, err := datastore.Open(config.KiraSpaceHome())
 	if err != nil {
-		t.Fatalf("storage.Open: %v", err)
+		t.Fatalf("datastore.Open: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
 
-	cipher := secrets.New()
-	repositories := repos.NewBlockRepos(db.DB, cipher)
-	fx := apifilestest.New(t, db.DB, cipher)
+	cipher := secrets.NewInsecure(true)
+	repositories := repos.NewBlockRepos(db, cipher)
+	fx := apifilestest.New(t, db, cipher)
 	apiVars := environments.NewService(repositories.Environments, repositories.Variables, nil, fx.EnvSecrets, fx.Secrets)
 
-	svc = &GrpcService{Deps: blockcore.Deps{DB: db.DB, Repos: repositories, Environments: apiVars}}
+	svc = &GrpcService{Deps: blockcore.Deps{DB: db, Repos: repositories, Environments: apiVars}}
 	seedProbes = func(secretVars map[string]string) string {
 		t.Helper()
 		var vars []apifilestest.Var
@@ -177,7 +178,7 @@ func TestRecordGrpcHistory_NeverPersistsResolvedSecrets(t *testing.T) {
 	}
 
 	var rawSnapshot string
-	if err := db.DB.QueryRow(
+	if err := db.QueryRow(
 		`SELECT snapshot_json FROM api_grpc_history WHERE id = ?`, entries[0].ID,
 	).Scan(&rawSnapshot); err != nil {
 		t.Fatalf("query snapshot_json: %v", err)

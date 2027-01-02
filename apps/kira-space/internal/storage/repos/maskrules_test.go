@@ -11,7 +11,7 @@ import (
 
 // connection_mask_rules(connection_id) must cascade on delete, leaving no orphaned rules.
 func TestMaskRulesCascadeOnConnectionDelete(t *testing.T) {
-	db := newRepos(t).DB
+	db := newRepos(t)
 	r := &repos.MaskRulesRepo{DB: db}
 	connID := uuid.NewString()
 	seedConnection(t, db, connID)

@@ -6,27 +6,26 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/datastore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
-func newRepos(t *testing.T) *storage.DB {
+func newRepos(t *testing.T) *sql.DB {
 	t.Helper()
-	t.Setenv("KIRA_SPACE_HOME", t.TempDir())
-	db, err := storage.Open()
+	db, err := datastore.Open(t.TempDir())
 	if err != nil {
-		t.Fatalf("storage.Open: %v", err)
+		t.Fatalf("datastore.Open: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
 	return db
 }
 
 func newFilterHistoryRepo(t *testing.T) *repos.FilterHistoryRepo {
-	return &repos.FilterHistoryRepo{DB: newRepos(t).DB}
+	return &repos.FilterHistoryRepo{DB: newRepos(t)}
 }
 
 func newMetadataCacheRepo(t *testing.T) *repos.MetadataCacheRepo {
-	return &repos.MetadataCacheRepo{DB: newRepos(t).DB}
+	return &repos.MetadataCacheRepo{DB: newRepos(t)}
 }
 
 // seedConnection inserts a minimal connections row for tests referencing connID by foreign key.

@@ -5,7 +5,8 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/datastore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
@@ -13,14 +14,14 @@ import (
 // pre-write set cached.
 func TestMaskSetForDoesNotCacheSetStaleAfterConcurrentWrite(t *testing.T) {
 	t.Setenv("KIRA_SPACE_HOME", t.TempDir())
-	db, err := storage.Open()
+	db, err := datastore.Open(config.KiraSpaceHome())
 	if err != nil {
-		t.Fatalf("storage.Open: %v", err)
+		t.Fatalf("datastore.Open: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	r := repos.NewBlockRepos(db.DB, nil)
+	r := repos.NewBlockRepos(db, nil)
 	now := kiratime.NowMs()
-	if _, err := db.DB.Exec(
+	if _, err := db.Exec(
 		`INSERT INTO connections (id, name, kind, color, mode, read_only, created_at, updated_at, sort_order)
 		 VALUES ('c1', 'c1', 'postgres', 'blue', 'fields', 0, ?, ?, 0)`, now, now,
 	); err != nil {
@@ -31,7 +32,7 @@ func TestMaskSetForDoesNotCacheSetStaleAfterConcurrentWrite(t *testing.T) {
 	svc.afterRead = func() {
 		svc.afterRead = nil
 		// A file load projects the rule row, then invalidates the cache.
-		if _, err := db.DB.Exec(
+		if _, err := db.Exec(
 			`INSERT INTO connection_mask_rules (id, connection_id, table_name, column_name, mask_kind, keep_hint, correlate, created_at, updated_at)
 			 VALUES ('r1', 'c1', '*', 'email', 'redact', 0, 0, ?, ?)`, now, now,
 		); err != nil {

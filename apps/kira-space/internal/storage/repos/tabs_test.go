@@ -9,7 +9,7 @@ import (
 )
 
 func newTabsRepo(t *testing.T) *repos.TabsRepo {
-	r := &repos.TabsRepo{DB: newRepos(t).DB}
+	r := &repos.TabsRepo{DB: newCoreRepos(t).DB}
 	if _, err := r.DB.Exec(`INSERT INTO windows (key, sort_order) VALUES ('main', 0)`); err != nil {
 		t.Fatalf("seed main window: %v", err)
 	}

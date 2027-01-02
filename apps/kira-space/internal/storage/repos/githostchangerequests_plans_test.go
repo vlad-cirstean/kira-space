@@ -6,7 +6,7 @@ import (
 )
 
 func TestChangeRequestHotPlans(t *testing.T) {
-	db := planDB(t)
+	db := corePlanDB(t)
 	crs := &GitHostChangeRequestsRepo{DB: db}
 	byHead := crs.byHeadQuery("r", "o", "h")
 	checkPlans(t, db,

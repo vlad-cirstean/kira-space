@@ -12,10 +12,11 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/datastore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
@@ -50,13 +51,13 @@ func TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting(t *testing.T) {
 	assertMasked(t, "Redirects[0].URL", resp.Redirects[0].URL)
 
 	t.Setenv("KIRA_SPACE_HOME", t.TempDir())
-	db, err := storage.Open()
+	db, err := datastore.Open(config.KiraSpaceHome())
 	if err != nil {
-		t.Fatalf("storage.Open: %v", err)
+		t.Fatalf("datastore.Open: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
 
-	historyRepo := &repos.ResponseHistoryRepo{DB: db.DB}
+	historyRepo := &repos.ResponseHistoryRepo{DB: db}
 	if err := historyRepo.Record(model.ResponseHistoryRecord{
 		TabID: "tab1", Method: "GET", URL: "https://api.example.com/orders",
 		Headers: []httpclient.Header{}, Body: httpclient.Body{Mode: "none"},
@@ -71,7 +72,7 @@ func TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting(t *testing.T) {
 	}
 
 	var rawSnapshot string
-	if err := db.DB.QueryRow(
+	if err := db.QueryRow(
 		`SELECT snapshot_json FROM api_response_history WHERE id = ?`, entries[0].ID,
 	).Scan(&rawSnapshot); err != nil {
 		t.Fatalf("query snapshot_json: %v", err)
@@ -168,50 +169,27 @@ func TestMaskSendErr_MasksMessageForTransportAndBadURLErrors(t *testing.T) {
 	}
 }
 
-// RunOp's err.Error() persists to op_log.error; runs against a real Host and migrated SQLite so a
-// RunOp refactor is caught.
+// RunOp's err.Error() leaves the block as the op end's error and is stored; runs against a real Host
+// so a RunOp refactor is caught.
 func TestHttpSendFailure_OpLogErrorNeverContainsSecret(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	usedSecrets := []environments.UsedSecret{{Name: "apiKey", Rendered: secret, Placeholder: "{{apiKey}}"}}
 
-	t.Setenv("KIRA_SPACE_HOME", t.TempDir())
-	db, err := storage.Open()
-	if err != nil {
-		t.Fatalf("storage.Open: %v", err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-
-	opLogRepo := &repos.OpLogRepo{DB: db.DB}
-	opLog := oplog.New(oplog.WithStore(opLogRepo))
-	defer opLog.Close()
 	host := adapterhost.NewHost(adapters.Deps{}, nil)
-	wiring := oplog.NewDbSource(opLog, opLogRepo.PruneCategory, func() int { return 30 })
-
-	done := make(chan oplog.Record, 4)
-	unsubscribe := opLog.OnUpdate(func(rec oplog.Record) {
-		if rec.Status != "running" {
-			done <- rec
-		}
-	})
-	defer unsubscribe()
-
-	wiring.Start()
+	done := make(chan door.DbOpEnded, 4)
 	events, stopEvents := host.Subscribe()
 	forwarded := make(chan struct{})
 	go func() {
 		defer close(forwarded)
 		for e := range events {
 			if e.Ended != nil {
-				wiring.Ended(*e.Ended)
-			} else {
-				wiring.Started(*e.Started)
+				done <- *e.Ended
 			}
 		}
 	}()
 	defer func() {
 		stopEvents()
 		<-forwarded
-		wiring.Stop()
 	}()
 
 	tabID := "tab1"
@@ -233,27 +211,18 @@ func TestHttpSendFailure_OpLogErrorNeverContainsSecret(t *testing.T) {
 	}
 
 	select {
-	case rec := <-done:
-		if rec.Error == nil {
-			t.Fatal("op_log row has no error recorded")
+	case end := <-done:
+		if end.Error == nil {
+			t.Fatal("the op ended with no error")
 		}
-		if strings.Contains(*rec.Error, secret) {
-			t.Fatalf("op_log.error = %q still contains the raw secret", *rec.Error)
+		if strings.Contains(*end.Error, secret) {
+			t.Fatalf("op end error = %q still contains the raw secret", *end.Error)
 		}
-		if !strings.Contains(*rec.Error, "{{apiKey}}") {
-			t.Fatalf("op_log.error = %q, want it masked to {{apiKey}}", *rec.Error)
+		if !strings.Contains(*end.Error, "{{apiKey}}") {
+			t.Fatalf("op end error = %q, want it masked to {{apiKey}}", *end.Error)
 		}
 	case <-time.After(5 * time.Second):
-		t.Fatal("timed out waiting for the op:end update")
-	}
-
-	opLog.Close()
-	var rawError string
-	if err := db.DB.QueryRow(`SELECT error FROM op_log WHERE id = ?`, "77836346-c554-7005-86e5-b4e461e0b2f8").Scan(&rawError); err != nil {
-		t.Fatalf("query op_log.error: %v", err)
-	}
-	if strings.Contains(rawError, secret) {
-		t.Fatalf("stored op_log.error column contains the raw secret: %q", rawError)
+		t.Fatal("timed out waiting for the op end")
 	}
 }
 

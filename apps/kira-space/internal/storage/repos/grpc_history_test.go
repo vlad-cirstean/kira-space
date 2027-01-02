@@ -13,7 +13,7 @@ import (
 
 func newGrpcHistoryRepo(t *testing.T) *repos.GrpcHistoryRepo {
 	t.Helper()
-	return &repos.GrpcHistoryRepo{DB: newRepos(t).DB}
+	return &repos.GrpcHistoryRepo{DB: newRepos(t)}
 }
 
 func grpcRec(itemID, tabID string, messages int) model.GrpcCallHistoryRecord {
@@ -298,7 +298,6 @@ func TestGrpcHistorySweepOrphans(t *testing.T) {
 	if err := r.Record(grpcRec("", "closed-tab", 1)); err != nil {
 		t.Fatalf("Record closed: %v", err)
 	}
-	seedLiveTab(t, r.DB, "live-tab")
 
 	sweepScratch(t, r, "live-tab")
 

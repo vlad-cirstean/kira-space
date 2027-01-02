@@ -2,7 +2,6 @@ package repos_test
 
 import (
 	"database/sql"
-	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -16,26 +15,13 @@ import (
 
 func newResponseHistoryRepo(t *testing.T) (*repos.ResponseHistoryRepo, *sql.DB) {
 	t.Helper()
-	db := newRepos(t).DB
+	db := newRepos(t)
 	return &repos.ResponseHistoryRepo{DB: db}, db
 }
 
 func newItemFor(t *testing.T, db *sql.DB) string {
 	t.Helper()
 	return seedApiItem(t, db, "http")
-}
-
-func seedLiveTab(t *testing.T, db *sql.DB, tabID string) {
-	t.Helper()
-	if err := (&repos.WindowsRepo{DB: db}).EnsureExists("win1"); err != nil {
-		t.Fatalf("EnsureExists(win1): %v", err)
-	}
-	tr := &repos.TabsRepo{DB: db}
-	if err := tr.Save("win1", []model.TabRecord{
-		{ID: tabID, Path: "request", Kind: "http-request", State: json.RawMessage(`{}`)},
-	}); err != nil {
-		t.Fatalf("seedLiveTab(%s): %v", tabID, err)
-	}
 }
 
 func rec(itemID, tabID string, status int, body string) model.ResponseHistoryRecord {
@@ -285,7 +271,6 @@ func TestResponseHistoryCascadeAndSweepOrphans(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
 	itemID := seedApiItem(t, db, "http")
 
-	seedLiveTab(t, db, "live-tab")
 	// "closed-tab" is not among the live tabs the sweep is given.
 
 	if err := r.Record(rec(itemID, "tab-for-item", 200, "kept-by-cascade-test")); err != nil {

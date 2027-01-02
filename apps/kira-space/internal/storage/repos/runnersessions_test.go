@@ -7,7 +7,7 @@ import (
 )
 
 func TestRunnerSessionsSeqNeverMovesBack(t *testing.T) {
-	r := &repos.RunnerSessionsRepo{DB: newRepos(t).DB}
+	r := &repos.RunnerSessionsRepo{DB: newCoreRepos(t).DB}
 	s := repos.RunnerSession{SessionID: "s1", HostID: "local", RunnerVer: "0.3.32", Kind: "pty", Owner: "t1"}
 	if err := r.Put(s); err != nil {
 		t.Fatal(err)

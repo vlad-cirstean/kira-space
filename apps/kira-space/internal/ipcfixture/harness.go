@@ -10,12 +10,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/blockcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/datastore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/enginecache"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/maskrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/preconnect"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tree"
@@ -77,21 +78,19 @@ func (a *App) disconnectTracked() {
 func NewApp(t *testing.T) *App {
 	t.Helper()
 	t.Setenv("KIRA_SPACE_HOME", t.TempDir())
-	// Required on Linux (no Keychain); every scenario needs a cipher to store a password.
-	t.Setenv("KIRA_INSECURE_SECRETS", "1")
 
-	db, err := storage.Open()
+	db, err := datastore.Open(config.KiraSpaceHome())
 	if err != nil {
-		t.Fatalf("ipcfixture: storage.Open: %v", err)
+		t.Fatalf("ipcfixture: datastore.Open: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
 
-	cipher := secrets.New()
+	cipher := secrets.NewInsecure(true)
 	if !cipher.Status().Available {
 		t.Fatalf("ipcfixture: cipher unavailable: %+v", cipher.Status())
 	}
 
-	r := repos.NewBlockRepos(db.DB, cipher)
+	r := repos.NewBlockRepos(db, cipher)
 	deps := adapters.Deps{Log: func(level, message string) {}}
 	cache := enginecache.NewCache(cacheBudgetBytes, deps.Log)
 	router := adapterhost.NewRouter(deps, cache)
@@ -101,8 +100,8 @@ func NewApp(t *testing.T) *App {
 	var connectionsSvc *connections.Service
 	var maskRulesSvc *maskrules.Service
 	files, err := connfiles.New(connfiles.Options{
-		DB: db.DB, Dir: configfs.ModuleDir(os.Getenv("KIRA_SPACE_HOME"), connfiles.Folder),
-		Secrets: &connfiles.Secrets{Store: secrets.NewStore(db.DB, cipher), DB: db.DB},
+		DB: db, Dir: configfs.ModuleDir(os.Getenv("KIRA_SPACE_HOME"), connfiles.Folder),
+		Secrets: &connfiles.Secrets{Store: secrets.NewStore(db, cipher), DB: db},
 		NewID:   app.mintID,
 		OnChange: func(ch connfiles.Changes) {
 			connectionsSvc.ConfigChanged(ch)
@@ -127,7 +126,7 @@ func NewApp(t *testing.T) *App {
 	maskRulesSvc = maskrules.New(r.MaskRules, r.MaskKeys, files)
 
 	appDeps := blockcore.Deps{
-		DB: db.DB, Repos: r, Connections: connectionsSvc, ConnectionFiles: files,
+		DB: db, Repos: r, Connections: connectionsSvc, ConnectionFiles: files,
 		Tree: treeSvc, Router: router, MaskRules: maskRulesSvc,
 		Out: blockcore.Out{Events: discardEmitter{}},
 	}

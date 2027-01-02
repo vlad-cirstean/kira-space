@@ -13,9 +13,8 @@ import (
 // A history entry opens only under its own cipher scope: ciphertext sealed for live variables and
 // moved into api_variable_history is refused.
 func TestAHistorySecretOpensOnlyUnderItsOwnScope(t *testing.T) {
-	t.Setenv("KIRA_INSECURE_SECRETS", "1")
-	db := newRepos(t).DB
-	cipher := secrets.New()
+	db := newRepos(t)
+	cipher := secrets.NewInsecure(true)
 	r := repos.NewVariables(db, cipher)
 
 	const now = int64(1767225600000)
