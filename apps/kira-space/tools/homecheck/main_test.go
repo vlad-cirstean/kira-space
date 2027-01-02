@@ -106,12 +106,17 @@ func TestRefuses(t *testing.T) {
 	}
 	defer func() { _ = lock.Close() }()
 
-	for name, folder := range map[string]string{
-		"live": live, "link to live": link, "inside live": filepath.Join(live, "config"),
-		"held": held, "no database": t.TempDir(),
+	const running = "a running Kira Space holds this folder"
+	for name, c := range map[string]struct{ folder, says string }{
+		"live":         {live, errLive.Error()},
+		"link to live": {link, errLive.Error()},
+		"inside live":  {filepath.Join(live, "config"), errLive.Error()},
+		"held":         {held, running},
+		"no database":  {t.TempDir(), "the folder has no kira.db"},
 	} {
 		var stdout, stderr bytes.Buffer
-		if code := run([]string{"--backend", "never-run", folder}, &stdout, &stderr); code != 2 || stdout.Len() > 0 {
+		code := run([]string{"--backend", "never-run", c.folder}, &stdout, &stderr)
+		if code != 2 || stdout.Len() > 0 || stderr.String() != "homecheck: "+c.says+"\n" {
 			t.Errorf("%s: exit %d, printed %q, %q", name, code, stdout.String(), stderr.String())
 		}
 	}
