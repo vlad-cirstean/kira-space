@@ -1,5 +1,6 @@
 //! One open repository, shared by all who hold it.
 
+use std::any::Any;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -204,6 +205,15 @@ impl RepoEntry {
     pub fn dir(&self) -> &PathBuf {
         let identity = &self.repo.identity;
         identity.root.as_ref().unwrap_or(&identity.git_dir)
+    }
+
+    /// What an extension keeps for this entry.
+    pub fn attached<T: Attached>(&self) -> Option<&T> {
+        let all = self.attached.get()?;
+        all.iter().find_map(|one| {
+            let any: &dyn Any = one.as_ref();
+            any.downcast_ref()
+        })
     }
 
     pub fn generation(&self) -> u64 {

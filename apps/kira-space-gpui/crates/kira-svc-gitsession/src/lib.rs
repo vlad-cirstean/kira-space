@@ -32,7 +32,7 @@ mod walk;
 mod worktree;
 mod worktree_state;
 
-pub use base::find_branch_ref;
+pub use base::{cat_error, find_branch_ref};
 pub use conn::{Conn, ConnEvent, Emit};
 pub use entry::{RepoEntry, Subscription};
 pub use error::GitError;

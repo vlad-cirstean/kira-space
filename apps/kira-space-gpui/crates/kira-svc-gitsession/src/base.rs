@@ -124,7 +124,8 @@ impl RepoEntry {
     }
 }
 
-pub(crate) fn cat_error(error: CatError) -> GitError {
+/// A failed `cat-file` question as a git error.
+pub fn cat_error(error: CatError) -> GitError {
     match error {
         CatError::Git(error) => error.into(),
         error @ CatError::InvalidRev => GitError::new(codes::BAD_REQUEST, error.to_string()),

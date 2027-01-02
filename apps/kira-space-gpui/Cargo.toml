@@ -54,6 +54,7 @@ kira-svc-datamove = { path = "crates/kira-svc-datamove" }
 kira-svc-githost = { path = "crates/kira-svc-githost" }
 kira-svc-gitcred = { path = "crates/kira-svc-gitcred" }
 kira-svc-gitsession = { path = "crates/kira-svc-gitsession" }
+kira-svc-workspace = { path = "crates/kira-svc-workspace" }
 kira-svc-gitclient = { path = "crates/kira-svc-gitclient" }
 kira-svc-oplog = { path = "crates/kira-svc-oplog" }
 kira-svc-agent-texts = { path = "crates/kira-svc-agent-texts" }

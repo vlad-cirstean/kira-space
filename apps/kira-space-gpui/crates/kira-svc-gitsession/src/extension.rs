@@ -1,5 +1,6 @@
 //! What another area keeps per open repository, such as change requests and review state.
 
+use std::any::Any;
 use std::sync::Arc;
 
 use kira_service::BoxFuture;
@@ -14,7 +15,8 @@ pub trait EntryExtension: Send + Sync {
     fn closed(&self) {}
 }
 
-pub trait Attached: Send + Sync {
+/// `Any`, so its extension reads it back with [`RepoEntry::attached`].
+pub trait Attached: Any + Send + Sync {
     /// Before subscribers hear of it. Must not block.
     fn refs_changed(&self) {}
 

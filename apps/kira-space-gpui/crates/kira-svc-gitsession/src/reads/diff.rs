@@ -79,6 +79,26 @@ impl RepoEntry {
         self.patch_of(call, &raw).await
     }
 
+    /// [`RepoEntry::patch`] between two commit ids, kept: they and the path fix it.
+    pub async fn commit_patch(
+        &self,
+        call: &Call,
+        from: &str,
+        to: &str,
+        path: &str,
+    ) -> Result<PatchBody, GitError> {
+        let key = (from.to_owned(), to.to_owned(), path.to_owned());
+        if let Some((body, bytes)) = self.caches.diff.get(&key) {
+            return Ok(PatchBody { body, bytes });
+        }
+        let found = self
+            .patch(call, Some(from), to, path.as_bytes(), None)
+            .await?;
+        let kept = (found.body.clone(), found.bytes);
+        self.caches.diff.set(key, kept, found.bytes);
+        Ok(found)
+    }
+
     /// Raw `git diff` output of one file as an answer, too large over [`MAX_PATCH_BYTES`].
     pub async fn patch_of(&self, call: &Call, raw: &[u8]) -> Result<PatchBody, GitError> {
         let bytes = raw.len() as u64;

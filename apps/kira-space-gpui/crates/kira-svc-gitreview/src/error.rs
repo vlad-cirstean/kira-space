@@ -15,6 +15,8 @@ pub enum ReviewError {
     RangedMarkNeedsText,
     CommentNeedsText,
     CommentRangePastEnd,
+    /// The file is no longer what the client was shown.
+    WorkingChanged,
     /// No stored comment has the id.
     CommentGone,
     Git(GitError),
@@ -34,6 +36,7 @@ impl fmt::Display for ReviewError {
             Self::CommentRangePastEnd => {
                 f.write_str("gitreview: comment range is past the end of the file")
             }
+            Self::WorkingChanged => f.write_str("gitreview: the worktree file changed"),
             Self::CommentGone => f.write_str("gitreview: no such comment"),
             Self::Git(error) => error.fmt(f),
             Self::Storage(error) => f.write_str(&error.message),

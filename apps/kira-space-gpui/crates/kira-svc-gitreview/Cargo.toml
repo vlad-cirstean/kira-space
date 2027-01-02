@@ -13,6 +13,7 @@ kira-service.workspace = true
 kira-svc-gitclient.workspace = true
 kira-svc-gitsession.workspace = true
 kira-svc-store.workspace = true
+kira-svc-workspace.workspace = true
 kira-wire.workspace = true
 rusqlite.workspace = true
 tokio = { workspace = true, features = ["sync", "time"] }

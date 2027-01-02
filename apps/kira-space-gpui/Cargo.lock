@@ -5465,6 +5465,7 @@ dependencies = [
  "kira-svc-gitclient",
  "kira-svc-gitsession",
  "kira-svc-store",
+ "kira-svc-workspace",
  "kira-wire",
  "rusqlite",
  "tempfile",
