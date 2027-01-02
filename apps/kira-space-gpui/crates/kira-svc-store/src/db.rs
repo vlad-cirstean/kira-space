@@ -53,6 +53,21 @@ impl Db {
         work(&self.0.blocking_lock().conn)
     }
 
+    /// [`Db::write`] for a caller that already runs where it may block. Panics on a thread that
+    /// drives the runtime.
+    pub fn blocking_write<T>(
+        &self,
+        work: impl FnOnce(&Transaction<'_>) -> Result<T, ServiceError>,
+    ) -> Result<T, ServiceError> {
+        let mut inner = self.0.blocking_lock();
+        let tx = inner
+            .conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let out = work(&tx)?;
+        tx.commit()?;
+        Ok(out)
+    }
+
     /// Runs `work` where it may block. Work that started runs to its end even when the caller is
     /// cancelled.
     pub async fn read<T: Send + 'static>(

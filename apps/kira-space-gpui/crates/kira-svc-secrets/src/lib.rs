@@ -6,7 +6,9 @@ mod cipher;
 mod key;
 mod keyring;
 mod program;
+pub mod rows;
 mod scope;
+mod sql;
 
 use std::sync::Arc;
 
@@ -45,6 +47,11 @@ impl Secrets {
             keyring,
             cipher: OnceCell::new(),
         }))
+    }
+
+    /// The cipher if the key was already asked for, for a caller that may not wait.
+    pub fn loaded(&self) -> Option<&Cipher> {
+        self.0.cipher.get()
     }
 
     /// The cipher. It fails only while the key cannot be asked for; a refused key is an answer,
