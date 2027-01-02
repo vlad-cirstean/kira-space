@@ -341,6 +341,9 @@ Measured on one machine, 2026-12-31: 12 GB free, Rust build folder 12 GB, Go bui
 
 ## For the owner at the end
 
+- You told Session 1 (2027-01-02) that check-rule changes this chapter needs are approved. Each one used is listed here.
+- `gpui-file-dialog` and `gpui-repo-removal` will skip `kira-svc-workspace`'s `dialogs.rs` and `service.rs` when those
+  six methods are registered.
 - Rust Docker: `rustls-pki-types` reads the client key from its path (no Docker library in Rust); Kira code never holds
   the bytes. Exception to "only the CLI's own library reads key material".
 - A response body up to `api.maxResponseMb` reaches the app: only the result of `HttpService.Send` may pass 64 MiB (up
