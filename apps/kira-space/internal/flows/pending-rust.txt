@@ -767,11 +767,9 @@ termflow.TestClaudeCodeLaunchWithoutClaude: P1040 needs the agent CLI lookup
 termflow.TestCollectionsMoveAndDelete: P1042 needs script definitions
 termflow.TestCustomScriptUpdateRemove: P1042 needs script definitions
 termflow.TestHeadlessScriptSurvivesUpdate: P1034 needs the updater and agent placement
-termflow.TestQuitTearsDownTerminals: P1040 needs E_CONFLICT, not E_CANCELLED, for an open during quit
 termflow.TestRunLogPaging: P1048 needs script runs
 termflow.TestRunScheduleNow: P1048 needs script runs
 termflow.TestRunScheduleNowConcurrent: P1048 needs script runs
-termflow.TestRunnerAgentTerminalClose: P1047 needs agent sessions
 termflow.TestRunsBadFileBesideGood: P1048 needs script runs
 termflow.TestRunsConfigFile: P1048 needs script runs
 termflow.TestRunsForm: P1048 needs script runs

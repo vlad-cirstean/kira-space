@@ -228,13 +228,9 @@ fn gone(reason: &str) -> CallError {
     })
 }
 
-fn stopping(what: &str) -> CallError {
+fn stopping(code: &str, what: &str) -> CallError {
     CallError::Remote(
-        ServiceError::new(
-            codes::CANCELLED,
-            format!("{what}: the backend is shutting down"),
-        )
-        .into_wire(),
+        ServiceError::new(code, format!("{what}: the backend is shutting down")).into_wire(),
     )
 }
 
@@ -258,7 +254,7 @@ impl Core {
     fn refusal(&self, what: &str) -> Option<CallError> {
         match &*self.phase.borrow() {
             Phase::Starting | Phase::Ready => None,
-            Phase::Stopping => Some(stopping(what)),
+            Phase::Stopping => Some(stopping(codes::CONFLICT, what)),
             Phase::Failed(reason) => Some(gone(reason)),
             Phase::Gone => Some(gone("the backend ended")),
         }
@@ -272,12 +268,15 @@ impl Core {
             _ = phase.wait_for(|phase| *phase != Phase::Starting) => {}
             () = cancel.cancelled() => {}
         }
-        match self.refusal(what) {
-            Some(error) => Err(error),
-            None if *self.phase.borrow() == Phase::Ready => Ok(()),
-            None => Err(CallError::Remote(
+        match &*self.phase.borrow() {
+            Phase::Ready => Ok(()),
+            Phase::Starting => Err(CallError::Remote(
                 ServiceError::new(codes::CANCELLED, format!("{what}: cancelled")).into_wire(),
             )),
+            // Whoever waits here was accepted before the stop: the stop cancels it.
+            Phase::Stopping => Err(stopping(codes::CANCELLED, what)),
+            Phase::Failed(reason) => Err(gone(reason)),
+            Phase::Gone => Err(gone("the backend ended")),
         }
     }
 
@@ -597,7 +596,7 @@ impl Core {
                     replier.send(answer.and_then(|value| encoded(&value)));
                 }
                 () = token.cancelled() => {
-                    replier.send(Err(stopping(&method)));
+                    replier.send(Err(stopping(codes::CANCELLED, &method)));
                 }
             }
         });

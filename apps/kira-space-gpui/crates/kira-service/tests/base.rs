@@ -304,6 +304,7 @@ mod cases {
         let Err(CallError::Remote(error)) = waiting.wait_blocking() else {
             panic!("a waiting call is refused");
         };
+        assert_eq!(error.code, "E_CANCELLED");
         assert_eq!(error.message, "Probe.Echo: the backend is shutting down");
         assert_eq!(*stopped.lock().unwrap(), ["A"]);
     }
