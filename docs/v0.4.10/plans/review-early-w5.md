@@ -87,3 +87,12 @@ both nulls.
 
 10. `kira-svc-changerequests/src/store.rs:265` (`plan`, test code) is the second `EXPLAIN QUERY PLAN` reader after
     `kira-svc-oplog/src/tests.rs:189`. Direction: move it to `kira-svc-store/src/testkit.rs`.
+
+## Status
+
+Fixed: important 1 and 2, minor 1 to 9.
+
+- Minor 4: no guard for a second URL splitter: `split_once("://")` has other honest uses, so the `primitives.md` row
+  stands alone.
+- Minor 10: waiting. The shared reader belongs in `kira-svc-store/src/testkit.rs` and replaces the one in
+  `kira-svc-oplog`; another session is changing both crates.
