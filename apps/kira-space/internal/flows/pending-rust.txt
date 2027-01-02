@@ -442,7 +442,6 @@ harnessflow.TestSecondProviderRegistered: P1047 needs agent sessions
 journeyflow.TestADETaskEveryFailure: P1053 needs the task board
 journeyflow.TestFirstRunJourney: P1053 needs the task board
 journeyflow.TestRestartChecklist: P1053 needs the task board
-journeyflow.TestRestartKeepsUserData: P1053 needs the task board
 journeyflow.TestRestartMidSession: P1053 needs the task board
 journeyflow.TestSecretsNeverReachDisk: P1048 needs script runs
 mobileflow.TestEnableTrustPort: P1054 needs the phone server

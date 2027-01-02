@@ -53,7 +53,7 @@ impl Coalesce {
 #[cfg(test)]
 mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     use kira_service::testkit::start;
     use tokio::sync::Semaphore;
@@ -61,11 +61,14 @@ mod tests {
     use super::*;
 
     fn settle(what: &str, done: impl Fn() -> bool) {
-        let end = Instant::now() + Duration::from_secs(5);
-        while !done() {
-            assert!(Instant::now() < end, "{what}");
+        // Five seconds of polls at least.
+        for _ in 0..1000 {
+            if done() {
+                return;
+            }
             std::thread::sleep(Duration::from_millis(5));
         }
+        panic!("{what}");
     }
 
     #[test]
