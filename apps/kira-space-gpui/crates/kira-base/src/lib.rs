@@ -11,6 +11,7 @@ pub mod ids;
 pub mod json;
 pub mod palette;
 pub mod path;
+pub mod previews;
 pub mod random;
 pub mod script_vars;
 pub mod sync;

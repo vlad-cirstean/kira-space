@@ -15,7 +15,6 @@ pub mod plan;
 pub mod repos;
 pub mod rows;
 pub mod schedule;
-pub mod sessions;
 pub mod settings;
 pub mod state;
 #[cfg(test)]
