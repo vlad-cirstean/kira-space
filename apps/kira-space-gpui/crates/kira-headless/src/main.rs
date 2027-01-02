@@ -31,7 +31,8 @@ use signal_hook::iterator::Signals;
 
 use crate::late_host::LateHost;
 
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// A development build, as the Go program names itself.
+const VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), "-dev");
 
 #[derive(Default)]
 struct Args {

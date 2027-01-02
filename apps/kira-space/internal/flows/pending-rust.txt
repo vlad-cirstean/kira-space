@@ -311,8 +311,6 @@ apiflow.TestTreeRowURLStaysATemplate: P1027 needs the Test calls relayed to the 
 apiflow.TestVariableHistoryAndRevert: P1027 needs the Test calls relayed to the data program
 apiflow.TestVariablePrecedence: P1027 needs the Test calls relayed to the data program
 apiflow.TestVariablesTwoWindows: P1027 needs the Test calls relayed to the data program
-appflow.TestAboutGitHubLink: P1027 needs the app info
-appflow.TestAppInfo: P1027 needs the app info
 appflow.TestAppMetricsCountsAgents: P1047 needs agent sessions
 appflow.TestCheckForUpdatesRefusedInDevBuild: P1027 needs the updater
 appflow.TestCliTools: P1031 needs code hosts
@@ -323,27 +321,23 @@ appflow.TestFileHandlersStaleRowReplacedWhenFinderChangedHandler: P1032 needs fi
 appflow.TestFileHandlersUnsupportedByDefault: P1032 needs file handlers
 appflow.TestGitPathSettingEverywhere: P1032 needs the file workspace
 appflow.TestKeepAwakeManualAndAgents: P1047 needs agent sessions
-appflow.TestOpenLinks: P1027 needs link opening
+appflow.TestOpenLinks: P1031 needs code hosts
 appflow.TestOpsEveryGitSpawn: P1038 needs git for the app
 appflow.TestOpsLogAndCancel: P1038 needs git for the app
 appflow.TestQuitConfirm: P1032 needs the file workspace
-appflow.TestTerminalLinkOpen: P1027 needs link opening
 appflow.TestUpdateCheckFailsClosed: P1027 needs the updater
 appflow.TestUpdateRefusedInDevBuild: P1027 needs the updater
 appflow.TestUpdateStepsOneMinorAtATime: P1027 needs the updater
-captureflow.TestBootRegistersDefaultChord: P1053 needs the task board
 captureflow.TestChangeRequestLinks: P1053 needs the task board
 captureflow.TestChangeRequestUnknownRepo: P1053 needs the task board
 captureflow.TestEmptyClipboard: P1053 needs the task board
 captureflow.TestIssueKeyAndLink: P1053 needs the task board
 captureflow.TestLongTextTruncated: P1053 needs the task board
 captureflow.TestReadyFocusesPopup: P1053 needs the task board
-captureflow.TestRelaunchKeepsChord: P1053 needs the task board
 captureflow.TestSecondPressReplacesItem: P1053 needs the task board
 captureflow.TestSettingsReRegister: P1053 needs the task board
 captureflow.TestTextToLater: P1053 needs the task board
 captureflow.TestTodayLandsOnDay: P1053 needs the task board
-captureflow.TestWaylandRequested: P1053 needs the task board
 claudeflow.TestClaudeSettingsUntouched: P1047 needs agent sessions
 claudeflow.TestHermeticClaude: P1047 needs agent sessions
 configsyncflow.TestAgentSettingsReferencesStayText: P1042 needs config sync
@@ -846,9 +840,8 @@ windowflow.TestFocusSessionAcrossWindows: P1032 needs the file workspace
 windowflow.TestOpenedFileEdit: P1032 needs opened files
 windowflow.TestOpenedFilesWindow: P1032 needs the file workspace
 windowflow.TestStudioWindows: P1040 needs terminals
-windowflow.TestTabMove: P1027 needs tab moves
+windowflow.TestTabMove: P1032 needs opened files
 windowflow.TestTabMoveMany: P1040 needs terminals
-windowflow.TestTabMoveWayland: P1027 needs tab moves
 windowflow.TestTerminalFileLinks: P1032 needs the file workspace
 windowflow.TestTerminalMove: P1040 needs terminals
 windowflow.TestTerminalMoveCases: P1040 needs terminals
@@ -881,7 +874,6 @@ wireapp.TestEffectTaskRequestWait: P1053 needs the task board
 wireapp.TestEffectTrackerGrace: P1032 needs the file workspace
 wireapp.TestEffectUpdateChecker: P1027 needs the updater
 wireapp.TestEffectUpdateOffer: P1027 needs the updater
-wireapp.TestEffectWayland: P1027 needs the capture shortcut
 wireapp.TestEveryCodeHostCall: P1027 needs the Test calls relayed to the data program
 wireapp.TestEveryTestCall: P1054 needs every Test call
 wireapp.TestHeldCodeHostCancel: P1027 needs the Test calls relayed to the data program
@@ -892,7 +884,7 @@ wireapp.TestNextStart: P1035 needs the agent providers
 wireapp.TestReleaseTwiceAndQuitHolding: P1027 needs the Test calls relayed to the data program
 wireapp.TestRestartKeepsData: P1053 needs the task board
 wireapp.TestShellSeams: P1032 needs the file workspace
-wireapp.TestShortcutAndItsEvent: P1027 needs the capture shortcut
+wireapp.TestShortcutAndItsEvent: P1053 needs the capture popup
 wireapp.TestSnapshotAndKillDuring: P1053 needs the task board
 wireapp.TestStreams: P1032 needs the file workspace
 wireapp.TestTwoBackendsAtOnce: P1035 needs the MCP installer door
