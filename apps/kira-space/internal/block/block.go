@@ -98,6 +98,8 @@ type Block struct {
 	mu       sync.Mutex
 	started  bool
 	releases map[string]func()
+	// listed are the ids with data when Start ran, the only ones Reconcile may drop.
+	listed   listedIDs
 	detach   func()
 	stopOnce func()
 }

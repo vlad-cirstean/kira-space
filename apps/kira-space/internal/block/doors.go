@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
@@ -54,6 +55,7 @@ func (d lifeDoor) Start(_ context.Context, s door.LifeStart) (door.Empty, error)
 	if err := b.deps.Repos.DbAudit.ReconcileRunning("app exited"); err != nil {
 		slog.Warn("db audit: reconcile", "scope", "startup", "err", err)
 	}
+	b.listed = b.listIDs()
 	// A failure to start is logged, never fatal.
 	bridge.StartDbMcpIfEnabled(b.DbMcp)
 	b.detach = bridge.AttachDb(b.deps.Out.Events, bridge.DbSources{Connections: b.deps.Connections})
@@ -65,13 +67,38 @@ func (d lifeDoor) Start(_ context.Context, s door.LifeStart) (door.Empty, error)
 	return door.Empty{}, nil
 }
 
-// Reconcile deletes the history of scratch tabs and the audit trail of tasks that are gone.
+// listedIDs are the tabs with unsaved history and the tasks with an audit trail.
+type listedIDs struct{ tabs, tasks []string }
+
+// listIDs reads them. A list that fails to read stays empty, so nothing of it is dropped.
+func (b *Block) listIDs() listedIDs {
+	own := b.deps.Repos
+	warn := func(err error) {
+		if err != nil {
+			slog.Warn("block: list ids for the clean-up", "scope", "startup", "err", err)
+		}
+	}
+	responses, err := own.ResponseHistory.ScratchTabIDs()
+	warn(err)
+	grpcs, err := own.GrpcHistory.ScratchTabIDs()
+	warn(err)
+	tasks, err := own.DbAudit.TaskIDs()
+	warn(err)
+	return listedIDs{tabs: slices.Concat(responses, grpcs), tasks: tasks}
+}
+
+// Reconcile deletes the history of scratch tabs and the audit trail of tasks that are gone. It
+// drops only ids listed at Start, so one made while the caller collected refs is never dropped.
 func (d lifeDoor) Reconcile(_ context.Context, refs door.LiveRefs) (door.LiveConnections, error) {
+	d.b.mu.Lock()
+	listed := d.b.listed
+	d.b.mu.Unlock()
 	own := d.b.deps.Repos
+	gone := without(listed.tabs, refs.TabIDs)
 	err := errors.Join(
-		dropScratch(own.ResponseHistory, refs.TabIDs),
-		dropScratch(own.GrpcHistory, refs.TabIDs),
-		dropGoneTasks(d.b, refs.TaskIDs),
+		own.ResponseHistory.DeleteScratch(gone),
+		own.GrpcHistory.DeleteScratch(gone),
+		own.DbAudit.DeleteTasks(without(listed.tasks, refs.TaskIDs)),
 	)
 	if err != nil {
 		return door.LiveConnections{}, ipcerr.InternalErr(err)
@@ -85,27 +112,6 @@ func (d lifeDoor) Reconcile(_ context.Context, refs door.LiveRefs) (door.LiveCon
 		ids[i] = c.ID
 	}
 	return door.LiveConnections{ConnectionIDs: ids}, nil
-}
-
-type scratchHistory interface {
-	ScratchTabIDs() ([]string, error)
-	DeleteScratch(tabIDs []string) error
-}
-
-func dropScratch(h scratchHistory, live []string) error {
-	ids, err := h.ScratchTabIDs()
-	if err != nil {
-		return err
-	}
-	return h.DeleteScratch(without(ids, live))
-}
-
-func dropGoneTasks(b *Block, live []string) error {
-	ids, err := b.deps.Repos.DbAudit.TaskIDs()
-	if err != nil {
-		return err
-	}
-	return b.deps.Repos.DbAudit.DeleteTasks(without(ids, live))
 }
 
 func without(ids, live []string) []string {

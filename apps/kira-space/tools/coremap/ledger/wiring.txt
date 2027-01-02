@@ -14,6 +14,7 @@ apps/kira-space/cmd/kira-data.TestKeyReadWritesNoKey: P1022 keep the Go data pro
 apps/kira-space/cmd/kira-data.TestKeyStatesCrossWithoutAKey: P1022 keep the Go data program reads the key for the core
 apps/kira-space/cmd/kira-data.TestKilledProgramIsTakenOver: P1022 keep the Go data program stays and takes over after a kill
 apps/kira-space/cmd/kira-data.TestNormalBuildHasNoTestService: P1022 keep the Go data program stays and its normal build serves no test call
+apps/kira-space/cmd/kira-data.TestReconcileDropsOnlyWhatStartFound: P1023 keep the Go data program stays and cleans up at start
 apps/kira-space/cmd/kira-data.TestStop: P1022 keep the Go data program stays and gates its start
 apps/kira-space/cmd/kira-data.TestStopDuringQuery: P1022 keep the Go data program stays and stops its runs
 apps/kira-space/cmd/kira-data.TestStopFreesTheLockOfAStuckBlock: P1022 keep the Go data program stays and bounds its stop
