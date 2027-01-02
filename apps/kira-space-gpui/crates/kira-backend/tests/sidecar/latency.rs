@@ -1,8 +1,7 @@
-//! How long an empty call takes against the real sidecar, alone and beside bulk results.
+//! How long an empty call takes against the real data program, alone and beside bulk results.
 //! `--nocapture` shows p50 and p95 of every round.
 
 use std::fmt;
-use std::fs;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
@@ -10,7 +9,7 @@ use std::time::{Duration, Instant};
 use crate::common::{self, Home, TestResult};
 use kira_backend::fake::FakeHost;
 use kira_backend::{Backend, CallError};
-use kira_wire::{Json, bridge};
+use kira_wire::{Json, bridge, connections, model};
 
 const CALLS: usize = 1_000;
 const BULK_BYTES: usize = 200 << 20;
@@ -28,10 +27,7 @@ const ROUNDS: usize = 3;
 fn empty(backend: &dyn Backend) -> Result<Duration, CallError> {
     let start = Instant::now();
     backend
-        .call_raw(
-            bridge::LAYOUT_SERVICE_GET_ALL.name(),
-            Json::Array(Vec::new()),
-        )
+        .call_raw(bridge::KEPT_VARS_SERVICE_LIST.name(), serde_json::json!([]))
         .wait_blocking()?;
     Ok(start.elapsed())
 }
@@ -57,7 +53,7 @@ fn percentiles(mut times: Vec<Duration>) -> Percentiles {
     }
 }
 
-/// Empty calls while `in_flight` reads run until they have moved `BULK_BYTES` of file content.
+/// Empty calls while `in_flight` reads run until they have moved `BULK_BYTES` of query text.
 fn beside_bulk(
     backend: &Arc<dyn Backend>,
     read: &Json,
@@ -71,10 +67,10 @@ fn beside_bulk(
             let read = read.clone();
             std::thread::spawn(move || -> Result<(), String> {
                 while !stop.load(Ordering::Relaxed) {
-                    let name = bridge::CODE_WORKSPACE_SERVICE_READ_FILE.name();
+                    let name = bridge::QUERIES_SERVICE_LIST_CONSOLE.name();
                     let outcome = backend.call_raw(name, read.clone()).wait_blocking();
                     let length = match &outcome {
-                        Ok(value) => value["text"].as_str().map_or(0, str::len),
+                        Ok(value) => value[0]["body"]["text"].as_str().map_or(0, str::len),
                         Err(_) => 0,
                     };
                     if length < BULK_FILE {
@@ -108,24 +104,36 @@ fn beside_bulk(
 fn an_empty_call_stays_quick_beside_bulk_results() -> TestResult {
     let _machine = common::alone();
     let home = Home::new()?;
-    let repository = home.repository("bulk", &["one"])?;
-    fs::write(
-        repository.join("bulk.txt"),
-        "a line of text\n".repeat(BULK_FILE / 15 + 1),
-    )?;
-    let backend = home.start(Arc::new(FakeHost::default()))??;
-    let repo = backend
+    let backend = home.open(Arc::new(FakeHost::default()))?;
+    let connection = backend
         .call(
-            bridge::CODE_WORKSPACE_SERVICE_IMPORT_REPO,
-            (bridge::CodeWorkspaceImportArgs {
-                path: repository.display().to_string(),
+            bridge::CONNECTIONS_SERVICE_CREATE,
+            (connections::Input {
+                name: "bulk".into(),
+                kind: "sqlite".into(),
+                color: "teal".into(),
+                mode: "fields".into(),
+                database: Some(home.work().join("bulk.db").display().to_string()),
+                ..connections::Input::default()
             },),
         )
         .wait_blocking()?;
-    let read = serde_json::to_value((bridge::CodeWorkspaceReadFileArgs {
-        id: repo.id,
-        path: "bulk.txt".into(),
-        ..bridge::CodeWorkspaceReadFileArgs::default()
+    backend
+        .call(
+            bridge::QUERIES_SERVICE_SAVE_CONSOLE,
+            (bridge::QueriesSaveConsoleArgs {
+                connection_id: connection.id.clone(),
+                name: "bulk".into(),
+                body: model::ConsoleBody {
+                    text: "a line of text\n".repeat(BULK_FILE / 15 + 1),
+                },
+                ..bridge::QueriesSaveConsoleArgs::default()
+            },),
+        )
+        .wait_blocking()?;
+    let read = serde_json::to_value((bridge::QueriesListArgs {
+        connection_id: connection.id,
+        ..bridge::QueriesListArgs::default()
     },))?;
 
     let mut best = (Duration::MAX, Duration::MAX, Duration::MAX);

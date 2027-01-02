@@ -3,7 +3,10 @@
 package main
 
 import (
+	"crypto/rand"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 
 	goblock "github.com/kirathecat/kira-studio/apps/kira-space/internal/block"
@@ -13,9 +16,15 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// A test build never touches a keychain: it answers the development key, or no key where the
-// test's document names no secret store.
-var storageKey keyReader = func(bool) ([]byte, secrets.KeyState, error) {
+// keyFileVar names a file that stands for the keychain item: absent until a read makes it.
+const (
+	keyFileVar   = "KIRA_TEST_KEY_FILE"
+	testKeyBytes = 32
+)
+
+// A test build never touches a keychain: it answers no key where the test's document names no
+// secret store, else what keyFileVar holds, else the development key.
+var storageKey keyReader = func(create bool) ([]byte, secrets.KeyState, error) {
 	doc, err := testdoc.Load()
 	if err != nil {
 		return nil, "", err
@@ -23,7 +32,33 @@ var storageKey keyReader = func(bool) ([]byte, secrets.KeyState, error) {
 	if doc != nil && doc.Secrets == testopts.SecretsUnavailable {
 		return nil, secrets.KeyFailed, nil
 	}
-	return secrets.DevelopmentKey(), secrets.KeyOK, nil
+	path := os.Getenv(keyFileVar)
+	if path == "" {
+		return secrets.DevelopmentKey(), secrets.KeyOK, nil
+	}
+	return fileKey(path, create)
+}
+
+func fileKey(path string, create bool) ([]byte, secrets.KeyState, error) {
+	key, err := os.ReadFile(path)
+	switch {
+	case err == nil && len(key) == testKeyBytes:
+		return key, secrets.KeyOK, nil
+	case err == nil:
+		return nil, secrets.KeyMalformed, nil
+	case !errors.Is(err, fs.ErrNotExist):
+		return nil, secrets.KeyFailed, err
+	case !create:
+		return nil, secrets.KeyMissing, nil
+	}
+	key = make([]byte, testKeyBytes)
+	if _, err := rand.Read(key); err != nil {
+		return nil, secrets.KeyFailed, err
+	}
+	if err := os.WriteFile(path, key, 0o600); err != nil {
+		return nil, secrets.KeyFailed, err
+	}
+	return key, secrets.KeyOK, nil
 }
 
 // options is the block's part of the test's document; a bad one ends the program.

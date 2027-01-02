@@ -11,8 +11,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock, RwLock, RwLockReadGuard};
 use std::time::{Duration, Instant};
 
+use kira_wire::door::{LifeStart, StoreStatus};
+use kira_wire::door_in::DOOR_LIFE_START;
+use kira_wire::{Json, Method};
+
 use crate::fake::FakeHost;
-use crate::{Backend, StartError, StartOptions, start};
+use crate::{Backend, DoorCalls, HostCancel, HostResult, StartError, StartOptions, start};
 
 pub type TestResult<T = ()> = Result<T, Box<dyn Error>>;
 
@@ -28,8 +32,8 @@ pub fn repo_root() -> TestResult<PathBuf> {
     Ok(manifest.join("../../../..").canonicalize()?)
 }
 
-/// The `kira-backend` binary, built once per test process.
-pub fn sidecar() -> TestResult<PathBuf> {
+/// The `kira-data` binary, built once per test process.
+pub fn data_program() -> TestResult<PathBuf> {
     static BUILT: OnceLock<Result<PathBuf, String>> = OnceLock::new();
     BUILT
         .get_or_init(|| build().map_err(|error| error.to_string()))
@@ -44,18 +48,18 @@ fn build() -> TestResult<PathBuf> {
         .ok_or("the test binary has no folder")?
         .join("testkit");
     fs::create_dir_all(&folder)?;
-    let out = folder.join("kira-backend");
+    let out = folder.join("kira-data");
     // Renamed into place, so a test running elsewhere never sees half a binary.
     let partial = out.with_extension(std::process::id().to_string());
     let status = Command::new("go")
-        // `kiratest`: the backend reads its options document (`KIRA_TEST_OPTIONS`).
+        // `kiratest`: the program reads its options document and touches no keychain.
         .args(["build", "-tags", "server,kiratest", "-o"])
         .arg(&partial)
-        .arg("./apps/kira-space/cmd/kira-backend")
+        .arg("./apps/kira-space/cmd/kira-data")
         .current_dir(repo_root()?)
         .status()?;
     if !status.success() {
-        return Err(format!("go build of kira-backend: {status}").into());
+        return Err(format!("go build of kira-data: {status}").into());
     }
     fs::rename(&partial, &out)?;
     Ok(out)
@@ -66,6 +70,15 @@ fn on_path(program: &str) -> TestResult<PathBuf> {
         .map(|directory| directory.join(program))
         .find(|path| path.is_file())
         .ok_or_else(|| format!("{program} is not on PATH").into())
+}
+
+/// The core's side of the doors with nothing in it: every answer is the empty object.
+struct NoCore;
+
+impl DoorCalls for NoCore {
+    fn answer(&self, _: &str, _: Json, _: &HostCancel) -> HostResult<Json> {
+        Ok(Json::Object(Default::default()))
+    }
 }
 
 /// A temporary home: nothing of the user's, and no `gh`, `az`, `acli` or `docker` on `PATH`.
@@ -151,13 +164,39 @@ impl Home {
     pub fn options(&self, host: Arc<FakeHost>) -> TestResult<StartOptions> {
         let mut options = StartOptions::new("/usr/bin/env", env!("CARGO_PKG_VERSION"));
         options.args = self.environment();
-        options.args.push(sidecar()?.into());
+        options.args.push(data_program()?.into());
         options.host = Some(host);
+        options.doors = Some(Arc::new(NoCore));
         Ok(options)
     }
 
     pub fn start(&self, host: Arc<FakeHost>) -> TestResult<Result<Arc<dyn Backend>, StartError>> {
         Ok(start(self.options(host)?))
+    }
+
+    /// `DoorLife.Start` on this home, with no storage key: the program serves from then on.
+    pub fn send_start(&self, backend: &(dyn Backend + 'static)) -> TestResult {
+        let home = self.root.join("space");
+        fs::create_dir_all(&home)?;
+        let life = LifeStart {
+            home: home.display().to_string(),
+            store: StoreStatus {
+                backend: "unavailable".into(),
+                ..StoreStatus::default()
+            },
+            ..LifeStart::default()
+        };
+        // A bound method: its one argument in a list.
+        let method = Method::<[LifeStart; 1], Json>::new(DOOR_LIFE_START.name());
+        backend.call(method, [life]).wait_blocking()?;
+        Ok(())
+    }
+
+    /// [`Home::start`] and [`Home::send_start`].
+    pub fn open(&self, host: Arc<FakeHost>) -> TestResult<Arc<dyn Backend>> {
+        let backend = self.start(host)??;
+        self.send_start(backend.as_ref())?;
+        Ok(backend)
     }
 
     pub fn git(&self, directory: &Path, args: &[&str]) -> TestResult {

@@ -10,21 +10,20 @@ use std::time::Duration;
 use kira_process::{Group, Kill, Options, Sink, Stdin, own_env, run};
 use tokio_util::sync::CancellationToken;
 
-/// A worktree of the pinned reference commit. Unset means this checkout.
+/// A worktree of the pinned reference commit, the only tree with the Go programs.
 pub(crate) const REFERENCE_DIR: &str = "KIRA_REFERENCE_DIR";
 
 const BUILD_LIMIT: Duration = Duration::from_secs(600);
 
+const HOW_TO_GET: &str = "make it with `git worktree add --detach ../reference \
+     $(cat scripts/reference-commit)` and set the variable to its absolute path";
+
 /// The tree the Go programs are built from.
 pub(crate) fn source_dir() -> io::Result<PathBuf> {
-    let Some(dir) = std::env::var_os(REFERENCE_DIR).filter(|dir| !dir.is_empty()) else {
-        // Both including crates sit at the same depth.
-        return Ok(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../.."));
-    };
-    let dir = PathBuf::from(dir);
+    let dir = PathBuf::from(std::env::var_os(REFERENCE_DIR).unwrap_or_default());
     if !dir.is_absolute() || !dir.join("go.mod").is_file() {
         return Err(io::Error::other(format!(
-            "{REFERENCE_DIR}={}: want the absolute path of a checkout",
+            "{REFERENCE_DIR}={:?}: want the absolute path of the reference; {HOW_TO_GET}",
             dir.display()
         )));
     }
@@ -67,7 +66,7 @@ pub(crate) async fn build(package: &str, out: &Path) -> io::Result<()> {
     .await?;
     if exit.code != 0 {
         return Err(io::Error::other(format!(
-            "go build {package} in {} (set {REFERENCE_DIR} to a tree that has it): {}",
+            "go build {package} in {}: {}",
             source.display(),
             String::from_utf8_lossy(&stderr).trim()
         )));

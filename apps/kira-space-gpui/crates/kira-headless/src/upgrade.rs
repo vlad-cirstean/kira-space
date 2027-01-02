@@ -23,11 +23,21 @@ pub(crate) fn stop_after(asked: &Upgrade) -> Upgraded {
     })
 }
 
-/// `upgrade --home <folder>`: exit 0, 1 with why on stderr, 2 for wrong arguments.
+/// `upgrade --home <folder> [--app-version <version>]`: exit 0, 1 with why on stderr, 2 for wrong arguments.
 pub(crate) fn command(mut args: impl Iterator<Item = OsString>) -> ExitCode {
-    let home = match (args.next(), args.next(), args.next()) {
-        (Some(flag), Some(home), None) if flag == "--home" => PathBuf::from(home),
-        _ => return crate::exit(Err((2, "kira-headless: upgrade --home <folder>".into()))),
+    const USAGE: &str = "kira-headless: upgrade --home <folder> [--app-version <version>]";
+    let usage = || crate::exit(Err((2, USAGE.into())));
+    let (home, version) = match (args.next(), args.next(), args.next()) {
+        (Some(flag), Some(home), None) if flag == "--home" => {
+            (PathBuf::from(home), crate::VERSION.to_owned())
+        }
+        (Some(flag), Some(home), Some(named)) if flag == "--home" && named == "--app-version" => {
+            match (crate::app_version(args.next()), args.next()) {
+                (Ok(version), None) => (PathBuf::from(home), version),
+                _ => return usage(),
+            }
+        }
+        _ => return usage(),
     };
     let ran = options::read()
         .map_err(|why| (2, why))
@@ -36,7 +46,7 @@ pub(crate) fn command(mut args: impl Iterator<Item = OsString>) -> ExitCode {
                 upgraded: stop_after(&document.upgrade),
                 ..Seams::default()
             };
-            match kira_assembly::open(&home, crate::VERSION, &seams) {
+            match kira_assembly::open(&home, &version, &seams) {
                 Ok(_) => Ok(()),
                 Err(error) => Err((1, error.to_string())),
             }

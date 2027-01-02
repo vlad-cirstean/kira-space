@@ -1,11 +1,13 @@
 //! The Rust backend on stdin and stdout, for the flow harness. Never packaged: it takes what a test
 //! sets and serves calls of its own.
 //!
-//! `kira-headless [--restarted] [--data-program <path> [--data-home <folder>]]`, or `--version`.
-//! Without a data program the data services answer that there is none. SIGTERM, SIGINT and end of
-//! input stop it cleanly; SIGQUIT prints what runs.
+//! `kira-headless [--restarted] [--data-program <path>] [--app-version <version>]`, or `--version`.
+//! Without a data program the data services answer that there is none; with one, it holds the
+//! storage key unless the options document says otherwise, and a lost one is started again as the
+//! app does it. SIGTERM, SIGINT and end of input stop it cleanly; SIGQUIT prints what runs.
 //!
-//! `kira-headless upgrade --home <folder>` only backs the home up and upgrades it.
+//! `kira-headless upgrade --home <folder> [--app-version <version>]` only backs the home up and
+//! upgrades it.
 
 mod late_host;
 mod options;
@@ -18,9 +20,11 @@ use std::io;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 
 use kira_assembly::{Doors, KeyPlace, Keyring, OpenError, Options, Seams};
 use kira_backend::StartOptions;
+use kira_backend::relay::{Policy, Relay};
 use kira_base::path::space_home;
 use kira_service::{Clock, Running, SystemClock, Upstream, log};
 use signal_hook::consts::{SIGINT, SIGQUIT, SIGTERM};
@@ -33,11 +37,9 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 #[derive(Default)]
 struct Args {
     version: bool,
-    /// Passed on to the data program.
-    restarted: bool,
     data_program: Option<PathBuf>,
-    /// The data program's own home: it still locks and upgrades the one it is given.
-    data_home: Option<PathBuf>,
+    /// The version this run says it is, so that a test can upgrade a home from one to another.
+    app_version: Option<String>,
 }
 
 impl Args {
@@ -46,20 +48,40 @@ impl Args {
         while let Some(arg) = from.next() {
             match arg.to_str() {
                 Some("--version") => args.version = true,
-                Some("--restarted") => args.restarted = true,
+                // The harness says so to every backend; nothing here depends on it.
+                Some("--restarted") => {}
                 Some("--data-program") => {
                     let path = from.next().ok_or("--data-program wants a path")?;
                     args.data_program = Some(path.into());
                 }
-                Some("--data-home") => {
-                    let path = from.next().ok_or("--data-home wants a folder")?;
-                    args.data_home = Some(path.into());
-                }
+                Some("--app-version") => args.app_version = Some(app_version(from.next())?),
                 _ => return Err(format!("unknown argument {}", arg.to_string_lossy())),
             }
         }
         Ok(args)
     }
+}
+
+pub(crate) fn app_version(given: Option<OsString>) -> Result<String, String> {
+    given
+        .and_then(|version| version.into_string().ok())
+        .ok_or_else(|| "--app-version wants a version".to_owned())
+}
+
+/// The data program behind a relay, as the app holds it.
+fn data_program(program: PathBuf, version: String, doors: &Doors) -> Result<Upstream, String> {
+    let doors = doors.clone();
+    let start = move || {
+        let mut options = StartOptions::new(program.clone(), version.clone());
+        options.doors = Some(Arc::new(doors.clone()));
+        kira_backend::start(options)
+    };
+    let first = start().map_err(|error| error.to_string())?;
+    // Nothing asks it to exit: every end but ours is a crash.
+    let exiting = Arc::new(AtomicBool::new(false));
+    let relay =
+        Relay::new(first, exiting, Policy::default(), start).map_err(|error| error.to_string())?;
+    Ok(Upstream::new(Arc::new(relay)))
 }
 
 /// Keeps the real stdin and stdout for frames, on descriptors no child inherits, and points fd 0
@@ -93,12 +115,14 @@ fn run(args: Args) -> Result<(), (u8, String)> {
         keyring: match document.secrets.as_str() {
             "insecure" => KeyPlace::Fixed(Keyring::insecure(true)),
             "unavailable" => KeyPlace::Fixed(Keyring::insecure(false)),
-            "program" => KeyPlace::Program,
+            // As the app: the data program holds the key.
+            _ if args.data_program.is_some() => KeyPlace::Program,
             _ => KeyPlace::System,
         },
         ..Seams::default()
     };
-    let opened = match kira_assembly::open(&home, VERSION, &seams) {
+    let version = args.app_version.unwrap_or_else(|| VERSION.to_owned());
+    let opened = match kira_assembly::open(&home, &version, &seams) {
         Ok(opened) => opened,
         Err(held @ OpenError::Held) => {
             tracing::info!(scope = "startup", "{held}");
@@ -110,18 +134,7 @@ fn run(args: Args) -> Result<(), (u8, String)> {
     let doors = Doors::default();
     let upstream = match args.data_program {
         None => None,
-        Some(program) => {
-            let mut start = StartOptions::new(program, VERSION);
-            if args.restarted {
-                start.args.push("--restarted".into());
-            }
-            if let Some(home) = args.data_home {
-                start.envs.push(("KIRA_SPACE_HOME".into(), home.into()));
-            }
-            start.doors = Some(Arc::new(doors.clone()));
-            let program = kira_backend::start(start).map_err(|error| failed(error.to_string()))?;
-            Some(Upstream::new(program))
-        }
+        Some(program) => Some(data_program(program, version.clone(), &doors).map_err(failed)?),
     };
     let running = Running::default();
     // Made before the services and seams, which are built before serving begins.
@@ -135,7 +148,7 @@ fn run(args: Args) -> Result<(), (u8, String)> {
         ..Options::new(opened)
     })
     .map_err(|error| failed(error.to_string()))?;
-    let served = kira_backend::serve(backend.clone(), input, output, VERSION)
+    let served = kira_backend::serve(backend.clone(), input, output, &version)
         .map_err(|error| failed(format!("serve: {error}")))?;
     host.bind(served.host());
 

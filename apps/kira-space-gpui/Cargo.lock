@@ -4745,6 +4745,7 @@ dependencies = [
 name = "kira-headless"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
  "futures-util",
  "jiff 1.1.1",
  "kira-assembly",
@@ -4752,6 +4753,7 @@ dependencies = [
  "kira-base",
  "kira-service",
  "kira-wire",
+ "rusqlite",
  "rustix",
  "serde",
  "serde_json",

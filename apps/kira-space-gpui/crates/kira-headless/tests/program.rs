@@ -1,35 +1,41 @@
 //! The program itself: started as the app starts a backend, and by hand for signals and exit codes.
 
 #[cfg(test)]
+mod common;
+
+#[cfg(test)]
 mod cases {
     use std::fs;
     use std::io::{BufReader, Read, Write};
     use std::path::PathBuf;
     use std::process::{Child, Command, ExitStatus, Stdio};
-    use std::sync::{Arc, mpsc};
+    use std::sync::Arc;
     use std::time::{Duration, Instant};
 
     use kira_backend::fake::FakeHost;
     use kira_backend::frame::{Frame, Lane, PROTOCOL};
-    use kira_backend::message::Control;
+    use kira_backend::message::{Control, StreamName};
+    use kira_backend::relay::DATA_RESTARTED;
+    use kira_backend::testkit::data_program;
     use kira_backend::{Backend, CallError, StartOptions, codes};
     use kira_wire::{Json, SCHEMA_HASH};
     use rustix::process::{Pid, Signal, kill_process};
     use serde_json::json;
 
+    #[cfg(target_os = "linux")]
+    use crate::common::{app, key_file};
+    use crate::common::{ask, program, within};
+
+    use base64 as _;
     use futures_util as _;
     use jiff as _;
     use kira_assembly as _;
     use kira_service as _;
+    use rusqlite as _;
     use serde as _;
     use serde_path_to_error as _;
     use signal_hook as _;
     use tracing as _;
-
-    /// Read at run time: `cargo check` sets no path at compile time.
-    fn program() -> String {
-        std::env::var("CARGO_BIN_EXE_kira-headless").unwrap()
-    }
 
     fn home(name: &str) -> PathBuf {
         let home = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
@@ -38,22 +44,11 @@ mod cases {
         home
     }
 
-    fn within<T: Send + 'static>(run: impl FnOnce() -> T + Send + 'static) -> T {
-        let (tx, rx) = mpsc::channel();
-        std::thread::spawn(move || tx.send(run()));
-        rx.recv_timeout(Duration::from_secs(30)).unwrap()
-    }
-
     fn start(name: &str) -> Arc<dyn Backend> {
         let mut options = StartOptions::new(program(), "test");
         options.envs = vec![("KIRA_SPACE_HOME".into(), home(name).into())];
         options.host = Some(Arc::new(FakeHost::default()));
         kira_backend::start(options).unwrap()
-    }
-
-    fn ask(backend: &Arc<dyn Backend>, method: &str, args: Json) -> Result<Json, CallError> {
-        let call = backend.call_raw(method, args);
-        within(move || call.wait_blocking())
     }
 
     fn code(result: Result<Json, CallError>) -> String {
@@ -117,69 +112,97 @@ mod cases {
         assert!(ran.status.success(), "{stderr}");
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
-    fn a_real_data_program_serves_data_until_it_dies() {
+    fn data_restart() {
         let _machine = kira_backend::testkit::shared();
         let home = kira_backend::testkit::Home::new().unwrap();
-        let mut options = StartOptions::new("/usr/bin/env", "test");
-        options.args = home.environment();
-        // The data program still locks the home it is given: it keeps the one `processes` looks
-        // for, and this program takes another.
-        let mut core = std::ffi::OsString::from("KIRA_SPACE_HOME=");
-        core.push(home.root.join("core"));
-        options.args.push(core);
-        options.args.push(program().into());
-        options.args.push("--data-program".into());
-        options
-            .args
-            .push(kira_backend::testkit::sidecar().unwrap().into());
-        options.args.push("--data-home".into());
-        options.args.push(home.root.join("space").into());
-        options.host = Some(Arc::new(FakeHost::default()));
-        let backend = kira_backend::start(options).unwrap();
+        let backend = app(&home, Arc::new(FakeHost::default())).unwrap();
         let events = backend.events();
-
+        let database = home.work().join("fixture.db");
+        fs::write(&database, []).unwrap();
         let connection = json!([{
             "name": "fixture", "kind": "sqlite", "color": "blue", "mode": "fields",
-            "database": home.work().join("fixture.db"), "options": {},
+            "database": database, "options": {},
             "mcpReadMode": "deny", "mcpWriteMode": "deny", "mcpDdlMode": "deny",
         }]);
         let created = ask(&backend, "ConnectionsService.Create", connection).unwrap();
-        assert_eq!(created["name"], "fixture");
-        let changed = within({
-            let events = events.clone();
-            move || {
-                std::iter::from_fn(|| events.recv_blocking().ok())
-                    .find(|event| event.channel == "kira:connections:changed")
-            }
-        });
-        assert!(changed.is_some());
+        let id = created["id"].as_str().unwrap().to_owned();
+        ask(
+            &backend,
+            "ConnectionsService.Connect",
+            json!([{ "id": id }]),
+        )
+        .unwrap();
+        let key = fs::read(key_file(&home)).unwrap();
 
-        let built = kira_backend::testkit::sidecar().unwrap();
-        let program_name = built.file_name().map(ToOwned::to_owned);
-        let data_program = kira_backend::testkit::eventually("the data program", || {
-            home.processes().unwrap().into_iter().find(|process| {
+        // A query that never ends.
+        let engine = backend.open_stream(StreamName::Engine).unwrap();
+        let op = "00000000-0000-4000-8000-000000000001";
+        let request = json!({
+            "kind": "req", "id": 7, "op": "data:execute",
+            "payload": {"opId": op, "tabId": null, "connectionId": id, "path": "", "statements": [
+                "with recursive c(n) as (select 1 union all select n + 1 from c) select count(*) from c",
+            ]},
+        });
+        engine.send(serde_json::to_vec(&request).unwrap()).unwrap();
+        let recent = {
+            let backend = backend.clone();
+            move || ask(&backend, "OpsService.Recent", json!([{ "limit": 50 }])).unwrap()
+        };
+        let row = move |rows: &Json| {
+            let rows = rows.as_array().unwrap();
+            let mut found = rows.iter().filter(|row| row["id"] == op);
+            let first = found.next().cloned();
+            assert!(found.next().is_none(), "the row is there twice");
+            first
+        };
+        kira_backend::testkit::eventually("the query to run", || {
+            row(&recent()).filter(|row| row["status"] == "running")
+        })
+        .unwrap();
+
+        let name = data_program().unwrap();
+        let process = home
+            .processes()
+            .unwrap()
+            .into_iter()
+            .find(|process| {
                 fs::read_link(PathBuf::from(process).join("exe"))
-                    .is_ok_and(|exe| exe.file_name() == program_name.as_deref())
+                    .is_ok_and(|exe| exe.file_name() == name.file_name())
             })
-        })
-        .unwrap();
-        let pid = data_program.rsplit('/').next().unwrap().parse().unwrap();
+            .expect("the data program runs");
+        let pid = process.rsplit('/').next().unwrap().parse().unwrap();
         kill_process(Pid::from_raw(pid).unwrap(), Signal::KILL).unwrap();
-        kira_backend::testkit::eventually("data calls to fail", || {
-            matches!(
-                ask(&backend, "ConnectionsService.List", json!([])),
-                Err(CallError::Remote(error)) if error.code == codes::UNAVAILABLE
-            )
-            .then_some(())
-        })
-        .unwrap();
         assert_eq!(
             ask(&backend, "RustTest.Echo", json!([1])),
             Ok(json!(1)),
-            "the rest still answers"
+            "the core still answers"
         );
+
+        let mut restarts = 0;
+        within({
+            let events = events.clone();
+            move || {
+                while events.recv_blocking().unwrap().channel != DATA_RESTARTED.name() {}
+            }
+        });
+        restarts += 1;
+        let listed = ask(&backend, "ConnectionsService.List", json!([])).unwrap();
+        assert_eq!(listed[0]["id"], id.as_str());
+        let status = ask(&backend, "ConnectionsService.SecretsStatus", json!([])).unwrap();
+        assert_eq!(status["available"], true);
+        assert_eq!(fs::read(key_file(&home)).unwrap(), key);
+        let lost = row(&recent()).unwrap();
+        assert_eq!(lost["status"], "error");
+        assert_eq!(lost["error"], "the data program stopped");
+
         backend.shutdown();
+        restarts += std::iter::from_fn(|| events.recv_blocking().ok())
+            .filter(|event| event.channel == DATA_RESTARTED.name())
+            .count();
+        assert_eq!(restarts, 1);
+        assert_eq!(home.processes().unwrap(), Vec::<String>::new());
     }
 
     /// The program without a client but this.
