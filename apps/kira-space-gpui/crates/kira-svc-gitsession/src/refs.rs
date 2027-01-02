@@ -56,11 +56,11 @@ impl RepoEntry {
     /// `refs.list`, cached until the refs change.
     pub async fn refs(&self, call: &Call) -> Result<RefsResult, GitError> {
         let generation = self.generation();
-        if let Some(cached) = self.caches.refs.get(generation, self.now()) {
+        if let Some(cached) = self.caches.refs.get(generation) {
             return Ok(cached);
         }
         let refs = self.refs_snapshot(call).await?;
-        self.caches.refs.set(generation, self.now(), refs.clone());
+        self.caches.refs.set(generation, refs.clone());
         Ok(refs)
     }
 

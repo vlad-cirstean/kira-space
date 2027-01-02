@@ -4,9 +4,9 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
-use std::time::Instant;
 
 use kira_base::sync::lock;
+use kira_git_porcelain::branch_list::BranchListRow;
 use kira_service::{Clock, Ctx};
 use kira_svc_gitclient::catfile::Session;
 use kira_svc_gitclient::{Call, Repo, Signal, resolve_head};
@@ -14,13 +14,15 @@ use kira_svc_gitcred::Broker;
 use kira_svc_oplog::{Log, Origin};
 use kira_wire::gitclient::HeadState;
 use kira_wire::gitsession::RefsResult;
+use kira_wire::porcelain::{CommitDetail, FileDiffBody};
 use tokio::sync::{OnceCell, mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
 use crate::auto_fetch;
-use crate::cache::Slot;
+use crate::cache::{Lru, Slot};
 use crate::error::GitError;
 use crate::extension::{Attached, EntryExtension};
+use crate::meta::Meta;
 use crate::remote;
 use crate::settings::GitSettings;
 use crate::subscriber::{ChangeKind, Subscriber};
@@ -38,6 +40,39 @@ struct Head {
 
 pub(crate) struct Caches {
     pub(crate) refs: Slot<RefsResult>,
+    pub(crate) branch_list: Slot<Vec<BranchListRow>>,
+    /// The two below carry the generation they were read in.
+    pub(crate) detail: Lru<(String, i64), (u64, CommitDetail)>,
+    pub(crate) merge_base: Lru<(String, String), (u64, Option<String>)>,
+    /// A patch by its two commits and path, with its size. Never stale.
+    pub(crate) diff: Lru<(String, String, String), (FileDiffBody, u64)>,
+    pub(crate) meta: Meta,
+}
+
+/// Entries kept of commit details and of merge bases.
+const SMALL_CACHE: u64 = 64;
+const DIFF_CACHE_BYTES: u64 = 4 << 20;
+
+impl Caches {
+    fn new() -> Self {
+        Self {
+            refs: Slot::default(),
+            branch_list: Slot::default(),
+            detail: Lru::new(SMALL_CACHE),
+            merge_base: Lru::new(SMALL_CACHE),
+            diff: Lru::new(DIFF_CACHE_BYTES),
+            meta: Meta::default(),
+        }
+    }
+
+    fn clear(&self) {
+        self.refs.clear();
+        self.branch_list.clear();
+        self.detail.clear();
+        self.merge_base.clear();
+        self.diff.clear();
+        self.meta.clear();
+    }
 }
 
 /// What an entry gets from the registry.
@@ -115,9 +150,7 @@ impl RepoEntry {
         let entry = Arc::new(Self {
             repo,
             wiring,
-            caches: Caches {
-                refs: Slot::new(None),
-            },
+            caches: Caches::new(),
             remote: Default::default(),
             auto_fetch: Mutex::default(),
             ask_pass: OnceCell::new(),
@@ -239,8 +272,22 @@ impl RepoEntry {
         }
     }
 
-    pub(crate) fn now(&self) -> Instant {
-        self.ctx.clock().instant()
+    /// The kept value of `key`, else `read`'s.
+    pub(crate) async fn meta_value(
+        &self,
+        key: &str,
+        read: impl Future<Output = Result<String, GitError>>,
+    ) -> Result<String, GitError> {
+        let epoch = match self.caches.meta.get(key, self.clock().instant()) {
+            Ok(value) => return Ok(value),
+            Err(epoch) => epoch,
+        };
+        let value = read.await?;
+        let now = self.clock().instant();
+        self.caches
+            .meta
+            .set(epoch, key.to_owned(), now, value.clone());
+        Ok(value)
     }
 
     /// Runs `work` in a task of the entry and waits for it: a caller that leaves does not drop it.
@@ -261,6 +308,7 @@ impl RepoEntry {
     /// Drops what a write changes, without waiting for the watcher, which may have been lost.
     fn invalidate_after_write(&self) {
         self.generation.fetch_add(1, Ordering::SeqCst);
+        self.caches.meta.clear();
         lock(&self.head).stale = true;
     }
 
@@ -362,6 +410,7 @@ impl RepoEntry {
         if let Some(session) = self.detach_cat_file() {
             session.close().await;
         }
+        self.caches.clear();
         let subscribers = std::mem::take(&mut lock(&self.subscribers).live);
         for subscriber in subscribers.into_values() {
             subscriber.close();

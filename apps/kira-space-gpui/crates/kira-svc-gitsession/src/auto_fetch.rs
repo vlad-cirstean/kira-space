@@ -5,8 +5,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use kira_base::sync::lock;
-use kira_git_porcelain::ops::remotes_args;
-use kira_svc_gitclient::Call;
 use kira_svc_oplog::{Origin, module, status, trigger};
 use kira_wire::gitpreflight::AutoFetchStatus;
 use kira_wire::gitrpc::RemoteRunParams;
@@ -116,26 +114,12 @@ impl RepoEntry {
         });
     }
 
-    /// `origin`, else the only remote, else none.
-    async fn auto_fetch_remote(&self, call: &Call) -> Option<String> {
-        let raw = self.read_one(call, remotes_args()).await.ok()?;
-        let text = String::from_utf8_lossy(&raw);
-        let remotes: Vec<&str> = text.lines().filter(|line| !line.is_empty()).collect();
-        if remotes.contains(&"origin") {
-            return Some("origin".to_owned());
-        }
-        match remotes[..] {
-            [only] => Some(only.to_owned()),
-            _ => None,
-        }
-    }
-
     async fn auto_fetch_once(self: &Arc<Self>) -> Verdict {
         if self.repo.gate().writing() {
             return Verdict::Again;
         }
         let call = self.own_call(origin());
-        let Some(remote) = self.auto_fetch_remote(&call).await else {
+        let Some(remote) = self.default_remote(&call).await else {
             return Verdict::Again;
         };
         let params = RemoteRunParams {

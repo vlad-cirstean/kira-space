@@ -23,6 +23,14 @@ pub fn parse_cherry(stdout: &[u8]) -> (usize, usize) {
     (count(b"+ "), count(b"- "))
 }
 
+/// The full names of the refs among `among` that are ancestors of `tip`, one a line.
+pub fn merged_refs_args(tip: &str, among: &[String]) -> Args {
+    let mut out = args(["for-each-ref", "--format=%(refname)"]);
+    out.push(format!("--merged={tip}").into());
+    out.extend(among.iter().map(OsString::from));
+    out
+}
+
 /// The pull-request diff `base...tip`, as a squash-merge comparison patch-ids it.
 pub fn three_dot_diff_args(base: &str, tip: &str) -> Args {
     let mut out = args(["diff", "--no-color", "--no-ext-diff", "--no-textconv"]);

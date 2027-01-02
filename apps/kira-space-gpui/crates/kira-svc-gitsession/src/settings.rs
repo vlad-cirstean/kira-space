@@ -12,6 +12,9 @@ pub struct AppGit {
 pub struct RepoGit {
     /// Empty or `auto` leaves the choice to git's configuration.
     pub pull_strategy: String,
+    /// The branches tried, in order, as the base of a branch with no better one; empty for the
+    /// built-in pair.
+    pub review_base_candidates: Vec<String>,
 }
 
 /// Read on every use: a stale protected-branch list is a safety bug.

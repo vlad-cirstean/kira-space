@@ -1,5 +1,7 @@
 //! Worktrees: the list and the checks before one is added or removed.
 
+use std::ffi::OsStr;
+use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
 
 use kira_files::Service;
@@ -29,16 +31,14 @@ pub struct NewWorktree {
 }
 
 fn record_path(record: &WorktreeRecord) -> PathBuf {
-    PathBuf::from(std::ffi::OsStr::new(&*String::from_utf8_lossy(
-        &record.path,
-    )))
+    PathBuf::from(OsStr::from_bytes(&record.path))
 }
 
 /// The listed worktree at `path`, compared by components.
 pub(crate) fn find<'a>(records: &'a [WorktreeRecord], path: &str) -> Option<&'a WorktreeRecord> {
     records
         .iter()
-        .find(|record| record_path(record) == Path::new(path))
+        .find(|record| Path::new(&wire_text(&record.path)) == Path::new(path))
 }
 
 /// Whether `path` is `root` or lies in it, by name alone: a question of nesting, not a boundary.

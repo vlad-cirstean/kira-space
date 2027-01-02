@@ -4,15 +4,19 @@
 #![forbid(unsafe_code)]
 
 mod auto_fetch;
+mod base;
 mod cache;
 mod checks;
 mod entry;
 mod error;
 mod extension;
+mod facts;
 mod git;
+mod meta;
 mod oplog;
 mod ops;
 pub mod preflight;
+mod reads;
 mod refs;
 mod registry;
 mod remote;
@@ -25,10 +29,12 @@ mod subscriber;
 mod worktree;
 mod worktree_state;
 
+pub use base::find_branch_ref;
 pub use entry::{RepoEntry, Subscription};
 pub use error::GitError;
 pub use extension::{Attached, EntryExtension};
 pub use ops::{OpExtras, TRASH_KEEP_MARKER, remove_blocked};
+pub use reads::MAX_PATCH_BYTES;
 pub use registry::{Deps, Hold, LINGER, Registry};
 pub use remote::RemoteClient;
 pub use run_git::GitRunKind;

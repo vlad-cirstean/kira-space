@@ -19,7 +19,7 @@ use crate::preflight::{classify_in_progress, unmerged_paths};
 use crate::state_files::read_state_files;
 
 /// A worktree's git folder from its `.git` entry, without a run. It blocks.
-fn git_dir_of(path: &Path) -> Option<PathBuf> {
+pub(crate) fn git_dir_of(path: &Path) -> Option<PathBuf> {
     let files = Service::host();
     let dot = path.join(".git");
     if files.stat(&dot).ok()?.is_dir() {
