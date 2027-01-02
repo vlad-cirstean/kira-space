@@ -3,12 +3,15 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use futures_util::FutureExt;
 use kira_file_search::{CommitQuery, Compiled, CompiledQuery, compile_commit_query};
 use kira_git_porcelain::log::{Scope, WalkSpec};
 use kira_svc_gitsession::{Conn, Limits, Walk};
 use kira_svc_oplog::Origin;
+use tokio::task::unconstrained;
+use tokio::time::timeout;
 
-use crate::fixture::{Fixture, run};
+use crate::fixture::{Fixture, SOON, run};
 
 const LINGER: Duration = Duration::from_secs(60);
 
@@ -113,37 +116,37 @@ fn a_search_reads_the_walks_own_revisions() {
 }
 
 /// The write gate holds a search before its scan, so each way of ending it is certain to find it
-/// running.
+/// running. A search is polled here up to that wait: a spawned one may start after a later one, and
+/// then supersedes it and waits at the gate for good.
 #[test]
 fn a_newer_search_and_a_reset_cancel_the_running_one() {
     run(LINGER, async |fixture: Fixture| {
         let (conn, walk) = open(&fixture, WalkSpec::default()).await;
         let call = fixture.call.clone();
         let hold = fixture.hold().await;
-        let search = || {
-            let (walk, call) = (walk.clone(), call.clone());
-            tokio::spawn(async move { walk.search(&call, &query("one"), Limits::of(None)).await })
-        };
+        let one = query("one");
+        // Unconstrained, so that only the gate can leave the one poll pending.
+        let search = || Box::pin(unconstrained(walk.search(&call, &one, Limits::of(None))));
 
         let write = hold.repo.write(&call.ctx).await.unwrap();
-        let first = search();
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        assert!(!first.is_finished());
-        let second = search();
-        let error = first.await.unwrap().unwrap_err();
+        let mut first = search();
+        assert!((&mut first).now_or_never().is_none());
+        let mut second = search();
+        assert!((&mut second).now_or_never().is_none());
+        let error = timeout(SOON, first).await.unwrap().unwrap_err();
         assert_eq!(error.code(), "E_GIT_CANCELLED");
         drop(write);
-        assert_eq!(second.await.unwrap().unwrap().total, 1);
+        assert_eq!(second.await.unwrap().total, 1);
 
         let write = hold.repo.write(&call.ctx).await.unwrap();
-        let running = search();
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        let mut running = search();
+        assert!((&mut running).now_or_never().is_none());
         walk.mark_stale();
         let status = {
             let (walk, call) = (walk.clone(), call.clone());
             tokio::spawn(async move { walk.status(&call).await })
         };
-        let error = running.await.unwrap().unwrap_err();
+        let error = timeout(SOON, running).await.unwrap().unwrap_err();
         assert_eq!(error.code(), "E_GIT_CANCELLED");
         drop(write);
         status.await.unwrap().unwrap();
