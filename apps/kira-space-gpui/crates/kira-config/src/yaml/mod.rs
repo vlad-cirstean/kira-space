@@ -68,6 +68,11 @@ impl Doc {
     }
 }
 
+/// Equal as data: neither key order nor how a number is typed counts.
+pub fn same_value(a: &serde_json::Value, b: &serde_json::Value) -> bool {
+    Value::sorted(a).same(&Value::sorted(b))
+}
+
 /// `value` as a YAML document; a struct keeps its fields' order and a map is sorted by key.
 pub fn render<T: serde::Serialize + ?Sized>(
     value: &T,

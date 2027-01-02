@@ -35,7 +35,9 @@ pub use skip::{Skip, Skipped};
 pub use view::{FileView, problem_view};
 pub use walk::{Locator, Mark, YamlFile, read_yaml};
 pub use watch::{FolderWatch, watch_dir};
-pub use yaml::{Doc, EditError, Kind, Node, RenderOptions, Style, SyntaxError, edit_yaml, render};
+pub use yaml::{
+    Doc, EditError, Kind, Node, RenderOptions, Style, SyntaxError, edit_yaml, render, same_value,
+};
 
 /// The size cap of one config file, refused on read and write.
 pub const MAX_FILE_BYTES: usize = 1 << 20;
