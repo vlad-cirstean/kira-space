@@ -29,6 +29,13 @@ impl GitError {
         )
     }
 
+    pub(crate) fn not_held() -> Self {
+        Self::new(
+            codes::CONFLICT,
+            "gitsession: repository is not open on this connection",
+        )
+    }
+
     pub fn code(&self) -> &'static str {
         self.code
     }

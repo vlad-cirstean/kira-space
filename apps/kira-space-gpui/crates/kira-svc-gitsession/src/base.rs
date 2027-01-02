@@ -120,6 +120,7 @@ impl RepoEntry {
 pub(crate) fn cat_error(error: CatError) -> GitError {
     match error {
         CatError::Git(error) => error.into(),
+        error @ CatError::InvalidRev => GitError::new(codes::BAD_REQUEST, error.to_string()),
         CatError::Cancelled => GitError::new(codes::GIT_CANCELLED, error.to_string()),
         error => GitError::new(codes::GIT_UNKNOWN, error.to_string()),
     }

@@ -248,6 +248,10 @@ impl RepoEntry {
         self.ctx.clock()
     }
 
+    pub(crate) fn ctx(&self) -> &Ctx {
+        &self.ctx
+    }
+
     pub(crate) fn life(&self) -> &CancellationToken {
         &self.life
     }
