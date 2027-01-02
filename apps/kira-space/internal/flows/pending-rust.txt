@@ -290,7 +290,6 @@ adeflow.TestWorktreePrepareConcurrent: P1053 needs the task board
 adeflow.TestWorktreePrepareRetry: P1053 needs the task board
 adeflow.TestWorktreePrepareReviewTask: P1053 needs the task board
 adeflow.TestWorktreePrepareVerdicts: P1053 needs the task board
-agentflow.TestInfoNamesTheProvider: P1047 needs agent sessions
 apiflow.TestApiAgentsDocCoversSchemas: P1029 needs the config docs written before the backend serves
 apiflow.TestExportCollectionDialogAndReveal: P1032 needs the file workspace
 apiflow.TestPostmanImportCollectionAndEnvironment: P1032 needs the file workspace
@@ -331,169 +330,89 @@ configsyncflow.TestRecoverFinishesCommittedJournal: P1042 needs config sync
 configsyncflow.TestRecoverRollsBackInterruptedApply: P1042 needs config sync
 configsyncflow.TestSameSecondBackupsStayDistinct: P1042 needs config sync
 configsyncflow.TestStalePreviewWritesNothing: P1042 needs config sync
-dbmcpflow.TestApprovalsAnswerAllMixed: P1035 needs the MCP installer door
-dbmcpflow.TestApprovalsPerItem: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpApprovalFlow: P1035 needs the MCP installer door
 dbmcpflow.TestDbMcpApprovalFocus: P1048 needs script runs
-dbmcpflow.TestDbMcpApprovalRoutes: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseColumnReview: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseCount: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseCountExemption: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseCountPrompt: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseExemption: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseExpensiveQueryPostgres: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseFilters: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseInherit: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseInvalidMasked: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseList: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseMaskedOnly: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowsePaging: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowsePagingUnderInserts: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowsePrompt: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseReview: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseReviewCount: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseReviewSettingsChanged: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseTableBecameView: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseTables: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpBrowseView: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpBrowseColumnReview: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestDbMcpBrowseExpensiveQueryPostgres: P1027 needs a complete-suite run on the Rust backend, never made
+dbmcpflow.TestDbMcpBrowseReviewSettingsChanged: P1027 needs the Test calls relayed to the data program
 dbmcpflow.TestDbMcpCancelOperation: P1048 needs script runs
-dbmcpflow.TestDbMcpCancelReadLaneOp: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpCancelReadLaneOp: P1048 needs script runs
 dbmcpflow.TestDbMcpCancelScriptRun: P1048 needs script runs
-dbmcpflow.TestDbMcpColumnReview: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpColumnReviewNewColumnWithinFreshness: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpColumnReviewOutsideTableList: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpColumnReviewValidation: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpConfirmAllowedQuery: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpConfirmBrowseAndExplain: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpConfirmHeldResultClean: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpConfirmNeverRelaxes: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpConfirmOnPrompt: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpConfirmScript: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpConnectionExplainThreshold: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpEngineBrowse: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpEngineExpensive: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpEngineKeptParams: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpEngineMasking: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpEngineModes: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpEngineNoExplain: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpEngineQuerySelect: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpEngineThrottle: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpEngineTimeout: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpEngineTimeoutBrowse: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpEngineTimeoutEnforcement: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpExemptionApproved: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpExemptionDenied: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpExemptionMismatch: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpExemptionNeverSkipsGates: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpExemptionUnion: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpExpensiveQueryNoEstimate: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpExpensiveQueryPostgres: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpExplainApproval: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpExposureOffClosesLane: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpKeptParams: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpKeptParamsAllowVerdict: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpKeptParamsExemption: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpKeptParamsGoneWhileWaiting: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpKeptParamsRefusals: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpKeptParamsToolSurface: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpListConnectionsAccess: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpListConnectionsExpensiveQuery: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpListConnectionsStatementTimeout: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpMaskRuleMatchesEveryTable: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpModeGate: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpModeReadOnLane: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpModeRequired: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpModeTightenOnly: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpMongoBrowse: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpOpsCarrySource: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpQuerySelect: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpQuerySelectErrors: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpQuerySelectExemption: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpQuerySelectGoneWhileWaiting: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpQuerySelectKeep: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpQuerySelectKeepOnly: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpQuerySelectKeepOnlyReview: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpQuerySelectReview: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpQuerySelectReviewCaps: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpQuerySelectSchema: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpQuerySelectUnderMaskRule: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpReadLaneLifecycle: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpReadLanePostgres: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpResponsePreview: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpReviewAbandon: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpReviewCaps: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpReviewDeclaredModeDodge: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpReviewOnRequest: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpReviewOnRequestAlreadyOn: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpReviewOnRequestExemption: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpReviewPerConnection: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpReviewPerMode: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpReviewTimeoutAndThrottle: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpReviewWithhold: P1035 needs the MCP installer door
+dbmcpflow.TestDbMcpColumnReview: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestDbMcpColumnReviewNewColumnWithinFreshness: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestDbMcpColumnReviewOutsideTableList: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestDbMcpConfirmScript: P1042 needs script definitions
+dbmcpflow.TestDbMcpEngineBrowse: P1027 needs a complete-suite run on the Rust backend, never made
+dbmcpflow.TestDbMcpEngineExpensive: P1027 needs a complete-suite run on the Rust backend, never made
+dbmcpflow.TestDbMcpEngineKeptParams: P1027 needs a complete-suite run on the Rust backend, never made
+dbmcpflow.TestDbMcpEngineMasking: P1027 needs a complete-suite run on the Rust backend, never made
+dbmcpflow.TestDbMcpEngineModes: P1027 needs a complete-suite run on the Rust backend, never made
+dbmcpflow.TestDbMcpEngineNoExplain: P1027 needs a complete-suite run on the Rust backend, never made
+dbmcpflow.TestDbMcpEngineQuerySelect: P1027 needs a complete-suite run on the Rust backend, never made
+dbmcpflow.TestDbMcpEngineThrottle: P1027 needs a complete-suite run on the Rust backend, never made
+dbmcpflow.TestDbMcpEngineTimeout: P1027 needs a complete-suite run on the Rust backend, never made
+dbmcpflow.TestDbMcpEngineTimeoutBrowse: P1027 needs a complete-suite run on the Rust backend, never made
+dbmcpflow.TestDbMcpEngineTimeoutEnforcement: P1027 needs a complete-suite run on the Rust backend, never made
+dbmcpflow.TestDbMcpExpensiveQueryPostgres: P1027 needs a complete-suite run on the Rust backend, never made
+dbmcpflow.TestDbMcpExposureOffClosesLane: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestDbMcpKeptParams: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestDbMcpKeptParamsAllowVerdict: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestDbMcpKeptParamsExemption: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestDbMcpKeptParamsGoneWhileWaiting: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestDbMcpKeptParamsRefusals: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestDbMcpMaskRuleMatchesEveryTable: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestDbMcpModeReadOnLane: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestDbMcpMongoBrowse: P1027 needs a complete-suite run on the Rust backend, never made
+dbmcpflow.TestDbMcpQuerySelectErrors: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestDbMcpQuerySelectGoneWhileWaiting: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestDbMcpQuerySelectReviewCaps: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestDbMcpReadLaneLifecycle: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestDbMcpReadLanePostgres: P1027 needs a complete-suite run on the Rust backend, never made
 dbmcpflow.TestDbMcpScriptApproval: P1048 needs script runs
 dbmcpflow.TestDbMcpScriptEnvironmentApproval: P1048 needs script runs
 dbmcpflow.TestDbMcpScriptLogPaging: P1048 needs script runs
 dbmcpflow.TestDbMcpScriptLongRunning: P1048 needs script runs
 dbmcpflow.TestDbMcpScriptRunAndLogs: P1048 needs script runs
-dbmcpflow.TestDbMcpStatementTimeoutExemption: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpStatementTimeoutOff: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpStatementTimeoutQueueNotCounted: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpStatementTimeoutRefuses: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpStatementTimeoutWrite: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpSurvivesRestart: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpTableAllowList: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpTableAllowListBypassAttempts: P1035 needs the MCP installer door
-dbmcpflow.TestDbMcpUnreachableRaisesNoApproval: P1035 needs the MCP installer door
-dbmcpflow.TestE2EApprovalsSessions: P1035 needs the MCP installer door
-dbmcpflow.TestE2EConcurrency: P1035 needs the MCP installer door
-dbmcpflow.TestE2ECrossMcp: P1035 needs the MCP installer door
-dbmcpflow.TestE2EDbParams: P1035 needs the MCP installer door
-dbmcpflow.TestE2EDbSelectChain: P1035 needs the MCP installer door
-dbmcpflow.TestE2EDbSelectChainExemption: P1035 needs the MCP installer door
-dbmcpflow.TestE2EDenyTimeout: P1035 needs the MCP installer door
-dbmcpflow.TestE2EExecKept: P1035 needs the MCP installer door
-dbmcpflow.TestE2EExecKubeSelect: P1035 needs the MCP installer door
-dbmcpflow.TestE2EExecReviewChain: P1035 needs the MCP installer door
-dbmcpflow.TestE2EExecSecret: P1035 needs the MCP installer door
-dbmcpflow.TestE2EExecVars: P1035 needs the MCP installer door
-dbmcpflow.TestE2EHeldWritesDB: P1035 needs the MCP installer door
-dbmcpflow.TestE2EHeldWritesExec: P1035 needs the MCP installer door
-dbmcpflow.TestE2EKeptDelete: P1035 needs the MCP installer door
-dbmcpflow.TestE2EKeptExpiry: P1035 needs the MCP installer door
-dbmcpflow.TestE2EMaskEcho: P1035 needs the MCP installer door
-dbmcpflow.TestE2EPrepare: P1035 needs the MCP installer door
-dbmcpflow.TestE2EPrepareRefusals: P1035 needs the MCP installer door
-dbmcpflow.TestE2EReviewRequestDB: P1035 needs the MCP installer door
-dbmcpflow.TestE2EReviewRequestExec: P1035 needs the MCP installer door
-dbmcpflow.TestE2EReviewRequestKubectl: P1035 needs the MCP installer door
-dbmcpflow.TestE2ESeams: P1035 needs the MCP installer door
-dbmcpflow.TestE2ESelectFailuresDB: P1035 needs the MCP installer door
-dbmcpflow.TestE2ESettingsDB: P1035 needs the MCP installer door
-dbmcpflow.TestE2ESettingsExec: P1035 needs the MCP installer door
-dbmcpflow.TestE2EUserValue: P1035 needs the MCP installer door
-dbmcpflow.TestEditedPromptsReachNewSession: P1035 needs the MCP installer door
-dbmcpflow.TestExecCLI: P1035 needs the MCP installer door
-dbmcpflow.TestExecCurl: P1035 needs the MCP installer door
-dbmcpflow.TestExecInput: P1035 needs the MCP installer door
-dbmcpflow.TestExecKept: P1035 needs the MCP installer door
-dbmcpflow.TestExecKube: P1035 needs the MCP installer door
-dbmcpflow.TestExecRedirectWaitsForReview: P1035 needs the MCP installer door
-dbmcpflow.TestExecReview: P1035 needs the MCP installer door
-dbmcpflow.TestExecReviewCLI: P1035 needs the MCP installer door
-dbmcpflow.TestExecReviewKube: P1035 needs the MCP installer door
-dbmcpflow.TestExecStop: P1035 needs the MCP installer door
-dbmcpflow.TestExecTool: P1035 needs the MCP installer door
-dbmcpflow.TestInstallAgentWithoutCli: P1035 needs the MCP installer door
-dbmcpflow.TestKeptVarsRetentionSetting: P1035 needs the MCP installer door
-dbmcpflow.TestKeptVarsService: P1035 needs the MCP installer door
-dbmcpflow.TestKeptVarsUserReveal: P1035 needs the MCP installer door
-dbmcpflow.TestMaskRuleHoldsAcrossGridCopyAndAgentRead: P1035 needs the MCP installer door
-dbmcpflow.TestMcpWriteJourneyLeavesOpLogTrail: P1035 needs the MCP installer door
-dbmcpflow.TestOpIDGuard: P1035 needs the MCP installer door
-dbmcpflow.TestOpIDs: P1035 needs the MCP installer door
-dbmcpflow.TestThrottleCancelFreesSlot: P1035 needs the MCP installer door
-dbmcpflow.TestThrottlePacesReads: P1035 needs the MCP installer door
-dbmcpflow.TestThrottleSerialAcrossUserAndMcp: P1035 needs the MCP installer door
+dbmcpflow.TestE2EApprovalsSessions: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EConcurrency: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2ECrossMcp: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EDbParams: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EDbSelectChainExemption: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EDenyTimeout: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EExecKept: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EExecKubeSelect: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EExecReviewChain: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EExecSecret: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EExecVars: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EHeldWritesDB: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EHeldWritesExec: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EKeptDelete: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EKeptExpiry: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EMaskEcho: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EPrepare: P1027 needs the prepared prompts of the data program listed
+dbmcpflow.TestE2EPrepareRefusals: P1027 needs the prepared prompts of the data program listed
+dbmcpflow.TestE2EReviewRequestExec: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EReviewRequestKubectl: P1048 needs the user environment door
+dbmcpflow.TestE2ESeams: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2ESelectFailuresDB: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2ESettingsExec: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestE2EUserValue: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestExecCLI: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestExecCurl: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestExecInput: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestExecKept: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestExecKube: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestExecRedirectWaitsForReview: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestExecReview: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestExecReviewCLI: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestExecReviewKube: P1048 needs the user environment door
+dbmcpflow.TestExecStop: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestExecTool: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestKeptVarsRetentionSetting: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestKeptVarsService: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestKeptVarsUserReveal: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestOpIDGuard: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestOpIDs: P1027 needs the Test calls relayed to the data program
+dbmcpflow.TestThrottleCancelFreesSlot: P1048 needs script runs
 dockerflow.TestSessionRestoreDocker: P1048 needs script runs
 envflow.TestRunsEnvironment: P1042 needs script definitions
 gitflow.TestBlameLine: P1038 needs git for the app
@@ -596,7 +515,6 @@ harnessflow.TestAgentSettingsReachEveryLaunch: P1047 needs agent sessions
 harnessflow.TestHermeticOpenCode: P1047 needs agent sessions
 harnessflow.TestHermeticToggleReachesEveryLaunch: P1047 needs agent sessions
 harnessflow.TestLeanProviderSeams: P1047 needs agent sessions
-harnessflow.TestOpenCodeNotFound: P1047 needs agent sessions
 harnessflow.TestOpenCodeProvider: P1047 needs agent sessions
 harnessflow.TestSecondProviderRegistered: P1047 needs agent sessions
 journeyflow.TestADETaskEveryFailure: P1053 needs the task board
@@ -798,9 +716,8 @@ windowflow.TestTerminalFileLinks: P1032 needs the file workspace
 wireapp.TestCancelQuitExpectsNoExit: P1032 needs the file workspace
 wireapp.TestEffectAz: P1031 needs code hosts
 wireapp.TestEffectChangeRequestSync: P1038 needs git for the app
-wireapp.TestEffectClaudeSystemPaths: P1035 needs the agent providers
 wireapp.TestEffectClocks: P1042 needs script definitions
-wireapp.TestEffectDbMcp: P1035 needs the MCP installer door
+wireapp.TestEffectDbMcp: P1027 needs the Test calls relayed to the data program
 wireapp.TestEffectFakeDocker: P1040 needs the login environment door
 wireapp.TestEffectGhAbsent: P1031 needs code hosts
 wireapp.TestEffectGitGate: P1032 needs the file workspace
@@ -808,9 +725,8 @@ wireapp.TestEffectProofAndEditorSeams: P1049 needs proofs and agent usage
 wireapp.TestEffectLoginEnvironment: P1040 needs the login environment
 wireapp.TestEffectMCPListTTL: P1048 needs script runs
 wireapp.TestEffectNotifyCooldown: P1041 needs agent hooks
-wireapp.TestEffectOpenCode: P1035 needs the agent providers
 wireapp.TestEffectPhonePageOnLoopback: P1054 needs the phone server
-wireapp.TestEffectProviders: P1035 needs the agent providers
+wireapp.TestEffectProviders: P1047 needs the fake provider of a test program
 wireapp.TestEffectRunnerAndStandInHost: P1034 needs the runner
 wireapp.TestEffectSandboxPolicy: P1041 needs the agent sandbox
 wireapp.TestEffectScheduleTimeout: P1042 needs script definitions
@@ -826,14 +742,13 @@ wireapp.TestHeldCodeHostCancel: P1038 needs git for the app
 wireapp.TestHideRepoAgainstContract: P1032 needs the file workspace
 wireapp.TestKillDuringWrites: P1032 needs the file workspace
 wireapp.TestKillWithSessions: P1032 needs the file workspace
-wireapp.TestNextStart: P1035 needs the agent providers
 wireapp.TestReleaseTwiceAndQuitHolding: P1041 needs agent servers
 wireapp.TestRestartKeepsData: P1053 needs the task board
 wireapp.TestShellSeams: P1032 needs the file workspace
 wireapp.TestShortcutAndItsEvent: P1053 needs the capture popup
 wireapp.TestSnapshotAndKillDuring: P1053 needs the task board
 wireapp.TestStreams: P1032 needs the file workspace
-wireapp.TestTwoBackendsAtOnce: P1035 needs the MCP installer door
+wireapp.TestTwoBackendsAtOnce: P1027 needs the Test calls relayed to the data program
 wireapp.TestUpdateBootsNewRunnerVersion: P1034 needs the runner
 wireapp.TestWindowlessGitStreamReleasesTheRepo: P1038 needs git for the app
 wireapp.TestWindowsAndQuit: P1032 needs the file workspace
