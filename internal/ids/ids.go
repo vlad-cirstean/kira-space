@@ -41,21 +41,6 @@ func Is(p Prefix, s string) bool {
 
 const MaxClientIDBytes = 64
 
-// IsClientID reports whether s is a safe client-minted opaque id: 1 to 64 bytes of [A-Za-z0-9_:-].
-func IsClientID(s string) bool {
-	if s == "" || len(s) > MaxClientIDBytes {
-		return false
-	}
-	for i := range len(s) {
-		c := s[i]
-		ok := c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == ':' || c == '-'
-		if !ok {
-			return false
-		}
-	}
-	return true
-}
-
 var Pattern = buildPattern()
 
 func onlyAlphabet(s string) bool {

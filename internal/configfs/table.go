@@ -38,23 +38,3 @@ func (t TableProjection) Snapshot() (map[string]string, error) {
 	}
 	return out, nil
 }
-
-func (t TableProjection) Record(file, valueJSON string, now int64) error {
-	c := kiraschema.ConfigLastValid
-	ib := t.Dialect.InsertInto(c.Table).Cols(c.Folder, c.File, c.ValueJSON, c.RecordedAt).Values(t.Folder, file, valueJSON, now)
-	sqlb.Upsert(ib, []string{c.Folder, c.File}, []string{c.ValueJSON, c.RecordedAt}, "")
-	if _, err := sqlb.Exec(t.DB, ib); err != nil {
-		return fmt.Errorf("configfs: record last valid %s/%s: %w", t.Folder, file, err)
-	}
-	return nil
-}
-
-func (t TableProjection) Forget(file string) error {
-	c := kiraschema.ConfigLastValid
-	db := t.Dialect.DeleteFrom(c.Table)
-	db.Where(db.Equal(c.Folder, t.Folder), db.Equal(c.File, file))
-	if _, err := sqlb.Exec(t.DB, db); err != nil {
-		return fmt.Errorf("configfs: forget last valid %s/%s: %w", t.Folder, file, err)
-	}
-	return nil
-}

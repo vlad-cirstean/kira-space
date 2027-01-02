@@ -58,10 +58,6 @@ type Options struct {
 // what is buffered, then closes.
 func Watch(o Options) (*Watcher, error) { return watch(o, defaultBackend) }
 
-// Backend names the event source ("fsevents" or "fsnotify") for one log line; a darwin fallback to
-// fsnotify (CGO_ENABLED=0) says so.
-func Backend() string { return backendName }
-
 type Watcher struct {
 	sc   *scope
 	be   backend

@@ -24,7 +24,7 @@ const (
 	// rows, owner "agent", accessed only through Store.
 	ScopeAgentCredential Scope = "agent-credential"
 	// ScopeRunMask seals the secret values a background run masks its output with, for the run's
-	// life: secret_values rows owned by the run id, accessed only through SealMask and OpenMask.
+	// life: secret_values rows owned by the run id, one row per value.
 	ScopeRunMask Scope = "run-mask"
 )
 

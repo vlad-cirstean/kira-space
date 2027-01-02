@@ -79,12 +79,6 @@ func NewInstaller(app App, runningVersion string, waitPID int) *Installer {
 	return i
 }
 
-// DisplayLogPath is for the dialog only, never a filesystem call (literal "~"); it must match
-// scripts/install.sh's $HOME/Library/Logs/<App name>/install.log.
-func (i *Installer) DisplayLogPath() string {
-	return filepath.Join("~", "Library", "Logs", i.app.Name, "install.log")
-}
-
 func defaultLogPath(appName string) string {
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {

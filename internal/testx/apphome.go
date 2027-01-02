@@ -17,14 +17,6 @@ func RunWithTempHomes(m *testing.M) int {
 	})
 }
 
-// RunWithTempUserHome points HOME at a fresh temp dir for the whole test binary, for child
-// processes writing dotfiles; removes it after m runs.
-func RunWithTempUserHome(m *testing.M) int {
-	return runWithEnv(m, func(root string) map[string]string {
-		return map[string]string{"HOME": root}
-	})
-}
-
 func runWithEnv(m *testing.M, vars func(root string) map[string]string) int {
 	root, err := os.MkdirTemp("", "kira-test-home-")
 	if err != nil {

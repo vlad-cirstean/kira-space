@@ -61,24 +61,6 @@ func IsExecutable(stat func(string) (os.FileInfo, error), path string) bool {
 	return info.Mode()&0o111 != 0
 }
 
-// Locate finds name via lookPath, then each absolute candidate via stat; probed records every path
-// tried so a miss is explainable.
-func Locate(lookPath func(string) (string, error), stat func(string) (os.FileInfo, error), name string, candidates []string) (path string, probed []string, found bool) {
-	if resolved, err := lookPath(name); err == nil {
-		probed = append(probed, resolved)
-		return resolved, probed, true
-	}
-	probed = append(probed, name+" (on PATH)")
-
-	for _, candidate := range candidates {
-		probed = append(probed, candidate)
-		if IsExecutable(stat, candidate) {
-			return candidate, probed, true
-		}
-	}
-	return "", probed, false
-}
-
 // A var so a test can observe Run's SIGKILL escalation.
 var killGroup = procgroup.Kill
 
@@ -93,12 +75,6 @@ const MaxStdoutBytes = 1 << 20
 
 // ErrOutputTooLarge is RunIO's refusal when a child writes more than MaxStdoutBytes.
 var ErrOutputTooLarge = errors.New("toolexec: child output exceeds limit")
-
-// RunIO is Run with working directory, environment and stdin, returning bounded stdout even
-// alongside an *ExecError; empty dir keeps the caller's.
-func RunIO(ctx context.Context, path string, args []string, dir string, env []string, stdin []byte) ([]byte, error) {
-	return spawn(ctx, spec{path: path, args: args, dir: dir, env: env, stdin: stdin, capture: true})
-}
 
 // Tail is RunIOTail's capture: the last stdout bytes and whether earlier ones were dropped.
 type Tail struct {

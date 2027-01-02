@@ -47,7 +47,7 @@ and `docs/HISTORY.md (v2.0)`.
 - code_repos.color is a PaletteColor name and is never empty; migration 0024 backfills it by sort_order % 6 over blue, amber, magenta, green, red, cyan, and Create assigns the next hue via internal/palette.AutoRepoColor, which rotates all ten hues starting at red. Migration 0113 (P766) maps retired colour names onto the new palette.
 - Repo colour is written by CodeWorkspaceService.SetRepoColor and read through `CodeRepos::color_of` (`kira-core/src/repos.rs`).
 - Repo colour is painted via the colour module's `--kira-hue-*` tokens as a band on rows (ADE Repositories page, Git panel), heads and repo tabs, and as `ColourChip` on ADE repo tags; tasks use the same ten hues.
-- internal/palette is the one Go palette set: task hues and slots, Valid and AutoRepoColor; storage models validate through it.
+- internal/palette is the one Go palette set: task hues and slots and Valid; storage models validate through it.
 - Worktrees take their anchor repo's colour (`CodeRepos::anchor_color_of`, used by tabs and ADE; P227).
 - A deployment environment (the `environments` key of the repo file) is a name plus a shell command that prints the deployed commit SHA; it runs in the repo root on board refresh and marks branches ▲name ✓/⚠/?.
 - In the deployment environments UI, a new row stays a local draft and is written only once both name and command are filled.

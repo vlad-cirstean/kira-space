@@ -15,8 +15,6 @@ func (d Dialect) fl() sqlbuilder.Flavor {
 	return d.flavor
 }
 
-func (d Dialect) sqlite() bool { return d.fl() == sqlbuilder.SQLite }
-
 func (d Dialect) Select(cols ...string) *sqlbuilder.SelectBuilder {
 	return d.fl().NewSelectBuilder().Select(cols...)
 }

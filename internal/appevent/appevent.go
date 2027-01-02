@@ -1,5 +1,4 @@
-// Each app's internal/bridge/events.go owns its channel constants and Attach; this package is the
-// shared core they embed.
+// Package appevent holds the push seam between a producer and its host, and the shared channels.
 package appevent
 
 // Emitter is the Go-to-renderer push seam: the host implements it, so
@@ -8,32 +7,6 @@ type Emitter interface {
 	Emit(name string, data any)
 	EmitTo(windowKey string, name string, data any)
 	EmitFocused(name string, data any)
-}
-
-// Events is both apps' shared bridge core: the signal and broadcast primitives every push producer
-// needs, nothing app-specific.
-type Events struct {
-	emit Emitter
-}
-
-func NewEvents(e Emitter) *Events {
-	return &Events{emit: e}
-}
-
-// Signal emits a payload-free channel (nil, not {}) to the focused window only, as Electron's
-// sendToFocusedWindow.
-func (ev *Events) Signal(channel string) {
-	ev.emit.EmitFocused(channel, nil)
-}
-
-func (ev *Events) SignalTo(windowKey, channel string) {
-	ev.emit.EmitTo(windowKey, channel, nil)
-}
-
-// Broadcast emits a payload-free channel to every window, the quit handshake's trigger: every
-// window must flush, so it skips Signal's focused-only delivery.
-func (ev *Events) Broadcast(channel string) {
-	ev.emit.Emit(channel, nil)
 }
 
 // These channels are byte-identical in both apps: the menu, quit, close-flush and window-chrome

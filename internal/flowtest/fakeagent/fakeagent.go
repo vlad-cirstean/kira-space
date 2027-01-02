@@ -1039,12 +1039,6 @@ func callToolOnce(cfgPaths, argv []string, server, tool string, args map[string]
 	return res, nil
 }
 
-// CallTool writes the draft a refused done finish names, as the agent would.
-func CallTool(prompt string, cfgPaths []string, server, tool string, args map[string]any) error {
-	_, err := callTool([]byte(prompt), cfgPaths, nil, server, tool, args)
-	return err
-}
-
 func toolText(res *mcp.CallToolResult) string {
 	var parts []string
 	for _, c := range res.Content {

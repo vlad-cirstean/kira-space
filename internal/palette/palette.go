@@ -81,13 +81,6 @@ func Normalize(name string) string {
 
 func Valid(name string) bool { return valid[name] }
 
-func AutoRepoColor(n int) string {
-	if n < 0 {
-		n = -n
-	}
-	return taskHues[n%TaskSlots]
-}
-
 func Names() []string {
 	out := make([]string, 0, len(valid))
 	for n := range valid {

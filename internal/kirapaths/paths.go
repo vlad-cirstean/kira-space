@@ -26,26 +26,6 @@ func SpaceHome() string {
 	return Home("KIRA_SPACE_HOME", ".kira-space")
 }
 
-// DbPathAt is the database path under an explicit home, resolved by the caller, so no hidden env
-// read and no t.Setenv panic.
-func DbPathAt(home, fileName string) string {
-	return filepath.Join(home, fileName)
-}
-
 func LogsDirAt(home string) string {
 	return filepath.Join(home, "logs")
-}
-
-// EnsureLayoutAt creates home and its logs subdirectory at 0700, tightening an existing loose
-// directory too, not only on first create.
-func EnsureLayoutAt(home string) error {
-	for _, dir := range []string{home, LogsDirAt(home)} {
-		if err := os.MkdirAll(dir, 0o700); err != nil {
-			return err
-		}
-		if err := os.Chmod(dir, 0o700); err != nil {
-			return err
-		}
-	}
-	return nil
 }

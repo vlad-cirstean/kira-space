@@ -60,20 +60,6 @@ func (u *UserEnv) Start() {
 	})
 }
 
-// Stop ends the probe and waits until its shell is gone: it runs in its own session, so it would
-// outlive this process. Later calls answer without a probe.
-func (u *UserEnv) Stop() {
-	if !u.o.Probe {
-		return
-	}
-	u.cancel()
-	u.once.Do(func() {
-		u.final = u.unprobed()
-		close(u.done)
-	})
-	<-u.done
-}
-
 // Env waits for the resolution, bounded by the probe timeout. The slice is the caller's to extend.
 func (u *UserEnv) Env() []string {
 	if !u.o.Probe {

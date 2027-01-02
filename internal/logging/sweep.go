@@ -11,13 +11,8 @@ import (
 // the op log small.
 const LogRetentionDays = 30
 
-// Sweep is best-effort: a logs directory or file failure never blocks startup. dir is an argument,
-// as in Init.
-func Sweep(dir string) {
-	SweepNamed(dir, appName)
-}
-
-// SweepNamed is Sweep for the files of InitNamed.
+// SweepNamed removes the old files of InitNamed. Best-effort: a logs directory or file failure
+// never blocks startup.
 func SweepNamed(dir, prefix string) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {

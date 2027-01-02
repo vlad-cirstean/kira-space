@@ -28,8 +28,6 @@ func NewDebouncer(quiet, maxWait time.Duration, fn func()) *Debouncer {
 	return fswatch.NewDebouncer(quiet, maxWait, fn)
 }
 
-func WatchBackend() string { return fswatch.Backend() }
-
 type WatchOptions struct {
 	Names    []string
 	MaxDepth int

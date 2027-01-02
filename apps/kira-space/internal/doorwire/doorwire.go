@@ -4,17 +4,12 @@
 package doorwire
 
 import (
-	"strings"
-
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/in"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 )
 
 // Prefix starts every door name: call, notice channel and bound service.
 const Prefix = "Door"
-
-// IsDoor reports a door name, which never reaches a window.
-func IsDoor(name string) bool { return strings.HasPrefix(name, Prefix) }
 
 // Core is the block's view of the core: one value per group of package out, and the events. Its
 // fields keep blockcore.Out's order, so the two convert.

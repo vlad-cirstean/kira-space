@@ -47,17 +47,8 @@ func (w *dailyWriter) Write(p []byte) (int, error) {
 
 var level slog.LevelVar
 
-// appName starts the app's own log files.
-const appName = "kira"
-
-// In a dev build (isDev) records also go to stderr; dir and isDev are arguments because a repo-root
-// package cannot import an app's internal/config.
-func Init(dir string, isDev bool) error {
-	return InitNamed(dir, appName, isDev)
-}
-
-// InitNamed is Init for a second program on one logs folder: its files are <name>-<date>.log, as
-// two processes appending to one file would mix lines.
+// InitNamed logs to <dir>/<name>-<date>.log, one name per program, as two processes appending to
+// one file would mix lines. In a dev build (isDev) records also go to stderr.
 func InitNamed(dir, name string, isDev bool) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err

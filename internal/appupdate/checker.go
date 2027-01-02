@@ -7,9 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net"
 	"net/http"
-	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -71,12 +69,6 @@ type CheckerOptions struct {
 	Asset            string
 }
 
-// NewChecker builds a Checker over the real fetch; runningVersion is passed in because a repo-root
-// package cannot import an app's internal/buildinfo.
-func NewChecker(appName, runningVersion string) *Checker {
-	return NewCheckerFrom(CheckerOptions{AppName: appName, Version: runningVersion})
-}
-
 func NewCheckerFrom(o CheckerOptions) *Checker {
 	if o.IndexURL == "" {
 		o.IndexURL = indexURL
@@ -124,27 +116,8 @@ func (c *Checker) Check(ctx context.Context) (Result, error) {
 	return c.fetchLatest(ctx)
 }
 
-var statusErrRe = regexp.MustCompile(`unexpected status (\d+)$`)
-
 // errRateLimited: GitHub answered 429, or 403 with an empty rate-limit budget.
 var errRateLimited = errors.New("appupdate: rate limited")
-
-// FailureCause maps a failed check to a short, URL-free reason for the user.
-func FailureCause(err error) string {
-	var netErr net.Error
-	switch {
-	case errors.Is(err, errRateLimited):
-		return "rate limited"
-	case errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &netErr) && netErr.Timeout()):
-		return "timed out"
-	case errors.As(err, new(*net.OpError)) || errors.As(err, new(*net.DNSError)):
-		return "offline"
-	}
-	if m := statusErrRe.FindStringSubmatch(err.Error()); m != nil {
-		return "unexpected status " + m[1]
-	}
-	return "unknown error"
-}
 
 type fetched struct {
 	result Result

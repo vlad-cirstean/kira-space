@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"regexp"
 	"strings"
 	"syscall"
@@ -22,16 +21,6 @@ const (
 )
 
 var probeNameRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-
-// ProbeEnv reads the named variables from the login shell (-l -i), since a Finder-launched app
-// lacks what the profile exports.
-func ProbeEnv(ctx context.Context, names []string) (map[string]string, error) {
-	shell, login := ResolveShell(os.Getenv, IsExecutableFile)
-	if !login {
-		return nil, errors.New("loginshell: no login shell")
-	}
-	return probeShell(ctx, shell, os.Environ(), "", names)
-}
 
 // probeShell runs shell -l -i with env in its own session, so an interactive shell never grabs a
 // terminal.

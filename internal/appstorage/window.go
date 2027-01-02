@@ -1,3 +1,4 @@
+// Package appstorage holds what the app's stores share: the `windows` table and its geometry.
 package appstorage
 
 import (
@@ -43,80 +44,13 @@ func (w WindowRecord) Validate() error {
 	return ValidateWindowBounds(w.Key, w.Order)
 }
 
-// WindowRepo reads and writes the `windows` identity and geometry columns plus
-// vocabulary-parametrised GetMode and SetMode.
+// WindowRepo reads and writes the `windows` identity and geometry columns.
 type WindowRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
 }
 
-// Supplied by each app's storage/model, so the vocabulary stays with that app's module registry.
-type WindowModes struct {
-	Default string
-	Valid   []string
-}
-
-// Normalize returns mode if in m.Valid, else m.Default: a hand-edited database or removed module
-// value must never fail a window open.
-func (m WindowModes) Normalize(mode string) string {
-	for _, v := range m.Valid {
-		if v == mode {
-			return mode
-		}
-	}
-	return m.Default
-}
-
-// GetMode reads one window's mode normalised against modes; windowsvc's Ensure uses it to carry
-// `mode` to the frontend at boot.
-func (r *WindowRepo) GetMode(key string, modes WindowModes) (string, error) {
-	var mode string
-	c := kiraschema.Windows
-	sb := r.Dialect.Select(c.Mode).From(c.Table)
-	sb.Where(sb.Equal(c.Key, key))
-	err := sqlb.QueryRow(r.DB, sb).Scan(&mode)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", fmt.Errorf("appstorage/windows: %s: no such window", key)
-	}
-	if err != nil {
-		return "", fmt.Errorf("appstorage/windows: get mode %s: %w", key, err)
-	}
-	return modes.Normalize(mode), nil
-}
-
-// SetMode persists the window's app mode, written on shutdown or mode-debounce, not each click.
-func (r *WindowRepo) SetMode(key, mode string, modes WindowModes) error {
-	c := kiraschema.Windows
-	ub := r.Dialect.Update(c.Table)
-	ub.Set(ub.Assign(c.Mode, modes.Normalize(mode))).Where(ub.Equal(c.Key, key))
-	res, err := sqlb.Exec(r.DB, ub)
-	if err != nil {
-		return fmt.Errorf("appstorage/windows: update mode %s: %w", key, err)
-	}
-	if n, err := res.RowsAffected(); err == nil && n == 0 {
-		return fmt.Errorf("appstorage/windows: %s: no such window", key)
-	}
-	return nil
-}
-
-// Exists reports whether key names a live `windows` row.
-func (r *WindowRepo) Exists(key string) (bool, error) {
-	var one int
-	c := kiraschema.Windows
-	sb := r.Dialect.Select("1").From(c.Table)
-	sb.Where(sb.Equal(c.Key, key))
-	err := sqlb.QueryRow(r.DB, sb).Scan(&one)
-	if errors.Is(err, sql.ErrNoRows) {
-		return false, nil
-	}
-	if err != nil {
-		return false, fmt.Errorf("appstorage/windows: exists %s: %w", key, err)
-	}
-	return true, nil
-}
-
-// Create inserts rec without `mode`: the column falls back to the migration DEFAULT and SetMode
-// sets it later.
+// Create inserts rec without `mode`: the column falls back to the migration DEFAULT.
 func (r *WindowRepo) Create(rec WindowRecord) error {
 	if err := rec.Validate(); err != nil {
 		return fmt.Errorf("appstorage/windows: %w", err)
@@ -181,62 +115,6 @@ func (r *WindowRepo) Delete(key string) error {
 	db.Where(db.Equal(c.Key, key))
 	if _, err := sqlb.Exec(r.DB, db); err != nil {
 		return fmt.Errorf("appstorage/windows: delete %s: %w", key, err)
-	}
-	return nil
-}
-
-// One transaction, so two concurrent Ensure calls for a new key cannot both see "absent" and race
-// the INSERT.
-func (r *WindowRepo) EnsureExists(key string) error {
-	tx, err := r.DB.Begin()
-	if err != nil {
-		return fmt.Errorf("appstorage/windows: ensure begin: %w", err)
-	}
-	defer tx.Rollback() //nolint:errcheck
-
-	c := kiraschema.Windows
-	var exists bool
-	probe := r.Dialect.Select("1").From(c.Table)
-	probe.Where(probe.Equal(c.Key, key))
-	check := r.Dialect.Select()
-	check.Select(check.Exists(probe))
-	if err := sqlb.QueryRow(tx, check).Scan(&exists); err != nil {
-		return fmt.Errorf("appstorage/windows: ensure exists %s: %w", key, err)
-	}
-	if !exists {
-		var maxOrder sql.NullInt64
-		if err := sqlb.QueryRow(tx, r.Dialect.Select("MAX("+c.SortOrder+")").From(c.Table)).Scan(&maxOrder); err != nil {
-			return fmt.Errorf("appstorage/windows: ensure max order: %w", err)
-		}
-		order := 0
-		if maxOrder.Valid {
-			order = int(maxOrder.Int64) + 1
-		}
-		ib := r.Dialect.InsertInto(c.Table).Cols(c.Key, c.SortOrder, c.BoundsJSON).Values(key, order, nil)
-		if _, err := sqlb.Exec(tx, ib); err != nil {
-			return fmt.Errorf("appstorage/windows: ensure insert %s: %w", key, err)
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("appstorage/windows: ensure commit: %w", err)
-	}
-	return nil
-}
-
-func (r *WindowRepo) SetBounds(key string, b WindowBounds) error {
-	encoded, err := json.Marshal(b)
-	if err != nil {
-		return fmt.Errorf("appstorage/windows: encode bounds: %w", err)
-	}
-	c := kiraschema.Windows
-	ub := r.Dialect.Update(c.Table)
-	ub.Set(ub.Assign(c.BoundsJSON, string(encoded))).Where(ub.Equal(c.Key, key))
-	res, err := sqlb.Exec(r.DB, ub)
-	if err != nil {
-		return fmt.Errorf("appstorage/windows: update %s: %w", key, err)
-	}
-	if n, err := res.RowsAffected(); err == nil && n == 0 {
-		return fmt.Errorf("appstorage/windows: %s: no such window", key)
 	}
 	return nil
 }

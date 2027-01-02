@@ -3,6 +3,9 @@ package appupdate
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -151,5 +154,51 @@ func TestChecker_Check_BypassesCache(t *testing.T) {
 	}
 	if devCalls != 0 {
 		t.Fatalf("dev build fetched %d times, want 0", devCalls)
+	}
+}
+
+// TestChecker_Check_ReadsTheReleaseIndex drives the production fetch against a fake index server:
+// the offered step for this build's asset, and each kind of refusal kept apart.
+func TestChecker_Check_ReadsTheReleaseIndex(t *testing.T) {
+	var status int
+	var remaining, agent string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		agent = r.UserAgent()
+		if remaining != "" {
+			w.Header().Set("X-RateLimit-Remaining", remaining)
+		}
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(releaseline.IndexHeader + "\nv1.1.0 " + macAsset + " 1 sha256:" + strings.Repeat("a", 64) + "\n"))
+	}))
+	defer srv.Close()
+	c := NewCheckerFrom(CheckerOptions{AppName: "Kira Space", Version: "1.0.0", IndexURL: srv.URL})
+	c.asset = macAsset // only macOS arm64 ships one; read the index the same way everywhere
+
+	status = http.StatusOK
+	got, err := c.Check(context.Background())
+	if err != nil {
+		t.Fatalf("check: %v", err)
+	}
+	if !got.UpdateAvailable || got.TargetVersion != "1.1.0" || got.NewestVersion != "1.1.0" {
+		t.Errorf("result = %+v, want a step to 1.1.0", got)
+	}
+	if agent != "Kira Space/1.0.0" {
+		t.Errorf("User-Agent = %q", agent)
+	}
+
+	for _, tc := range []struct {
+		status    int
+		remaining string
+		limited   bool
+	}{
+		{http.StatusTooManyRequests, "", true},
+		{http.StatusForbidden, "0", true},
+		{http.StatusForbidden, "5", false},
+		{http.StatusNotFound, "", false},
+	} {
+		status, remaining = tc.status, tc.remaining
+		if _, err := c.Check(context.Background()); err == nil || errors.Is(err, errRateLimited) != tc.limited {
+			t.Errorf("status %d remaining %q: error = %v, want rate limited %v", tc.status, tc.remaining, err, tc.limited)
+		}
 	}
 }

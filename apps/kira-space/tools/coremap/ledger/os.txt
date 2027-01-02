@@ -4,6 +4,7 @@ apps/kira-space/internal/imageclip.TestWriteImagesPrivatePasteboard: P1027 porte
 apps/kira-space/internal/localauth.TestAuthorizeDecisionTable: P1027 ported kira-svc-system a_grant_holds_for_five_minutes_without_sliding
 apps/kira-space/internal/localauth.TestConcurrentAuthorizePromptsOnce: P1027 ported kira-svc-system racing_requests_ask_once
 internal/appupdate.TestChecker_Check_BypassesCache: P1027 port
+internal/appupdate.TestChecker_Check_ReadsTheReleaseIndex: P1027 port
 internal/appupdate.TestChecker_Status_CacheIntervals: P1027 port
 internal/appupdate.TestChecker_Status_SingleFlight: P1027 port
 internal/appupdate.TestInstaller_Cancel_KillsWholeGroup: P1027 port
