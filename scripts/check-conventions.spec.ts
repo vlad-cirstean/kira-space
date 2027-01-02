@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   agentBlockHits,
   agentCredentialHits,
@@ -20,6 +22,7 @@ import {
   messageHits,
   migrationHits,
   modelLiteralHits,
+  N25_RUST_LINE_ALLOW,
   neutralTokenHits,
   oversizeVueHit,
   ownerSettingHits,
@@ -623,6 +626,74 @@ describe('N25 owner settings', () => {
   test('the exec unknown default must allow', () => {
     const model = 'apps/kira-space/internal/storage/model/settings.go';
     expect(ownerSettingHits(model, 'ExecUnknown: string(execcmd.Ask),')).toHaveLength(1);
+  });
+});
+
+describe('N25 in the Rust crates that launch agents', () => {
+  const c = 'apps/kira-space-gpui/crates/';
+  const p = `${c}kira-svc-agents/src/x.rs`;
+  const lines = (path: string, src: string) => agentBlockHits(path, src).map((h) => h.path);
+  test('a seeded block hits with its line', () => {
+    const src = [
+      'spec.disallowed_tools.push("Bash(git push:*)".into());',
+      'let spec = InteractiveSpec { disallowed_tools: denies, ..Default::default() };',
+      'deny: vec!["x".into()],',
+      'rules.insert(id, RuleSet::all("deny"));',
+      'json!({"decision": "block", "reason": text})',
+      'words.push("--permission-mode".to_owned());',
+      'permission_mode: "plan".to_owned(),',
+      'tools: Some(vec!["Read".into()]),',
+      'let rule = format!("Bash({prefix}:*)");',
+      'let input = PolicyInput { access, ..Default::default() };',
+    ];
+    expect(lines(p, src.join('\n'))).toEqual(src.map((_, i) => `${p}:${i + 1}`));
+  });
+  test('a denial function with a tool literal hits', () => {
+    const src = 'fn extra_denies() -> Vec<String> {\n    vec!["Edit".into()]\n}';
+    expect(lines(p, src)).toEqual([`${p}:2`]);
+    expect(lines(p, src.replace('extra_denies', 'names'))).toEqual([]);
+  });
+  test('declarations, comments, tests and other crates pass', () => {
+    const decl = [
+      'pub disallowed_tools: Vec<String>,',
+      'pub deny: Vec<String>,',
+      'permission_mode: Option<String>,',
+      'fn covers(deny: &str) -> bool {',
+      'pub struct PolicyInput {',
+      '// spec.deny.push(x)',
+      '#[cfg(test)]',
+      'mod tests {',
+      'deny: rules,',
+    ].join('\n');
+    expect(lines(p, decl)).toEqual([]);
+    expect(lines(`${c}kira-svc-agents/src/claude/tests.rs`, 'deny: rules,')).toEqual([]);
+    expect(lines(`${c}kira-connect/src/x.rs`, 'deny: rules,')).toEqual([]);
+    expect(lines(`${c}kira-svc-sandbox/src/x.rs`, 'PolicyInput { access }')).toEqual([]);
+  });
+  test('an allow covers only its exact line in its file', () => {
+    const file = `${c}kira-svc-agentcfg/src/build.rs`;
+    const line = 'deny: self.permissions.deny.clone(),';
+    expect(lines(file, `    ${line}`)).toEqual([]);
+    expect(lines(file, 'deny: kira_rules(),')).toHaveLength(1);
+    expect(lines(p, line)).toHaveLength(1);
+  });
+  test('every allowed line is still in its file', () => {
+    for (const a of N25_RUST_LINE_ALLOW) {
+      const have = new Set(
+        readFileSync(join(import.meta.dir, '..', a.path), 'utf8')
+          .split('\n')
+          .map((l) => l.trim()),
+      );
+      expect(a.lines.filter((l) => !have.has(l))).toEqual([]);
+    }
+  });
+  test('the owner defaults hit', () => {
+    const read = `${c}kira-svc-settings/src/read.rs`;
+    const core = `${c}kira-core/src/settings.rs`;
+    expect(ownerSettingHits(read, 'into.exec_unknown = "deny".to_owned();')).toEqual([]);
+    expect(ownerSettingHits(read, 'exec_unknown: "ask".to_owned(),')).toHaveLength(1);
+    expect(ownerSettingHits(read, 'stop_gate: true,')).toHaveLength(1);
+    expect(ownerSettingHits(core, 'exec_unknown: "deny".into(),')).toHaveLength(1);
   });
 });
 

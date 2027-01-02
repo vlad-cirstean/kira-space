@@ -244,11 +244,17 @@ Owner-set rules pass through unchanged. Owner-set means one of (`Agent rules` se
 
 A literal rule built in Kira code is Kira-originated and forbidden. Refusals of a request to Kira's own MCP tools
 (exec grammar, `state` checks) stay; they name the fix. The `Stop` hook `block` exists only with the owner setting `agent.stopGate` on (default off): it hands the gate text once and the next stop
-passes (`ade.Tracker.Answer`, answered by `TaskBoard.StopAnswer`); it refuses no tool. Off, the stop passes and the board shows a reminder.
+passes; it refuses no tool. Off, the stop passes and the board shows a reminder. The stop answer is not ported yet; the phase that ports it adds the Rust guard rule.
 
 History: `Bash(git:*)` dropped in v0.3.31, re-added as `GitBookkeepingDenies` through `--disallowedTools` in v0.3.36,
-removed in v0.3.39. Guard N25 (`scripts/check-conventions.ts`) fails a deny-list write, block flag or refusing hook
-answer (Claude flags `--disallowedTools`, `--disallowed-tools`, `--tools`; OpenCode `"deny"` rule entries; tool rules built by concat; denial functions with a bare tool literal slice) and a hard-coded sandbox (`agentsandbox.Input{`, `AccessWrite`, `AccessRead`, `adewire.LaunchSandbox{`, `.WriteSandbox()` outside `internal/agentsandbox/`) outside the exact lines it lists (`AGENT_BLOCK_LINE_ALLOW`, no whole-file allow). It also fails a stop answer that skips `StopAnswer` or ignores `StopGate`, an exec default of Ask or Deny, a forced exec prompt and an exec-unknown default of ask or deny (`ownerSettingHits`). An owner instruction that a path goes through a Kira tool is prompt text,
+removed in v0.3.39. Guard N25 (`scripts/check-conventions.ts`) covers Go and the Rust crates
+that launch or configure agents (`kira-svc-agents`, `-agentcfg`, `-agenthooks`, `-agentmcp`, `-agentport`,
+`-sandbox`, `-scripts`, `-scriptruns`, `-settings`, `-terminal`, `-runner`, `kira-runner*`, `kira-assembly`,
+`kira-ade`). It fails a deny-list or disallowed-tools write, a block flag or key, a refusing hook answer, a tool
+rule literal, a denial function with a bare tool literal and a hard-coded sandbox. In Rust it also fails a
+permission-mode write, a narrowed tool list and any `"deny"` literal. Only exact lines pass
+(`AGENT_BLOCK_LINE_ALLOW`, `N25_RUST_LINE_ALLOW`, no whole-file allow). It also fails an exec default of Ask or
+Deny, a forced exec prompt, and an exec-unknown default or stop gate set on (`ownerSettingHits`). An owner instruction that a path goes through a Kira tool is prompt text,
 never a deny.
 
 ## App prompts (P271)

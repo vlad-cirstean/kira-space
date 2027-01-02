@@ -57,7 +57,13 @@
  * answer, deny tool rule literal or hard-coded sandbox (`agentsandbox.Input{`, `AccessWrite`,
  * `AccessRead`, `LaunchSandbox{`, `.WriteSandbox()`) in tracked non-test Go under `apps/` and `internal/`, outside
  * the line allows of `AGENT_BLOCK_LINE_ALLOW` (owner-set rules rendered verbatim, owner-chosen
- * sandbox, the `Stop` reminder). No allow marker: a new entry is a visible edit of this file.
+ * sandbox, the `Stop` reminder). The Rust crates that launch or configure agents (`kira-svc-agents`,
+ * `-agentcfg`, `-agenthooks`, `-agentmcp`, `-agentport`, `-sandbox`, `-scripts`, `-scriptruns`,
+ * `-settings`, `-terminal`, `-runner`, `kira-runner*`, `kira-assembly`, `kira-ade`) follow the same
+ * rule with Rust patterns: also a permission mode, a narrowed tool list and any `"deny"` literal;
+ * `N25_RUST_LINE_ALLOW` lists whole lines. An exec-unknown default or stop gate set on in
+ * `kira-core` or `kira-svc-settings` fails too. No allow marker: a new entry is a visible edit of
+ * this file.
  * Prompt text that forbids is caught by `checkprompts` (`offerProblems`), which sees each registry entry with its apps.
  *
  * N26 app code cannot tell it is under test, and no spec names its driver: outside the GPUI hook
@@ -1364,8 +1370,245 @@ const N25_PATTERNS: readonly [RegExp, string, RegExp?][] = [
   [N25_SANDBOX_LITERAL, 'hard-coded sandbox'],
 ];
 
+const N25_RUST =
+  /^apps\/kira-space-gpui\/crates\/(?:kira-svc-(?:agents|agentcfg|agenthooks|agentmcp|agentport|sandbox|scripts|scriptruns|settings|terminal|runner)|kira-runner[\w-]*|kira-assembly|kira-ade)\/src\//;
+const N25_RUST_TEST = /\/tests(?:\.rs$|\/)/;
+/** Not the sandbox crate itself, which builds the policy of the owner's choice. */
+const N25_RUST_SANDBOX_OWNER = /\/kira-svc-sandbox\/src\//;
+const N25_RUST_FUNC = /^\s*(?:pub(?:\([^)]*\))?\s+)?(?:(?:const|async|unsafe)\s+)*fn\s+(\w+)/;
+const N25_RUST_DENIAL_FUNC = /den(?:y|ies|ial)|disallow/i;
+/** A value or a mutation of the field, not its type declaration. */
+const N25_RUST_WRITE = String.raw`\s*(?:=(?!=)|:(?!:)(?!\s*(?:&\s*(?:'\w+\s+)?)?(?:Vec<|Option<|BTreeSet<|HashSet<|String\b|str\b|\[))|\.(?:push|extend|extend_from_slice|insert|append)\b)`;
+const N25_RUST_PATTERNS: readonly [RegExp, string, RegExp?][] = [
+  [
+    new RegExp(String.raw`\b\w*disallowed\w*${N25_RUST_WRITE}|^\s*disallowed\w*,\s*$`),
+    'writes a disallowed-tools list',
+  ],
+  [
+    new RegExp(String.raw`\b(?:deny|denies)${N25_RUST_WRITE}|^\s*(?:deny|denies),\s*$`),
+    'writes a deny list',
+  ],
+  [/"deny"|\\"deny\\"/, 'deny rule entry or refusing answer'],
+  [/"decision"\s*:\s*"block"/, 'refusing hook answer'],
+  [
+    /--(?:disallowedTools|disallowed-tools|permission-mode|permission-prompts|tools)(?![\w-])|"(?:defaultMode|permissionDecision)"/,
+    'block flag or key',
+  ],
+  [
+    new RegExp(
+      String.raw`\b(?:default_mode|permission_mode)${N25_RUST_WRITE}|^\s*(?:default_mode|permission_mode),\s*$`,
+    ),
+    'writes a permission mode',
+  ],
+  [/\btools\s*[:=]\s*Some\(|\bisolated\s*[:=]\s*true\b/, 'narrows the tools of a run'],
+  [/"(?:Bash|Edit|Write|NotebookEdit|Read|WebFetch|WebSearch)\([^"]*"/, 'tool rule literal'],
+  [
+    /(?<!\b(?:struct|impl|for|enum) )\b(?:PolicyInput|LaunchSandbox|SandboxDenyInput|Owner)\s*\{|\bAccess::(?:Read|Write)\b/,
+    'hard-coded sandbox',
+    N25_RUST_SANDBOX_OWNER,
+  ],
+];
+
+/** Whole trimmed lines, each an owner choice passed through or a read of an owner file. */
+export const N25_RUST_LINE_ALLOW: ReadonlyArray<{
+  path: string;
+  lines: readonly string[];
+  reason: string;
+}> = [
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-agents/src/claude/args.rs',
+    lines: ['words.extend(["--permission-prompts", "none"].map(str::to_owned));'],
+    reason: 'headless run of an owner smart script asks nobody, refuses nothing',
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-agents/src/claude/args.rs',
+    lines: [
+      'words.extend(["--tools".to_owned(), quote(&tools.join(","))]);',
+      '("--disallowedTools", &spec.disallowed_tools),',
+      'word("--disallowedTools");',
+    ],
+    reason: "renders the spec's own tool lists",
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-agents/src/claude/settings.rs',
+    lines: [
+      '#[serde(rename = "defaultMode", skip_serializing_if = "String::is_empty")]',
+      'let default_mode = section.permission_mode.unwrap_or_default();',
+      'deny: settings.deny.clone(),',
+      'default_mode,',
+    ],
+    reason: "renders the owner's settings.yaml permissions",
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-agents/src/claude/hooks/decode.rs',
+    lines: ['json!({"decision": "block", "reason": text})'],
+    reason: 'Stop hands the owner-enabled stop gate text once',
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-agents/src/mcp.rs',
+    lines: ['let narrow = |pattern: &String| format!("Bash({pattern})");'],
+    reason: 'allow rule of an owner smart script',
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-agents/src/sandbox.rs',
+    lines: [
+      'format!("Edit(/{pattern})")',
+      'out.extend(["Edit", "Write", "NotebookEdit"].map(str::to_owned));',
+      'out.extend(["WebFetch", "WebSearch"].map(str::to_owned));',
+      'out.push(format!("Read(/{}/**)", name.display()));',
+      'out.push(format!("Read(/{})", name.display()));',
+    ],
+    reason: "tool denials of the owner's sandbox choice (read only, network off, harden)",
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-agents/src/opencode/args.rs',
+    lines: ['match translate_rules(&spec.disallowed_tools, "deny") {'],
+    reason: 'renderer of the spec field',
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-agents/src/opencode/rules.rs',
+    lines: [
+      '.any(|(pattern, action)| action == "deny" && deny_covers(pattern, &rule.0))',
+      'merge_rules(&mut allow, translate_rules(&spec.disallowed_tools, "deny")?);',
+      '.or_insert_with(|| RuleSet::all("deny"));',
+      'set.0.insert(0, (ANY.to_owned(), "deny".to_owned()));',
+      'rules.insert("doom_loop".to_owned(), RuleSet::all("deny"));',
+      'let mut dirs = RuleSet::all("deny");',
+    ],
+    reason:
+      'renderer of the spec field and the permission doc of an isolated smart script, narrowed by the script file',
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-agents/src/opencode/settings.rs',
+    lines: ['merge_rules(&mut rules, translate_rules(deny, "deny")?);'],
+    reason: "renders the owner's settings.yaml deny list",
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-agents/src/opencode/port.rs',
+    lines: [
+      'Some(prefix) => format!("Bash({prefix}:*)"),',
+      'None => format!("Bash({pattern})"),',
+      '(Some(name), "deny") => out.deny.push(name),',
+    ],
+    reason: "translates the owner's own rules on import",
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-agentcfg/src/build.rs',
+    lines: ['deny: self.permissions.deny.clone(),'],
+    reason: "carries the owner's settings.yaml",
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-agentport/src/claude_export.rs',
+    lines: [
+      '#[serde(rename = "defaultMode")]',
+      'edit.set(&["permissions", "defaultMode"], &mode)',
+      'for (key, entries) in [("allow", &permissions.allow), ("deny", &permissions.deny)] {',
+    ],
+    reason: "writes the owner's own config files",
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-agentport/src/claude_import.rs',
+    lines: ['#[serde(rename = "defaultMode")]', 'self.permission("deny", &entry);'],
+    reason: "reads the owner's own config files",
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-agentport/src/opencode_import.rs',
+    lines: ['self.permission("deny", entry);'],
+    reason: "reads the owner's own config files",
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-sandbox/src/launch.rs',
+    lines: [
+      'let disallowed = runtime.provider.as_ref().map_or_else(Vec::new, |agent| {',
+      'disallowed,',
+    ],
+    reason: "tool denials of the owner's sandbox choice",
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-sandbox/src/enforcer.rs',
+    lines: ['disallowed: flags.disallowed,'],
+    reason: 'passes those denials on',
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-sandbox/src/testkit.rs',
+    lines: ['disallowed: flags.disallowed,'],
+    reason: 'test support, passes those denials on',
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-sandbox/src/profile.rs',
+    lines: [
+      '"deny",',
+      'let mut deny = Vec::new();',
+      'deny.push(subpath(&text(&dir)?));',
+      'deny.push(literal(&text(&file)?));',
+      'out.rule("deny", "file-read-data", &deny_read);',
+      'out.rule("deny", "file-read-data", &deny);',
+      'out.rule("deny", "file-write*", &literals(&policy.deny_write));',
+      'out.rule("deny", "network-outbound", &docker_sockets(home));',
+      'out.rule("deny", "file-write*", &protect);',
+      'out.rule("deny", "file-write-unlink", &anchors);',
+    ],
+    reason: "Seatbelt profile of the owner's sandbox choice",
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-scriptruns/src/smart.rs',
+    lines: ['isolated: true,', 'tools: Some(planned.preview.tools.clone()),'],
+    reason: 'owner smart script run with the tools the owner ticked',
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-scripts/src/file.rs',
+    lines: ['tools: Some(smart.tools.clone()),'],
+    reason: "writes the owner's tool choice to the script file",
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-settings/src/validate.rs',
+    lines: ['matches!(v, "allow" | "ask" | "deny")'],
+    reason: 'values the owner may store',
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-svc-settings/src/read.rs',
+    lines: ['into.exec_unknown = "deny".to_owned();'],
+    reason: 'unreadable stored value fails closed',
+  },
+  {
+    path: 'apps/kira-space-gpui/crates/kira-ade/src/launch.rs',
+    lines: [
+      'let sandbox = LaunchSandbox {',
+      'let next = LaunchSandbox {',
+      'let hardened = LaunchSandbox {',
+    ],
+    reason: "launch menu sends the owner's sandbox choice",
+  },
+];
+
+function rustAgentBlockHits(path: string, source: string): Hit[] {
+  if (!N25_RUST.test(path) || N25_RUST_TEST.test(path)) return [];
+  const allow = new Set(N25_RUST_LINE_ALLOW.filter((a) => a.path === path).flatMap((a) => a.lines));
+  const code = source.split(/^#\[cfg\(test\)\]\s*\nmod \w+ \{/m, 1)[0] ?? '';
+  let inDenial = false;
+  return code.split('\n').flatMap((line, i) => {
+    if (/^\s*\/\//.test(line)) return [];
+    const fn = N25_RUST_FUNC.exec(line);
+    if (fn) inDenial = N25_RUST_DENIAL_FUNC.test(fn[1] ?? '');
+    const found =
+      N25_RUST_PATTERNS.find(([re, , skip]) => re.test(line) && !skip?.test(path))?.[1] ??
+      (inDenial && N25_TOOL_LITERAL.test(line) ? 'denial literal slice' : undefined);
+    if (!found || allow.has(line.trim())) return [];
+    return [agentBlockHit(`${path}:${i + 1}`, found)];
+  });
+}
+
+function agentBlockHit(where: string, label: string): Hit {
+  return {
+    rule: 'N25',
+    path: where,
+    message: `Kira never blocks agent tools (${label}). Owner rule: agents may use any tool the owner did not deny (docs/architecture/agents.md "Kira never blocks agent tools"). Owner-set rules come from settings.yaml, the owner's config files or a sandbox block.`,
+  };
+}
+
 /** N25: Kira-originated blocks on agent tools. */
 export function agentBlockHits(path: string, source: string): Hit[] {
+  if (path.endsWith('.rs')) return rustAgentBlockHits(path, source);
   if (!N25_PATH.test(path) || N25_SKIP.test(path)) return [];
   const lineAllow = AGENT_BLOCK_LINE_ALLOW.filter((a) => a.path === path);
   const hits: Hit[] = [];
@@ -1381,14 +1624,16 @@ export function agentBlockHits(path: string, source: string): Hit[] {
           ? [N25_TOOL_LITERAL, 'denial literal slice']
           : undefined);
       if (!found || lineAllow.some((a) => a.line.test(line))) return;
-      hits.push({
-        rule: 'N25',
-        path: `${path}:${i + 1}`,
-        message: `Kira never blocks agent tools (${found[1]}). Owner rule: agents may use any tool the owner did not deny (docs/architecture/agents.md "Kira never blocks agent tools"). Owner-set rules come from settings.yaml, the owner's config files or a sandbox block.`,
-      });
+      hits.push(agentBlockHit(`${path}:${i + 1}`, found[1]));
     });
   return hits;
 }
+
+const N25_OWNER_RUST = /^apps\/kira-space-gpui\/crates\/(?:kira-core|kira-svc-settings)\/src\//;
+/** The one fail-closed write: a stored value that cannot be read. */
+const N25_OWNER_LINE_ALLOW: ReadonlySet<string> = new Set([
+  'apps/kira-space-gpui/crates/kira-svc-settings/src/read.rs:into.exec_unknown = "deny".to_owned();',
+]);
 
 const OWNER_SETTING_RULES: ReadonlyArray<{
   path: RegExp;
@@ -1415,12 +1660,26 @@ const OWNER_SETTING_RULES: ReadonlyArray<{
     re: /ExecUnknown\s*[:=]\s*string\(execcmd\.(?:Ask|Deny)\)/,
     label: 'exec unknown default asks or denies',
   },
+  {
+    path: N25_OWNER_RUST,
+    re: /\bexec_unknown\s*[:=]\s*"(?:ask|deny)"/,
+    label: 'exec unknown default asks or denies',
+  },
+  {
+    path: N25_OWNER_RUST,
+    re: /\bstop_gate\s*[:=]\s*true\b/,
+    label: 'stop gate on without the owner',
+  },
 ];
 /** N25: Kira adds no gate the owner did not set (stop answer, exec defaults, forced prompts). */
 export function ownerSettingHits(path: string, source: string): Hit[] {
-  if (!N25_PATH.test(path) || N25_SKIP.test(path)) return [];
+  const rust = N25_OWNER_RUST.test(path);
+  if ((!rust && !N25_PATH.test(path)) || N25_SKIP.test(path)) return [];
+  if (rust && N25_RUST_TEST.test(path)) return [];
   const hits: Hit[] = [];
-  const src = stripGoComments(source);
+  const src = rust
+    ? (source.split(/^#\[cfg\(test\)\]\s*\nmod \w+ \{/m, 1)[0] ?? '')
+    : stripGoComments(source);
   const push = (where: string, label: string) =>
     hits.push({
       rule: 'N25',
@@ -1430,6 +1689,7 @@ export function ownerSettingHits(path: string, source: string): Hit[] {
   src.split('\n').forEach((line, i) => {
     for (const r of OWNER_SETTING_RULES) {
       if (!r.path.test(path) || !r.re.test(line)) continue;
+      if (rust && N25_OWNER_LINE_ALLOW.has(`${path}:${line.trim()}`)) continue;
       push(`${path}:${i + 1}`, r.label);
     }
   });
