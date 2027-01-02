@@ -20,6 +20,7 @@ kira-svc-agentcfg = { path = "crates/kira-svc-agentcfg" }
 kira-svc-agentmcp = { path = "crates/kira-svc-agentmcp" }
 kira-svc-agenthooks = { path = "crates/kira-svc-agenthooks" }
 kira-svc-sandbox = { path = "crates/kira-svc-sandbox" }
+kira-svc-configsync = { path = "crates/kira-svc-configsync" }
 kira-assembly = { path = "crates/kira-assembly" }
 kira-backend = { path = "crates/kira-backend" }
 kira-base = { path = "crates/kira-base" }

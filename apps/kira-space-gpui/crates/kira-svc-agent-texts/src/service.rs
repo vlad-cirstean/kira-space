@@ -150,6 +150,11 @@ impl LlmPromptsService {
         version
     }
 
+    /// Reads the overrides again, after something else wrote them. Blocks.
+    pub fn reload(&self) {
+        self.publish();
+    }
+
     /// Waits until the program has `version`, is lost, or takes too long.
     async fn taken(&self, version: u64) {
         if self.texts.receiver_count() == 0 {

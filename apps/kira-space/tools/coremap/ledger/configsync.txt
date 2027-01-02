@@ -1,8 +1,8 @@
 # Test ledger, area configsync. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
-apps/kira-space/internal/configsync.TestApplyRepoEntries: P1042 port
-apps/kira-space/internal/configsync.TestDecide: P1042 port
-apps/kira-space/internal/configsync.TestGateRules: P1042 port
-apps/kira-space/internal/configsync.TestOriginClasses: P1042 port
-apps/kira-space/internal/configsync.TestPlanEntries: P1042 port
-apps/kira-space/internal/configsync.TestRefreshAsyncCoalesces: P1042 port
-apps/kira-space/internal/configsync.TestRepoEntriesIgnoreLocalKeys: P1042 port
+apps/kira-space/internal/configsync.TestApplyRepoEntries: P1042 ported kira-svc-configsync apply_keeps_what_is_local
+apps/kira-space/internal/configsync.TestDecide: P1042 ported kira-svc-configsync three_way_table
+apps/kira-space/internal/configsync.TestGateRules: P1042 ported kira-svc-configsync gate_rules
+apps/kira-space/internal/configsync.TestOriginClasses: P1042 ported kira-svc-configsync origin_classes
+apps/kira-space/internal/configsync.TestPlanEntries: P1042 ported kira-svc-configsync each_entry_decides_alone
+apps/kira-space/internal/configsync.TestRefreshAsyncCoalesces: P1042 ported kira-svc-configsync a_burst_during_a_pass_gives_one_follow_up
+apps/kira-space/internal/configsync.TestRepoEntriesIgnoreLocalKeys: P1042 ported kira-svc-configsync local_keys_are_no_entries

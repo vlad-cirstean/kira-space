@@ -12,6 +12,7 @@
 mod agents;
 mod docker;
 mod git;
+mod held_write;
 mod late_host;
 mod options;
 mod rust_test;
@@ -139,6 +140,8 @@ fn run(args: Args) -> Result<(), (u8, String)> {
         wayland: document.wayland,
         update: update(&document.update),
         agents: agents::seams(&document, &host),
+        // A test runs a real git on any system.
+        git: kira_assembly::host_locator(),
         ..Seams::default()
     };
     if document.host_seams.keep_awake {
@@ -152,6 +155,8 @@ fn run(args: Args) -> Result<(), (u8, String)> {
         Arc::new(Fake::new(dir, !document.sandbox.enforced))
     });
     seams.sandbox = sandbox.clone().map(|fake| fake as Arc<dyn Enforcer>);
+    let config_write = Arc::new(held_write::HeldWrite::default());
+    seams.config_write = config_write.clone();
     let version = args.app_version.unwrap_or_else(|| VERSION.to_owned());
     let opened = match kira_assembly::open(&home, &version, &seams) {
         Ok(opened) => opened,
@@ -173,6 +178,12 @@ fn run(args: Args) -> Result<(), (u8, String)> {
     let running = Running::default();
     let git_credentials = kira_assembly::GitCredentials::default();
     let terminals = kira_assembly::Terminals::default();
+    let tests = Arc::new(test_calls::TestCalls::new(
+        terminals.clone(),
+        sandbox,
+        config_write,
+        upstream.clone(),
+    ));
     let backend = kira_assembly::start(Options {
         upstream,
         partly: &["Test"],
@@ -183,10 +194,7 @@ fn run(args: Args) -> Result<(), (u8, String)> {
                 host: host.clone(),
                 credentials: git_credentials.clone(),
             }),
-            Arc::new(test_calls::TestCalls {
-                terminals: terminals.clone(),
-                sandbox,
-            }),
+            tests,
         ],
         running: running.clone(),
         git_credentials,

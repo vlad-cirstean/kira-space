@@ -329,6 +329,7 @@ mod cases {
                 "agent settings watch",
                 "agent terminals",
                 "agent tool server",
+                "configsync-timer",
                 "desktop notes",
                 "docker restore",
                 "docker restore kicks",
@@ -340,6 +341,7 @@ mod cases {
                 "llmprompts-watch",
                 "op log flush",
                 "op log writer",
+                "runs-watch",
                 "window bounds",
                 "window rows",
             ]

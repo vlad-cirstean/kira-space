@@ -19,6 +19,8 @@ pub(crate) struct Popups {
     /// starts.
     pub(crate) services: [Arc<dyn Service>; 5],
     pub(crate) texts: Arc<LlmPromptsService>,
+    /// Who asks for a git password, for a service that runs git.
+    pub(crate) credentials: Arc<GitCredentialService>,
     /// For the windows, which show its popups.
     pub(crate) router: Arc<Router>,
     /// For the windows, which hear the click on a desktop note.
@@ -55,11 +57,12 @@ pub(crate) fn popups(
         services: [
             PromptsService::new(router.clone()),
             ApprovalsService::new(router.clone()),
-            credentials,
+            credentials.clone(),
             texts.clone(),
             AgentNotifyService::new(notifier.clone()),
         ],
         texts,
+        credentials,
         router,
         notifier,
     }

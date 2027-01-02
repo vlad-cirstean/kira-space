@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 mod cleanup;
+mod configsync;
 pub mod failure;
 mod helper;
 mod home;
@@ -33,13 +34,17 @@ pub use kira_svc_agents::service::InstallOverride;
 use kira_svc_agents::service::{AgentsService, Config as AgentsConfig};
 use kira_svc_agents::user_servers::{LIST_TTL, PRESENCE_TTL};
 use kira_svc_agents::{claude, opencode};
+pub use kira_svc_configsync::apply::{HostWrite, Write as ConfigWrite};
 use kira_svc_datamove::{BlockMove, Point};
 use kira_svc_docker::DockerService;
 pub use kira_svc_docker::Options as DockerOptions;
 pub use kira_svc_docker::restore::{BootProbe, Timing as DockerTiming, bridge_probe};
+use kira_svc_gitclient::GitLocator;
+pub use kira_svc_gitclient::{host_locator, platform_locator};
 use kira_svc_oplog::OpLogService;
 pub use kira_svc_sandbox::enforcer::Enforcer;
 use kira_svc_sandbox::service::SandboxService;
+use kira_svc_scripts::service::{CustomScriptsService, Options as ScriptOptions};
 pub use kira_svc_secrets::Keyring;
 use kira_svc_secrets::{KeySource, ProgramKeys, Secrets};
 use kira_svc_settings::{Loaded, SettingsService};
@@ -97,6 +102,10 @@ pub struct Seams {
     pub agents: AgentSeams,
     /// Replaces this machine's sandbox enforcer.
     pub sandbox: Option<Arc<dyn Enforcer>>,
+    /// Where git is looked for.
+    pub git: Box<dyn GitLocator>,
+    /// How a shared config apply puts one file down.
+    pub config_write: Arc<dyn ConfigWrite>,
 }
 
 /// What a test program replaces of the agent providers; `None` is the app's own.
@@ -133,6 +142,8 @@ impl Default for Seams {
             os_auth: Arc::new(local_auth::System),
             agents: AgentSeams::default(),
             sandbox: None,
+            git: platform_locator(),
+            config_write: Arc::new(HostWrite),
         }
     }
 }
@@ -171,6 +182,10 @@ pub fn open(home: &Path, app_version: &str, seams: &Seams) -> Result<Opened, Ope
         .blocking_read(kira_svc_settings::load)
         .map_err(|error| OpenError::Settings(Box::new(error)))?;
     log::set_level(settings.log_level());
+    // Before anything reads a config folder: an apply that was cut off is taken back.
+    if let Err(error) = kira_svc_configsync::apply::recover(home) {
+        tracing::warn!(scope = "startup", %error, "sync: recover an interrupted apply");
+    }
     Ok(Opened {
         db,
         home: home.to_owned(),
@@ -390,6 +405,25 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
         &options.seams.clock,
         options.seams.sandbox,
     );
+    let sync = configsync::config_sync(configsync::Parts {
+        home: &home,
+        db: &db,
+        clock: &options.seams.clock,
+        settings: &settings,
+        agent: &agent_settings,
+        credentials: popups.credentials.clone(),
+        windows: &windows,
+        texts: &popups.texts,
+        git: options.seams.git,
+        write: options.seams.config_write,
+    });
+    let scripts = CustomScriptsService::new(ScriptOptions {
+        home: &home,
+        db: db.clone(),
+        secrets: secrets.clone(),
+        clock: options.seams.clock.clone(),
+        models: agents.registry().models(),
+    });
     let held: Arc<dyn Service> = Arc::new(Home::new(db.clone(), secrets.clone()));
     let log = OpLogService::new(
         db.clone(),
@@ -424,6 +458,12 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     services.push(agent_settings);
     services.push(context);
     services.extend(popups.services);
+    match scripts {
+        Ok(scripts) => services.push(scripts),
+        // The run file schema is built in, so this is a defect; the rest of the app still runs.
+        Err(error) => tracing::error!(scope = "startup", %error, "runs: schema"),
+    }
+    services.push(sync);
     // A stop runs newest first: the windows before what they write to.
     services.push(windows);
     // After what it is answered from, so that its start finds them ready.
@@ -448,7 +488,7 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
 mod tests {
     use std::collections::BTreeSet;
 
-    use kira_backend::fake::Fake;
+    use kira_backend::fake::{Fake, FakeHost};
     use kira_backend::{CallError, codes};
     use kira_service::NOT_PORTED;
     use kira_wire::Json;
@@ -472,6 +512,8 @@ mod tests {
             ..Options::new(opened)
         };
         let backend = kira_service::start(config(options, names)).unwrap();
+        // For the calls that reach the app, such as opening a window.
+        backend.serve_host(Arc::new(FakeHost::default()));
         let mut relayed = BTreeSet::new();
         for &name in names {
             let call = backend.call_raw(name, Json::Array(Vec::new()));

@@ -4,7 +4,8 @@ use std::sync::Arc;
 
 use kira_backend::message::Event;
 use kira_backend::relay::RESTARTED;
-use kira_backend::{Backend, Pump, is_door_call};
+use kira_backend::{Backend, Call, Pump, is_door_call};
+use kira_wire::Json;
 use tokio::sync::mpsc;
 
 use crate::door::{Loss, Notice};
@@ -20,6 +21,12 @@ impl Upstream {
     /// Nothing else may receive from `backend`'s events, or order is lost.
     pub fn new(backend: Arc<dyn Backend>) -> Self {
         Self(backend)
+    }
+
+    /// A call a service of this process passes on by itself, for a method it answers only for
+    /// some arguments.
+    pub fn call(&self, method: &str, args: Json) -> Call<Json> {
+        self.0.call_raw(method, args)
     }
 
     /// What moves this program's events onto `events`.
