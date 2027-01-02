@@ -169,8 +169,8 @@ func TestMaskSendErr_MasksMessageForTransportAndBadURLErrors(t *testing.T) {
 	}
 }
 
-// RunOp's err.Error() leaves the block as the op end's error and is stored; runs against a real Host
-// so a RunOp refactor is caught.
+// RunOp's err.Error() leaves the block as the op end's error and is stored; runs against a real
+// Host so a RunOp refactor is caught.
 func TestHttpSendFailure_OpLogErrorNeverContainsSecret(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	usedSecrets := []environments.UsedSecret{{Name: "apiKey", Rendered: secret, Placeholder: "{{apiKey}}"}}

@@ -101,7 +101,7 @@ func (r *spikeRun) folderLine() string {
 		if r.flow != "F2" && r.flow != "F3" && r.flow != "F3b" {
 			v.Draft = benchDraftPath
 		}
-		// Held until P1035 ports the providers: arm R's tool load hint.
+		// Arm R's tool load hint waits for the providers' port.
 		return "\n\n" + llmprompts.HeadlessSpaceFiles.Text(llmprompts.Defaults(), v)
 	}
 	return ""

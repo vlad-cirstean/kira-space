@@ -1,7 +1,7 @@
 package claude
 
 import (
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/sqlitex"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -94,7 +96,6 @@ func TestAdeStopGate(t *testing.T) {
 // TestAdeSyncReminder stops the orchestrator after a step finish was forwarded to it, undecided:
 // Kira answers the Stop with the sync reminder and the orchestrator decides the step.
 func TestAdeSyncReminder(t *testing.T) {
-	t.Skip("held until P1047 ports agent sessions")
 	f := newAdeFixture(t, allowDraft)
 	stopGateOn(t, f)
 	task := f.createTask(t, "Real sync reminder")
@@ -105,7 +106,7 @@ func TestAdeSyncReminder(t *testing.T) {
 	f.waitTurns(t, orchMark, orch.TerminalID, 1)
 	f.enterWorkStep(t, task.ID)
 	const stepSession = "sync-step"
-	f.insertSession(t, stepSession, task.ID, orch.Cwd)
+	f.insertSession(t, stepSession, task.ID, "work", orch.Cwd)
 	step := f.agentTools(t, testseam.AgentGrantArgs{TaskID: task.ID, StepID: "work", SessionID: stepSession, Role: agentmcp.RoleStep})
 	callState(t, step, "step.finish", map[string]any{"status": "done"})
 	if _, err := f.Test.StopCheck(ctx, testseam.SessionArgs{SessionID: stepSession}); err != nil {
@@ -135,8 +136,17 @@ func (f *adeFixture) enterWorkStep(t *testing.T, taskID string) {
 	callState(t, orch, "step.enter", map[string]any{"name": "Work"})
 }
 
-// insertSession records a session no process backs. Nothing can until the tracker is ported.
-func (f *adeFixture) insertSession(t *testing.T, _, _, _ string) {
+// insertSession records a running session no process backs, on the running backend's database.
+func (f *adeFixture) insertSession(t *testing.T, id, taskID, name, cwd string) {
 	t.Helper()
-	t.Fatal("no seam records a session without a process")
+	db, err := sqlitex.Open(filepath.Join(f.SpaceHome, "kira.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`INSERT INTO ade_sessions (id, mode, task_id, branch_id, resumes, agent_session_id, cwd,
+		state, terminal_id, started_at, last_active_at, provider, name, model, effort)
+		VALUES (?, 'tui', ?, '', '', '', ?, 'running', NULL, 0, 0, '', ?, '', '')`, id, taskID, cwd, name); err != nil {
+		t.Fatalf("insert the session: %v", err)
+	}
 }
