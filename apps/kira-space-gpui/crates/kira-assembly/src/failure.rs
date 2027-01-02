@@ -7,7 +7,7 @@ use std::error::Error;
 use std::path::Path;
 
 use kira_service::Clock;
-use kira_svc_store::OpenError;
+use kira_svc_store::{Error as StoreError, OpenError};
 
 const APP: &str = "Kira Space";
 
@@ -132,10 +132,19 @@ pub fn classify(cause: &Cause<'_>, install: &Install<'_>) -> Option<Failure> {
                         full.unwrap_or_else(|| writable(home))
                     ),
                 ),
-                OpenError::Upgrade { .. } => cannot(
+                OpenError::Upgrade { source, .. } => cannot(
                     "upgrade",
                     "update its database",
-                    full.unwrap_or_else(|| writable(home)),
+                    full.unwrap_or_else(|| match source {
+                        // The move of the block's rows: a held lock or a row that does not
+                        // compare, which no look at the folder explains.
+                        StoreError::Stage { .. } => format!(
+                            "Your data has not been lost, and a copy made before the update is in \
+                             {}. Quit any other copy of {APP}, then try again.",
+                            home.join("backups").display()
+                        ),
+                        _ => writable(home),
+                    }),
                 ),
                 OpenError::Open(_) => cannot(
                     "storage",

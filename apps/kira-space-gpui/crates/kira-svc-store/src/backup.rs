@@ -51,6 +51,9 @@ struct Manifest {
     before: Versions,
     /// Set when `kira.db` reached its newest step.
     after: Option<Versions>,
+    /// There was a `data.db` and the folder lacks it: a restore leaves the home's one alone.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    data_not_copied: bool,
 }
 
 /// How a copy ended.
@@ -105,7 +108,7 @@ impl Backups {
         if !self.files.exists(&self.dir.join(OPEN))? {
             return Ok(false);
         }
-        let manifest = match self.manifest() {
+        let manifest = match self.manifest(OPEN) {
             Ok(manifest) => manifest,
             Err(error) => {
                 tracing::warn!(scope = "storage", %error, "unreadable open backup moved aside");
@@ -184,6 +187,7 @@ impl Backups {
                 copied = Copied::WithoutReview;
             }
         }
+        let mut data_not_copied = false;
         if let Some(data) = sources.data {
             let to = new.join("data.db");
             if let Err(error) = self.data(data, &to, versions.data) {
@@ -193,6 +197,7 @@ impl Backups {
                 }
                 tracing::warn!(scope = "storage", %error, "data.db not copied");
                 self.files.remove_all(&to)?;
+                data_not_copied = true;
             }
         }
         self.write_manifest(
@@ -202,6 +207,7 @@ impl Backups {
                 time: kira_base::time::iso(time),
                 before: versions,
                 after: None,
+                data_not_copied,
             },
         )?;
         Ok(copied)
@@ -242,19 +248,54 @@ impl Backups {
         if !self.files.exists(&open)? {
             return Ok(false);
         }
-        let mut manifest = self.manifest()?;
+        let mut manifest = self.manifest(OPEN)?;
         manifest.after = Some(after);
         self.write_manifest(&open, &manifest)?;
         if !done {
             return Ok(false);
         }
-        self.rename_closed(&manifest)?;
+        let name = self.rename_closed(&manifest)?;
+        self.drop_repeats(&name, &manifest)?;
         self.prune()?;
         Ok(true)
     }
 
-    fn manifest(&self) -> Result<Manifest, Cause> {
-        let path = self.dir.join(OPEN).join(MANIFEST);
+    /// A copy from a run whose steps all belong to `data.db` records no change. While such a step
+    /// fails, each start makes one: only the newest is kept, so that they do not push out the
+    /// copies of other versions.
+    fn drop_repeats(&self, newest: &str, manifest: &Manifest) -> Result<(), FileError> {
+        let repeat =
+            |other: &Manifest| other.before == manifest.before && other.after == Some(other.before);
+        if !repeat(manifest) || manifest.data_not_copied {
+            return Ok(());
+        }
+        for (_, name) in self.closed()? {
+            // One that cannot be read is no repeat.
+            if name != newest && self.manifest(&name).is_ok_and(|other| repeat(&other)) {
+                self.files.remove_all(&self.dir.join(name))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Closed copies, oldest first, as their time and name.
+    fn closed(&self) -> Result<Vec<(String, String)>, FileError> {
+        let mut closed: Vec<(String, String)> = self
+            .files
+            .read_dir(&self.dir)?
+            .into_iter()
+            .filter_map(|entry| {
+                let name = entry.name.into_string().ok()?;
+                let time = closed_time(&name)?.to_owned();
+                Some((time, name))
+            })
+            .collect();
+        closed.sort();
+        Ok(closed)
+    }
+
+    fn manifest(&self, folder: &str) -> Result<Manifest, Cause> {
+        let path = self.dir.join(folder).join(MANIFEST);
         let (bytes, _) = self.files.read(&path, MANIFEST_MAX)?;
         Ok(serde_json::from_slice(&bytes)?)
     }
@@ -265,9 +306,12 @@ impl Backups {
         Ok(())
     }
 
-    fn rename_closed(&self, manifest: &Manifest) -> Result<(), Cause> {
+    /// Gives the name the copy now has.
+    fn rename_closed(&self, manifest: &Manifest) -> Result<String, Cause> {
         let time = kira_base::time::parse_iso(&manifest.time)?;
-        self.move_open(&closed_name(manifest.before.kira.unwrap_or(0), time))
+        let name = closed_name(manifest.before.kira.unwrap_or(0), time);
+        self.move_open(&name)?;
+        Ok(name)
     }
 
     fn move_open(&self, name: &str) -> Result<(), Cause> {
@@ -280,17 +324,7 @@ impl Backups {
     }
 
     fn prune(&self) -> Result<(), FileError> {
-        let mut closed: Vec<(String, String)> = self
-            .files
-            .read_dir(&self.dir)?
-            .into_iter()
-            .filter_map(|entry| {
-                let name = entry.name.into_string().ok()?;
-                let time = closed_time(&name)?.to_owned();
-                Some((time, name))
-            })
-            .collect();
-        closed.sort();
+        let closed = self.closed()?;
         let old = closed.len().saturating_sub(KEPT);
         for (_, name) in closed.into_iter().take(old) {
             self.files.remove_all(&self.dir.join(name))?;
@@ -345,6 +379,101 @@ pub(crate) fn disk_full(error: &(dyn StdError + 'static)) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::open::connect;
+
+    fn at(second: u32) -> jiff::Timestamp {
+        kira_base::time::parse_iso(&format!("2026-01-02T03:04:{second:02}.000Z")).unwrap()
+    }
+
+    /// A database at version 1 in `home`.
+    fn database(home: &Path, name: &str) -> Connection {
+        let conn = connect(&home.join(name)).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE schema_version (version INTEGER NOT NULL); \
+             INSERT INTO schema_version VALUES (1)",
+        )
+        .unwrap();
+        conn
+    }
+
+    /// One start that copies and closes, as when only `data.db` has a step and it never runs.
+    fn copy_and_close(home: &Path, kira: &Connection, versions: Versions, second: u32) {
+        let backups = Backups::new(home);
+        let data = home.join("data.db");
+        let sources = Sources {
+            kira,
+            review: None,
+            data: versions.data.map(|_| data.as_path()),
+            data_pending: versions.data.is_some(),
+            kira_pending: versions.data.is_none(),
+        };
+        backups
+            .copy(&sources, versions, "0.0.0", at(second), &|| {})
+            .unwrap();
+        assert!(backups.close(versions, true).unwrap());
+    }
+
+    #[test]
+    fn repeats_of_a_pending_data_step_push_out_no_older_copy() {
+        let home = tempfile::tempdir().unwrap();
+        let kira = database(home.path(), "kira.db");
+        drop(database(home.path(), "data.db"));
+        let older = Versions {
+            kira: Some(1),
+            ..Versions::default()
+        };
+        copy_and_close(home.path(), &kira, older, 1);
+        let repeated = Versions {
+            data: Some(1),
+            ..older
+        };
+        for second in 2..5 {
+            copy_and_close(home.path(), &kira, repeated, second);
+        }
+        let closed = Backups::new(home.path()).closed().unwrap();
+        let times: Vec<_> = closed.iter().map(|(time, _)| time.as_str()).collect();
+        assert_eq!(times, ["20260102T030401.000Z", "20260102T030404.000Z"]);
+    }
+
+    #[test]
+    fn a_data_file_that_could_not_be_copied_is_said_in_the_manifest() {
+        let home = tempfile::tempdir().unwrap();
+        let kira = database(home.path(), "kira.db");
+        drop(database(home.path(), "data.db"));
+        let data = home.path().join("data.db");
+        let sources = Sources {
+            kira: &kira,
+            review: None,
+            data: Some(&data),
+            data_pending: false,
+            kira_pending: true,
+        };
+        let versions = Versions {
+            kira: Some(1),
+            data: Some(1),
+            review: None,
+        };
+        let backups = Backups::new(home.path());
+        let _running = lock_data(home.path()).unwrap().unwrap();
+        backups
+            .copy(&sources, versions, "0.0.0", at(1), &|| {})
+            .unwrap();
+        assert!(backups.manifest(OPEN).unwrap().data_not_copied);
+        assert!(!home.path().join("backups/open/data.db").exists());
+    }
+
+    /// The data program may take its whole stop bound to let go.
+    #[test]
+    fn the_data_lock_is_waited_for_past_a_slow_stop() {
+        let home = tempfile::tempdir().unwrap();
+        let held = lock_data(home.path()).unwrap().unwrap();
+        let stopping = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(8));
+            drop(held);
+        });
+        assert!(lock_data(home.path()).unwrap().is_some());
+        stopping.join().unwrap();
+    }
 
     #[test]
     fn only_a_closed_copy_is_named_for_removal() {

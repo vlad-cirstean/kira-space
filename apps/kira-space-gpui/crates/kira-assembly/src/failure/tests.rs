@@ -3,7 +3,7 @@ use std::io;
 use std::path::Path;
 
 use kira_service::SystemClock;
-use kira_svc_store::{Error as StoreError, OpenError};
+use kira_svc_store::{Error as StoreError, OpenError, StageError};
 
 use super::*;
 
@@ -159,4 +159,22 @@ fn the_environment_turns_the_window_off() {
         assert_eq!(alert_allowed(Some(OsStr::new(value))), allowed, "{value}");
     }
     assert!(alert_allowed(None));
+}
+
+#[test]
+fn a_move_that_failed_does_not_send_the_person_to_the_disk() {
+    let error = OpenError::Upgrade {
+        step: "p1023_block_data",
+        source: StoreError::Stage {
+            name: "p1023_block_data",
+            source: StageError {
+                source: Box::new(io::Error::other(NEEDLE)),
+                disk_full: false,
+            },
+        },
+    };
+    let failure = classify(&Cause::Open(&error), &install()).expect("a failure");
+    assert!(failure.advice.contains("Quit any other copy"));
+    assert!(failure.advice.contains("/tmp/kira-space-test-home/backups"));
+    assert!(!failure.advice.contains("disk"));
 }
