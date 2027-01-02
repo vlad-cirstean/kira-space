@@ -23,6 +23,8 @@ use kira_svc_agents::registry::Registry;
 use kira_svc_agents::user_servers::{LIST_TTL, PRESENCE_TTL, UserServers};
 use kira_wire::Secret;
 use kira_wire::secrets::Status;
+use serde::Serialize;
+use serde_json::{Value, json};
 use tempfile::TempDir;
 use tokio_util::sync::CancellationToken;
 
@@ -207,4 +209,26 @@ impl Rig {
         fs::write(&path, text).expect("write");
         path
     }
+}
+
+/// A value of a Go contract.
+pub(super) fn recorded(file: &str, key: &str) -> Value {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../kira-space/tests/contract")
+        .join(file);
+    let text = fs::read_to_string(path).expect("contract");
+    let mut all: Value = serde_json::from_str(&text).expect("json");
+    all.get_mut(key).expect("recorded value").take()
+}
+
+/// A preview as its contract keeps it, the token masked.
+pub(super) fn masked(preview: &impl Serialize) -> Value {
+    let mut value = serde_json::to_value(preview).expect("json");
+    value["token"] = json!("<masked>");
+    value
+}
+
+pub(super) fn save_settings(rig: &Rig, text: &str) {
+    let hash = rig.settings.view().expect("view").hash;
+    rig.settings.save(text, &hash).expect("save settings");
 }

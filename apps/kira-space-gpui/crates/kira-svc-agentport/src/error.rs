@@ -18,6 +18,10 @@ pub enum PortError {
 }
 
 impl PortError {
+    pub fn failed(error: impl fmt::Display) -> Self {
+        Self::Failed(error.to_string())
+    }
+
     /// The preview is gone, used or of the other kind.
     pub fn expired() -> Self {
         Self::BadRequest(CORE_AGENT_PORT_EXPIRED_BODY.text().to_owned())

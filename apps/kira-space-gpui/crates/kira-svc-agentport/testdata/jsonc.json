@@ -1,0 +1,305 @@
+[
+  {
+    "name": "nested add",
+    "before": "{\n  \"env\": {\n    \"A\": \"1\"\n  }\n}\n",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["env", "B"],
+        "value": "\"2\""
+      },
+      {
+        "op": "set",
+        "path": ["a", "b", "c"],
+        "value": "\"x\""
+      }
+    ],
+    "after": "{\n  \"env\": {\n    \"A\": \"1\",\"B\":\"2\"\n  },\"a\":{\"b\":{\"c\":\"x\"}}\n}\n"
+  },
+  {
+    "name": "empty object and list",
+    "before": "{\n  \"env\": {},\n  \"list\": []\n}\n",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["env", "A"],
+        "value": "\"1\""
+      },
+      {
+        "op": "append",
+        "path": ["list"],
+        "value": "\"x\""
+      },
+      {
+        "op": "append",
+        "path": ["list"],
+        "value": "\"y\""
+      }
+    ],
+    "after": "{\n  \"env\": {\"A\":\"1\"},\n  \"list\": [\"x\",\"y\"]\n}\n"
+  },
+  {
+    "name": "empty with a space and a newline",
+    "before": "{\n  \"env\": { },\n  \"list\": [\n  ]\n}\n",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["env", "A"],
+        "value": "\"1\""
+      },
+      {
+        "op": "append",
+        "path": ["list"],
+        "value": "\"x\""
+      }
+    ],
+    "after": "{\n  \"env\": {\"A\":\"1\" },\n  \"list\": [\"x\"\n  ]\n}\n"
+  },
+  {
+    "name": "empty top level",
+    "before": "{}",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["a"],
+        "value": "1"
+      }
+    ],
+    "after": "{\"a\":1}"
+  },
+  {
+    "name": "trailing comma",
+    "before": "{\n  \"a\": {\n    \"b\": 1,\n  },\n  \"l\": [\n    1,\n    2,\n  ],\n}\n",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["a", "c"],
+        "value": "2"
+      },
+      {
+        "op": "append",
+        "path": ["l"],
+        "value": "3"
+      },
+      {
+        "op": "append",
+        "path": ["l"],
+        "value": "4"
+      },
+      {
+        "op": "set",
+        "path": ["d"],
+        "value": "true"
+      }
+    ],
+    "after": "{\n  \"a\": {\n    \"b\": 1,\"c\":2\n  },\n  \"l\": [\n    1,\n    2,3,4\n  ],\"d\":true\n}\n"
+  },
+  {
+    "name": "line comment after the last value",
+    "before": "{\n  \"a\": 1 // one\n}\n",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["b"],
+        "value": "2"
+      }
+    ],
+    "after": "{\n  \"a\": 1, // one\n\"b\":2\n}\n"
+  },
+  {
+    "name": "line comment after a trailing comma",
+    "before": "{\n  \"a\": 1, // one\n}\n",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["b"],
+        "value": "2"
+      }
+    ],
+    "after": "{\n  \"a\": 1, // one\n\"b\":2\n}\n"
+  },
+  {
+    "name": "comment on its own line before the end",
+    "before": "{\n  \"a\": 1\n  // done\n}\n",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["b"],
+        "value": "2"
+      }
+    ],
+    "after": "{\n  \"a\": 1,\"b\":2\n  // done\n}\n"
+  },
+  {
+    "name": "comment in an empty object",
+    "before": "{\n  \"a\": {\n    // nothing yet\n  }\n}\n",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["a", "b"],
+        "value": "2"
+      }
+    ],
+    "after": "{\n  \"a\": {\"b\":2\n    // nothing yet\n  }\n}\n"
+  },
+  {
+    "name": "block comment",
+    "before": "{\n  /* head */\n  \"a\": 1 /* tail */\n}\n",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["b"],
+        "value": "2"
+      },
+      {
+        "op": "set",
+        "path": ["a"],
+        "value": "3"
+      }
+    ],
+    "after": "{\n  /* head */\n  \"a\": 3,\"b\":2 /* tail */\n}\n"
+  },
+  {
+    "name": "comment before a replaced value",
+    "before": "{\n  \"a\": /* was */ 1, // why\n  \"b\": 2\n}\n",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["a"],
+        "value": "3"
+      }
+    ],
+    "after": "{\n  \"a\": /* was */ 3, // why\n  \"b\": 2\n}\n"
+  },
+  {
+    "name": "multi line value replaced",
+    "before": "{\n  \"s\": {\n    \"type\": \"command\",\n    \"padding\": 2\n  },\n  \"z\": 1\n}\n",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["s"],
+        "value": "{\"padding\":3,\"type\":\"command\"}"
+      }
+    ],
+    "after": "{\n  \"s\": {\"padding\":3,\"type\":\"command\"},\n  \"z\": 1\n}\n"
+  },
+  {
+    "name": "crlf",
+    "before": "{\r\n  \"a\": 1\r\n}\r\n",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["b"],
+        "value": "2"
+      }
+    ],
+    "after": "{\r\n  \"a\": 1,\"b\":2\n}\r\n"
+  },
+  {
+    "name": "no final newline",
+    "before": "{\n  \"a\": 1\n}",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["b"],
+        "value": "2"
+      }
+    ],
+    "after": "{\n  \"a\": 1,\"b\":2\n}"
+  },
+  {
+    "name": "tilde and slash in a key",
+    "before": "{\n  \"m\": {\"a/b\": 1, \"c~d\": 2}\n}\n",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["m", "a/b"],
+        "value": "3"
+      },
+      {
+        "op": "set",
+        "path": ["m", "c~d"],
+        "value": "4"
+      },
+      {
+        "op": "set",
+        "path": ["m", "e/f~g"],
+        "value": "5"
+      }
+    ],
+    "after": "{\n  \"m\": {\"a/b\": 3, \"c~d\": 4,\"e/f~g\":5}\n}\n"
+  },
+  {
+    "name": "equal value",
+    "before": "{\n  \"a\": {\"y\": 1.0, \"x\": 2},\n  \"l\": [{\"k\": \"v\"}]\n}\n",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["a"],
+        "value": "{\"x\":2,\"y\":1}"
+      },
+      {
+        "op": "append",
+        "path": ["l"],
+        "value": "{\"k\":\"v\"}"
+      }
+    ],
+    "after": "{\n  \"a\": {\"y\": 1.0, \"x\": 2},\n  \"l\": [{\"k\": \"v\"}]\n}\n"
+  },
+  {
+    "name": "one line file",
+    "before": "{\"a\":1,\"l\":[1]}",
+    "steps": [
+      {
+        "op": "set",
+        "path": ["b"],
+        "value": "2"
+      },
+      {
+        "op": "append",
+        "path": ["l"],
+        "value": "2"
+      },
+      {
+        "op": "append",
+        "path": ["l"],
+        "value": "2"
+      },
+      {
+        "op": "set",
+        "path": ["a"],
+        "value": "9"
+      }
+    ],
+    "after": "{\"a\":9,\"l\":[1,2],\"b\":2}"
+  },
+  {
+    "name": "appends into a missing list",
+    "before": "{\n  \"a\": 1\n}\n",
+    "steps": [
+      {
+        "op": "append",
+        "path": ["p", "allow"],
+        "value": "\"x\""
+      },
+      {
+        "op": "append",
+        "path": ["p", "allow"],
+        "value": "\"y\""
+      }
+    ],
+    "after": "{\n  \"a\": 1,\"p\":{\"allow\":[\"x\",\"y\"]}\n}\n"
+  },
+  {
+    "name": "canonical tabs aside",
+    "before": "// head\n{\n    \"a\": [ 1 , 2 ]\n}\n// tail\n",
+    "steps": [
+      {
+        "op": "append",
+        "path": ["a"],
+        "value": "3"
+      }
+    ],
+    "after": "// head\n{\n    \"a\": [ 1 , 2,3 ]\n}\n// tail\n"
+  }
+]

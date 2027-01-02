@@ -13,10 +13,10 @@ use kira_wire::agentport::{
     ImportApplyArgs, ImportPreview, ImportPreviewArgs, ImportSelection, Item, PortResult,
 };
 use kira_wire::secrets::Status;
-use serde_json::{Value, json};
+use serde_json::json;
 use tokio_util::sync::CancellationToken;
 
-use super::rig::{Rig, Secrets};
+use super::rig::{Rig, Secrets, masked, recorded, save_settings};
 use crate::error::PortError;
 use crate::item::{CONFLICT, NEW, Node, Op, PlanItem, SAME};
 
@@ -37,22 +37,6 @@ fn fixture(name: &str, prefix: &str) -> String {
 const SHAPED: &str = "sk-p454-0123456789abcdef0123456789abcdef";
 /// No shape gives these away: the place and the name must.
 const SHAPELESS: &str = "p635-plain-";
-
-/// A value of a Go contract, its token masked.
-fn recorded(file: &str, key: &str) -> Value {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../kira-space/tests/contract")
-        .join(file);
-    let text = fs::read_to_string(path).expect("contract");
-    let mut all: Value = serde_json::from_str(&text).expect("json");
-    all.get_mut(key).expect("recorded value").take()
-}
-
-fn masked(preview: &ImportPreview) -> Value {
-    let mut value = serde_json::to_value(preview).expect("json");
-    value["token"] = json!("<masked>");
-    value
-}
 
 async fn preview(rig: &Rig, provider: &str) -> ImportPreview {
     let args = ImportPreviewArgs {
@@ -93,11 +77,6 @@ fn select(preview: &ImportPreview, mode: &str, skip: &[&str]) -> ImportApplyArgs
 
 fn settings_text(rig: &Rig) -> String {
     rig.settings.view().expect("view").text
-}
-
-fn save_settings(rig: &Rig, text: &str) {
-    let hash = rig.settings.view().expect("view").hash;
-    rig.settings.save(text, &hash).expect("save settings");
 }
 
 fn state<'a>(items: &'a [Item], id: &str) -> &'a str {
@@ -394,4 +373,15 @@ async fn a_failed_apply_leaves_no_secret_behind_without_its_settings() {
         let saved = settings_text(&rig).contains("${secret:env-a_token}");
         assert_eq!(saved, matches!(fails, Fails::ContextSave), "{fails:?}");
     }
+}
+
+#[tokio::test]
+async fn a_null_text_in_a_server_reads_as_empty() {
+    let rig = Rig::new(Vec::new());
+    rig.write(
+        ".claude.json",
+        r#"{"mcpServers":{"n":{"command":"run","args":[null,"a"],"env":{"E":null}}}}"#,
+    );
+    let shown = preview(&rig, "claude").await;
+    assert_eq!(state(&shown.items, "mcp/n"), NEW);
 }

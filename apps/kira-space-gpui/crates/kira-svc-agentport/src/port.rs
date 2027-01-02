@@ -6,18 +6,24 @@ use std::sync::{Arc, Mutex};
 use kira_base::clock::Clock;
 use kira_base::previews::{Previews, token};
 use kira_base::sync::lock;
+use kira_messages::messages::catalog::backend::{
+    CORE_AGENT_PORT_FIX_CONTEXT_BODY, CORE_AGENT_PORT_FIX_SETTINGS_BODY,
+};
 use kira_process::run::Env;
 use kira_svc_agentcfg::context::ContextStore;
 use kira_svc_agentcfg::secrets::SecretStore;
 use kira_svc_agentcfg::store::{ShellEnv, Store};
+use kira_svc_agents::provider::Provider;
 use kira_svc_agents::registry::Registry;
+use kira_wire::agentcfg::View as SettingsView;
+use kira_wire::agentctx::View as ContextView;
 use kira_wire::agentport::{CancelArgs, PortFile, PortProvider};
 use tokio_util::sync::CancellationToken;
 
 use crate::error::PortError;
 use crate::export::ExportPlan;
 use crate::import::ImportPlan;
-use crate::targets::PROVIDERS;
+use crate::targets::{PROVIDERS, Targets};
 
 pub struct Options {
     pub settings: Arc<Store>,
@@ -81,6 +87,32 @@ impl Port {
         out
     }
 
+    /// The settings and context as shown, refused while either has a problem or cannot be edited.
+    pub(crate) fn editable_views(&self) -> Result<(SettingsView, ContextView), PortError> {
+        let settings = self.options.settings.view()?;
+        let context = self.options.context.view();
+        let refused = |text: &str| Err(PortError::BadRequest(text.to_owned()));
+        if settings.problem.is_some() || !settings.editable {
+            return refused(CORE_AGENT_PORT_FIX_SETTINGS_BODY.text());
+        }
+        if context.problem.is_some() || !context.editable {
+            return refused(CORE_AGENT_PORT_FIX_CONTEXT_BODY.text());
+        }
+        Ok((settings, context))
+    }
+
+    /// The files and the provider of `id`; an id without both is refused.
+    pub(crate) async fn known(
+        &self,
+        cancel: &CancellationToken,
+        id: &str,
+    ) -> Result<(Targets, Arc<dyn Provider>), PortError> {
+        let unknown = || PortError::unknown_provider(id);
+        let targets = self.targets(cancel, id).await.ok_or_else(unknown)?;
+        let provider = self.options.providers.get(id).ok_or_else(unknown)?;
+        Ok((targets, provider))
+    }
+
     /// Drops a preview.
     pub fn cancel(&self, args: &CancelArgs) {
         lock(&self.previews).remove(&args.token);
@@ -88,7 +120,7 @@ impl Port {
 
     /// Holds `preview` and gives the token its apply names.
     pub fn keep(&self, preview: Preview) -> Result<String, PortError> {
-        let token = token().map_err(|error| PortError::Failed(error.to_string()))?;
+        let token = token().map_err(PortError::failed)?;
         let now = self.options.clock.now().timestamp();
         lock(&self.previews).add(token.clone(), now, preview);
         Ok(token)

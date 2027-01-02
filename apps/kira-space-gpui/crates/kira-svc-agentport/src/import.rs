@@ -7,8 +7,7 @@ use std::sync::LazyLock;
 use kira_config::{RefKind, refs};
 use kira_files::Service;
 use kira_messages::messages::catalog::backend::{
-    CORE_AGENT_PORT_BAD_ITEM_BODY, CORE_AGENT_PORT_FIX_CONTEXT_BODY,
-    CORE_AGENT_PORT_FIX_SETTINGS_BODY, CORE_AGENT_PORT_NOTE_AT_IMPORTS_BODY,
+    CORE_AGENT_PORT_BAD_ITEM_BODY, CORE_AGENT_PORT_NOTE_AT_IMPORTS_BODY,
     CORE_AGENT_PORT_SKIP_CONTEXT_TOO_LARGE_BODY, CORE_AGENT_PORT_SKIP_REF_FORM_BODY,
 };
 use kira_messages::text::backend::{CoreAgentPortNotJSONBody, CoreAgentPortNoteEnvUnsetBody};
@@ -279,18 +278,10 @@ impl Importer {
 impl Port {
     /// An importer over the current settings and context, and an empty plan with their hashes.
     fn importer(&self, ref_in: RefIn) -> Result<(Importer, ImportPlan), PortError> {
-        let settings = self.options.settings.view()?;
-        let context = self.options.context.view();
-        let refused = |text: &str| Err(PortError::BadRequest(text.to_owned()));
-        if settings.problem.is_some() || !settings.editable {
-            return refused(CORE_AGENT_PORT_FIX_SETTINGS_BODY.text());
-        }
-        if context.problem.is_some() || !context.editable {
-            return refused(CORE_AGENT_PORT_FIX_CONTEXT_BODY.text());
-        }
+        let (settings, context) = self.editable_views()?;
         let current = self.options.settings.settings().unwrap_or_default();
         let mut importer = Importer {
-            current: serde_json::to_value(&current).map_err(failed)?,
+            current: serde_json::to_value(&current).map_err(PortError::failed)?,
             settings: current,
             context: context.text,
             saved: BTreeMap::new(),
@@ -306,7 +297,7 @@ impl Port {
             source: String::new(),
         };
         if let Some(store) = &self.options.secrets {
-            let opened = store.open().map_err(failed)?;
+            let opened = store.open().map_err(PortError::failed)?;
             importer.saved = opened
                 .values
                 .into_iter()
@@ -328,11 +319,7 @@ impl Port {
         cancel: &CancellationToken,
         args: &ImportPreviewArgs,
     ) -> Result<ImportPreview, PortError> {
-        let unknown = || PortError::unknown_provider(&args.provider);
-        let targets = self.targets(cancel, &args.provider).await;
-        let targets = targets.ok_or_else(unknown)?;
-        let provider = self.options.providers.get(&args.provider);
-        let provider = provider.ok_or_else(unknown)?;
+        let (targets, provider) = self.known(cancel, &args.provider).await?;
         let claude = args.provider == CLAUDE;
         let ref_in: RefIn = if claude {
             |text| Some(text.to_owned())
@@ -443,7 +430,7 @@ impl Port {
                 self.unseal(&result.secrets);
                 return Err(match error {
                     SettingsError::Conflict => PortError::stale(),
-                    error => failed(error),
+                    error => PortError::failed(error),
                 });
             }
             result.written.push(settings.path);
@@ -455,7 +442,7 @@ impl Port {
                 .save(&text, &current.hash)
                 .map_err(|error| match error {
                     context::ContextError::Conflict => PortError::stale(),
-                    error => failed(error),
+                    error => PortError::failed(error),
                 })?;
             result.written.push(current.path);
         }
@@ -465,9 +452,9 @@ impl Port {
     /// `text` with the chosen items' edits, checked as the settings file.
     fn edited(&self, text: &str, chosen: &[&PlanItem]) -> Result<String, PortError> {
         let settings = self.options.settings.settings().unwrap_or_default();
-        let settings = serde_json::to_value(settings).map_err(failed)?;
+        let settings = serde_json::to_value(settings).map_err(PortError::failed)?;
         let ops: Vec<&Op> = chosen.iter().flat_map(|item| &item.ops).collect();
-        let text = settings_edit::edit(text, &settings, &ops).map_err(failed)?;
+        let text = settings_edit::edit(text, &settings, &ops).map_err(PortError::failed)?;
         self.options.settings.check(&text).map_err(|problem| {
             let why = problem.message;
             PortError::Failed(format!("agentport: edited settings.yaml is invalid: {why}"))
@@ -516,17 +503,13 @@ impl Port {
     }
 }
 
-fn failed(error: impl std::fmt::Display) -> PortError {
-    PortError::Failed(error.to_string())
-}
-
 /// Puts each of `pending` that has no equal saved value, recording the new names in `sealed`.
 fn put_all(
     store: &dyn SecretStore,
     pending: &[&Pending],
     sealed: &mut BTreeSet<String>,
 ) -> Result<(), PortError> {
-    let opened = store.open().map_err(failed)?;
+    let opened = store.open().map_err(PortError::failed)?;
     for pending in pending {
         if sealed.contains(&pending.name) {
             continue;
@@ -539,7 +522,9 @@ fn put_all(
             Some(_) => {}
             None => {
                 let value = Secret(pending.value.clone());
-                store.put(&pending.name, &value).map_err(failed)?;
+                store
+                    .put(&pending.name, &value)
+                    .map_err(PortError::failed)?;
                 sealed.insert(pending.name.clone());
             }
         }
