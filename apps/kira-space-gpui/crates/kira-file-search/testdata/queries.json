@@ -472,5 +472,59 @@
     "regex": true,
     "caseSensitive": false,
     "wholeWord": false
+  },
+  {
+    "query": "[\\w-.]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "[\\w-a]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "[\\s-a]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "[+--]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "[+-\\w]",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "[\\d-z]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "[\\w--z]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "[a-\\d]",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "end$",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
   }
 ]

@@ -24,6 +24,7 @@ const MAX_FILE_BYTES: u64 = 8 << 20;
 const SNIFF_BYTES: u64 = 8 << 10;
 /// A longer line means minified content: the file is skipped.
 const MAX_LINE_BYTES: usize = 1 << 20;
+const STOP_BYTES: usize = 1 << 20;
 
 enum Scanned {
     Skipped,
@@ -57,7 +58,7 @@ pub fn search(
         let readers = thread::available_parallelism().map_or(1, |n| n.get());
         for _ in 0..readers {
             let (next, results) = (next.clone(), results.clone());
-            let (pattern, stopped) = (&pattern, &stopped);
+            let (pattern, stopped) = (pattern.clone(), &stopped);
             scope.spawn(move || read_files(files, pattern, &next, &results, stopped));
         }
         drop(results);
@@ -117,7 +118,7 @@ fn walk(
 
 fn read_files(
     files: &Service,
-    pattern: &Pattern,
+    pattern: Pattern,
     next: &Mutex<Receiver<PathBuf>>,
     results: &SyncSender<(PathBuf, Scanned)>,
     stopped: &impl Fn() -> bool,
@@ -131,7 +132,7 @@ fn read_files(
         if stopped() {
             continue;
         }
-        let scanned = scan(files, &path, pattern, &mut buffer);
+        let scanned = scan(files, &path, &pattern, &mut buffer, stopped);
         // The collector is gone only when its callback panicked.
         if results.send((path, scanned)).is_err() {
             continue;
@@ -139,7 +140,13 @@ fn read_files(
     }
 }
 
-fn scan(files: &Service, path: &Path, pattern: &Pattern, buffer: &mut Vec<u8>) -> Scanned {
+fn scan(
+    files: &Service,
+    path: &Path,
+    pattern: &Pattern,
+    buffer: &mut Vec<u8>,
+    stopped: &impl Fn() -> bool,
+) -> Scanned {
     // Size and kind before the open: opening a pipe blocks.
     let Ok(info) = files.stat(path) else {
         return Scanned::Skipped;
@@ -153,7 +160,7 @@ fn scan(files: &Service, path: &Path, pattern: &Pattern, buffer: &mut Vec<u8>) -
     if read_text(file, buffer).is_none() {
         return Scanned::Skipped;
     }
-    find_in(buffer, pattern)
+    find_in(buffer, pattern, stopped)
 }
 
 /// The content into `buffer`; `None` for a binary or unreadable file.
@@ -169,8 +176,11 @@ fn read_text(file: File, buffer: &mut Vec<u8>) -> Option<()> {
     Some(())
 }
 
-fn find_in(content: &[u8], pattern: &Pattern) -> Scanned {
+/// A stop is seen every `STOP_BYTES`; the file then counts as skipped, which no stopped run
+/// reports.
+fn find_in(content: &[u8], pattern: &Pattern, stopped: &impl Fn() -> bool) -> Scanned {
     let mut matches = Vec::new();
+    let (mut read, mut check_at) = (0, STOP_BYTES);
     let mut lines = content.split(|b| *b == b'\n').enumerate().peekable();
     while let Some((index, line)) = lines.next() {
         // What follows the last newline is a line only when it holds something.
@@ -180,6 +190,15 @@ fn find_in(content: &[u8], pattern: &Pattern) -> Scanned {
         if line.len() >= MAX_LINE_BYTES {
             return Scanned::Skipped;
         }
+        read += line.len() + 1;
+        if read >= check_at {
+            if stopped() {
+                return Scanned::Skipped;
+            }
+            check_at = read + STOP_BYTES;
+        }
+        // Two, as Go: its line scanner drops one and the search another.
+        let line = line.strip_suffix(b"\r").unwrap_or(line);
         let line = line.strip_suffix(b"\r").unwrap_or(line);
         let found = pattern.on_line(line, MAX_MATCHES_PER_FILE - matches.len());
         // A NUL past the sniffed head drops the whole file.

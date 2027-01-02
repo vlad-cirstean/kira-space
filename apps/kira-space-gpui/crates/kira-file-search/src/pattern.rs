@@ -8,6 +8,8 @@ use regex::bytes::{Regex, RegexBuilder};
 use crate::query::{Query, SearchError};
 use crate::utf16;
 
+/// Each reader clones it: one shared `Regex` makes the readers wait on its scratch space.
+#[derive(Clone)]
 pub(crate) enum Pattern {
     /// A case-sensitive plain query.
     Literal(Box<Finder<'static>>),
@@ -24,7 +26,7 @@ impl Pattern {
             return Ok(Self::Literal(Box::new(finder)));
         }
         let mut pattern = if query.regex {
-            translate(&query.query)
+            translate(&query.query)?
         } else {
             regex::escape(&query.query)
         };
@@ -100,49 +102,85 @@ const WORD: &str = "0-9A-Za-z_";
 const SPACE: &str = r"\t\n\f\r ";
 
 /// One pass over a user's expression into the dialect of `regex`.
-fn translate(pattern: &str) -> String {
+fn translate(pattern: &str) -> Result<String, SearchError> {
     let mut out = String::with_capacity(pattern.len());
     let mut rest = pattern;
-    // Open `[`s; 0 is outside a class.
-    let mut class = 0;
     while let Some(c) = rest.chars().next() {
         rest = &rest[c.len_utf8()..];
         match c {
-            '\\' => rest = escape(&mut out, rest, class > 0),
-            '[' if class == 0 => {
-                class = 1;
-                out.push('[');
-                // A `]` first in a class is itself.
-                if let Some(after) = rest.strip_prefix('^') {
-                    out.push('^');
-                    rest = after;
-                }
-                if let Some(after) = rest.strip_prefix(']') {
-                    out.push_str(r"\]");
-                    rest = after;
-                }
-            }
-            '[' => match named_class(rest) {
-                Some(length) => {
-                    out.push('[');
-                    out.push_str(&rest[..length]);
-                    rest = &rest[length..];
-                }
-                None => out.push_str(r"\["),
-            },
-            ']' if class > 0 => {
-                class = 0;
-                out.push(']');
-            }
-            '&' | '-' | '~' if class > 0 && rest.starts_with(c) => {
-                rest = &rest[1..];
-                out.extend(['\\', c, '\\', c]);
-            }
-            '{' if class == 0 && !repetition(rest) => out.push_str(r"\{"),
+            '\\' => rest = escape(&mut out, rest, false),
+            '[' => rest = class(&mut out, rest)?,
+            '{' if !repetition(rest) => out.push_str(r"\{"),
             c => out.push(c),
         }
     }
-    out
+    Ok(out)
+}
+
+/// Writes the class whose `[` was just read and returns what follows it. Items are read as Go reads
+/// them and every literal is escaped, so no `-`, `&&` or `~~` becomes an operator of `regex`.
+fn class<'a>(out: &mut String, mut rest: &'a str) -> Result<&'a str, SearchError> {
+    out.push('[');
+    if let Some(after) = rest.strip_prefix('^') {
+        out.push('^');
+        rest = after;
+    }
+    // A `]` first in a class is itself.
+    let mut first = true;
+    while !rest.is_empty() {
+        if !first && let Some(after) = rest.strip_prefix(']') {
+            out.push(']');
+            return Ok(after);
+        }
+        first = false;
+        if let Some(length) = rest.strip_prefix('[').and_then(named_class) {
+            out.push_str(&rest[..=length]);
+            rest = &rest[length + 1..];
+            continue;
+        }
+        if is_set(rest) {
+            rest = escape(out, &rest[1..], true);
+            continue;
+        }
+        rest = member(out, rest);
+        // A `-` before the closing `]` is itself.
+        let Some(high) = rest
+            .strip_prefix('-')
+            .filter(|high| !high.is_empty() && !high.starts_with(']'))
+        else {
+            continue;
+        };
+        if is_set(high) {
+            return Err(SearchError::Pattern(
+                "invalid character class range".to_owned(),
+            ));
+        }
+        out.push('-');
+        rest = member(out, high);
+    }
+    // Never closed: the library refuses it.
+    Ok(rest)
+}
+
+/// Whether `rest` starts with an escape for a set of characters.
+fn is_set(rest: &str) -> bool {
+    rest.strip_prefix('\\')
+        .is_some_and(|tail| tail.starts_with(['d', 'D', 'w', 'W', 's', 'S', 'p', 'P']))
+}
+
+/// Writes one character of a class, escaped or not, and returns what follows it.
+fn member<'a>(out: &mut String, rest: &'a str) -> &'a str {
+    if let Some(escaped) = rest.strip_prefix('\\') {
+        return escape(out, escaped, true);
+    }
+    let mut chars = rest.chars();
+    if let Some(c) = chars.next() {
+        if "[]^-&~".contains(c) {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    chars.as_str()
 }
 
 /// The length of a `:name:]` at the start of `rest`.
@@ -174,17 +212,12 @@ fn escape<'a>(out: &mut String, rest: &'a str, in_class: bool) -> &'a str {
         return rest;
     };
     let after = &rest[c.len_utf8()..];
+    // Brackets around a set also make it one item inside a class. A negated set is written in
+    // Unicode mode, so it never matches part of a character.
     let class = |out: &mut String, set: &str, negated: bool| {
-        // A negated set is written in Unicode mode, so it never matches part of a character.
-        if negated {
-            out.push_str("[^");
-        } else if !in_class {
-            out.push('[');
-        }
+        out.push_str(if negated { "[^" } else { "[" });
         out.push_str(set);
-        if negated || !in_class {
-            out.push(']');
-        }
+        out.push(']');
     };
     match c {
         'd' | 'D' => class(out, DIGIT, c == 'D'),

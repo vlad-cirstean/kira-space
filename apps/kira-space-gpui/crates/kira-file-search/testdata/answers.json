@@ -530,7 +530,7 @@
             "line": 18,
             "column": 1,
             "endColumn": 4,
-            "preview": "[x] a \u0026\u0026 b -- c ~~ d [[y]]",
+            "preview": "[x] a && b -- c ~~ d [[y]]",
             "previewMatchStart": 0,
             "previewMatchEnd": 3,
             "truncatedStart": false,
@@ -543,7 +543,7 @@
     ]
   },
   {
-    "query": "\u0026\u0026",
+    "query": "&&",
     "regex": false,
     "caseSensitive": true,
     "wholeWord": false,
@@ -557,7 +557,7 @@
             "line": 18,
             "column": 7,
             "endColumn": 9,
-            "preview": "[x] a \u0026\u0026 b -- c ~~ d [[y]]",
+            "preview": "[x] a && b -- c ~~ d [[y]]",
             "previewMatchStart": 6,
             "previewMatchEnd": 8,
             "truncatedStart": false,
@@ -661,7 +661,7 @@
             "line": 18,
             "column": 2,
             "endColumn": 3,
-            "preview": "[x] a \u0026\u0026 b -- c ~~ d [[y]]",
+            "preview": "[x] a && b -- c ~~ d [[y]]",
             "previewMatchStart": 1,
             "previewMatchEnd": 2,
             "truncatedStart": false,
@@ -1041,6 +1041,93 @@
     "skipped": 1,
     "files": [
       {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 1,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 0,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 2,
+            "endColumn": 2,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 1,
+            "previewMatchEnd": 1,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 3,
+            "endColumn": 3,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 2,
+            "previewMatchEnd": 2,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 4,
+            "endColumn": 4,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 3,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 5,
+            "endColumn": 5,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 4,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 6,
+            "endColumn": 6,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 5,
+            "previewMatchEnd": 5,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 7,
+            "endColumn": 7,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 6,
+            "previewMatchEnd": 6,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 8,
+            "endColumn": 8,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 22
+      },
+      {
         "path": "crlf.txt",
         "matches": [
           {
@@ -1399,6 +1486,53 @@
     "skipped": 1,
     "files": [
       {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 5,
+            "endColumn": 5,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 4,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 13,
+            "endColumn": 13,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 12,
+            "previewMatchEnd": 12,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 2,
+            "endColumn": 2,
+            "preview": "end",
+            "previewMatchStart": 1,
+            "previewMatchEnd": 1,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 3,
+            "endColumn": 3,
+            "preview": "end",
+            "previewMatchStart": 2,
+            "previewMatchEnd": 2,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 4
+      },
+      {
         "path": "crlf.txt",
         "matches": [
           {
@@ -1736,6 +1870,93 @@
     "error": false,
     "skipped": 1,
     "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 1,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 0,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 2,
+            "endColumn": 2,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 1,
+            "previewMatchEnd": 1,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 3,
+            "endColumn": 3,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 2,
+            "previewMatchEnd": 2,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 4,
+            "endColumn": 4,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 3,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 6,
+            "endColumn": 6,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 5,
+            "previewMatchEnd": 5,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 7,
+            "endColumn": 7,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 6,
+            "previewMatchEnd": 6,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 8,
+            "endColumn": 8,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 9,
+            "endColumn": 9,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 8,
+            "previewMatchEnd": 8,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 18
+      },
       {
         "path": "crlf.txt",
         "matches": [
@@ -2075,6 +2296,93 @@
     "skipped": 1,
     "files": [
       {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 2,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 1,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 3,
+            "endColumn": 4,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 2,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 6,
+            "endColumn": 7,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 5,
+            "previewMatchEnd": 6,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 8,
+            "endColumn": 9,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 8,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 10,
+            "endColumn": 11,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 9,
+            "previewMatchEnd": 10,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 12,
+            "endColumn": 14,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 11,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 15,
+            "endColumn": 16,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 14,
+            "previewMatchEnd": 15,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 17,
+            "endColumn": 18,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 16,
+            "previewMatchEnd": 17,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 9
+      },
+      {
         "path": "crlf.txt",
         "matches": [
           {
@@ -2373,6 +2681,83 @@
     "skipped": 1,
     "files": [
       {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 2,
+            "endColumn": 3,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 1,
+            "previewMatchEnd": 2,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 4,
+            "endColumn": 6,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 3,
+            "previewMatchEnd": 5,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 7,
+            "endColumn": 8,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 6,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 9,
+            "endColumn": 10,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 8,
+            "previewMatchEnd": 9,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 11,
+            "endColumn": 12,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 10,
+            "previewMatchEnd": 11,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 14,
+            "endColumn": 15,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 13,
+            "previewMatchEnd": 14,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 16,
+            "endColumn": 17,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 15,
+            "previewMatchEnd": 16,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 7
+      },
+      {
         "path": "crlf.txt",
         "matches": [
           {
@@ -2621,6 +3006,23 @@
     "skipped": 1,
     "files": [
       {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 15,
+            "endColumn": 16,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 14,
+            "previewMatchEnd": 15,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 1
+      },
+      {
         "path": "lines.txt",
         "matches": [
           {
@@ -2717,6 +3119,43 @@
     "error": false,
     "skipped": 1,
     "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 15,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 14,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 16,
+            "endColumn": 18,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 15,
+            "previewMatchEnd": 17,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "end",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 3
+      },
       {
         "path": "crlf.txt",
         "matches": [
@@ -2905,6 +3344,33 @@
     "error": false,
     "skipped": 1,
     "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 4,
+            "endColumn": 5,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 3,
+            "previewMatchEnd": 4,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 14,
+            "endColumn": 15,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 13,
+            "previewMatchEnd": 14,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 2
+      },
       {
         "path": "crlf.txt",
         "matches": [
@@ -3153,6 +3619,53 @@
     "error": false,
     "skipped": 1,
     "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 5,
+            "endColumn": 14,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 15,
+            "endColumn": 18,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 14,
+            "previewMatchEnd": 17,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "end",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 4
+      },
       {
         "path": "crlf.txt",
         "matches": [
@@ -3462,6 +3975,73 @@
     "skipped": 1,
     "files": [
       {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 6,
+            "endColumn": 7,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 5,
+            "previewMatchEnd": 6,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 8,
+            "endColumn": 9,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 8,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 10,
+            "endColumn": 14,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 9,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 15,
+            "endColumn": 18,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 14,
+            "previewMatchEnd": 17,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "end",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 6
+      },
+      {
         "path": "crlf.txt",
         "matches": [
           {
@@ -3760,6 +4340,73 @@
     "skipped": 1,
     "files": [
       {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 2,
+            "endColumn": 3,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 1,
+            "previewMatchEnd": 2,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 5,
+            "endColumn": 6,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 5,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 7,
+            "endColumn": 8,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 6,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 9,
+            "endColumn": 10,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 8,
+            "previewMatchEnd": 9,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 11,
+            "endColumn": 12,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 10,
+            "previewMatchEnd": 11,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 16,
+            "endColumn": 17,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 15,
+            "previewMatchEnd": 16,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 6
+      },
+      {
         "path": "lines.txt",
         "matches": [
           {
@@ -3930,6 +4577,73 @@
     "error": false,
     "skipped": 1,
     "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 2,
+            "endColumn": 3,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 1,
+            "previewMatchEnd": 2,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 4,
+            "endColumn": 6,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 3,
+            "previewMatchEnd": 5,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 7,
+            "endColumn": 8,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 6,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 9,
+            "endColumn": 10,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 8,
+            "previewMatchEnd": 9,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 11,
+            "endColumn": 12,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 10,
+            "previewMatchEnd": 11,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 14,
+            "endColumn": 17,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 13,
+            "previewMatchEnd": 16,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 6
+      },
       {
         "path": "crlf.txt",
         "matches": [
@@ -4179,6 +4893,33 @@
     "skipped": 1,
     "files": [
       {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 5,
+            "endColumn": 9,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 8,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 9,
+            "endColumn": 13,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 8,
+            "previewMatchEnd": 12,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 2
+      },
+      {
         "path": "lines.txt",
         "matches": [
           {
@@ -4380,6 +5121,23 @@
     "skipped": 1,
     "files": [
       {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 15,
+            "endColumn": 16,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 14,
+            "previewMatchEnd": 15,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 1
+      },
+      {
         "path": "lines.txt",
         "matches": [
           {
@@ -4476,6 +5234,93 @@
     "error": false,
     "skipped": 1,
     "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 2,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 1,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 3,
+            "endColumn": 4,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 2,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 6,
+            "endColumn": 7,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 5,
+            "previewMatchEnd": 6,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 8,
+            "endColumn": 9,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 8,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 10,
+            "endColumn": 11,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 9,
+            "previewMatchEnd": 10,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 13,
+            "endColumn": 14,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 12,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 17,
+            "endColumn": 18,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 16,
+            "previewMatchEnd": 17,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "end",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 8
+      },
       {
         "path": "crlf.txt",
         "matches": [
@@ -4781,7 +5626,7 @@
             "line": 18,
             "column": 1,
             "endColumn": 2,
-            "preview": "[x] a \u0026\u0026 b -- c ~~ d [[y]]",
+            "preview": "[x] a && b -- c ~~ d [[y]]",
             "previewMatchStart": 0,
             "previewMatchEnd": 1,
             "truncatedStart": false,
@@ -4791,7 +5636,7 @@
             "line": 18,
             "column": 22,
             "endColumn": 24,
-            "preview": "[x] a \u0026\u0026 b -- c ~~ d [[y]]",
+            "preview": "[x] a && b -- c ~~ d [[y]]",
             "previewMatchStart": 21,
             "previewMatchEnd": 23,
             "truncatedStart": false,
@@ -4848,7 +5693,7 @@
             "line": 18,
             "column": 1,
             "endColumn": 3,
-            "preview": "[x] a \u0026\u0026 b -- c ~~ d [[y]]",
+            "preview": "[x] a && b -- c ~~ d [[y]]",
             "previewMatchStart": 0,
             "previewMatchEnd": 2,
             "truncatedStart": false,
@@ -4858,7 +5703,7 @@
             "line": 18,
             "column": 22,
             "endColumn": 24,
-            "preview": "[x] a \u0026\u0026 b -- c ~~ d [[y]]",
+            "preview": "[x] a && b -- c ~~ d [[y]]",
             "previewMatchStart": 21,
             "previewMatchEnd": 23,
             "truncatedStart": false,
@@ -4928,13 +5773,40 @@
     ]
   },
   {
-    "query": "[a\u0026\u0026b]+",
+    "query": "[a&&b]+",
     "regex": true,
     "caseSensitive": true,
     "wholeWord": false,
     "error": false,
     "skipped": 1,
     "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 2,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 1,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 3,
+            "endColumn": 4,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 2,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 2
+      },
       {
         "path": "crlf.txt",
         "matches": [
@@ -5130,7 +6002,7 @@
             "line": 18,
             "column": 12,
             "endColumn": 14,
-            "preview": "[x] a \u0026\u0026 b -- c ~~ d [[y]]",
+            "preview": "[x] a && b -- c ~~ d [[y]]",
             "previewMatchStart": 11,
             "previewMatchEnd": 13,
             "truncatedStart": false,
@@ -5150,6 +6022,23 @@
     "error": false,
     "skipped": 1,
     "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 2,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 1,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 1
+      },
       {
         "path": "crlf.txt",
         "matches": [
@@ -5365,7 +6254,7 @@
             "line": 18,
             "column": 2,
             "endColumn": 4,
-            "preview": "[x] a \u0026\u0026 b -- c ~~ d [[y]]",
+            "preview": "[x] a && b -- c ~~ d [[y]]",
             "previewMatchStart": 1,
             "previewMatchEnd": 3,
             "truncatedStart": false,
@@ -5375,7 +6264,7 @@
             "line": 18,
             "column": 25,
             "endColumn": 27,
-            "preview": "[x] a \u0026\u0026 b -- c ~~ d [[y]]",
+            "preview": "[x] a && b -- c ~~ d [[y]]",
             "previewMatchStart": 24,
             "previewMatchEnd": 26,
             "truncatedStart": false,
@@ -5452,6 +6341,73 @@
     "error": false,
     "skipped": 1,
     "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 2,
+            "endColumn": 3,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 1,
+            "previewMatchEnd": 2,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 4,
+            "endColumn": 6,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 3,
+            "previewMatchEnd": 5,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 7,
+            "endColumn": 8,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 6,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 9,
+            "endColumn": 10,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 8,
+            "previewMatchEnd": 9,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 11,
+            "endColumn": 13,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 10,
+            "previewMatchEnd": 12,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 14,
+            "endColumn": 17,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 13,
+            "previewMatchEnd": 16,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 6
+      },
       {
         "path": "crlf.txt",
         "matches": [
@@ -6099,7 +7055,7 @@
     ]
   },
   {
-    "query": "\\\u003ctag\\\u003e",
+    "query": "\\<tag\\>",
     "regex": true,
     "caseSensitive": false,
     "wholeWord": false,
@@ -6113,7 +7069,7 @@
             "line": 20,
             "column": 1,
             "endColumn": 6,
-            "preview": "\u003ctag\u003e a_b-c.d",
+            "preview": "<tag> a_b-c.d",
             "previewMatchStart": 0,
             "previewMatchEnd": 5,
             "truncatedStart": false,
@@ -6126,7 +7082,7 @@
     ]
   },
   {
-    "query": "[\\\u003c\\\u003e]+",
+    "query": "[\\<\\>]+",
     "regex": true,
     "caseSensitive": false,
     "wholeWord": false,
@@ -6140,7 +7096,7 @@
             "line": 20,
             "column": 1,
             "endColumn": 2,
-            "preview": "\u003ctag\u003e a_b-c.d",
+            "preview": "<tag> a_b-c.d",
             "previewMatchStart": 0,
             "previewMatchEnd": 1,
             "truncatedStart": false,
@@ -6150,7 +7106,7 @@
             "line": 20,
             "column": 5,
             "endColumn": 6,
-            "preview": "\u003ctag\u003e a_b-c.d",
+            "preview": "<tag> a_b-c.d",
             "previewMatchStart": 4,
             "previewMatchEnd": 5,
             "truncatedStart": false,
@@ -6328,6 +7284,93 @@
     "error": false,
     "skipped": 1,
     "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 2,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 1,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 3,
+            "endColumn": 4,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 2,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 6,
+            "endColumn": 7,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 5,
+            "previewMatchEnd": 6,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 8,
+            "endColumn": 9,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 8,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 10,
+            "endColumn": 11,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 9,
+            "previewMatchEnd": 10,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 13,
+            "endColumn": 14,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 12,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 17,
+            "endColumn": 18,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 16,
+            "previewMatchEnd": 17,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "end",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 8
+      },
       {
         "path": "crlf.txt",
         "matches": [
@@ -6923,6 +7966,93 @@
     "skipped": 1,
     "files": [
       {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 2,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 1,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 2,
+            "endColumn": 3,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 1,
+            "previewMatchEnd": 2,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 3,
+            "endColumn": 4,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 2,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 4,
+            "endColumn": 5,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 3,
+            "previewMatchEnd": 4,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 5,
+            "endColumn": 6,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 5,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 6,
+            "endColumn": 7,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 5,
+            "previewMatchEnd": 6,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 7,
+            "endColumn": 8,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 6,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 8,
+            "endColumn": 9,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 8,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 20
+      },
+      {
         "path": "crlf.txt",
         "matches": [
           {
@@ -7452,6 +8582,23 @@
     "skipped": 1,
     "files": [
       {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 6,
+            "endColumn": 7,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 5,
+            "previewMatchEnd": 6,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 1
+      },
+      {
         "path": "lines.txt",
         "matches": [
           {
@@ -7518,7 +8665,7 @@
             "line": 18,
             "column": 15,
             "endColumn": 16,
-            "preview": "[x] a \u0026\u0026 b -- c ~~ d [[y]]",
+            "preview": "[x] a && b -- c ~~ d [[y]]",
             "previewMatchStart": 14,
             "previewMatchEnd": 15,
             "truncatedStart": false,
@@ -7575,7 +8722,7 @@
     ]
   },
   {
-    "query": "(?P\u003cn\u003efoo) (?\u003cm\u003ebar)",
+    "query": "(?P<n>foo) (?<m>bar)",
     "regex": true,
     "caseSensitive": false,
     "wholeWord": false,
@@ -7609,6 +8756,23 @@
     "error": false,
     "skipped": 1,
     "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 2,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 1,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 1
+      },
       {
         "path": "crlf.txt",
         "matches": [
@@ -7838,6 +9002,23 @@
     "skipped": 1,
     "files": [
       {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "end",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 1
+      },
+      {
         "path": "sub/raw.txt",
         "matches": [
           {
@@ -7944,5 +9125,1745 @@
     "error": true,
     "skipped": 0,
     "files": []
+  },
+  {
+    "query": "[\\w-.]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false,
+    "error": false,
+    "skipped": 1,
+    "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 6,
+            "endColumn": 7,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 5,
+            "previewMatchEnd": 6,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 8,
+            "endColumn": 9,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 8,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 10,
+            "endColumn": 14,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 9,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 15,
+            "endColumn": 18,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 14,
+            "previewMatchEnd": 17,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "end",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 6
+      },
+      {
+        "path": "crlf.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "foo",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "bar foo",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 5,
+            "endColumn": 8,
+            "preview": "bar foo",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 3
+      },
+      {
+        "path": "lines.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 2,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 1,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 3,
+            "endColumn": 9,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 2,
+            "previewMatchEnd": 8,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 10,
+            "endColumn": 14,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 9,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 16,
+            "endColumn": 22,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 15,
+            "previewMatchEnd": 21,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 23,
+            "endColumn": 26,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 22,
+            "previewMatchEnd": 25,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 27,
+            "endColumn": 33,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 26,
+            "previewMatchEnd": 32,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "nee dle x",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 5,
+            "endColumn": 8,
+            "preview": "nee dle x",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 79
+      },
+      {
+        "path": "sub/deeper/long.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 302,
+            "preview": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaあbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbTARGETcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 301,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 1,
+            "column": 303,
+            "endColumn": 811,
+            "preview": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaあbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbTARGETcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "previewMatchStart": 62,
+            "previewMatchEnd": 510,
+            "truncatedStart": true,
+            "truncatedEnd": true
+          },
+          {
+            "line": 1,
+            "column": 812,
+            "endColumn": 912,
+            "preview": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccいdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "previewMatchStart": 62,
+            "previewMatchEnd": 162,
+            "truncatedStart": true,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 7,
+            "preview": "TARGET at start eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 6,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 2,
+            "column": 8,
+            "endColumn": 10,
+            "preview": "TARGET at start eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 9,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 2,
+            "column": 11,
+            "endColumn": 16,
+            "preview": "TARGET at start eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previewMatchStart": 10,
+            "previewMatchEnd": 15,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 2,
+            "column": 17,
+            "endColumn": 617,
+            "preview": "TARGET at start eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previewMatchStart": 16,
+            "previewMatchEnd": 512,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 3,
+            "column": 1,
+            "endColumn": 601,
+            "preview": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 512,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          }
+        ],
+        "truncated": false,
+        "count": 10
+      },
+      {
+        "path": "sub/raw.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "bad �� needle � foo",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 8,
+            "endColumn": 14,
+            "preview": "bad �� needle � foo",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 17,
+            "endColumn": 20,
+            "preview": "bad �� needle � foo",
+            "previewMatchStart": 16,
+            "previewMatchEnd": 19,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 2,
+            "preview": "x�x abc �� end",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 1,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 3,
+            "endColumn": 4,
+            "preview": "x�x abc �� end",
+            "previewMatchStart": 2,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 5,
+            "endColumn": 8,
+            "preview": "x�x abc �� end",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 12,
+            "endColumn": 15,
+            "preview": "x�x abc �� end",
+            "previewMatchStart": 11,
+            "previewMatchEnd": 14,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 7
+      }
+    ]
+  },
+  {
+    "query": "[\\w-a]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false,
+    "error": false,
+    "skipped": 1,
+    "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 6,
+            "endColumn": 7,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 5,
+            "previewMatchEnd": 6,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 8,
+            "endColumn": 9,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 8,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 10,
+            "endColumn": 11,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 9,
+            "previewMatchEnd": 10,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 12,
+            "endColumn": 14,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 11,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 15,
+            "endColumn": 18,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 14,
+            "previewMatchEnd": 17,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "end",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 7
+      },
+      {
+        "path": "crlf.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "foo",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "bar foo",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 5,
+            "endColumn": 8,
+            "preview": "bar foo",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 3
+      },
+      {
+        "path": "lines.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 2,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 1,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 3,
+            "endColumn": 9,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 2,
+            "previewMatchEnd": 8,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 10,
+            "endColumn": 14,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 9,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 16,
+            "endColumn": 22,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 15,
+            "previewMatchEnd": 21,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 23,
+            "endColumn": 26,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 22,
+            "previewMatchEnd": 25,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 27,
+            "endColumn": 33,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 26,
+            "previewMatchEnd": 32,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "nee dle x",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 5,
+            "endColumn": 8,
+            "preview": "nee dle x",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 82
+      },
+      {
+        "path": "sub/deeper/long.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 302,
+            "preview": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaあbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbTARGETcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 301,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 1,
+            "column": 303,
+            "endColumn": 811,
+            "preview": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaあbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbTARGETcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "previewMatchStart": 62,
+            "previewMatchEnd": 510,
+            "truncatedStart": true,
+            "truncatedEnd": true
+          },
+          {
+            "line": 1,
+            "column": 812,
+            "endColumn": 912,
+            "preview": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccいdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "previewMatchStart": 62,
+            "previewMatchEnd": 162,
+            "truncatedStart": true,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 7,
+            "preview": "TARGET at start eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 6,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 2,
+            "column": 8,
+            "endColumn": 10,
+            "preview": "TARGET at start eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 9,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 2,
+            "column": 11,
+            "endColumn": 16,
+            "preview": "TARGET at start eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previewMatchStart": 10,
+            "previewMatchEnd": 15,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 2,
+            "column": 17,
+            "endColumn": 617,
+            "preview": "TARGET at start eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previewMatchStart": 16,
+            "previewMatchEnd": 512,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 3,
+            "column": 1,
+            "endColumn": 601,
+            "preview": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 512,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          }
+        ],
+        "truncated": false,
+        "count": 10
+      },
+      {
+        "path": "sub/raw.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "bad �� needle � foo",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 8,
+            "endColumn": 14,
+            "preview": "bad �� needle � foo",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 17,
+            "endColumn": 20,
+            "preview": "bad �� needle � foo",
+            "previewMatchStart": 16,
+            "previewMatchEnd": 19,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 2,
+            "preview": "x�x abc �� end",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 1,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 3,
+            "endColumn": 4,
+            "preview": "x�x abc �� end",
+            "previewMatchStart": 2,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 5,
+            "endColumn": 8,
+            "preview": "x�x abc �� end",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 12,
+            "endColumn": 15,
+            "preview": "x�x abc �� end",
+            "previewMatchStart": 11,
+            "previewMatchEnd": 14,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 7
+      }
+    ]
+  },
+  {
+    "query": "[\\s-a]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false,
+    "error": false,
+    "skipped": 1,
+    "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 3,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 2,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 4,
+            "endColumn": 5,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 3,
+            "previewMatchEnd": 4,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 14,
+            "endColumn": 15,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 13,
+            "previewMatchEnd": 14,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 16,
+            "endColumn": 17,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 15,
+            "previewMatchEnd": 16,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 4
+      },
+      {
+        "path": "crlf.txt",
+        "matches": [
+          {
+            "line": 2,
+            "column": 2,
+            "endColumn": 3,
+            "preview": "bar foo",
+            "previewMatchStart": 1,
+            "previewMatchEnd": 2,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 4,
+            "endColumn": 5,
+            "preview": "bar foo",
+            "previewMatchStart": 3,
+            "previewMatchEnd": 4,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 2
+      },
+      {
+        "path": "lines.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 3,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 2,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 9,
+            "endColumn": 10,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 8,
+            "previewMatchEnd": 9,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 15,
+            "endColumn": 16,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 14,
+            "previewMatchEnd": 15,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 22,
+            "endColumn": 24,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 21,
+            "previewMatchEnd": 23,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 26,
+            "endColumn": 27,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 25,
+            "previewMatchEnd": 26,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 4,
+            "endColumn": 5,
+            "preview": "nee dle x",
+            "previewMatchStart": 3,
+            "previewMatchEnd": 4,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 8,
+            "endColumn": 9,
+            "preview": "nee dle x",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 8,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 3,
+            "column": 7,
+            "endColumn": 8,
+            "preview": "KELVIN K sign",
+            "previewMatchStart": 6,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 70
+      },
+      {
+        "path": "sub/deeper/long.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 302,
+            "preview": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaあbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbTARGETcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 301,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 2,
+            "column": 7,
+            "endColumn": 9,
+            "preview": "TARGET at start eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previewMatchStart": 6,
+            "previewMatchEnd": 8,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 2,
+            "column": 10,
+            "endColumn": 11,
+            "preview": "TARGET at start eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previewMatchStart": 9,
+            "previewMatchEnd": 10,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 2,
+            "column": 13,
+            "endColumn": 14,
+            "preview": "TARGET at start eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previewMatchStart": 12,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 2,
+            "column": 16,
+            "endColumn": 17,
+            "preview": "TARGET at start eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previewMatchStart": 15,
+            "previewMatchEnd": 16,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 3,
+            "column": 601,
+            "endColumn": 602,
+            "preview": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff end TARGET",
+            "previewMatchStart": 64,
+            "previewMatchEnd": 65,
+            "truncatedStart": true,
+            "truncatedEnd": false
+          },
+          {
+            "line": 3,
+            "column": 605,
+            "endColumn": 606,
+            "preview": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff end TARGET",
+            "previewMatchStart": 64,
+            "previewMatchEnd": 65,
+            "truncatedStart": true,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 7
+      },
+      {
+        "path": "sub/raw.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 2,
+            "endColumn": 3,
+            "preview": "bad �� needle � foo",
+            "previewMatchStart": 1,
+            "previewMatchEnd": 2,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 4,
+            "endColumn": 5,
+            "preview": "bad �� needle � foo",
+            "previewMatchStart": 3,
+            "previewMatchEnd": 4,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 7,
+            "endColumn": 8,
+            "preview": "bad �� needle � foo",
+            "previewMatchStart": 6,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 14,
+            "endColumn": 15,
+            "preview": "bad �� needle � foo",
+            "previewMatchStart": 13,
+            "previewMatchEnd": 14,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 16,
+            "endColumn": 17,
+            "preview": "bad �� needle � foo",
+            "previewMatchStart": 15,
+            "previewMatchEnd": 16,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 4,
+            "endColumn": 6,
+            "preview": "x�x abc �� end",
+            "previewMatchStart": 3,
+            "previewMatchEnd": 5,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 8,
+            "endColumn": 9,
+            "preview": "x�x abc �� end",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 8,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 11,
+            "endColumn": 12,
+            "preview": "x�x abc �� end",
+            "previewMatchStart": 10,
+            "previewMatchEnd": 11,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 8
+      }
+    ]
+  },
+  {
+    "query": "[+--]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false,
+    "error": false,
+    "skipped": 1,
+    "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 2,
+            "endColumn": 3,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 1,
+            "previewMatchEnd": 2,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 7,
+            "endColumn": 8,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 6,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 9,
+            "endColumn": 10,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 8,
+            "previewMatchEnd": 9,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 16,
+            "endColumn": 17,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 15,
+            "previewMatchEnd": 16,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 4
+      },
+      {
+        "path": "lines.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 14,
+            "endColumn": 15,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 13,
+            "previewMatchEnd": 14,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 18,
+            "column": 12,
+            "endColumn": 14,
+            "preview": "[x] a && b -- c ~~ d [[y]]",
+            "previewMatchStart": 11,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 19,
+            "column": 19,
+            "endColumn": 20,
+            "preview": "fn() { x } a{2} b{,3} c{ d} {e}",
+            "previewMatchStart": 18,
+            "previewMatchEnd": 19,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 20,
+            "column": 10,
+            "endColumn": 11,
+            "preview": "<tag> a_b-c.d",
+            "previewMatchStart": 9,
+            "previewMatchEnd": 10,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 21,
+            "column": 2,
+            "endColumn": 3,
+            "preview": "1+1=2? (yes|no) ^$ \\ *",
+            "previewMatchStart": 1,
+            "previewMatchEnd": 2,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 5
+      }
+    ]
+  },
+  {
+    "query": "[+-\\w]",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false,
+    "error": true,
+    "skipped": 0,
+    "files": []
+  },
+  {
+    "query": "[\\d-z]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false,
+    "error": false,
+    "skipped": 1,
+    "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 2,
+            "endColumn": 3,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 1,
+            "previewMatchEnd": 2,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 15,
+            "endColumn": 18,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 14,
+            "previewMatchEnd": 17,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 2
+      },
+      {
+        "path": "lines.txt",
+        "matches": [
+          {
+            "line": 13,
+            "column": 2,
+            "endColumn": 3,
+            "preview": "a1 b22 c333 _d",
+            "previewMatchStart": 1,
+            "previewMatchEnd": 2,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 13,
+            "column": 5,
+            "endColumn": 7,
+            "preview": "a1 b22 c333 _d",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 6,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 13,
+            "column": 9,
+            "endColumn": 12,
+            "preview": "a1 b22 c333 _d",
+            "previewMatchStart": 8,
+            "previewMatchEnd": 11,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 16,
+            "column": 18,
+            "endColumn": 20,
+            "preview": "٣٤ arabic digits 12",
+            "previewMatchStart": 17,
+            "previewMatchEnd": 19,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 18,
+            "column": 12,
+            "endColumn": 14,
+            "preview": "[x] a && b -- c ~~ d [[y]]",
+            "previewMatchStart": 11,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 19,
+            "column": 14,
+            "endColumn": 15,
+            "preview": "fn() { x } a{2} b{,3} c{ d} {e}",
+            "previewMatchStart": 13,
+            "previewMatchEnd": 14,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 19,
+            "column": 20,
+            "endColumn": 21,
+            "preview": "fn() { x } a{2} b{,3} c{ d} {e}",
+            "previewMatchStart": 19,
+            "previewMatchEnd": 20,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 20,
+            "column": 10,
+            "endColumn": 11,
+            "preview": "<tag> a_b-c.d",
+            "previewMatchStart": 9,
+            "previewMatchEnd": 10,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 11
+      }
+    ]
+  },
+  {
+    "query": "[\\w--z]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false,
+    "error": false,
+    "skipped": 1,
+    "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 5,
+            "endColumn": 7,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 6,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 8,
+            "endColumn": 9,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 8,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 10,
+            "endColumn": 14,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 9,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 15,
+            "endColumn": 18,
+            "preview": "a-b `c,d+e._f 9-z",
+            "previewMatchStart": 14,
+            "previewMatchEnd": 17,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "end",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 6
+      },
+      {
+        "path": "crlf.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "foo",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "bar foo",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 5,
+            "endColumn": 8,
+            "preview": "bar foo",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 3
+      },
+      {
+        "path": "lines.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 2,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 1,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 3,
+            "endColumn": 9,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 2,
+            "previewMatchEnd": 8,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 10,
+            "endColumn": 14,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 9,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 16,
+            "endColumn": 22,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 15,
+            "previewMatchEnd": 21,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 23,
+            "endColumn": 26,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 22,
+            "previewMatchEnd": 25,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 27,
+            "endColumn": 33,
+            "preview": "a Needle here, NEEDLE and needle",
+            "previewMatchStart": 26,
+            "previewMatchEnd": 32,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "nee dle x",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 5,
+            "endColumn": 8,
+            "preview": "nee dle x",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 80
+      },
+      {
+        "path": "sub/deeper/long.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 302,
+            "preview": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaあbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbTARGETcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 301,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 1,
+            "column": 303,
+            "endColumn": 811,
+            "preview": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaあbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbTARGETcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "previewMatchStart": 62,
+            "previewMatchEnd": 510,
+            "truncatedStart": true,
+            "truncatedEnd": true
+          },
+          {
+            "line": 1,
+            "column": 812,
+            "endColumn": 912,
+            "preview": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccいdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "previewMatchStart": 62,
+            "previewMatchEnd": 162,
+            "truncatedStart": true,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 7,
+            "preview": "TARGET at start eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 6,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 2,
+            "column": 8,
+            "endColumn": 10,
+            "preview": "TARGET at start eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 9,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 2,
+            "column": 11,
+            "endColumn": 16,
+            "preview": "TARGET at start eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previewMatchStart": 10,
+            "previewMatchEnd": 15,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 2,
+            "column": 17,
+            "endColumn": 617,
+            "preview": "TARGET at start eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "previewMatchStart": 16,
+            "previewMatchEnd": 512,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          },
+          {
+            "line": 3,
+            "column": 1,
+            "endColumn": 601,
+            "preview": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 512,
+            "truncatedStart": false,
+            "truncatedEnd": true
+          }
+        ],
+        "truncated": false,
+        "count": 10
+      },
+      {
+        "path": "sub/raw.txt",
+        "matches": [
+          {
+            "line": 1,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "bad �� needle � foo",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 8,
+            "endColumn": 14,
+            "preview": "bad �� needle � foo",
+            "previewMatchStart": 7,
+            "previewMatchEnd": 13,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 1,
+            "column": 17,
+            "endColumn": 20,
+            "preview": "bad �� needle � foo",
+            "previewMatchStart": 16,
+            "previewMatchEnd": 19,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 2,
+            "preview": "x�x abc �� end",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 1,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 3,
+            "endColumn": 4,
+            "preview": "x�x abc �� end",
+            "previewMatchStart": 2,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 5,
+            "endColumn": 8,
+            "preview": "x�x abc �� end",
+            "previewMatchStart": 4,
+            "previewMatchEnd": 7,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          },
+          {
+            "line": 2,
+            "column": 12,
+            "endColumn": 15,
+            "preview": "x�x abc �� end",
+            "previewMatchStart": 11,
+            "previewMatchEnd": 14,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 7
+      }
+    ]
+  },
+  {
+    "query": "[a-\\d]",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false,
+    "error": true,
+    "skipped": 0,
+    "files": []
+  },
+  {
+    "query": "end$",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false,
+    "error": false,
+    "skipped": 1,
+    "files": [
+      {
+        "path": "classes.txt",
+        "matches": [
+          {
+            "line": 2,
+            "column": 1,
+            "endColumn": 4,
+            "preview": "end",
+            "previewMatchStart": 0,
+            "previewMatchEnd": 3,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 1
+      },
+      {
+        "path": "sub/raw.txt",
+        "matches": [
+          {
+            "line": 2,
+            "column": 12,
+            "endColumn": 15,
+            "preview": "x�x abc �� end",
+            "previewMatchStart": 11,
+            "previewMatchEnd": 14,
+            "truncatedStart": false,
+            "truncatedEnd": false
+          }
+        ],
+        "truncated": false,
+        "count": 1
+      }
+    ]
   }
 ]
