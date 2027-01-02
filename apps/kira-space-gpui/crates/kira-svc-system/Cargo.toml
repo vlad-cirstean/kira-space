@@ -9,8 +9,10 @@ futures-util.workspace = true
 kira-base.workspace = true
 kira-os.workspace = true
 kira-process.workspace = true
+kira-service.workspace = true
 kira-wire.workspace = true
 tokio.workspace = true
+rustix = { workspace = true, features = ["process"] }
 tokio-util.workspace = true
 tracing.workspace = true
 

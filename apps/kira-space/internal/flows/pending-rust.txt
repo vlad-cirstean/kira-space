@@ -291,26 +291,10 @@ adeflow.TestWorktreePrepareRetry: P1053 needs the task board
 adeflow.TestWorktreePrepareReviewTask: P1053 needs the task board
 adeflow.TestWorktreePrepareVerdicts: P1053 needs the task board
 agentflow.TestInfoNamesTheProvider: P1047 needs agent sessions
-apiflow.TestActiveEnvironmentResolvesBase: P1027 needs the Test calls relayed to the data program
-apiflow.TestApiAgentAccess: P1027 needs the Test calls relayed to the data program
 apiflow.TestApiAgentsDocCoversSchemas: P1029 needs the config docs written before the backend serves
-apiflow.TestApiLifecycle: P1027 needs the Test calls relayed to the data program
-apiflow.TestApiOrder: P1027 needs the Test calls relayed to the data program
-apiflow.TestApiVariablesForm: P1027 needs the Test calls relayed to the data program
-apiflow.TestApiVariablesMatrix: P1027 needs the Test calls relayed to the data program
-apiflow.TestDynamicValues: P1027 needs the Test calls relayed to the data program
-apiflow.TestEnvironmentFiles: P1027 needs the Test calls relayed to the data program
 apiflow.TestExportCollectionDialogAndReveal: P1032 needs the file workspace
-apiflow.TestHandEditedCollectionWithBadEntry: P1027 needs the Test calls relayed to the data program
-apiflow.TestMoveSelectionAcrossCollectionFiles: P1027 needs the Test calls relayed to the data program
 apiflow.TestPostmanImportCollectionAndEnvironment: P1032 needs the file workspace
 apiflow.TestPostmanImportSendExport: P1032 needs the file workspace
-apiflow.TestRestartKeepsApiState: P1027 needs the Test calls relayed to the data program
-apiflow.TestSavedRequestHistory: P1027 needs the Test calls relayed to the data program
-apiflow.TestTreeRowURLStaysATemplate: P1027 needs the Test calls relayed to the data program
-apiflow.TestVariableHistoryAndRevert: P1027 needs the Test calls relayed to the data program
-apiflow.TestVariablePrecedence: P1027 needs the Test calls relayed to the data program
-apiflow.TestVariablesTwoWindows: P1027 needs the Test calls relayed to the data program
 appflow.TestAppMetricsCountsAgents: P1047 needs agent sessions
 appflow.TestCliTools: P1031 needs code hosts
 appflow.TestDateFormatReachesGit: P1038 needs git for the app
@@ -347,15 +331,6 @@ configsyncflow.TestRecoverFinishesCommittedJournal: P1042 needs config sync
 configsyncflow.TestRecoverRollsBackInterruptedApply: P1042 needs config sync
 configsyncflow.TestSameSecondBackupsStayDistinct: P1042 needs config sync
 configsyncflow.TestStalePreviewWritesNothing: P1042 needs config sync
-dbflow.TestConnectionDuplicateKeepsRenamedFileSecret: P1027 needs the credential check door
-dbflow.TestConnectionForm: P1027 needs the credential check door
-dbflow.TestConnectionSecrets: P1027 needs the credential check door
-dbflow.TestConsoleSlowQueryResponsiveAndCancellable: P1027 needs the Test calls relayed to the data program
-dbflow.TestGridCancelCommit: P1027 needs the Test calls relayed to the data program
-dbflow.TestGridRapidPageClicksCancelSupersededReads: P1027 needs the Test calls relayed to the data program
-dbflow.TestS3DownloadSafety: P1027 needs the Test calls relayed to the data program
-dbflow.TestSQLitePreconnectCountsAsScript: P1027 needs the metrics figures
-dbflow.TestSecretsStatusAndReveal: P1027 needs the credential check door
 dbmcpflow.TestApprovalsAnswerAllMixed: P1035 needs the MCP installer door
 dbmcpflow.TestApprovalsPerItem: P1035 needs the MCP installer door
 dbmcpflow.TestDbMcpApprovalFlow: P1035 needs the MCP installer door
@@ -520,8 +495,7 @@ dbmcpflow.TestThrottleCancelFreesSlot: P1035 needs the MCP installer door
 dbmcpflow.TestThrottlePacesReads: P1035 needs the MCP installer door
 dbmcpflow.TestThrottleSerialAcrossUserAndMcp: P1035 needs the MCP installer door
 dockerflow.TestSessionRestoreDocker: P1048 needs script runs
-envflow.TestEnvironmentsResolve: P1027 needs the Test calls relayed to the data program
-envflow.TestRunsEnvironment: P1027 needs the Test calls relayed to the data program
+envflow.TestRunsEnvironment: P1042 needs script definitions
 gitflow.TestBlameLine: P1038 needs git for the app
 gitflow.TestBlameLineAtRevision: P1038 needs git for the app
 gitflow.TestCheckoutDirtyAutostash: P1038 needs git for the app
@@ -610,9 +584,6 @@ githostflow.TestGhProbeTimeoutKillsGroup: P1031 needs code hosts
 githostflow.TestGitHubLinksOpenInBrowser: P1031 needs code hosts
 githostflow.TestOriginPicksTheProvider: P1031 needs code hosts
 githostflow.TestSecondGitHostRegistered: P1031 needs code hosts
-grpcflow.TestDescribeReflection: P1027 needs the Test calls relayed to the data program
-grpcflow.TestLargeMessages: P1027 needs the Test calls relayed to the data program
-grpcflow.TestSecretsInTargetAndMetadata: P1027 needs the Test calls relayed to the data program
 harnessflow.TestAgentContextOpenCode: P1047 needs agent sessions
 harnessflow.TestAgentContextReachesEveryLaunch: P1047 needs agent sessions
 harnessflow.TestAgentFileSizeCap: P1047 needs agent sessions
@@ -628,13 +599,7 @@ harnessflow.TestLeanProviderSeams: P1047 needs agent sessions
 harnessflow.TestOpenCodeNotFound: P1047 needs agent sessions
 harnessflow.TestOpenCodeProvider: P1047 needs agent sessions
 harnessflow.TestSecondProviderRegistered: P1047 needs agent sessions
-httpflow.TestAuthHeaders: P1027 needs the Test calls relayed to the data program
-httpflow.TestSendMasksEchoedSecretSpellings: P1027 needs the Test calls relayed to the data program
-httpflow.TestSendResolvesSecretsOnlyOnTheWire: P1027 needs the Test calls relayed to the data program
-httpflow.TestTransportErrors: P1027 needs the Test calls relayed to the data program
-httpflow.TestUnresolvedVariableBlocksSend: P1027 needs the Test calls relayed to the data program
 journeyflow.TestADETaskEveryFailure: P1053 needs the task board
-journeyflow.TestCrashRecovery: P1027 needs the credential check door
 journeyflow.TestFirstRunJourney: P1053 needs the task board
 journeyflow.TestRestartChecklist: P1053 needs the task board
 journeyflow.TestRestartKeepsUserData: P1053 needs the task board
@@ -819,7 +784,6 @@ upgradeflow.TestUpgradeAnswers: P1053 needs the task board
 upgradeflow.TestUpgradeFromEachStep: P1023 needs the database rows moved
 upgradeflow.TestUpgradeKeepsEveryRow: P1023 needs the database rows moved
 upgradeflow.TestUpgradeKilled: P1023 needs the database rows moved
-upgradeflow.TestUpgradeRefused: P1027 needs the app's start failure texts
 usageflow.TestExpiredWindowDropped: P1049 needs proofs and agent usage
 usageflow.TestSnapshotSurvivesRestart: P1049 needs proofs and agent usage
 usageflow.TestStatusLineFeed: P1049 needs proofs and agent usage
@@ -833,38 +797,37 @@ windowflow.TestTabMove: P1032 needs opened files
 windowflow.TestTerminalFileLinks: P1032 needs the file workspace
 wireapp.TestCancelQuitExpectsNoExit: P1032 needs the file workspace
 wireapp.TestEffectAz: P1031 needs code hosts
-wireapp.TestEffectChangeRequestSync: P1027 needs the Test calls relayed to the data program
+wireapp.TestEffectChangeRequestSync: P1038 needs git for the app
 wireapp.TestEffectClaudeSystemPaths: P1035 needs the agent providers
 wireapp.TestEffectClocks: P1042 needs script definitions
 wireapp.TestEffectDbMcp: P1035 needs the MCP installer door
-wireapp.TestEffectExecuteWithoutOpID: P1035 needs the MCP installer door
 wireapp.TestEffectFakeDocker: P1040 needs the login environment door
 wireapp.TestEffectGhAbsent: P1031 needs code hosts
 wireapp.TestEffectGitGate: P1032 needs the file workspace
-wireapp.TestEffectHostSeams: P1027 needs the credential check door
+wireapp.TestEffectProofAndEditorSeams: P1049 needs proofs and agent usage
 wireapp.TestEffectLoginEnvironment: P1040 needs the login environment
 wireapp.TestEffectMCPListTTL: P1048 needs script runs
-wireapp.TestEffectNotifyCooldown: P1027 needs the Test calls relayed to the data program
+wireapp.TestEffectNotifyCooldown: P1041 needs agent hooks
 wireapp.TestEffectOpenCode: P1035 needs the agent providers
 wireapp.TestEffectPhonePageOnLoopback: P1054 needs the phone server
 wireapp.TestEffectProviders: P1035 needs the agent providers
 wireapp.TestEffectRunnerAndStandInHost: P1034 needs the runner
-wireapp.TestEffectSandboxPolicy: P1027 needs the Test calls relayed to the data program
+wireapp.TestEffectSandboxPolicy: P1041 needs the agent sandbox
 wireapp.TestEffectScheduleTimeout: P1042 needs script definitions
 wireapp.TestEffectSecretsUnavailable: P1042 needs script definitions
 wireapp.TestEffectSessionRestoreWindow: P1048 needs session restore
 wireapp.TestEffectSmartTimeout: P1042 needs script definitions
-wireapp.TestEffectStartOperation: P1027 needs the Test calls relayed to the data program
+wireapp.TestEffectStartOperation: P1029 needs a test call that starts an operation
 wireapp.TestEffectTaskRequestWait: P1053 needs the task board
 wireapp.TestEffectTrackerGrace: P1032 needs the file workspace
-wireapp.TestEveryCodeHostCall: P1027 needs the Test calls relayed to the data program
+wireapp.TestEveryCodeHostCall: P1038 needs git for the app
 wireapp.TestEveryTestCall: P1054 needs every Test call
-wireapp.TestHeldCodeHostCancel: P1027 needs the Test calls relayed to the data program
+wireapp.TestHeldCodeHostCancel: P1038 needs git for the app
 wireapp.TestHideRepoAgainstContract: P1032 needs the file workspace
 wireapp.TestKillDuringWrites: P1032 needs the file workspace
 wireapp.TestKillWithSessions: P1032 needs the file workspace
 wireapp.TestNextStart: P1035 needs the agent providers
-wireapp.TestReleaseTwiceAndQuitHolding: P1027 needs the Test calls relayed to the data program
+wireapp.TestReleaseTwiceAndQuitHolding: P1041 needs agent servers
 wireapp.TestRestartKeepsData: P1053 needs the task board
 wireapp.TestShellSeams: P1032 needs the file workspace
 wireapp.TestShortcutAndItsEvent: P1053 needs the capture popup
@@ -872,5 +835,5 @@ wireapp.TestSnapshotAndKillDuring: P1053 needs the task board
 wireapp.TestStreams: P1032 needs the file workspace
 wireapp.TestTwoBackendsAtOnce: P1035 needs the MCP installer door
 wireapp.TestUpdateBootsNewRunnerVersion: P1034 needs the runner
-wireapp.TestWindowlessGitStreamReleasesTheRepo: P1027 needs the Test calls relayed to the data program
+wireapp.TestWindowlessGitStreamReleasesTheRepo: P1038 needs git for the app
 wireapp.TestWindowsAndQuit: P1032 needs the file workspace

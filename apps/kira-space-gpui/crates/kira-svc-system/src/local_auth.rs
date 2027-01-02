@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use kira_base::clock::Clock;
 use kira_base::sync::lock;
-use kira_os::auth::Answer;
+pub use kira_os::auth::Answer;
 
 /// How long a grant holds. It does not slide, so no session keeps one authentication open.
 pub const GRACE: Duration = Duration::from_mins(5);
@@ -71,14 +71,6 @@ struct Grant {
 
 impl Authorizer {
     pub fn new(clock: Arc<dyn Clock>, system: Arc<dyn OsAuth>) -> Self {
-        if system.available() {
-            tracing::info!(scope = "localauth", "local authentication available");
-        } else {
-            tracing::warn!(
-                scope = "localauth",
-                "local authentication unavailable, reveals fall back to an in-app confirmation"
-            );
-        }
         Self {
             clock,
             system,
@@ -100,6 +92,10 @@ impl Authorizer {
             Outcome::Unavailable
         };
         if !self.system.available() {
+            tracing::warn!(
+                scope = "localauth",
+                "local authentication unavailable, reveals fall back to an in-app confirmation"
+            );
             return Ok(without_system);
         }
         let _one = lock(&self.prompt);

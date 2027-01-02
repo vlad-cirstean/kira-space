@@ -19,6 +19,7 @@ kira-svc-prompts.workspace = true
 kira-svc-secrets.workspace = true
 kira-svc-settings.workspace = true
 kira-svc-store.workspace = true
+kira-svc-system.workspace = true
 kira-svc-tabs.workspace = true
 kira-svc-terminal.workspace = true
 kira-svc-update.workspace = true

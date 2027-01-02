@@ -401,8 +401,7 @@ func TestEffectWayland(t *testing.T) {
 }
 
 func TestEffectHostSeams(t *testing.T) {
-	files := wireapp.NewFakeHandlers()
-	app := wireapp.New(t, wireapp.WithFileHandlers(files))
+	app := wireapp.New(t)
 
 	app.OSAuth.Script(true, localauth.Cancelled)
 	res := must[bridge.ApiUnlockResult](t)(app.W.VariablesEdit.Unlock(bridge.ApiUnlockArgs{
@@ -416,6 +415,12 @@ func TestEffectHostSeams(t *testing.T) {
 	testx.WaitUntil(t, effectWait, app.KeepAwake.Held)
 	app.W.KeepAwake.SetManual(bridge.KeepAwakeSetManualArgs{Enabled: false})
 	testx.WaitUntil(t, effectWait, func() bool { return !app.KeepAwake.Held() })
+
+}
+
+func TestEffectProofAndEditorSeams(t *testing.T) {
+	files := wireapp.NewFakeHandlers()
+	app := wireapp.New(t, wireapp.WithFileHandlers(files))
 
 	app.ImageClipboard.SetMulti(true)
 	if got := must[bridge.ProofShotClipboard](t)(app.W.Proof.ShotClipboard()); !got.MultiImage {

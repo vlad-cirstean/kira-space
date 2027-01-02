@@ -44,6 +44,8 @@ pub struct Config {
     pub services: Vec<Arc<dyn Service>>,
     /// Services, by name, that the Go program serves.
     pub data: &'static [&'static str],
+    /// Services answered here in part: a method nobody serves here goes to the data program.
+    pub partly: &'static [&'static str],
     /// Every method of the app: one of these without a handler answers `E_NOT_PORTED`.
     pub known: &'static [&'static str],
     pub upstream: Option<Upstream>,
@@ -61,6 +63,7 @@ impl Default for Config {
         Self {
             services: Vec::new(),
             data: &[],
+            partly: &[],
             known: &[],
             upstream: None,
             clock: Arc::new(SystemClock),
@@ -100,6 +103,7 @@ struct Core {
     streams: Vec<(StreamName, StreamHandler)>,
     shell: Option<Arc<dyn Shell>>,
     data: &'static [&'static str],
+    partly: &'static [&'static str],
     known: &'static [&'static str],
     upstream: Option<(Upstream, Pump)>,
     events: Events,
@@ -160,6 +164,7 @@ pub fn start(config: Config) -> Result<Arc<dyn Backend>, BuildError> {
         streams: registry.streams,
         shell: registry.shell,
         data: config.data,
+        partly: config.partly,
         known: config.known,
         upstream,
         events,
@@ -667,7 +672,7 @@ impl Backend for RustBackend {
         let service = method
             .split_once('.')
             .map_or(method, |(service, _)| service);
-        if core.data.contains(&service) {
+        if core.data.contains(&service) || core.partly.contains(&service) {
             return core.relay(method, args);
         }
         if core.known.contains(&method) {

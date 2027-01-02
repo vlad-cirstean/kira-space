@@ -35,7 +35,7 @@ use crate::lane::Lane;
 use crate::place;
 use crate::quit::Quit;
 use crate::registry::{Listed, Registry as Windowlist};
-use crate::work::{LiveWork, WindowClosed};
+use crate::work::{LiveWork, SystemWoke, WindowClosed};
 
 /// The modules a window can be in, the default first.
 const MODES: [&str; 6] = ["git", "automations", "ade", "studio", "api", "docker"];
@@ -52,6 +52,7 @@ pub struct Deps {
     /// The app's windows survived the backend: keep their rows.
     pub restarted: bool,
     pub closed: Vec<Arc<dyn WindowClosed>>,
+    pub woke: Vec<Arc<dyn SystemWoke>>,
     pub work: Vec<Arc<dyn LiveWork>>,
 }
 
@@ -72,6 +73,7 @@ pub struct WindowService {
     hotkey: Hotkey,
     restarted: bool,
     closed: Vec<Arc<dyn WindowClosed>>,
+    woke: Vec<Arc<dyn SystemWoke>>,
     pub(crate) work: Vec<Arc<dyn LiveWork>>,
     pub(crate) state: Mutex<State>,
     pub(crate) lane: Lane,
@@ -91,6 +93,7 @@ impl WindowService {
             hotkey: Hotkey::default(),
             restarted: deps.restarted,
             closed: deps.closed,
+            woke: deps.woke,
             work: deps.work,
             state: Mutex::default(),
             lane: Lane::new(),
@@ -538,6 +541,10 @@ impl Shell for WindowService {
     fn os(&self, event: OsEvent) {
         if event.event == OsEventKind::REOPEN {
             self.reopen_requested();
+        } else if event.event == OsEventKind::WAKE {
+            for hook in &self.woke {
+                hook.system_woke();
+            }
         } else if event.event == OsEventKind::NOTIFICATION_CLICK {
             self.note_clicked(event.id);
         } else {

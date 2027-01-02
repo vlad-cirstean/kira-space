@@ -52,6 +52,7 @@ mod cases {
             wayland: false,
             restarted: true,
             closed: Vec::new(),
+            woke: Vec::new(),
             work: Vec::new(),
         });
         let (backend, _) = testkit::start(vec![service]).unwrap();

@@ -20,4 +20,4 @@ pub use app_info::AppService;
 pub use hotkey::on_wayland;
 pub use link::LinkService;
 pub use service::{Deps, WindowService};
-pub use work::{LiveWork, WindowClosed, Work, WorkKind};
+pub use work::{LiveWork, SystemWoke, WindowClosed, Work, WorkKind};

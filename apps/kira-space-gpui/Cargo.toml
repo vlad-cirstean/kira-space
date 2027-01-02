@@ -66,6 +66,7 @@ kira-svc-scripts = { path = "crates/kira-svc-scripts" }
 kira-svc-secrets = { path = "crates/kira-svc-secrets" }
 kira-svc-settings = { path = "crates/kira-svc-settings" }
 kira-svc-store = { path = "crates/kira-svc-store" }
+kira-svc-system = { path = "crates/kira-svc-system" }
 kira-svc-docker = { path = "crates/kira-svc-docker" }
 kira-svc-tabs = { path = "crates/kira-svc-tabs" }
 kira-svc-update = { path = "crates/kira-svc-update" }

@@ -14,16 +14,18 @@ mod git;
 mod late_host;
 mod options;
 mod rust_test;
+mod system;
 mod test_calls;
 mod upgrade;
 
 use std::ffi::OsString;
 use std::fs::File;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
+use kira_assembly::failure::{Cause, Install, classify};
 use kira_assembly::{Doors, KeyPlace, Keyring, OpenError, Options, Seams, UpdateOptions};
 use kira_base::path::space_home;
 use kira_service::{Clock, Running, SystemClock, log};
@@ -70,9 +72,6 @@ pub(crate) fn app_version(given: Option<OsString>) -> Result<String, String> {
         .ok_or_else(|| "--app-version wants a version".to_owned())
 }
 
-/// Keeps the real stdin and stdout for frames, on descriptors no child inherits, and points fd 0
-/// at /dev/null and fd 1 at stderr: a stray write or child can then neither corrupt the stream nor
-/// hold the pipe open.
 /// The harness stands for the app: its process is what an install waits for.
 fn update(given: &options::Update) -> UpdateOptions {
     let set = |value: &str| (!value.is_empty()).then(|| value.to_owned());
@@ -85,6 +84,18 @@ fn update(given: &options::Update) -> UpdateOptions {
     }
 }
 
+/// What the app writes to stderr for a home it cannot open.
+fn report(error: &OpenError, version: &str, home: &Path) -> String {
+    let install = Install { version, home };
+    classify(&Cause::Open(error), &install).map_or_else(
+        || error.to_string(),
+        |failure| failure.report(&install, &SystemClock),
+    )
+}
+
+/// Keeps the real stdin and stdout for frames, on descriptors no child inherits, and points fd 0
+/// at /dev/null and fd 1 at stderr: a stray write or child can then neither corrupt the stream nor
+/// hold the pipe open.
 fn reserve_stdio() -> io::Result<(File, File)> {
     let input = rustix::io::fcntl_dupfd_cloexec(rustix::stdio::stdin(), 3)?;
     let output = rustix::io::fcntl_dupfd_cloexec(rustix::stdio::stdout(), 3)?;
@@ -110,7 +121,7 @@ fn run(args: Args) -> Result<(), (u8, String)> {
 
     // Made before the services and seams, which are built before serving begins.
     let host = LateHost::default();
-    let seams = Seams {
+    let mut seams = Seams {
         upgraded: upgrade::stop_after(&document.upgrade),
         keyring: match document.secrets.as_str() {
             "insecure" => KeyPlace::Fixed(Keyring::insecure(true)),
@@ -124,6 +135,12 @@ fn run(args: Args) -> Result<(), (u8, String)> {
         update: update(&document.update),
         ..Seams::default()
     };
+    if document.host_seams.keep_awake {
+        seams.keep_awake = system::keep_awake(&host);
+    }
+    if document.host_seams.os_auth {
+        seams.os_auth = Arc::new(system::HostAuth(host.clone()));
+    }
     let version = args.app_version.unwrap_or_else(|| VERSION.to_owned());
     let opened = match kira_assembly::open(&home, &version, &seams) {
         Ok(opened) => opened,
@@ -131,7 +148,7 @@ fn run(args: Args) -> Result<(), (u8, String)> {
             tracing::info!(scope = "startup", "{held}");
             return Ok(());
         }
-        Err(error) => return Err(failed(error.to_string())),
+        Err(error) => return Err(failed(report(&error, &version, &home))),
     };
 
     let doors = Doors::default();
@@ -147,6 +164,7 @@ fn run(args: Args) -> Result<(), (u8, String)> {
     let terminals = kira_assembly::Terminals::default();
     let backend = kira_assembly::start(Options {
         upstream,
+        partly: &["Test"],
         doors,
         seams,
         services: vec![

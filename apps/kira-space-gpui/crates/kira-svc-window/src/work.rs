@@ -31,3 +31,8 @@ pub trait LiveWork: Send + Sync + 'static {
 pub trait WindowClosed: Send + Sync + 'static {
     fn window_closed(&self, key: &str);
 }
+
+/// Told when the machine wakes from sleep.
+pub trait SystemWoke: Send + Sync + 'static {
+    fn system_woke(&self);
+}

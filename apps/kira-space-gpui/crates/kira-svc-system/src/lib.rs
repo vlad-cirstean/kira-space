@@ -6,3 +6,6 @@
 pub mod keep_awake;
 pub mod local_auth;
 pub mod metrics;
+mod service;
+
+pub use service::{ConsentService, FiguresService, KeepAwakeService, MakeDriver};

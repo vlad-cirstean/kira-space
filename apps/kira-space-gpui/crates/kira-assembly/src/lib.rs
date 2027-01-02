@@ -28,10 +28,16 @@ pub use kira_svc_secrets::Keyring;
 use kira_svc_secrets::{KeySource, ProgramKeys, Secrets};
 use kira_svc_settings::{Loaded, SettingsService};
 pub use kira_svc_store::{Db, OpenError, ensure_layout, points as upgrade_points};
+pub use kira_svc_system::MakeDriver;
+use kira_svc_system::keep_awake::platform_driver;
+pub use kira_svc_system::keep_awake::{Driver, Lost};
+pub use kira_svc_system::local_auth::{Answer, OsAuth};
+use kira_svc_system::{ConsentService, FiguresService, KeepAwakeService, local_auth};
 use kira_svc_tabs::TabsService;
 use kira_svc_terminal::{Options as TerminalOptions, TerminalService};
 use kira_svc_window::{
-    AppService, Deps as WindowDeps, LinkService, WindowClosed, WindowService, on_wayland,
+    AppService, Deps as WindowDeps, LinkService, SystemWoke, WindowClosed, WindowService,
+    on_wayland,
 };
 use tokio::sync::watch;
 
@@ -65,6 +71,10 @@ pub struct Seams {
     /// A Wayland session.
     pub wayland: bool,
     pub update: UpdateOptions,
+    /// The system's hold against sleep.
+    pub keep_awake: MakeDriver,
+    /// The system's consent sheet.
+    pub os_auth: Arc<dyn OsAuth>,
 }
 
 /// Where the storage key comes from.
@@ -85,6 +95,8 @@ impl Default for Seams {
             docker: DockerOptions::default(),
             wayland: on_wayland(),
             update: UpdateOptions::default(),
+            keep_awake: Arc::new(platform_driver),
+            os_auth: Arc::new(local_auth::System),
         }
     }
 }
@@ -139,6 +151,8 @@ pub struct Options {
     /// The Go program, which serves the data services.
     pub upstream: Option<Upstream>,
     pub seams: Seams,
+    /// Services of `services` whose other methods the data program answers.
+    pub partly: &'static [&'static str],
     /// Services of the program itself, beside the app's.
     pub services: Vec<Arc<dyn Service>>,
     /// What the backend lists as running.
@@ -156,6 +170,7 @@ impl Options {
             opened,
             doors: Doors::default(),
             upstream: None,
+            partly: &[],
             seams: Seams::default(),
             services: Vec::new(),
             running: Running::default(),
@@ -172,6 +187,15 @@ struct DockerWindows(Arc<DockerService>);
 impl WindowClosed for DockerWindows {
     fn window_closed(&self, key: &str) {
         self.0.window_closed(key);
+    }
+}
+
+/// Takes the keep-awake hold again after a sleep.
+struct KeepAwakeWake(Arc<KeepAwakeService>);
+
+impl SystemWoke for KeepAwakeWake {
+    fn system_woke(&self) {
+        self.0.system_woke();
     }
 }
 
@@ -210,6 +234,9 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     });
     options.terminals.set(terminals.clone());
     tabs.set_terminals(Arc::new(TerminalMoves(terminals.clone())));
+    let keep_awake = KeepAwakeService::new(options.seams.keep_awake);
+    let figures = FiguresService::new(options.seams.clock.clone());
+    let consent = ConsentService::new(options.seams.clock.clone(), options.seams.os_auth);
     let windows = WindowService::new(WindowDeps {
         db: db.clone(),
         tabs: tabs.clone(),
@@ -220,6 +247,7 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
             Arc::new(DockerWindows(docker.clone())),
             Arc::new(TerminalWindows(terminals.clone())),
         ],
+        woke: vec![Arc::new(KeepAwakeWake(keep_awake.clone()))],
         work: vec![Arc::new(TerminalWork(terminals.clone()))],
     });
     let popups = popups(
@@ -258,6 +286,7 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     let mut services: Vec<Arc<dyn Service>> = vec![
         held, settings, tabs, log, docker, update, about, links, terminals,
     ];
+    services.extend([keep_awake as Arc<dyn Service>, figures, consent]);
     services.extend(popups.services);
     // A stop runs newest first: the windows before what they write to.
     services.push(windows);
@@ -267,6 +296,7 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     Config {
         services,
         data: DATA_SERVICES,
+        partly: options.partly,
         known,
         upstream: options.upstream,
         clock: options.seams.clock,
