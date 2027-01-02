@@ -1,10 +1,10 @@
 //! What a push or a pull would do, read before it is asked for.
 
-use kira_git_porcelain::ops::{ahead_behind_args, pull_config_args, remote_tip_args};
+use kira_git_porcelain::ops::{pull_config_args, remote_tip_args};
 use kira_svc_gitclient::Call;
-use kira_wire::codes;
 use kira_wire::gitpreflight::{PullPreflight, PushPreflight};
 
+use crate::checks::valid_arg;
 use crate::entry::RepoEntry;
 use crate::error::GitError;
 use crate::git::{line, records};
@@ -12,18 +12,6 @@ use crate::preflight::{
     PullConfig, PullInput, PushInput, classify_pull, classify_push, dirty_paths,
     resolve_pull_strategy, resolve_rebase_merges,
 };
-
-fn ahead_behind(raw: &[u8]) -> Result<(i64, i64), GitError> {
-    let text = line(raw);
-    let mut counts = text.split_whitespace().map(str::parse::<i64>);
-    match (counts.next(), counts.next(), counts.next()) {
-        (Some(Ok(ahead)), Some(Ok(behind)), None) => Ok((ahead, behind)),
-        _ => Err(GitError::new(
-            codes::GIT_UNKNOWN,
-            format!("gitsession: unreadable ahead/behind counts: {text:?}"),
-        )),
-    }
-}
 
 /// `--null` output: one record per key, its value after a newline.
 fn pull_config(raw: &[u8], branch: &str) -> Result<PullConfig, GitError> {
@@ -84,6 +72,8 @@ impl RepoEntry {
         remote: &str,
         branch: &str,
     ) -> Result<PushPreflight, GitError> {
+        valid_arg("remote", remote)?;
+        valid_arg("branch", branch)?;
         let remote_branch = self.upstream_branch(call, remote, branch).await?;
         self.push_preflight_to(call, remote, branch, &remote_branch)
             .await
@@ -97,13 +87,16 @@ impl RepoEntry {
         branch: &str,
         remote_branch: &str,
     ) -> Result<PushPreflight, GitError> {
+        valid_arg("remote", remote)?;
+        valid_arg("branch", branch)?;
+        valid_arg("remote_branch", remote_branch)?;
         let protected = self.wiring.settings.app().protected_branches;
         let tip = self.remote_tip(call, remote, remote_branch).await?;
         let (mut upstream, mut ahead, mut behind) = (None, 0, 0);
         if tip.is_some() {
             let reference = format!("refs/remotes/{remote}/{remote_branch}");
-            let args = ahead_behind_args(&format!("refs/heads/{branch}"), &reference);
-            (ahead, behind) = ahead_behind(&self.read_one(call, args).await?)?;
+            let local = format!("refs/heads/{branch}");
+            (ahead, behind) = self.ahead_behind(call, &local, &reference).await?;
             upstream = Some(reference);
         }
         Ok(classify_push(PushInput {
@@ -124,6 +117,7 @@ impl RepoEntry {
         branch: &str,
         strategy_setting: &str,
     ) -> Result<PullPreflight, GitError> {
+        valid_arg("branch", branch)?;
         let args = pull_config_args(branch);
         let config = self.read_allowing(call, self.dir(), args, &[0, 1]).await?;
         let config = pull_config(&config.stdout, branch)?;

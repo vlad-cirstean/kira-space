@@ -12,6 +12,7 @@ use kira_svc_gitclient::Call;
 use kira_wire::codes;
 use kira_wire::gitpreflight::InProgressOperation;
 
+use crate::checks::valid_arg;
 use crate::entry::RepoEntry;
 use crate::error::GitError;
 use crate::git::{line, words};
@@ -81,6 +82,7 @@ impl RepoEntry {
         dir: &Path,
         target: &str,
     ) -> Result<(), GitError> {
+        valid_arg("target", target)?;
         self.write_in(call, dir, merge_ff_only_args(target)).await
     }
 
@@ -99,6 +101,7 @@ impl RepoEntry {
         dir: &Path,
         branch: &str,
     ) -> Result<(), GitError> {
+        valid_arg("branch", branch)?;
         self.write_in(call, dir, switch_args(branch, false)).await
     }
 
@@ -110,6 +113,8 @@ impl RepoEntry {
         branch: &str,
         remote_ref: &str,
     ) -> Result<(), GitError> {
+        valid_arg("branch", branch)?;
+        valid_arg("remote_ref", remote_ref)?;
         self.write_in(call, dir, switch_track_args(branch, remote_ref))
             .await
     }
@@ -122,6 +127,9 @@ impl RepoEntry {
         new: &str,
         old: &str,
     ) -> Result<(), GitError> {
+        valid_arg("reference", reference)?;
+        valid_arg("new", new)?;
+        valid_arg("old", old)?;
         let dir = self.dir().clone();
         self.write_in(call, &dir, fast_forward_ref_args(reference, new, old))
             .await

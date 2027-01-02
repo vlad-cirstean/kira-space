@@ -2,6 +2,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use kira_svc_gitsession::{Hold, RemoteClient};
+use kira_wire::codes;
 use kira_wire::gitrpc::RemoteRunParams;
 use kira_wire::gitsession::{RemoteOpResult, RemoteProgress};
 
@@ -170,5 +171,28 @@ fn a_hanging_fetch_refuses_a_second_operation_and_ends_on_cancel_or_close() {
                 assert!(!entry.cancel_remote(), "the slot is free");
             }
         }
+    });
+}
+
+#[test]
+fn a_remote_or_revision_that_reads_as_a_flag_never_reaches_git() {
+    run(LINGER, async |fixture: Fixture| {
+        let _remote = Remote::new(&fixture).await;
+        let entry = fixture.hold().await;
+        let call = &fixture.call;
+        let marker = fixture.path("ran");
+        let upload = format!("--upload-pack=touch '{}'; false", marker.display());
+        let fetch = params("fetch", |p| p.remote = upload);
+        let client = Some(RemoteClient::default());
+        let fetched = entry.run_remote(call, fetch, client).await;
+        assert!(!marker.exists(), "git ran the caller's command");
+        assert_eq!(fetched.unwrap_err().code(), codes::BAD_REQUEST);
+
+        let written = fixture.path("f");
+        let output = format!("--output={}", written.display());
+        let target = entry.go_to_target(call, &output, "f").await;
+        let text = std::fs::read_to_string(&written).unwrap();
+        assert_eq!(text, "one\n", "git wrote the caller's file");
+        assert_eq!(target.unwrap_err().code(), codes::BAD_REQUEST);
     });
 }

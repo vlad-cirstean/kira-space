@@ -16,12 +16,13 @@ use crate::preflight::{
 };
 use crate::refs::{Target, resolve_target};
 
-/// An argument git would take for a flag.
+/// Refuses a caller's remote or revision that git would read as a flag, as `--upload-pack=<cmd>`.
+/// Every public way into git checks its own, so no handler has to.
 pub(crate) fn valid_arg(field: &str, value: &str) -> Result<(), GitError> {
     if value.is_empty() || value.starts_with('-') {
         return Err(GitError::new(
             codes::BAD_REQUEST,
-            format!("gitsession: op.run: argument must not be empty or begin with '-' ({field})"),
+            format!("gitsession: argument must not be empty or begin with '-' ({field})"),
         ));
     }
     Ok(())

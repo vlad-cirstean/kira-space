@@ -16,6 +16,7 @@ use kira_wire::gitpreflight::AutoFetchStatus;
 use tokio_util::sync::CancellationToken;
 
 use crate::RepoEntry;
+use crate::checks::valid_arg;
 use crate::error::GitError;
 use crate::registry::{Hold, Registry};
 use crate::remote::RemoteClient;
@@ -202,6 +203,13 @@ impl Conn {
         page_size: usize,
         total: Option<usize>,
     ) -> Result<Arc<Walk>, GitError> {
+        if let Some(range) = &spec.range {
+            valid_arg("range.base", &range.base)?;
+            valid_arg("range.branch", &range.branch)?;
+        }
+        for sha in &spec.stash_shas {
+            valid_arg("stashSha", sha)?;
+        }
         let (walk, old) = {
             let mut state = lock(&self.state);
             let Some(held) = state.held.get(repo_id) else {

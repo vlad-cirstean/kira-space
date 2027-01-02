@@ -1,7 +1,7 @@
 //! Worktrees: the list and the checks before one is added or removed.
 
-use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt as _;
+use std::ffi::{OsStr, OsString};
+use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
 use std::path::{Path, PathBuf};
 
 use kira_files::Service;
@@ -34,11 +34,18 @@ pub(crate) fn record_path(record: &WorktreeRecord) -> PathBuf {
     PathBuf::from(OsStr::from_bytes(&record.path))
 }
 
-/// The listed worktree at `path`, compared by components.
+/// `path` with `.` and `..` resolved, by name alone.
+pub(crate) fn cleaned(path: &Path) -> PathBuf {
+    let bytes = kira_base::path::clean(path.as_os_str().as_bytes());
+    PathBuf::from(OsString::from_vec(bytes))
+}
+
+/// The listed worktree at `path`, compared by cleaned components.
 pub(crate) fn find<'a>(records: &'a [WorktreeRecord], path: &str) -> Option<&'a WorktreeRecord> {
+    let wanted = cleaned(Path::new(path));
     records
         .iter()
-        .find(|record| Path::new(&wire_text(&record.path)) == Path::new(path))
+        .find(|record| cleaned(Path::new(&wire_text(&record.path))) == wanted)
 }
 
 /// Whether `path` is `root` or lies in it, by name alone: a question of nesting, not a boundary.
@@ -46,7 +53,7 @@ fn inside(path: &str, root: &Path) -> bool {
     let (Ok(path), Ok(root)) = (std::path::absolute(path), std::path::absolute(root)) else {
         return false;
     };
-    path.starts_with(root)
+    cleaned(&path).starts_with(cleaned(&root))
 }
 
 /// A fingerprint of the uncommitted set the user saw, empty when clean. Contents are not in it.

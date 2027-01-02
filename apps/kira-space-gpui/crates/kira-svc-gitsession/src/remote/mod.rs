@@ -17,6 +17,7 @@ use kira_wire::gitops::RefUpdate;
 use kira_wire::gitrpc::RemoteRunParams;
 use kira_wire::gitsession::{RemoteOpError, RemoteOpResult, RemoteProgress};
 
+use crate::checks::valid_arg;
 use crate::entry::RepoEntry;
 use crate::error::GitError;
 use crate::oplog::finish;
@@ -125,6 +126,20 @@ impl RepoEntry {
                     params.kind
                 ),
             ));
+        }
+        // Checked before anything runs: each of these reaches git as an argument of its own.
+        valid_arg("remote", &params.remote)?;
+        let optional = [
+            ("branch", &params.branch),
+            ("remoteBranch", &params.remote_branch),
+        ];
+        for (field, value) in optional {
+            if !value.is_empty() {
+                valid_arg(field, value)?;
+            }
+        }
+        for refspec in &client.refspecs {
+            valid_arg("refspec", refspec)?;
         }
         let (child, cancel) = call.ctx.cancellable();
         let Some(_claimed) = self.remote.claim(cancel.clone()) else {

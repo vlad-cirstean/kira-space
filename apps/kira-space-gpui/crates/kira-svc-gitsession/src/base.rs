@@ -9,6 +9,7 @@ use kira_wire::codes;
 use kira_wire::gitsession::RefsResult;
 use kira_wire::porcelain::RefRow;
 
+use crate::checks::valid_arg;
 use crate::entry::RepoEntry;
 use crate::error::GitError;
 use crate::git::{line, unreadable};
@@ -27,6 +28,8 @@ impl RepoEntry {
         base: &str,
         branch: &str,
     ) -> Result<Option<String>, GitError> {
+        valid_arg("base", base)?;
+        valid_arg("branch", branch)?;
         let key = (base.to_owned(), branch.to_owned());
         let generation = self.generation();
         if let Some((read, found)) = self.caches.merge_base.get(&key)
@@ -50,12 +53,16 @@ impl RepoEntry {
         base: &str,
         branch: &str,
     ) -> Result<i64, GitError> {
+        valid_arg("base", base)?;
+        valid_arg("branch", branch)?;
         let raw = self.read_one(call, count_range_args(base, branch)).await?;
         parse_count(&raw).map_err(unreadable)
     }
 
     /// Whether `a` is reachable from `b`; a name git cannot resolve reads as no.
     pub async fn is_ancestor(&self, call: &Call, a: &str, b: &str) -> Result<bool, GitError> {
+        valid_arg("a", a)?;
+        valid_arg("b", b)?;
         let args = is_ancestor_args(a, b);
         let output = self
             .read_allowing(call, self.dir(), args, &[0, 1, 128])

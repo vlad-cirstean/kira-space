@@ -7,6 +7,7 @@ use kira_svc_gitclient::Call;
 use kira_wire::porcelain::{CommitDetail, FileChange};
 
 use super::bad_request;
+use crate::checks::valid_arg;
 use crate::entry::RepoEntry;
 use crate::error::GitError;
 use crate::git::{records, unreadable};
@@ -45,6 +46,7 @@ impl RepoEntry {
         sha: &str,
         parent_index: i64,
     ) -> Result<CommitDetail, GitError> {
+        valid_arg("sha", sha)?;
         let key = (sha.to_owned(), parent_index);
         let generation = self.generation();
         if let Some((read, detail)) = self.caches.detail.get(&key)

@@ -27,6 +27,7 @@ use kira_svc_gitclient::{Call, Input, Spec, checked};
 use kira_wire::codes;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
+use crate::checks::valid_arg;
 use crate::entry::RepoEntry;
 use crate::error::GitError;
 use crate::git::{line, records, unreadable, words};
@@ -230,6 +231,8 @@ impl RepoEntry {
         left: &str,
         right: &str,
     ) -> Result<(i64, i64), GitError> {
+        valid_arg("left", left)?;
+        valid_arg("right", right)?;
         let raw = self.read_one(call, ahead_behind_args(left, right)).await?;
         parse_left_right_count(&raw).map_err(unreadable)
     }
@@ -241,6 +244,8 @@ impl RepoEntry {
         base: &str,
         tip: &str,
     ) -> Result<Vec<NumstatEntry>, GitError> {
+        valid_arg("base", base)?;
+        valid_arg("tip", tip)?;
         let from = self.merge_base(call, base, tip).await?;
         let args = range_numstat_args(Some(from.as_deref().unwrap_or(base)), tip);
         let records = records(&self.read_one(call, args).await?)?;
@@ -254,6 +259,10 @@ impl RepoEntry {
         tip: &str,
         among: &[String],
     ) -> Result<Vec<String>, GitError> {
+        valid_arg("tip", tip)?;
+        for name in among {
+            valid_arg("among", name)?;
+        }
         if among.is_empty() {
             return Ok(Vec::new());
         }
@@ -270,6 +279,8 @@ impl RepoEntry {
         a: &str,
         b: &str,
     ) -> Result<MergePrediction, GitError> {
+        valid_arg("a", a)?;
+        valid_arg("b", b)?;
         let Some(base) = self.merge_base(call, a, b).await? else {
             return Ok(MergePrediction::Clean {
                 tree_id: String::new(),
@@ -302,6 +313,9 @@ impl RepoEntry {
         head: &str,
         limit: &str,
     ) -> Result<(usize, usize), GitError> {
+        valid_arg("upstream", upstream)?;
+        valid_arg("head", head)?;
+        valid_arg("limit", limit)?;
         let raw = self
             .read_one(call, cherry_args(upstream, head, limit))
             .await?;
@@ -315,6 +329,8 @@ impl RepoEntry {
         base: &str,
         tip: &str,
     ) -> Result<Option<String>, GitError> {
+        valid_arg("base", base)?;
+        valid_arg("tip", tip)?;
         let ids = self.patch_ids(call, three_dot_diff_args(base, tip)).await?;
         Ok(ids.into_iter().next())
     }
@@ -326,6 +342,7 @@ impl RepoEntry {
         rev: &str,
         count: usize,
     ) -> Result<Vec<String>, GitError> {
+        valid_arg("rev", rev)?;
         self.patch_ids(call, log_patch_args(rev, count)).await
     }
 
@@ -374,6 +391,7 @@ impl RepoEntry {
 
     /// The full id of `sha`, `None` when this clone lacks it.
     pub async fn resolve_commit(&self, call: &Call, sha: &str) -> Result<Option<String>, GitError> {
+        valid_arg("sha", sha)?;
         let commit = format!("{sha}^{{commit}}");
         let args = words(&["rev-parse", "--verify", "--quiet", &commit]);
         let output = self.read_allowing(call, self.dir(), args, &[0, 1]).await?;

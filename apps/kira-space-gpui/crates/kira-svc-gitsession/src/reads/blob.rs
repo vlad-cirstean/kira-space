@@ -13,9 +13,11 @@ use kira_wire::porcelain::{BlameLine, DiffHunk};
 use super::bad_request;
 use super::diff::MAX_PATCH_BYTES;
 use crate::base::cat_error;
+use crate::checks::valid_arg;
 use crate::entry::RepoEntry;
 use crate::error::GitError;
 use crate::git::{line, unreadable, words};
+use crate::worktree::cleaned;
 
 /// A NUL this early makes a blob binary.
 const SNIFF: usize = 8192;
@@ -23,14 +25,9 @@ const SNIFF: usize = 8192;
 /// `path` under `root`, and the same relative to it. By name alone: it keeps a request inside the
 /// worktree it names.
 fn within(root: &Path, path: &str) -> Result<(PathBuf, Vec<u8>), GitError> {
-    use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
-    let joined = format!("{}/{path}", root.to_string_lossy());
-    let absolute = PathBuf::from(std::ffi::OsString::from_vec(kira_base::path::clean(
-        joined.as_bytes(),
-    )));
-    let root = PathBuf::from(std::ffi::OsString::from_vec(kira_base::path::clean(
-        root.as_os_str().as_bytes(),
-    )));
+    use std::os::unix::ffi::OsStrExt as _;
+    let absolute = cleaned(Path::new(&format!("{}/{path}", root.to_string_lossy())));
+    let root = cleaned(root);
     match absolute.strip_prefix(&root) {
         Ok(relative) => {
             let relative = relative.as_os_str().as_bytes().to_vec();
@@ -58,6 +55,7 @@ fn unavailable(reason: &str) -> GoToTarget {
 impl RepoEntry {
     /// `file.read`: the blob `rev:path`. A binary one is named, not sent.
     pub async fn blob(&self, call: &Call, rev: &str, path: &str) -> Result<BlobResult, GitError> {
+        valid_arg("rev", rev)?;
         let spec = format!("{rev}:{path}");
         let session = self.cat_file()?;
         // A newline would make the batch answer twice and shift every later answer.
@@ -105,6 +103,7 @@ impl RepoEntry {
         rev: &str,
         path: &str,
     ) -> Result<GoToTarget, GitError> {
+        valid_arg("rev", rev)?;
         let (absolute, _) = within(dir, path)?;
         let file = absolute.clone();
         let found = call
@@ -168,6 +167,9 @@ impl RepoEntry {
         path: &str,
         number: u32,
     ) -> Result<BlameLine, GitError> {
+        if let Some(rev) = rev {
+            valid_arg("rev", rev)?;
+        }
         let (_, relative) = within(dir, path)?;
         let args = blame_line_args(rev, &relative, number);
         parse_blame_line(&self.read_in(call, dir, args).await?).map_err(unreadable)
