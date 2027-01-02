@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use futures_util::future::{BoxFuture, ready};
+use kira_base::percent::query_escape;
 use kira_service::Ctx;
 use kira_wire::{clisetup, githost};
 use serde_json::{Value, json};
@@ -16,7 +17,7 @@ use super::remote::{self, HOST};
 use super::runner::{ExecRunner, Runner};
 use super::setup::setup;
 use crate::cli::{CliOptions, shared_provider_methods};
-use crate::links::{Url, query_escape};
+use crate::links::Url;
 use crate::{
     Answer, BranchLink, BranchLinks, ChangeRequest, ChangeRequestHead, ChangeRequestLinks,
     ChangeRequestPage, ChangeRequestSync, CliSetup, Kind, LINK_CHANGE_REQUEST, LINK_ISSUE,

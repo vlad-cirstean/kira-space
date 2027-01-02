@@ -1,6 +1,7 @@
 //! Addresses of remotes and links. The path stays as written until it is split: a WHATWG parser
 //! (`url`) folds `..`, ports and host names, so other links would match than the ones Go matched.
 
+use kira_git_porcelain::remote::parse_url;
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
 
 /// Go's `url.PathEscape` of one segment.
@@ -16,20 +17,8 @@ const SEGMENT: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b':')
     .remove(b'@');
 
-const QUERY: &AsciiSet = &NON_ALPHANUMERIC
-    .remove(b'-')
-    .remove(b'_')
-    .remove(b'.')
-    .remove(b'~');
-
 pub fn path_escape(segment: &str) -> String {
     utf8_percent_encode(segment, SEGMENT).to_string()
-}
-
-pub fn query_escape(value: &str) -> String {
-    utf8_percent_encode(value, QUERY)
-        .to_string()
-        .replace("%20", "+")
 }
 
 /// A branch name in a URL path: each segment escaped, the separators kept.
@@ -69,45 +58,26 @@ pub struct Url<'a> {
 }
 
 impl<'a> Url<'a> {
-    /// Refuses what Go's parser refuses and everything a browser could read as another host.
+    /// Refuses what Go's parser refuses and everything a browser could read as another host. A
+    /// space passes in the path and the query only, as Go's parser takes it there.
     pub fn parse(raw: &'a str) -> Option<Self> {
-        if raw.chars().any(|c| c.is_control() || c == ' ' || c == '\\') {
+        if raw.chars().any(|c| c.is_control() || c == '\\') {
             return None;
         }
-        let (scheme, rest) = raw.split_once("://")?;
-        let valid_scheme = scheme.starts_with(|c: char| c.is_ascii_alphabetic())
-            && scheme
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c));
-        if !valid_scheme {
-            return None;
-        }
-        let rest = rest.split_once('#').map_or(rest, |(before, _)| before);
-        let (rest, query) = rest.split_once('?').unwrap_or((rest, ""));
-        let (authority, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));
-        let (user, authority) = match authority.rsplit_once('@') {
-            Some((user, host)) => (Some(user), host),
-            None => (None, authority),
-        };
-        let user_ok = user.is_none_or(|user| {
-            user.chars()
-                .all(|c| c.is_ascii_alphanumeric() || "-._:~!$&'()*+,;=%@".contains(c))
-        });
-        let host_ok = authority.chars().all(|c| {
+        let url = parse_url(raw)?;
+        let host_ok = url.authority.chars().all(|c| {
             !c.is_ascii() || c.is_ascii_alphanumeric() || "-._~!$&'()*+,;=:[]".contains(c)
         });
-        let port_ok =
-            port_of(authority).is_none_or(|port| port.bytes().all(|b| b.is_ascii_digit()));
-        if !user_ok || !host_ok || !port_ok || unescape(path).is_none() {
+        if url.scheme.is_empty() || !host_ok || unescape(url.raw_path).is_none() {
             return None;
         }
         Some(Self {
-            https: scheme.eq_ignore_ascii_case("https"),
-            scheme,
-            user,
-            authority,
-            path,
-            query,
+            https: url.scheme.eq_ignore_ascii_case("https"),
+            scheme: url.scheme,
+            user: url.userinfo,
+            authority: url.authority,
+            path: url.raw_path,
+            query: url.query,
         })
     }
 

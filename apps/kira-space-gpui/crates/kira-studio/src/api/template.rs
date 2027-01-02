@@ -7,9 +7,9 @@ use base64::Engine as _;
 use base64::alphabet;
 use base64::engine::DecodePaddingMode;
 use base64::engine::general_purpose::{GeneralPurpose, GeneralPurposeConfig, STANDARD};
+use kira_core::percent::decode_strict;
 /// Encodes as `encodeURIComponent` does.
-pub use kira_core::percent::encode_component;
-use kira_core::percent::{decode_strict, encode};
+pub use kira_core::percent::{encode_component, query_escape};
 
 use super::reference::{ReferenceKind, Transform, classify, spans};
 
@@ -29,11 +29,6 @@ pub struct Reference {
 
 /// Generates a dynamic value; `None` for a name the catalog lacks.
 pub type Generate<'a> = &'a mut dyn FnMut(&str) -> Option<String>;
-
-/// Go's `url.QueryEscape`: a space is `+`.
-pub fn query_escape(text: &str) -> String {
-    encode(text, "-_.~ ").replace(' ', "+")
-}
 
 fn apply(transform: Transform, text: &str) -> Option<String> {
     Some(match transform {

@@ -9,6 +9,7 @@ futures-util.workspace = true
 jiff.workspace = true
 kira-base.workspace = true
 kira-files.workspace = true
+kira-git-porcelain.workspace = true
 kira-messages.workspace = true
 kira-process.workspace = true
 kira-service.workspace = true

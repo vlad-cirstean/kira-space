@@ -61,10 +61,16 @@ pub struct Url<'a> {
     pub scheme: &'a str,
     /// What stands before the last `@`, still escaped; `Some` even when empty.
     pub userinfo: Option<&'a str>,
+    /// What follows the userinfo, as written: the host and its port.
+    pub authority: &'a str,
     /// Without its port, decoded.
     pub host: String,
+    /// As written, with its leading `/` when present.
+    pub raw_path: &'a str,
     /// Decoded.
     pub path: String,
+    /// As written, without its `?`; Go checks nothing in it.
+    pub query: &'a str,
 }
 
 /// `None` for text Go's parser refuses and for a URL without `//`.
@@ -74,7 +80,7 @@ pub fn parse_url(raw: &str) -> Option<Url<'_>> {
         return None;
     }
     let (scheme, rest) = split_scheme(rest)?;
-    let rest = rest.split_once('?').map_or(rest, |(rest, _)| rest);
+    let (rest, query) = rest.split_once('?').unwrap_or((rest, ""));
     // Without `//` there is no host, and `///` after no scheme is a path.
     if scheme.is_empty() && rest.starts_with("///") {
         return None;
@@ -96,8 +102,11 @@ pub fn parse_url(raw: &str) -> Option<Url<'_>> {
     Some(Url {
         scheme,
         userinfo,
+        authority: host,
         host: host_name(host)?,
+        raw_path: path,
         path: decoded(path),
+        query,
     })
 }
 

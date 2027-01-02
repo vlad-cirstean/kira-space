@@ -1242,9 +1242,10 @@ export const FAMILIES: readonly Family[] = [
     // A second encoder. curl's lower-case hex is its own rule.
     id: 'gpui-percent-encode',
     rs: {
-      // A loop over bytes: escaping chosen characters only is another job.
-      body: /\.bytes\(\)[\s\S]*"%\{\w*:02X\}/,
-      notIn: /(?:^|\/)crates\/kira-core\/src\/percent\.rs$/,
+      // A loop over bytes: escaping chosen characters only is another job. Then Go's query
+      // escape by hand.
+      body: /\.bytes\(\)[\s\S]*"%\{\w*:02X\}|\.replace\((?:' '|"%20"), "\+"\)/,
+      notIn: /(?:^|\/)crates\/kira-base\/src\/percent\.rs$/,
     },
   },
   {

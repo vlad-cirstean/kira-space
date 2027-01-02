@@ -1,5 +1,6 @@
 //! Pull requests over REST.
 
+use kira_base::percent::query_escape;
 use kira_service::Ctx;
 use serde::Deserialize;
 
@@ -138,8 +139,8 @@ impl Client {
         let path = format!(
             "repos/{}/pulls?head={}:{}&state=all&sort=updated&direction=desc&per_page=5",
             repo_path(repo),
-            links::query_escape(&repo.owner),
-            links::query_escape(branch)
+            query_escape(&repo.owner),
+            query_escape(branch)
         );
         self.pulls(ctx, &repo.host, &path).await.map(all)
     }
