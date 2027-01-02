@@ -214,13 +214,13 @@ if [ "$BUNDLE_ONLY" = 1 ]; then
   finish
 fi
 
-# Source-only recursive grep: text files only (-I skips Go binaries in bin/, which embed
-# checker.go's indexURL), no build or vendor dirs.
+# Source-only recursive grep: text files only (-I skips binaries, which embed the updater's
+# addresses), no build or vendor dirs.
 source_grep() {
   _re="$1"
   shift
   grep -rnIE --exclude-dir=node_modules --exclude-dir=bin \
-    --exclude-dir=dist --exclude-dir=dist-mobile -- "$_re" "$@" 2>/dev/null || true
+    --exclude-dir=dist --exclude-dir=dist-mobile --exclude-dir=target -- "$_re" "$@" 2>/dev/null || true
 }
 
 DOWNLOAD_RE='browser_download_url|releases/(latest/)?download'
@@ -232,15 +232,23 @@ s10_hits() {
     grep -v '^apps/kira-space-gpui/crates/kira-svc-hosts/src/images/kira-dev\.Dockerfile:' || true
 }
 
-# s10_verdict <hits>: prints why <hits> break S10, nothing when they hold exactly checker.go's
-# indexURL.
+# The updater's names, for the app and the release tools.
+CONSTS="apps/kira-space-gpui/crates/kira-release/src/consts.rs"
+
+# consts_string <name>: the value of one string constant, on its own line or the next.
+consts_string() {
+  sed -n "/^pub const $1: /{/\";/!N;s/.*\"\([^\"]*\)\";.*/\1/p;}" "$CONSTS" 2>/dev/null | head -1
+}
+
+# s10_verdict <hits>: prints why <hits> break S10, nothing when they hold exactly the updater's
+# index address.
 s10_verdict() {
   case "$1" in
-    internal/appupdate/checker.go:*indexURL*) ;;
-    *) echo "references a release download outside scripts/install.sh and checker.go's indexURL: $1"; return ;;
+    "$CONSTS":*/releases/latest/download/*) ;;
+    *) echo "references a release download outside scripts/install.sh and INDEX_URL: $1"; return ;;
   esac
   if [ "$(printf '%s\n' "$1" | grep -c . || true)" -ne 1 ]; then
-    echo "expected exactly one release download reference (checker.go's indexURL); got: $1"
+    echo "expected exactly one release download reference (INDEX_URL); got: $1"
   fi
 }
 
@@ -274,9 +282,9 @@ fi
 S18_DIR="$(mktemp -d)"
 S18_RESULT="$(
   cd "$S18_DIR" || exit 1
-  mkdir -p internal/appupdate "apps/kira-space/bin/Kira Space.app/Contents/MacOS" \
+  mkdir -p "${CONSTS%/*}" "apps/kira-space/bin/Kira Space.app/Contents/MacOS" \
     apps/kira-space/dist-mobile packages/p/node_modules/x
-  echo '	indexURL = RepoURL + "/releases/latest/download/" + releaseIndexAsset' >internal/appupdate/checker.go
+  echo '    "https://github.com/o/r/releases/latest/download/x";' >"$CONSTS"
   for f in "apps/kira-space/bin/Kira Space" "apps/kira-space/bin/Kira Space.app/Contents/MacOS/Kira Space"; do
     printf '\317\372\355\376\0\0\0https://github.com/o/r/releases/latest/download/x\0' >"$f"
   done
@@ -316,7 +324,7 @@ else
   note "skipped the test package check — go not on PATH"
 fi
 
-# scripts/install.sh and internal/appupdate/install.go hand off over a fd-3 line and a
+# scripts/install.sh and the updater hand off over a fd-3 line and a
 # contract-marker comment neither side can drift from silently.
 if [ ! -f scripts/install.sh ]; then
   fail "installer script missing" "scripts/install.sh not found"
@@ -328,37 +336,36 @@ SCRIPT_CONTRACT_LINE="$(sed -n '2p' scripts/install.sh 2>/dev/null || true)"
 if [ "$SCRIPT_CONTRACT_LINE" != "# kira-install-contract: 2" ]; then
   fail "installer contract marker changed" "scripts/install.sh:2 is '$SCRIPT_CONTRACT_LINE', want '# kira-install-contract: 2'"
 fi
-GO_CONTRACT_COUNT="$(grep -c 'installContract *= *"# kira-install-contract: 2"' internal/appupdate/install.go 2>/dev/null || true)"
-if [ "${GO_CONTRACT_COUNT:-0}" -ne 1 ]; then
-  fail "installer contract marker out of sync" "internal/appupdate/install.go's installContract does not match scripts/install.sh's own contract line"
+if [ "$(consts_string INSTALL_CONTRACT)" != "# kira-install-contract: 2" ]; then
+  fail "installer contract marker out of sync" "$CONSTS's INSTALL_CONTRACT does not match scripts/install.sh's own contract line"
 fi
 
 SCRIPT_ASSET="$(sed -n 's/^  ASSET="\([^"]*\)".*/\1/p' scripts/install.sh 2>/dev/null | head -1)"
-GO_ASSET="$(sed -n 's/^const macAsset = "\([^"]*\)".*/\1/p' internal/appupdate/version.go 2>/dev/null | head -1)"
-if [ -z "$SCRIPT_ASSET" ] || [ "$SCRIPT_ASSET" != "$GO_ASSET" ]; then
-  fail "installer asset name out of sync" "scripts/install.sh ASSET ('$SCRIPT_ASSET') != internal/appupdate/version.go macAsset ('$GO_ASSET')"
+APP_ASSET="$(consts_string MAC_ASSET)"
+if [ -z "$SCRIPT_ASSET" ] || [ "$SCRIPT_ASSET" != "$APP_ASSET" ]; then
+  fail "installer asset name out of sync" "scripts/install.sh ASSET ('$SCRIPT_ASSET') != $CONSTS MAC_ASSET ('$APP_ASSET')"
 fi
 
 SCRIPT_INDEX_ASSET="$(sed -n 's/^  INDEX_ASSET="\([^"]*\)".*/\1/p' scripts/install.sh 2>/dev/null | head -1)"
-GO_INDEX_ASSET="$(sed -n 's/^const releaseIndexAsset = "\([^"]*\)".*/\1/p' internal/appupdate/version.go 2>/dev/null | head -1)"
-if [ -z "$SCRIPT_INDEX_ASSET" ] || [ "$SCRIPT_INDEX_ASSET" != "$GO_INDEX_ASSET" ]; then
-  fail "release index name out of sync" "scripts/install.sh INDEX_ASSET ('$SCRIPT_INDEX_ASSET') != internal/appupdate/version.go releaseIndexAsset ('$GO_INDEX_ASSET')"
+APP_INDEX_ASSET="$(consts_string INDEX_ASSET)"
+if [ -z "$SCRIPT_INDEX_ASSET" ] || [ "$SCRIPT_INDEX_ASSET" != "$APP_INDEX_ASSET" ]; then
+  fail "release index name out of sync" "scripts/install.sh INDEX_ASSET ('$SCRIPT_INDEX_ASSET') != $CONSTS INDEX_ASSET ('$APP_INDEX_ASSET')"
 fi
-if ! grep -qF "$GO_INDEX_ASSET" .github/workflows/release.yml 2>/dev/null; then
-  fail "release index name out of sync" ".github/workflows/release.yml does not name '$GO_INDEX_ASSET'"
+if ! grep -qF "$APP_INDEX_ASSET" .github/workflows/release.yml 2>/dev/null; then
+  fail "release index name out of sync" ".github/workflows/release.yml does not name '$APP_INDEX_ASSET'"
 fi
 
 INSTALL_URL_HITS="$(grep -rn 'raw.githubusercontent.com' apps/ packages/ internal/ \
-  --include=*.go --include=*.ts --include=*.vue 2>/dev/null || true)"
+  --include=*.go --include=*.ts --include=*.vue --include=*.rs --exclude-dir=target 2>/dev/null || true)"
 INSTALL_URL_COUNT="$(printf '%s\n' "$INSTALL_URL_HITS" | grep -c . || true)"
 case "$INSTALL_URL_HITS" in
-  *"internal/appupdate/install.go"*"/vlad-cirstean/kira-space/main/scripts/install.sh"*) ;;
+  "$CONSTS":*"/vlad-cirstean/kira-space/main/scripts/install.sh"*) ;;
   *)
-    fail "installer URL not pinned as expected" "expected exactly one raw.githubusercontent.com reference, in internal/appupdate/install.go's InstallScriptURL, pointing at /vlad-cirstean/kira-space/main/scripts/install.sh; got: $INSTALL_URL_HITS"
+    fail "installer URL not pinned as expected" "expected exactly one raw.githubusercontent.com reference, $CONSTS's INSTALL_SCRIPT_URL, pointing at /vlad-cirstean/kira-space/main/scripts/install.sh; got: $INSTALL_URL_HITS"
     ;;
 esac
 if [ "${INSTALL_URL_COUNT:-0}" -ne 1 ]; then
-  fail "installer URL referenced more than once" "raw.githubusercontent.com should appear exactly once across apps/, packages/, internal/ (InstallScriptURL only); got $INSTALL_URL_COUNT hits: $INSTALL_URL_HITS"
+  fail "installer URL referenced more than once" "raw.githubusercontent.com should appear exactly once across apps/, packages/, internal/ (INSTALL_SCRIPT_URL only); got $INSTALL_URL_COUNT hits: $INSTALL_URL_HITS"
 fi
 
 if ! bun scripts/check-install-resolve.ts; then

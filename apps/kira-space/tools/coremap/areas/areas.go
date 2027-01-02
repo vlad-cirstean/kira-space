@@ -34,7 +34,7 @@ var table = map[string]string{
 	Storage:    "@storage @datastore internal/kiraschema internal/sqlitex internal/sqlb internal/appstorage",
 	"files":    "internal/fileservice internal/fswatch internal/configfs internal/filelock internal/embedded",
 	"process":  "internal/procgroup internal/toolexec internal/loginshell",
-	"os":       "internal/secrets internal/appupdate internal/releaseline internal/logging",
+	"os":       "internal/secrets internal/logging",
 	"approve":  "internal/notify",
 	Wiring:     "@bridge @doorwire apps/kira-space/cmd/kira-data @buildinfo @config internal/sidecar internal/wireschema internal/boundmethods internal/appevent internal/kirapaths apps/kira-space/cmd/genwire",
 	Testing:    "@flowharness @flows @ipcfixture @testseam internal/flowtest internal/testx internal/conventiontest internal/layeringtest apps/kira-space/cmd/wirerecord apps/kira-space/tools @adapters/testsupport @apifiles/apifilestest scripts internal/llmprompts/cmd internal/sidecar/client internal/wirereport",
@@ -177,10 +177,7 @@ var Composition = map[string][]string{
 
 // WaitsP1027 are the packages of moved code still read by release tooling, each with why. The
 // ledger report of the phase it names fails while any is left.
-var WaitsP1027 = map[string]string{
-	"internal/appupdate":   "verify-packaging.sh reads its sources as text",
-	"internal/releaseline": "the release tools and appupdate use its version rules",
-}
+var WaitsP1027 = map[string]string{}
 
 // Helpers are the packages outside the block that it may import, each with why. A helper imports
 // only helpers. The block's own files of storage/model and storage/repos move with it.

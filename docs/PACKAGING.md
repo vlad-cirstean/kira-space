@@ -269,7 +269,7 @@ After a release, add its home to the upgrade tests (`docs/DEV_ENVIRONMENT.md` "O
 3. `publish` (ubuntu) runs only when `build` passed. It first refuses a tag that moved since
    `tag` resolved it, re-checks the artifact hashes, refuses
    a tag that already has a published release, creates a draft with the disk image, builds the
-   release index from the releases listing (`go run ./scripts/releaseindex`, digests are GitHub's own;
+   release index from the releases listing (`kira-release index`, built from the workspace before; digests are GitHub's own;
    a line must equal the local size and sha256) and uploads it as `kira-space-releases.txt`
    (prereleases get none), verifies both assets (`state`, `size`, `sha256` digest), then publishes with one API call. A failed job leaves
    no release and no draft; a failure after the draft exists deletes it.
@@ -309,21 +309,20 @@ re-asserting the absence of the silent kind:
 - The shipped entry points (`cmd/kira-data/main.go`, `kira-app/src/main.rs`) read no environment switch.
 - The bundled data program carries only the allowed build tags.
 - **S10** — no reference under `apps/`, `packages/` or `internal/` to `browser_download_url` or
-  `releases/download` or `releases/latest/download` — rescoped by P119 to include `internal/`
-  (`appupdate` now lives there). The one allowed hit is `internal/appupdate/checker.go`'s `indexURL`
-  (index metadata, never a binary). `scripts/` is deliberately excluded: `scripts/install.sh` is
+  `releases/download` or `releases/latest/download`. The one allowed hit is `INDEX_URL` in
+  `kira-release/src/consts.rs` (index metadata, never a binary). `scripts/` is deliberately excluded: `scripts/install.sh` is
   the one sanctioned downloader, see below. The scan reads source only (P724): `grep -I` skips
   binaries and `bin`, `dist`, `dist-mobile`, `node_modules` are excluded. The dev image's
   `kira-svc-hosts/src/images/kira-dev.Dockerfile` is exempt: `docker build` runs it, with pinned sha256s. After
-  `bun run package` the Go binaries in `bin/` embed that `indexURL`; counting them failed v0.3.22's
+  `bun run package` the binaries in `bin/` embed that address; counting them failed v0.3.22's
   release run, which no local or PR run could show (no binary there). S18 covers it.
-- **S11** (P119) — the curl installer and its Go counterpart agree on their one shared contract:
+- **S11** (P119) — the curl installer and the updater agree on their one shared contract:
   `scripts/install.sh` exists and passes `sh -n`; its line-2 contract marker
-  (`# kira-install-contract: 2`) matches `internal/appupdate/install.go`'s own constant;
+  (`# kira-install-contract: 2`) matches `INSTALL_CONTRACT` in `kira-release`'s `consts.rs`;
   `raw.githubusercontent.com` appears exactly once across `apps/`, `packages/`, `internal/`
-  (`InstallScriptURL`); `install.sh`'s `ASSET` equals `internal/appupdate`'s `macAsset` (P653); `install.sh`'s `INDEX_ASSET` equals `internal/appupdate`'s `releaseIndexAsset` and `release.yml` names it (P707); `shellcheck` runs against the script when it's on `PATH`.
-- **S18** (P724) — self-test of the S10 scan. Builds a tiny `mktemp -d` fixture: `checker.go` with the
-  `indexURL` line, fake binaries under `bin/` and a `.app`, plus `dist-mobile` and
+  (`INSTALL_SCRIPT_URL`); `install.sh`'s `ASSET` equals `MAC_ASSET`; `install.sh`'s `INDEX_ASSET` equals `INDEX_ASSET` there and `release.yml` names it; `shellcheck` runs against the script when it's on `PATH`.
+- **S18** (P724) — self-test of the S10 scan. Builds a tiny `mktemp -d` fixture: `consts.rs` with the
+  index address, fake binaries under `bin/` and a `.app`, plus `dist-mobile` and
   `node_modules` files, all carrying a release-download URL. The S10 scan and verdict
   must pass on it, then fail once a `.ts` source file under `apps/` adds a reference. Runs in every
   `verify:packaging`, including the `app (macOS)` PR job, so the scan is proven before a release.
@@ -340,16 +339,16 @@ by construction rather than deleted per build.
 **P66 (v1.6) added an update-*availability* check; P119 (v1.9) added the install itself, still only
 on an explicit click.** A tagged release build fetches `https://github.com/
 vlad-cirstean/kira-space/releases/latest/download/kira-space-releases.txt` (P707, the release index;
-repo-root `internal/appupdate`, no `gh` CLI dependency — public metadata needs no per-user
-credential, and a web redirect has no 60 requests an hour API limit) and, when `internal/releaseline`
+`kira-svc-update`, no `gh` CLI dependency — public metadata needs no per-user
+credential, and a web redirect has no 60 requests an hour API limit) and, when `kira-release`
 finds a step, shows a status-bar item (`kira-shell/src/status.rs`) that opens a modal
 dialog (`kira-core/src/view/update.rs`, opened by `kira-shell/src/prompts/update.rs`) with an **Update** button.
-Clicking it calls the backend (no program answers it until P1027, which ports the updater); `internal/appupdate.Installer` fetches `scripts/install.sh` fresh from `main` (never bundled), validates its
+Clicking it calls the backend, whose installer (`kira-svc-update`) fetches `scripts/install.sh` fresh from `main` (never bundled), validates its
 contract marker, and spawns it detached with `--wait-pid=<the app's process>`/`--notify-fd`/`--tag=<target>`; the script
 reports over that fd once the new bundle is staged and verified, the backend asks the app to quit, and the script
 swaps the bundle into `/Applications` and reopens it. **Cancel** stops an install only while it stages. **Nothing downloads or installs without that click** — S10/S11
 above are what keep the app-code half of that true; `scripts/install.sh` itself is the one
-sanctioned exception, run by the user's own action. A dev/test build (`buildinfo.Version` one of
+sanctioned exception, run by the user's own action. A dev/test build (version one of
 `0.0.0`/`0.0.0-dev`/`0.0.0-unknown`) makes no request and refuses `InstallUpdate` outright. And
 because `release.yml` publishes the release only after every gate and asset check passed (step 3
 above), a release is visible to this check from the moment it is published. It goes through a draft
@@ -363,7 +362,7 @@ previous minor's last patch, so the next minor's `.0` is never a required stop. 
 
 **The release index (P707).** Every non-prerelease publish uploads `kira-space-releases.txt`
 (`# kira-release-index 1`, then one `<tag> <asset> <size> sha256:<hex>` line per eligible release,
-built by `internal/releaseline.FormatIndex`). `install.sh` and the app read it from
+built by `kira_release::index::format_index`). `install.sh` and the app read it from
 `releases/latest/download/`, which is never a draft or prerelease, and download the image from
 `releases/download/<tag>/`; neither calls `api.github.com`, so shared-IP rate limits no longer break
 install or update. Readers reject any malformed line, duplicate, other header or file over 1 MiB.
@@ -380,8 +379,8 @@ last release (the updater's step target: published, platform asset uploaded), th
 to v0.4 (the target of updaters before v0.4.2), the 5 newest releases of the current minor, and the `/releases/latest` release. Git tags,
 drafts, prereleases and `/releases/latest` are never touched; a deleted release's tag stays. The only
 endpoint it deletes through is `releases/{id}`; the TSV is `release id, tag`; a 404 on delete counts as
-already deleted. Selection is Go (`scripts/releaseretention`, sharing `internal/releaseline` with the
-updater and the release index). Triggers: `workflow_run` after a successful `Release`, a daily schedule as fallback (the plan
+already deleted. Selection is `kira-release retention` (rules shared with the updater and the release
+index). Triggers: `workflow_run` after a successful `Release`, a daily schedule as fallback (the plan
 is idempotent), and `workflow_dispatch` with `dry_run` (default `true`). Unattended runs only delete when the repository variable
 `RELEASE_RETENTION` is `apply`; otherwise they dry-run. Each decision is logged to the job summary.
 

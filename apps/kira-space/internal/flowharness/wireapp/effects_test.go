@@ -40,7 +40,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/ids"
-	"github.com/kirathecat/kira-studio/internal/releaseline"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -482,12 +481,7 @@ func runSmartToTimeout(t *testing.T, app *wireapp.App, scriptID string) {
 // releaseServer serves a release index with one newer release.
 func releaseServer(t *testing.T) string {
 	t.Helper()
-	index, err := releaseline.FormatIndex([]releaseline.Release{{Tag: "v0.0.2", Assets: []releaseline.Asset{{
-		ID: 1, Name: releaseAsset, State: "uploaded", Size: 10, Digest: "sha256:" + strings.Repeat("0", 64),
-	}}}}, releaseAsset, "")
-	if err != nil {
-		t.Fatal(err)
-	}
+	index := wireapp.ReleaseIndex(releaseAsset, "v0.0.2")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, index) }))
 	t.Cleanup(srv.Close)
 	return srv.URL

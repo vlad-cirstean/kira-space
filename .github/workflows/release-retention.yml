@@ -28,17 +28,16 @@ jobs:
       github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: release retention
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          cache: false
+      # rustup installs the pinned toolchain.
+      - name: Build the release tool
+        run: sh scripts/cargo.sh build --locked -p kira-release
       # GH_TOKEN (contents: write) is set only on steps calling gh api; the planner build and run
       # see none.
       - name: Fetch releases
@@ -66,7 +65,7 @@ jobs:
           LATEST: ${{ steps.fetch.outputs.latest }}
         run: |
           set -eu
-          go run ./scripts/releaseretention -releases releases.json -latest "$LATEST" -deletes deletes.tsv | tee plan.log
+          "$(sh scripts/cargo.sh target-dir)/debug/kira-release" retention -releases releases.json -latest "$LATEST" -deletes deletes.tsv | tee plan.log
           { echo '### Release retention'; echo; echo '```'; cat plan.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       # Unattended runs apply only once repository variable RELEASE_RETENTION is 'apply', set after
       # a reviewed dry run.

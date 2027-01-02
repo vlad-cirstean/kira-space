@@ -15,31 +15,15 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/internal/releaseline"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-const (
-	updateAsset  = "test.dmg"
-	updateDigest = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
-)
+const updateAsset = "test.dmg"
 
-func updateRelease(tag string, edit func(*releaseline.Release)) releaseline.Release {
-	r := releaseline.Release{Tag: tag, Assets: []releaseline.Asset{{ID: 1, Name: updateAsset, State: "uploaded", Size: 10, Digest: updateDigest}}}
-	if edit != nil {
-		edit(&r)
-	}
-	return r
-}
-
-// indexServer serves rels as the release index (draft, prerelease and asset-less rows drop out), or
-// what failWith writes.
-func indexServer(t *testing.T, rels []releaseline.Release, failWith func(http.ResponseWriter)) *httptest.Server {
+// indexServer serves tags as the release index, or what failWith writes.
+func indexServer(t *testing.T, failWith func(http.ResponseWriter), tags ...string) *httptest.Server {
 	t.Helper()
-	body, err := releaseline.FormatIndex(rels, updateAsset, "")
-	if err != nil {
-		t.Fatal(err)
-	}
+	body := wireapp.ReleaseIndex(updateAsset, tags...)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if failWith != nil {
 			failWith(w)
@@ -58,18 +42,7 @@ func updateChecker(srv *httptest.Server, running string) wireapp.Opt {
 }
 
 func TestUpdateStepsOneMinorAtATime(t *testing.T) {
-	srv := indexServer(t, []releaseline.Release{
-		updateRelease("v0.6.0-rc.1", func(r *releaseline.Release) { r.Prerelease = true }),
-		updateRelease("v0.5.1", nil),
-		updateRelease("v0.5.0", func(r *releaseline.Release) { r.Draft = true }),
-		updateRelease("v0.4.4", func(r *releaseline.Release) { r.Assets = nil }),
-		updateRelease("v0.4.3", nil),
-		updateRelease("v0.4.2", nil),
-		updateRelease("v0.4.1", nil),
-		updateRelease("v0.4.0", nil),
-		updateRelease("v0.3.14", nil),
-		updateRelease("v0.3.9", nil),
-	}, nil)
+	srv := indexServer(t, nil, "v0.5.1", "v0.4.3", "v0.4.2", "v0.4.1", "v0.4.0", "v0.3.14", "v0.3.9")
 
 	// Each running version is a fresh process: a new checker, as after a relaunch.
 	for _, tc := range []struct{ running, target string }{
@@ -91,10 +64,10 @@ func TestUpdateStepsOneMinorAtATime(t *testing.T) {
 }
 
 func TestUpdateCheckFailsClosed(t *testing.T) {
-	rels := []releaseline.Release{updateRelease("v0.4.0", nil), updateRelease("v0.3.14", nil), updateRelease("v0.3.9", nil)}
+	tags := []string{"v0.4.0", "v0.3.14", "v0.3.9"}
 	var ie *ipcerr.Error
 
-	srv := indexServer(t, rels, func(w http.ResponseWriter) { w.WriteHeader(http.StatusInternalServerError) })
+	srv := indexServer(t, func(w http.ResponseWriter) { w.WriteHeader(http.StatusInternalServerError) }, tags...)
 	app := wireapp.New(t, updateChecker(srv, "0.3.9"))
 	if _, err := app.W.Update.Check(ctx); !errors.As(err, &ie) || ie.Code != "E_UNAVAILABLE" {
 		t.Fatalf("Check with a failing index = %v, want E_UNAVAILABLE", err)
@@ -103,16 +76,16 @@ func TestUpdateCheckFailsClosed(t *testing.T) {
 		t.Fatalf("Status after a failed check offers %+v, want no update", st)
 	}
 
-	srv = indexServer(t, rels, func(w http.ResponseWriter) { _, _ = w.Write([]byte("<html>not an index</html>")) })
+	srv = indexServer(t, func(w http.ResponseWriter) { _, _ = w.Write([]byte("<html>not an index</html>")) }, tags...)
 	app = wireapp.New(t, updateChecker(srv, "0.3.9"))
 	if _, err := app.W.Update.Check(ctx); !errors.As(err, &ie) || ie.Code != "E_UNAVAILABLE" {
 		t.Fatalf("Check with a malformed index = %v, want E_UNAVAILABLE", err)
 	}
 
-	srv = indexServer(t, rels, func(w http.ResponseWriter) {
+	srv = indexServer(t, func(w http.ResponseWriter) {
 		w.Header().Set("X-RateLimit-Remaining", "0")
 		w.WriteHeader(http.StatusForbidden)
-	})
+	}, tags...)
 	app = wireapp.New(t, updateChecker(srv, "0.3.9"))
 	if _, err := app.W.Update.Check(ctx); !errors.As(err, &ie) || ie.Message != "Couldn’t check for updates (rate limited)." {
 		t.Fatalf("Check when rate limited = %v, want the rate limited message", err)
@@ -155,7 +128,7 @@ func TestInstallerOutlivesApp(t *testing.T) {
 		_, _ = io.WriteString(w, script)
 	}))
 	t.Cleanup(scripts.Close)
-	index := indexServer(t, []releaseline.Release{updateRelease("v0.4.0", nil)}, nil)
+	index := indexServer(t, nil, "v0.4.0")
 
 	app := wireapp.New(t, wireapp.WithOptions(func(d *testopts.Document) {
 		d.Update = testopts.Update{Running: "0.3.9", Server: index.URL, Asset: updateAsset, Script: scripts.URL}

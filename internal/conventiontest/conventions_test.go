@@ -24,7 +24,6 @@ var fileCallDirs = map[string]string{
 	"internal/fswatch":                              "watch backend under the service",
 	"internal/logging":                              "log files and sweep, below the service in the import graph",
 	"internal/filelock":                             "lock files are kernel handles, not content",
-	"internal/appupdate":                            "installs a downloaded bundle over the running app",
 	"apps/kira-space/tools":                         "build-time generators",
 	"internal/llmprompts/cmd":                       "build-time prompt tools",
 	"apps/kira-space/internal/flowharness":          "test fixtures; a torn write only fails the test run",

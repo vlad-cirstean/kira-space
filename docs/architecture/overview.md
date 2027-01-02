@@ -85,7 +85,7 @@ Stack, toolchain and dependency choices, cross-cutting invariants, id scheme.
 - Bulk data is produced and encoded exactly once (P58 D3): the Go adapter builds a result page, it is held in the Go-side L2 cache as native structures, and it is serialized once when the app asks for it.
 - Go parses every data-plane request envelope, since it answers them.
 - Window → New Window opens a further main window.
-- Update check and install are Go-side: `internal/appupdate` fetches GitHub release metadata itself, and `InstallUpdate` stages the update through its own detached installer. The app calls only argument-free methods (Status, Check, InstallUpdate, CancelInstall) and sends or receives no URL. Check bypasses the cache and surfaces a failed check; a poll keeps failure silent.
+- Update check and install are backend-side: `kira-svc-update` reads the release index itself, and `InstallUpdate` stages the update through its own detached installer. The app calls only argument-free methods (Status, Check, InstallUpdate, CancelInstall) and sends or receives no URL. Check bypasses the cache and surfaces a failed check; a poll keeps failure silent.
 
 ## Ids
 

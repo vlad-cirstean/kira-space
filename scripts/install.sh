@@ -24,7 +24,7 @@ die() {
 #   v0.3.3 kira-space-macos-arm64.dmg 43912345 sha256:<64 lowercase hex>
 # Order is never trusted. The awk avoids {n} intervals and gawk-isms: macOS ships BWK awk.
 
-# index_check FILE: exit 0 only for a well-formed index (releaseline.ParseIndex's rules).
+# index_check FILE: exit 0 only for a well-formed index (the rules of kira-release's parse_index).
 index_check() {
   awk '
     BEGIN { FS = "[ ]" }

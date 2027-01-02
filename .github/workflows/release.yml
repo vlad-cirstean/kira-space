@@ -141,7 +141,7 @@ jobs:
     name: publish
     needs: [tag, build]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       actions: read
       contents: write
@@ -154,10 +154,11 @@ jobs:
         with:
           ref: ${{ needs.tag.outputs.sha }}
           persist-credentials: false
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          cache: false
+      # rustup installs the pinned toolchain. Dependency build scripts run here, so no token.
+      - name: Build the release tool
+        env:
+          GH_TOKEN: ""
+        run: sh scripts/cargo.sh build --locked -p kira-release
       # A rerun of failed jobs reuses `tag`'s outputs; a moved tag would get the old build.
       - name: Refuse a tag that moved after this run resolved it
         env:
@@ -276,7 +277,7 @@ jobs:
           set -eu
           case "$TAG" in *-*) echo "prerelease $TAG: no release index"; exit 0 ;; esac
           gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" > releases.json
-          go run ./scripts/releaseindex -asset kira-space-macos-arm64.dmg -publish "$TAG" \
+          "$(sh scripts/cargo.sh target-dir)/debug/kira-release" index -asset kira-space-macos-arm64.dmg -publish "$TAG" \
             < releases.json > kira-space-releases.txt
           want="$TAG kira-space-macos-arm64.dmg $(wc -c < kira-space-macos-arm64.dmg | tr -d ' ') sha256:$(sha256sum kira-space-macos-arm64.dmg | awk '{print $1}')"
           grep -qxF "$want" kira-space-releases.txt \

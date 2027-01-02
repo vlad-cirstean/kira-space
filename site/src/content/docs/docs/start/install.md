@@ -6,7 +6,7 @@ sources:
   - apps/kira-space/README.md
   - scripts/install.sh
   - docs/PACKAGING.md
-  - internal/appupdate/checker.go
+  - apps/kira-space-gpui/crates/kira-svc-update/src/checker.rs
   - internal/secrets/keyring_darwin.go
 sidebar:
   order: 1
