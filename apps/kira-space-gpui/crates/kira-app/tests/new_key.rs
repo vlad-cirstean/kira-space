@@ -74,4 +74,21 @@ mod cases {
         assert_eq!(*answers.borrow(), [false]);
         assert!(!cx.windows().contains(&window));
     }
+
+    /// The Dock, a logout and a shutdown end the app without `window::quit`.
+    #[gpui::test]
+    fn a_system_quit_answers_before_the_end(cx: &mut TestAppContext) {
+        started(cx);
+        let answers = Answers::default();
+        let heard = Answers::default();
+        let (said, seen) = (answers.clone(), heard.clone());
+        cx.update(|cx| {
+            kira_app::new_key::end_on_quit(cx, move |_| {
+                seen.borrow_mut().extend(said.borrow().iter().copied());
+            });
+        });
+        ask(&answers, cx);
+        cx.quit();
+        assert_eq!(*heard.borrow(), [false]);
+    }
 }

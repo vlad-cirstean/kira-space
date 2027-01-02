@@ -70,6 +70,17 @@ pub(crate) fn dismiss(cx: &mut App) {
     }
 }
 
+/// Runs `end` at quit, once an open question is answered. A system quit passes no window, and
+/// `end` waits for the task that waits for this answer.
+pub fn end_on_quit(cx: &mut App, mut end: impl FnMut(&mut App) + 'static) {
+    cx.on_app_quit(move |cx| {
+        dismiss(cx);
+        end(cx);
+        async {}
+    })
+    .detach();
+}
+
 struct Question;
 
 impl Render for Question {

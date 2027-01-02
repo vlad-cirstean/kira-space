@@ -156,15 +156,13 @@ impl Desktop {
         // window has finished by the time `app.exit` arrives.
         // On macOS nothing after `run` happens, so the backend ends here.
         let mut opening = Some(opening);
-        cx.on_app_quit(move |cx| {
+        crate::new_key::end_on_quit(cx, move |cx| {
             Persisted::flush(cx);
             if let Some(opening) = opening.take() {
                 opening.end();
             }
             exit_inside_loop(lifecycle.code.load(Ordering::SeqCst));
-            async {}
-        })
-        .detach();
+        });
     }
 }
 
