@@ -4615,6 +4615,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-file-search"
+version = "0.0.0"
+dependencies = [
+ "kira-base",
+ "kira-files",
+ "memchr",
+ "nix",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio-util",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "kira-files"
 version = "0.0.0"
 dependencies = [

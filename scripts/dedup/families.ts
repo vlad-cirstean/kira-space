@@ -1347,7 +1347,8 @@ export const FAMILIES: readonly Family[] = [
     id: 'gpui-search-pattern',
     rs: {
       body: /\bRegexBuilder::new\(/,
-      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/search_pattern\.rs$|kira-git-state\/)/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/search_pattern\.rs$|kira-file-search\/src\/pattern\.rs$|kira-git-state\/)/,
     },
     lib: { rs: /\bsearch_pattern\(/ },
   },

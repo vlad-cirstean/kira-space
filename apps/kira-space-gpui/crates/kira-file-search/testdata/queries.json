@@ -1,0 +1,476 @@
+[
+  {
+    "query": "needle",
+    "regex": false,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "needle",
+    "regex": false,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "Needle",
+    "regex": false,
+    "caseSensitive": true,
+    "wholeWord": true
+  },
+  {
+    "query": "needle",
+    "regex": false,
+    "caseSensitive": false,
+    "wholeWord": true
+  },
+  {
+    "query": "k",
+    "regex": false,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "ss",
+    "regex": false,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "kelvin",
+    "regex": false,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "Αθήνα",
+    "regex": false,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "café",
+    "regex": false,
+    "caseSensitive": false,
+    "wholeWord": true
+  },
+  {
+    "query": "foo",
+    "regex": false,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "a.b",
+    "regex": false,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "[x]",
+    "regex": false,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "&&",
+    "regex": false,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "TARGET",
+    "regex": false,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "x",
+    "regex": false,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "\\bfoo",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "bar|\\bfoo",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "\\Bfoo",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "^import",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "^abc$",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "x*",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "\\B",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "\\b",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "\\w+",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "\\W+",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "\\d+",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "\\D+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "\\s",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "\\S+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "[\\w.-]+",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "[^\\w\\s]+",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "[\\W\\d]+",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "[\\S]{4}",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "[^\\D]+",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "[[:alpha:]]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "[[]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "[x[]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "[a&&b]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "[--]{2}",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "[~~a]+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "[]x]+",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "[^]a-z]+",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "\\Q(yes|no)\\E",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "\\Q^$ \\ *",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "a\\Q.\\Eb",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "{ x }",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "a{2}",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "b{,3}",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "c{ d}",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "{e}",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "x{",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "a{2,}",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "\\<tag\\>",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "[\\<\\>]+",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "1\\+1",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "\\x41|\\x{3b1}",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "\\101",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "\\pL+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "\\p{Greek}+",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "(?i)NEEDLE",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "kelvin",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "long \\x73",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "needle",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": true
+  },
+  {
+    "query": "é|ï",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": true
+  },
+  {
+    "query": ".",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": ".{3}x",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "\\x{fffd}+",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "TARGET.*",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "c+",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "(?P<n>foo) (?<m>bar)",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "a+?",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "end\\z",
+    "regex": true,
+    "caseSensitive": true,
+    "wholeWord": false
+  },
+  {
+    "query": "\\Afoo",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "foo(",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "a)",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "\\1",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "[z-a]",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  },
+  {
+    "query": "*a",
+    "regex": true,
+    "caseSensitive": false,
+    "wholeWord": false
+  }
+]

@@ -1,0 +1,26 @@
+a Needle here, NEEDLE and needle
+nee dle x
+KELVIN K sign
+Kelvin
+long s ſ and ss SS
+é café needle
+déjà vu mass
+foo bar foo
+barfoo foo
+importimport
+abc
+xabcx
+a1 b22 c333 _d
+tab	herevtff
+nbsp and space
+٣٤ arabic digits 12
+naïve words über alles
+[x] a && b -- c ~~ d [[y]]
+fn() { x } a{2} b{,3} c{ d} {e}
+<tag> a_b-c.d
+1+1=2? (yes|no) ^$ \ *
+aaaa aaaaaa
+😀x€x
+Αθήνα αθήνα ΑΘΉΝΑ
+a.b.c aXbXc
+

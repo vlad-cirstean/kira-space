@@ -5,22 +5,22 @@ apps/kira-space/internal/codeworkspace.TestSession_BeginSearch_AfterClose_Return
 apps/kira-space/internal/codeworkspace.TestSession_BeginSearch_BeforeClose_StillCancellable: P1032 port
 apps/kira-space/internal/codeworkspace.TestSession_CatfileSession_AfterClose_ReturnsErrSessionClosed: P1032 port
 apps/kira-space/internal/codeworkspace.TestSession_CatfileSession_BeforeClose_StillConstructs: P1032 port
-apps/kira-space/internal/filesearch.TestBuildPreview_CutsOnRuneBoundaries: P1032 port
-apps/kira-space/internal/filesearch.TestLineIndexByteOffsetAndPosition: P1032 port
-apps/kira-space/internal/filesearch.TestLineIndexRoundTrip: P1032 port
-apps/kira-space/internal/filesearch.TestRegexMatcherPrefilterEqualsRE2: P1032 port
-apps/kira-space/internal/filesearch.TestScanFile_CRLFStripsCarriageReturn: P1032 port
-apps/kira-space/internal/filesearch.TestScanFile_ColumnAgreesWithLineIndex: P1032 port
-apps/kira-space/internal/filesearch.TestScanFile_FIFO_SkippedWithoutHanging: P1032 port
-apps/kira-space/internal/filesearch.TestScanFile_LineOverMaxLengthSkipsWholeFile: P1032 port
-apps/kira-space/internal/filesearch.TestScanFile_LiteralMatchesOnOneLine: P1032 port
-apps/kira-space/internal/filesearch.TestScanFile_NULInFirst8KiBIsBinary: P1032 port
-apps/kira-space/internal/filesearch.TestScanFile_NULOnlyOnMatchLineDropsWholeFile: P1032 port
-apps/kira-space/internal/filesearch.TestScanFile_PerFileCapTruncates: P1032 port
-apps/kira-space/internal/filesearch.TestScanFile_RegexAnchorsPerLine: P1032 port
-apps/kira-space/internal/filesearch.TestScanFile_RegexAnchorsWithinLine: P1032 port
-apps/kira-space/internal/filesearch.TestScanFile_WordBoundaryWithinLine: P1032 port
-apps/kira-space/internal/filesearch.TestScanFile_ZeroWidthPatternTerminates: P1032 port
+apps/kira-space/internal/filesearch.TestBuildPreview_CutsOnRuneBoundaries: P1032 ported kira-file-search a_long_line_is_cut_at_character_edges
+apps/kira-space/internal/filesearch.TestLineIndexByteOffsetAndPosition: P1032 drop nothing in the app uses LineIndex
+apps/kira-space/internal/filesearch.TestLineIndexRoundTrip: P1032 drop nothing in the app uses LineIndex
+apps/kira-space/internal/filesearch.TestRegexMatcherPrefilterEqualsRE2: P1032 ported kira-file-search the_answers_are_the_references
+apps/kira-space/internal/filesearch.TestScanFile_CRLFStripsCarriageReturn: P1032 ported kira-file-search the_answers_are_the_references
+apps/kira-space/internal/filesearch.TestScanFile_ColumnAgreesWithLineIndex: P1032 ported kira-file-search columns_count_utf16_units
+apps/kira-space/internal/filesearch.TestScanFile_FIFO_SkippedWithoutHanging: P1032 ported kira-file-search a_pipe_is_skipped_without_opening_it
+apps/kira-space/internal/filesearch.TestScanFile_LineOverMaxLengthSkipsWholeFile: P1032 ported kira-file-search a_binary_file_or_one_endless_line_is_skipped_whole
+apps/kira-space/internal/filesearch.TestScanFile_LiteralMatchesOnOneLine: P1032 ported kira-file-search the_answers_are_the_references
+apps/kira-space/internal/filesearch.TestScanFile_NULInFirst8KiBIsBinary: P1032 ported kira-file-search a_binary_file_or_one_endless_line_is_skipped_whole
+apps/kira-space/internal/filesearch.TestScanFile_NULOnlyOnMatchLineDropsWholeFile: P1032 ported kira-file-search a_binary_file_or_one_endless_line_is_skipped_whole
+apps/kira-space/internal/filesearch.TestScanFile_PerFileCapTruncates: P1032 ported kira-file-search a_file_lists_no_more_than_its_cap
+apps/kira-space/internal/filesearch.TestScanFile_RegexAnchorsPerLine: P1032 ported kira-file-search the_answers_are_the_references
+apps/kira-space/internal/filesearch.TestScanFile_RegexAnchorsWithinLine: P1032 ported kira-file-search the_answers_are_the_references
+apps/kira-space/internal/filesearch.TestScanFile_WordBoundaryWithinLine: P1032 ported kira-file-search the_answers_are_the_references
+apps/kira-space/internal/filesearch.TestScanFile_ZeroWidthPatternTerminates: P1032 ported kira-file-search the_answers_are_the_references
 apps/kira-space/internal/openedfiles.TestCoalescer: P1032 port
 apps/kira-space/internal/storage/repos.TestApplyFolderHiddenSkipsChangedRepos: P1032 port
 apps/kira-space/internal/storage/repos.TestCodeReposRepo_Reorder: P1032 port
