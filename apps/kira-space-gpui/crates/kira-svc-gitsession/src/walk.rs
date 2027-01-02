@@ -56,6 +56,8 @@ pub struct Walk {
     page_size: usize,
     /// Set without the lock: whoever hears of a ref change must not wait behind a page read.
     stale: AtomicBool,
+    /// Ends a stream that waits for its reader, which would keep `dispose` waiting for the lock.
+    closing: CancellationToken,
     /// Cancels the history search that runs, if one does.
     search: std::sync::Mutex<CancellationToken>,
     state: Mutex<State>,
@@ -96,6 +98,7 @@ impl Walk {
             spec,
             page_size,
             stale: AtomicBool::new(false),
+            closing: CancellationToken::new(),
             search: std::sync::Mutex::default(),
             state: Mutex::new(state),
         })
@@ -112,7 +115,13 @@ impl Walk {
     }
 
     /// Stops the walk's git and refuses later use.
+    /// Returns once the walk is disposed of: a reader that still waits to pass a chunk on gives up.
+    pub async fn disposed(&self) {
+        self.closing.cancelled().await;
+    }
+
     pub async fn dispose(&self) {
+        self.closing.cancel();
         let mut state = self.state.lock().await;
         state.disposed = true;
         self.cancel_search();
@@ -236,7 +245,9 @@ impl Walk {
             .filter(|row| state.marks.contains_key(row))
             .unwrap_or(0);
         if cached > 0 {
-            return emit_rows(call, &mut state, cursor, "cache", emit).await;
+            return self
+                .emit_rows(call, &mut state, cursor, "cache", emit)
+                .await;
         }
         if state.log.exhausted().await {
             return Ok(());
@@ -248,46 +259,48 @@ impl Walk {
             }
         }
         // A walk with no commit sends no chunk: an empty one would read as a restart.
-        emit_rows(call, &mut state, cursor, "git", emit).await
+        self.emit_rows(call, &mut state, cursor, "git", emit).await
     }
-}
 
-async fn emit_rows(
-    call: &Call,
-    state: &mut State,
-    mut cursor: usize,
-    source: &'static str,
-    emit: &ChunkSink,
-) -> Result<(), GitError> {
-    let rows = state.store.row_count();
-    let mut dictionary = state.marks.get(&cursor).copied().unwrap_or(0);
-    while cursor < rows {
-        let to = (cursor + CHUNK_ROWS).min(rows);
-        let packed = state.store.pack_slice(cursor, to, dictionary);
-        let remaining = state.log.remaining(call).await.map_err(log_error)?;
-        dictionary += packed.dictionary.len();
-        let chunk = StreamChunk {
-            seq: state.next_seq,
-            from: cursor,
-            to,
-            source,
-            remaining,
-            exhausted: to == rows && state.log.exhausted().await,
-            packed,
-        };
-        state.next_seq += 1;
-        let sent = tokio::select! {
-            biased;
-            () = call.ctx.cancelled() => false,
-            sent = emit.send(chunk) => sent.is_ok(),
-        };
-        if !sent {
-            return Err(GitError::new(codes::GIT_CANCELLED, "context canceled"));
+    async fn emit_rows(
+        &self,
+        call: &Call,
+        state: &mut State,
+        mut cursor: usize,
+        source: &'static str,
+        emit: &ChunkSink,
+    ) -> Result<(), GitError> {
+        let rows = state.store.row_count();
+        let mut dictionary = state.marks.get(&cursor).copied().unwrap_or(0);
+        while cursor < rows {
+            let to = (cursor + CHUNK_ROWS).min(rows);
+            let packed = state.store.pack_slice(cursor, to, dictionary);
+            let remaining = state.log.remaining(call).await.map_err(log_error)?;
+            dictionary += packed.dictionary.len();
+            let chunk = StreamChunk {
+                seq: state.next_seq,
+                from: cursor,
+                to,
+                source,
+                remaining,
+                exhausted: to == rows && state.log.exhausted().await,
+                packed,
+            };
+            state.next_seq += 1;
+            let sent = tokio::select! {
+                biased;
+                () = call.ctx.cancelled() => false,
+                () = self.closing.cancelled() => false,
+                sent = emit.send(chunk) => sent.is_ok(),
+            };
+            if !sent {
+                return Err(GitError::new(codes::GIT_CANCELLED, "context canceled"));
+            }
+            state.marks.insert(to, dictionary);
+            cursor = to;
         }
-        state.marks.insert(to, dictionary);
-        cursor = to;
+        Ok(())
     }
-    Ok(())
 }
 
 fn session(entry: &RepoEntry, spec: &WalkSpec, page_size: usize, total: Option<usize>) -> Session {

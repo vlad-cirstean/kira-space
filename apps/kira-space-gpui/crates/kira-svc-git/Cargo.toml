@@ -1,0 +1,35 @@
+[package]
+name = "kira-svc-git"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+futures-util.workspace = true
+kira-base.workspace = true
+kira-file-search.workspace = true
+kira-git-porcelain.workspace = true
+kira-messages.workspace = true
+kira-service.workspace = true
+kira-svc-gitclient.workspace = true
+kira-svc-gitcred.workspace = true
+kira-svc-gitsession.workspace = true
+kira-svc-oplog.workspace = true
+kira-wire.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["macros", "sync"] }
+tokio-util.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+kira-backend.workspace = true
+kira-svc-prompts = { workspace = true, features = ["testkit"] }
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "sync", "time"] }
+
+[lints]
+workspace = true
+
+[package.metadata.kira]
+layer = "service"

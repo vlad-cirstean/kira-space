@@ -5389,6 +5389,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-svc-git"
+version = "0.0.0"
+dependencies = [
+ "futures-util",
+ "kira-backend",
+ "kira-base",
+ "kira-file-search",
+ "kira-git-porcelain",
+ "kira-messages",
+ "kira-service",
+ "kira-svc-gitclient",
+ "kira-svc-gitcred",
+ "kira-svc-gitsession",
+ "kira-svc-oplog",
+ "kira-svc-prompts",
+ "kira-wire",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
 name = "kira-svc-gitclient"
 version = "0.0.0"
 dependencies = [

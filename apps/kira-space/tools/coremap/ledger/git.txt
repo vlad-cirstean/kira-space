@@ -1,5 +1,5 @@
 # Test ledger, area git. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
-apps/kira-space/internal/bridge.TestPatchTouchesRestrictedField_CoversEveryPatchField: P1038 port
+apps/kira-space/internal/bridge.TestPatchTouchesRestrictedField_CoversEveryPatchField: P1038 ported kira-svc-git only_the_script_and_the_folder_are_refused
 apps/kira-space/internal/gitaskpass.TestAskpassHelperProcess: P1028 drop re-exec entry point for other tests in the Go test binary, no assertion of its own
 apps/kira-space/internal/gitaskpass.TestBroker_AnswerPathReachesGitAsStdout: P1028 ported kira-svc-gitcred an_answer_reaches_git_as_stdout
 apps/kira-space/internal/gitaskpass.TestBroker_BrokerTimeoutEndsTheWait: P1028 ported kira-svc-gitcred the_broker_timeout_ends_the_wait
@@ -417,59 +417,59 @@ apps/kira-space/internal/gitreview.TestStoreUnmarkingPartOfAFullFileDemotesIt: P
 apps/kira-space/internal/gitreview.TestSubtract: P1037 port
 apps/kira-space/internal/gitreview.TestUnion: P1037 port
 apps/kira-space/internal/gitrpc.TestActivation_ZeroHostSpawnsUntilResolveChangeRequest: P1038 port
-apps/kira-space/internal/gitrpc.TestBlameLine_DispatchReachesTheHandler: P1038 port
-apps/kira-space/internal/gitrpc.TestBlameLine_RejectsMissingParams: P1038 port
+apps/kira-space/internal/gitrpc.TestBlameLine_DispatchReachesTheHandler: P1038 ported kira-svc-git a_repository_is_opened_read_and_closed
+apps/kira-space/internal/gitrpc.TestBlameLine_RejectsMissingParams: P1038 ported kira-svc-git a_bad_request_is_refused_before_git_runs
 apps/kira-space/internal/gitrpc.TestBranchResolveChangeRequest_DisabledWhenProviderOff: P1038 port
-apps/kira-space/internal/gitrpc.TestCommitDetailAndFileDiff_RejectOptionInjectingSHA: P1038 port
+apps/kira-space/internal/gitrpc.TestCommitDetailAndFileDiff_RejectOptionInjectingSHA: P1038 ported kira-svc-git a_bad_request_is_refused_before_git_runs
 apps/kira-space/internal/gitrpc.TestExcludeStashFor_NilEntry: P1038 port
-apps/kira-space/internal/gitrpc.TestFileGoToTarget_RejectsOptionInjectingRev: P1038 port
-apps/kira-space/internal/gitrpc.TestFileRead_RejectsOptionInjectingRev: P1038 port
+apps/kira-space/internal/gitrpc.TestFileGoToTarget_RejectsOptionInjectingRev: P1038 ported kira-svc-git a_bad_request_is_refused_before_git_runs
+apps/kira-space/internal/gitrpc.TestFileRead_RejectsOptionInjectingRev: P1038 ported kira-svc-git a_bad_request_is_refused_before_git_runs
 apps/kira-space/internal/gitrpc.TestGraphRefresh_DecomposedRepoIDStillFindsTheComposedlyOpenedWalk: P1038 port
-apps/kira-space/internal/gitrpc.TestHandleAppInit_UsesConfiguredGitPath: P1038 port
-apps/kira-space/internal/gitrpc.TestHandleRepoOpen_UsesConfiguredGitPath: P1038 port
-apps/kira-space/internal/gitrpc.TestOpRunWorktreeAddAndRemove_OverDispatch: P1038 port
-apps/kira-space/internal/gitrpc.TestPreflightWorktreeAdd_OverDispatch: P1038 port
-apps/kira-space/internal/gitrpc.TestPreflightWorktreeRemove_MainBlocked_OverDispatch: P1038 port
-apps/kira-space/internal/gitrpc.TestRemotePreflight_RejectsOptionInjectingBranchOrRemote: P1038 port
-apps/kira-space/internal/gitrpc.TestRemoteRun_RejectsOptionInjectingRemoteName: P1038 port
+apps/kira-space/internal/gitrpc.TestHandleAppInit_UsesConfiguredGitPath: P1038 ported kira-svc-git the_configured_git_is_the_one_run
+apps/kira-space/internal/gitrpc.TestHandleRepoOpen_UsesConfiguredGitPath: P1038 ported kira-svc-git the_configured_git_is_the_one_run
+apps/kira-space/internal/gitrpc.TestOpRunWorktreeAddAndRemove_OverDispatch: P1038 ported kira-svc-git a_worktree_is_added_and_removed
+apps/kira-space/internal/gitrpc.TestPreflightWorktreeAdd_OverDispatch: P1038 ported kira-svc-git a_worktree_is_added_and_removed
+apps/kira-space/internal/gitrpc.TestPreflightWorktreeRemove_MainBlocked_OverDispatch: P1038 ported kira-svc-git a_worktree_is_added_and_removed
+apps/kira-space/internal/gitrpc.TestRemotePreflight_RejectsOptionInjectingBranchOrRemote: P1038 ported kira-svc-git a_bad_request_is_refused_before_git_runs
+apps/kira-space/internal/gitrpc.TestRemoteRun_RejectsOptionInjectingRemoteName: P1038 ported kira-svc-git a_bad_request_is_refused_before_git_runs
 apps/kira-space/internal/gitrpc.TestRepoClose_DecomposedRepoIDStillClosesTheComposedlyHeldEntry: P1038 port
 apps/kira-space/internal/gitrpc.TestRepoOpen_ComposedIdentifyOutputThenDecomposedRepoIDStillResolves: P1038 port
 apps/kira-space/internal/gitrpc.TestRepoOpen_DecomposedIdentifyOutputThenComposedRepoIDResolves: P1038 port
-apps/kira-space/internal/gitrpc.TestRepoSettings_ChangedEventReachesEveryConnection: P1038 port
+apps/kira-space/internal/gitrpc.TestRepoSettings_ChangedEventReachesEveryConnection: P1038 ported kira-svc-git repository_settings_change_for_every_window
 apps/kira-space/internal/gitrpc.TestRepoSettings_DecomposedRepoIDReadsBackTheComposedlyWrittenRow: P1038 port
 apps/kira-space/internal/gitrpc.TestRepoSettings_GetSetRoundTrip: P1038 port
 apps/kira-space/internal/gitrpc.TestRepoSettings_GraphScopeIsScopedAcrossRepos: P1038 port
-apps/kira-space/internal/gitrpc.TestRepoSettings_PrepareScriptIsRefusedFromTheWire: P1038 port
+apps/kira-space/internal/gitrpc.TestRepoSettings_PrepareScriptIsRefusedFromTheWire: P1038 ported kira-svc-git repository_settings_change_for_every_window
 apps/kira-space/internal/gitrpc.TestRepoSettings_WedgedConnectionDoesNotBlockOthers: P1038 port
-apps/kira-space/internal/gitrpc.TestSearchRun_EmptyQueryShortCircuits: P1038 port
-apps/kira-space/internal/gitrpc.TestSearchRun_EndToEnd: P1038 port
-apps/kira-space/internal/gitrpc.TestSearchRun_ParamValidation: P1038 port
+apps/kira-space/internal/gitrpc.TestSearchRun_EmptyQueryShortCircuits: P1038 ported kira-svc-git a_repository_is_opened_read_and_closed
+apps/kira-space/internal/gitrpc.TestSearchRun_EndToEnd: P1038 ported kira-svc-git a_repository_is_opened_read_and_closed
+apps/kira-space/internal/gitrpc.TestSearchRun_ParamValidation: P1038 ported kira-svc-git a_bad_request_is_refused_before_git_runs
 apps/kira-space/internal/gitrpc.TestSettingsSetGitPath_IsNotAMethod: P1038 port
-apps/kira-space/internal/gitrpc.TestWalkSpecFrom_ExcludeStash_NeverAffectsScope: P1038 port
-apps/kira-space/internal/gitrpc.TestWalkSpecFrom_ExcludeStash_TracksTheStoredSetting: P1038 port
-apps/kira-space/internal/gitrpc.TestWorkingDetail_DispatchReachesTheHandler: P1038 port
-apps/kira-space/internal/gitrpc.TestWorkingDetail_RejectsMissingParams: P1038 port
-apps/kira-space/internal/gitrpc.TestWorktreeList_OverDispatch: P1038 port
-apps/kira-space/internal/gitsearch.TestCompile_ECMAScriptDialect: P1038 port
-apps/kira-space/internal/gitsearch.TestCompile_EmptyTextMatchesNothing: P1038 port
-apps/kira-space/internal/gitsearch.TestCompile_LiteralMode: P1038 port
-apps/kira-space/internal/gitsearch.TestCompile_RegexCaseSensitivity: P1038 port
-apps/kira-space/internal/gitsearch.TestCompile_RegexMode: P1038 port
-apps/kira-space/internal/gitsearch.TestCompile_ShaPrefix: P1038 port
-apps/kira-space/internal/gitsearch.TestIsHexPrefixText: P1038 port
-apps/kira-space/internal/gitsearch.TestMatchFields_BelowMinShaPrefixMatchesNothing: P1038 port
-apps/kira-space/internal/gitsearch.TestMatchFields_BodyOnlyHit: P1038 port
-apps/kira-space/internal/gitsearch.TestMatchFields_EmptyBodyGuard: P1038 port
-apps/kira-space/internal/gitsearch.TestMatchFields_FieldOrder: P1038 port
-apps/kira-space/internal/gitsearch.TestMatchFields_NoMatchReturnsEmpty: P1038 port
-apps/kira-space/internal/gitsearch.TestMatchFields_ShaPrefix: P1038 port
-apps/kira-space/internal/gitsearch.TestScan_BasicMatch: P1038 port
-apps/kira-space/internal/gitsearch.TestScan_BudgetFiresEarly: P1038 port
-apps/kira-space/internal/gitsearch.TestScan_BudgetFiresWhileGitEmitsNothing: P1038 port
-apps/kira-space/internal/gitsearch.TestScan_CancelledContextStopsPromptlyAndKillsTheChild: P1038 port
+apps/kira-space/internal/gitrpc.TestWalkSpecFrom_ExcludeStash_NeverAffectsScope: P1038 ported kira-svc-git stashes_are_in_the_graph_as_the_repository_has_it
+apps/kira-space/internal/gitrpc.TestWalkSpecFrom_ExcludeStash_TracksTheStoredSetting: P1038 ported kira-svc-git stashes_are_in_the_graph_as_the_repository_has_it
+apps/kira-space/internal/gitrpc.TestWorkingDetail_DispatchReachesTheHandler: P1038 ported kira-svc-git a_repository_is_opened_read_and_closed
+apps/kira-space/internal/gitrpc.TestWorkingDetail_RejectsMissingParams: P1038 ported kira-svc-git a_bad_request_is_refused_before_git_runs
+apps/kira-space/internal/gitrpc.TestWorktreeList_OverDispatch: P1038 ported kira-svc-git a_repository_is_opened_read_and_closed
+apps/kira-space/internal/gitsearch.TestCompile_ECMAScriptDialect: P1038 ported kira-file-search lookaround_and_back_references_are_read
+apps/kira-space/internal/gitsearch.TestCompile_EmptyTextMatchesNothing: P1038 ported kira-file-search toggles_decide_which_subjects_match
+apps/kira-space/internal/gitsearch.TestCompile_LiteralMode: P1038 ported kira-file-search toggles_decide_which_subjects_match
+apps/kira-space/internal/gitsearch.TestCompile_RegexCaseSensitivity: P1038 ported kira-file-search toggles_decide_which_subjects_match
+apps/kira-space/internal/gitsearch.TestCompile_RegexMode: P1038 ported kira-file-search toggles_decide_which_subjects_match
+apps/kira-space/internal/gitsearch.TestCompile_ShaPrefix: P1038 ported kira-file-search the_sha_prefix_needs_four_hex_digits
+apps/kira-space/internal/gitsearch.TestIsHexPrefixText: P1038 ported kira-file-search the_sha_prefix_needs_four_hex_digits
+apps/kira-space/internal/gitsearch.TestMatchFields_BelowMinShaPrefixMatchesNothing: P1038 ported kira-file-search the_sha_prefix_needs_four_hex_digits
+apps/kira-space/internal/gitsearch.TestMatchFields_BodyOnlyHit: P1038 ported kira-file-search the_sha_prefix_needs_four_hex_digits
+apps/kira-space/internal/gitsearch.TestMatchFields_EmptyBodyGuard: P1038 ported kira-file-search fields_come_in_order_and_an_empty_body_never_matches
+apps/kira-space/internal/gitsearch.TestMatchFields_FieldOrder: P1038 ported kira-file-search fields_come_in_order_and_an_empty_body_never_matches
+apps/kira-space/internal/gitsearch.TestMatchFields_NoMatchReturnsEmpty: P1038 ported kira-file-search the_sha_prefix_needs_four_hex_digits
+apps/kira-space/internal/gitsearch.TestMatchFields_ShaPrefix: P1038 ported kira-file-search the_sha_prefix_needs_four_hex_digits
+apps/kira-space/internal/gitsearch.TestScan_BasicMatch: P1038 ported kira-svc-gitsession a_search_reaches_past_what_is_loaded_and_caps_hits_but_not_the_total
+apps/kira-space/internal/gitsearch.TestScan_BudgetFiresEarly: P1038 ported kira-svc-gitsession a_search_reaches_past_what_is_loaded_and_caps_hits_but_not_the_total
+apps/kira-space/internal/gitsearch.TestScan_BudgetFiresWhileGitEmitsNothing: P1038 ported kira-svc-gitsession the_time_limit_ends_a_read_that_gets_nothing
+apps/kira-space/internal/gitsearch.TestScan_CancelledContextStopsPromptlyAndKillsTheChild: P1038 ported kira-svc-gitsession a_search_reaches_past_what_is_loaded_and_caps_hits_but_not_the_total
 apps/kira-space/internal/gitsearch.TestScan_DefaultsApplyWhenUnset: P1038 port
-apps/kira-space/internal/gitsearch.TestScan_GitFailureOutranksUnterminatedRecord: P1038 port
-apps/kira-space/internal/gitsearch.TestScan_LimitCapsHitsButKeepsExactTotal: P1038 port
+apps/kira-space/internal/gitsearch.TestScan_GitFailureOutranksUnterminatedRecord: P1038 ported kira-svc-gitsession gits_own_failure_outranks_the_record_it_left
+apps/kira-space/internal/gitsearch.TestScan_LimitCapsHitsButKeepsExactTotal: P1038 ported kira-svc-gitsession a_search_reaches_past_what_is_loaded_and_caps_hits_but_not_the_total
 apps/kira-space/internal/gitsession.TestAnchorOne_ExactAfterUnrelatedCommits: P1037 port
 apps/kira-space/internal/gitsession.TestAnchorOne_ExactAtExplicitOlderRevision: P1037 port
 apps/kira-space/internal/gitsession.TestAnchorOne_ProjectedWhenLinesShiftAbove: P1037 port
@@ -602,12 +602,12 @@ apps/kira-space/internal/gitsession.TestSubscriber_SlowSubscriberDoesNotDelayAno
 apps/kira-space/internal/gitsession.TestSubtractOwnWorktree_DifferentWorktreeIsKept: P1030 port
 apps/kira-space/internal/gitsession.TestSubtractOwnWorktree_NFDWorktreePathMatchesNFCOwnRoot: P1030 port
 apps/kira-space/internal/gitsession.TestWalkDeltaPageCap: P1030 port
-apps/kira-space/internal/gitsession.TestWalkSearch_BodyOnlyHitOnAlreadyLoadedRow: P1030 port
-apps/kira-space/internal/gitsession.TestWalkSearch_HitInNotYetLoadedTail: P1030 port
-apps/kira-space/internal/gitsession.TestWalkSearch_ResetCancelsInFlightScan: P1030 port
-apps/kira-space/internal/gitsession.TestWalkSearch_RunsInsideTheReadGate: P1030 port
-apps/kira-space/internal/gitsession.TestWalkSearch_SupersedeCancelsThePreviousScan: P1030 port
-apps/kira-space/internal/gitsession.TestWalkSearch_UsesTheWalksOwnRevSet: P1030 port
+apps/kira-space/internal/gitsession.TestWalkSearch_BodyOnlyHitOnAlreadyLoadedRow: P1038 ported kira-svc-gitsession a_search_reaches_past_what_is_loaded_and_caps_hits_but_not_the_total
+apps/kira-space/internal/gitsession.TestWalkSearch_HitInNotYetLoadedTail: P1038 ported kira-svc-gitsession a_search_reaches_past_what_is_loaded_and_caps_hits_but_not_the_total
+apps/kira-space/internal/gitsession.TestWalkSearch_ResetCancelsInFlightScan: P1038 ported kira-svc-gitsession a_newer_search_and_a_reset_cancel_the_running_one
+apps/kira-space/internal/gitsession.TestWalkSearch_RunsInsideTheReadGate: P1038 ported kira-svc-gitsession a_newer_search_and_a_reset_cancel_the_running_one
+apps/kira-space/internal/gitsession.TestWalkSearch_SupersedeCancelsThePreviousScan: P1038 ported kira-svc-gitsession a_newer_search_and_a_reset_cancel_the_running_one
+apps/kira-space/internal/gitsession.TestWalkSearch_UsesTheWalksOwnRevSet: P1038 ported kira-svc-gitsession a_search_reads_the_walks_own_revisions
 apps/kira-space/internal/gitsession.TestWalk_DisposedRefusesEveryOperation: P1030 port
 apps/kira-space/internal/gitsession.TestWalk_DisposingConnDoesNotBlockAFreshOpenOfTheSameRepo: P1030 port
 apps/kira-space/internal/gitsession.TestWalk_MarklessRowReplaysFromZeroWithBaseZero: P1030 port
@@ -635,13 +635,13 @@ apps/kira-space/internal/gitstore.TestPackSlice_RootCommitHasEmptyParentRange: P
 apps/kira-space/internal/gitstore.TestPackSlice_ShaWidthBytesOnEmptyStore: P1028 ported kira-git-porcelain pack_slice_sha_width_bytes_on_empty_store
 apps/kira-space/internal/gitstore.TestPackSlice_SubjectOffsetsRebased: P1028 ported kira-git-porcelain pack_slice_subject_offsets_rebased
 apps/kira-space/internal/gitstore.TestStore_Clear: P1028 ported kira-git-porcelain store_clear
-apps/kira-space/internal/graphplane.TestPlane_CancelUnblocksCreditWait: P1038 port
-apps/kira-space/internal/graphplane.TestPlane_CloseCancelsStreams: P1038 port
-apps/kira-space/internal/graphplane.TestPlane_CreditGatesChunks: P1038 port
-apps/kira-space/internal/graphplane.TestPlane_DuplicateLiveIDKeepsFirst: P1038 port
-apps/kira-space/internal/graphplane.TestPlane_FrameCapEndsStream: P1038 port
-apps/kira-space/internal/graphplane.TestPlane_OpenErrorEndsStream: P1038 port
-apps/kira-space/internal/graphplane.TestPlane_StrictRefusalEndsLiveStreamOnce: P1038 port
+apps/kira-space/internal/graphplane.TestPlane_CancelUnblocksCreditWait: P1038 ported kira-svc-git cancel_ends_a_wait_for_credit_and_sends_no_end
+apps/kira-space/internal/graphplane.TestPlane_CloseCancelsStreams: P1038 ported kira-svc-git closing_the_stream_cancels_what_runs
+apps/kira-space/internal/graphplane.TestPlane_CreditGatesChunks: P1038 ported kira-svc-git credit_gates_the_chunks
+apps/kira-space/internal/graphplane.TestPlane_DuplicateLiveIDKeepsFirst: P1038 ported kira-svc-git a_second_open_of_a_live_id_keeps_the_first
+apps/kira-space/internal/graphplane.TestPlane_FrameCapEndsStream: P1038 ported kira-svc-git a_chunk_over_the_limit_ends_the_stream
+apps/kira-space/internal/graphplane.TestPlane_OpenErrorEndsStream: P1038 ported kira-svc-git a_source_error_ends_the_stream_with_it
+apps/kira-space/internal/graphplane.TestPlane_StrictRefusalEndsLiveStreamOnce: P1038 ported kira-svc-git a_refused_frame_ends_its_stream_once
 internal/gitremote.TestKey: P1028 ported kira-git-porcelain key_matches_go
 
 # testdata folders, with the phase that moves them

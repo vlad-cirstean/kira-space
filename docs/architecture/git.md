@@ -134,6 +134,15 @@ Kira runs the user's `git`; it links no git library. Push, rebase, stash, merge,
 - Pre-window startup failures in `kira-backend`'s boot (config.EnsureLayout, logging.Init, storage.Open including newer schema_version refusal, repos.New, settings read, window list/create) are shown by internal/startupfail as a native OS alert through an argv-only osascript spawn.
 - A cgo NSAlert shim was rejected for startup alerts because a pure-Go package cross-compiles and unit-tests for darwin/arm64 from the Linux dev container, while a cgo one cannot be compiled there.
 - internal/gitreview's equivalent refusal is not routed through startupfail because it fires mid-session in an open window as an RPC-level error.
+### Rust service
+
+`kira-svc-git` holds `GitService` and the graph stream. Nothing registers it yet: Go serves both.
+
+- `plane`: one task per app stream. Each chunk stream sends only with credit. A cancelled stream gets no `end`. A closed repository ends a stream that waits for credit with `E_CONFLICT`.
+- `GitWindows`: one `Conn` per window. A closed window is refused until `resetWindow`; a graph stream never creates a `Conn`.
+- Writes (`op.run`, `remote.run`) run detached from their caller.
+- `Settings` is the seam to the app's settings and to each repository's.
+
 ### App crates
 
 | Crate | Holds |

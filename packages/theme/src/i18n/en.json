@@ -1651,6 +1651,9 @@
     },
     "space": {
       "ade": {
+        "branchMissing": {
+          "body": "That branch no longer exists."
+        },
         "sandbox": {
           "blocked": {
             "body": "Sandbox blocked {op} {target}."
@@ -1775,14 +1778,40 @@
           }
         }
       },
+      "gitGraph": {
+        "frameTooLarge": {
+          "body": "The graph data is larger than the frame size limit."
+        }
+      },
       "gitHost": {
         "notChangeRequestUrl": {
           "body": "That isn’t a {changeRequests} link."
         }
       },
       "gitrpc": {
+        "fieldUnavailable": {
+          "body": "This setting isn’t available from the graph."
+        },
+        "fileNotInCommit": {
+          "body": "This commit doesn’t change that file."
+        },
         "gitUnavailable": {
           "body": "Git is unavailable."
+        },
+        "parentOutOfRange": {
+          "body": "This commit has no such parent."
+        },
+        "pathEscapesRoot": {
+          "body": "That path is outside the repository."
+        },
+        "repoNotOpen": {
+          "body": "This repository is no longer open."
+        },
+        "stashNotFound": {
+          "body": "No stash entry matches this commit."
+        },
+        "unknownMethod": {
+          "body": "Git doesn’t support {method}."
         }
       },
       "menu": {
