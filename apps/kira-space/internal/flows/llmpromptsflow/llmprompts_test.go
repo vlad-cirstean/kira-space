@@ -200,12 +200,13 @@ func TestLLMPromptsPruneUnknown(t *testing.T) {
 	requireValid(t, app)
 }
 
-// requireValid fails on a stored override the app does not use.
+// requireValid fails on a stored override the app does not use. It judges them as config sync's
+// validator does, which kira-agent-texts tests on the same texts.
 func requireValid(t *testing.T, app *wireapp.App) {
 	t.Helper()
 	for _, p := range list(t, app).Prompts {
 		if p.Invalid != "" {
-			t.Errorf("%s is invalid: %s", p.ID, p.Invalid)
+			t.Errorf("sync validation = %q", string(p.ID)+": "+p.Invalid)
 		}
 	}
 }

@@ -5,7 +5,10 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt as _;
 use std::time::{Duration, SystemTime};
 
-use crate::{FILE, SaveError, Snapshot, Source as _, Store, entry, hash};
+use crate::{
+    FILE, SaveError, Snapshot, Source as _, Store, decode_overrides, entry, hash,
+    validate_overrides,
+};
 use kira_wire::llmprompts::{Change, Problem};
 use serde_json::Value as Json;
 
@@ -135,6 +138,44 @@ fn a_file_is_pruned_and_judged_as_go_does() {
             "{id}"
         );
     }
+}
+
+/// Config sync takes the overrides together, so what the store keeps has to pass its validator:
+/// after unknown ids are dropped, and with git fragments left out of texts that offer them.
+#[test]
+fn what_the_store_keeps_passes_sync_validation() {
+    let (_dir, store) = store();
+    let doc = serde_json::json!({"version": 1, "revision": 4, "overrides": {
+        "dbmcp.tool.kube_read": {"text": "x"},
+        "dbmcp.tool.api_request": {"text": "x"},
+        LINE: {"text": "{{.Step}} {{.Reason}}!"},
+    }});
+    fs::write(store.path(), doc.to_string()).unwrap();
+    store.snapshot();
+    for (id, text) in [
+        ("headless.space.suffix", "Use git and gh as you see fit."),
+        (
+            "headless.space.instructions",
+            r#"{{template "space.rule.finish"}}"#,
+        ),
+        (
+            "space.compact.reminder",
+            concat!(
+                r#"{{template "space.rule.folder" .}}"#,
+                "\n",
+                r#"{{template "space.rule.links"}}"#,
+                "\n",
+                r#"{{template "space.rule.finish"}}"#,
+                "\n",
+                r#"{{template "space.rule.playbooks" .}}"#,
+            ),
+        ),
+    ] {
+        save(&store, id, text);
+    }
+    let texts = decode_overrides(&fs::read(store.path()).unwrap()).unwrap();
+    assert_eq!(texts.len(), 4, "{texts:?}");
+    assert_eq!(validate_overrides(&texts), None);
 }
 
 #[test]
