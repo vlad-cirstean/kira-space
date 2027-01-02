@@ -224,6 +224,9 @@
       "jiff": {
         "reviewed": "2026-12-23"
       },
+      "jsonc-parser": {
+        "reviewed": "2027-01-02"
+      },
       "lexopt": {
         "reviewed": "2027-01-01"
       },
