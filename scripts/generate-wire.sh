@@ -90,8 +90,7 @@ echo "generate-wire: using $FLATC (version $ACTUAL_VERSION)"
 "$FLATC" --go -o "$ROOT_DIR/apps/kira-space/internal/page" "$SCHEMA"
 "$FLATC" --ts -o "$ROOT_DIR/packages/shared/protocol" "$SCHEMA"
 
-"$FLATC" --go -o "$ROOT_DIR/apps/kira-space/internal" "$GIT_SCHEMA"
-# The flow tests decode graph chunks with a copy of their own.
+# The flow tests decode graph chunks, the only Go that reads the git schema.
 "$FLATC" --go -o "$ROOT_DIR/apps/kira-space/internal/flowharness" "$GIT_SCHEMA"
 "$FLATC" --ts -o "$ROOT_DIR/packages/git-ipc/src/generated" "$GIT_SCHEMA"
 

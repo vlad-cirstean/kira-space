@@ -27,7 +27,7 @@ esac
 
 # What flatc writes; genwire's own output is compared by `genwire -check`.
 FLATC_PATHS="apps/kira-space-gpui/crates/kira-wire/src/generated apps/kira-space/internal/page/wire
-apps/kira-space/internal/gitwire packages/shared/protocol/wire packages/git-ipc/src/generated"
+apps/kira-space/internal/flowharness/gitwire packages/shared/protocol/wire packages/git-ipc/src/generated"
 
 flatc_state() {
   # shellcheck disable=SC2086
@@ -85,8 +85,6 @@ sh scripts/cargo.sh fetch --locked
 # shellcheck disable=SC2086
 sh scripts/cargo.sh lint --locked --all-targets --all-features $select
 [ "$mode" = quick ] && exit 0
-# The sidecar tests serve the built phone page.
-[ -d apps/kira-space/frontend/dist-mobile/assets ] || sh scripts/build-gate.sh build bun run build:mobile
 # shellcheck disable=SC2086
 sh scripts/cargo.sh test --locked --all-features --no-fail-fast --tests $select
 check_generated

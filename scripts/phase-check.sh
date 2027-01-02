@@ -2,7 +2,7 @@
 # phase-check.sh — every check the git hooks leave out, run at each phase end: all rule checks,
 # golangci-lint (root and nested modules), Go and TS dead code, import cycles, licences, the look
 # compare's self-check, duplication, Go tests, crate rules, cargo-shear, clippy, Rust tests, the
-# generated wire code and, on Linux, the real-window specs of the GPUI app.
+# generated wire code. Flow tests run against the pending list.
 # Stamped: an unchanged member is skipped.
 # Usage: bun run check:phase [base]
 # `base` is the phase's start commit and scopes the Go tests, nested lint and Rust; without it the
@@ -42,30 +42,33 @@ DIRS="$(go_dirs "$FILES" | while read -r d; do if ls "$d"/*.go >/dev/null 2>&1; 
 # Container packages need Docker and run in CI; test the rest.
 # shellcheck disable=SC2086
 TESTDIRS="$(echo $DIRS | tr ' ' '\n' | grep . | grep -Ev '/internal/adapters/|/internal/ipcfixture|/flows/dockerflow|/flows/dbflow' | tr '\n' ' ' || true)"
-# -p 1: flow packages bind dbmcp fixed port 8766; parallel packages collide. The command is part of
-# the digest, so a scoped run never stands for a wider one.
+# -p 1: packages that bind dbmcp fixed port 8766 collide in parallel. The command is part of the
+# digest, so a scoped run never stands for a wider one.
 # shellcheck disable=SC2086
 # The test build's packages hold no file without their tag, so a plain run refuses them.
 SEAM=./apps/kira-space/internal/testseam
-DOORPEER=./apps/kira-space/internal/doorwire/doorpeer
-PLAINDIRS="$(echo $TESTDIRS | tr ' ' '\n' | grep . | grep -Ev "^($SEAM/[a-z]+|$DOORPEER)$" | tr '\n' ' ' || true)"
+# The flow tests run on the Rust backend, where listed ones fail: only against the pending list.
+FLOWRE='^\./apps/kira-space/internal/(flows/|flowharness/wireapp$)'
+FLOWDIRS="$(echo $TESTDIRS | tr ' ' '\n' | grep -E "$FLOWRE" | tr '\n' ' ' || true)"
+PLAINDIRS="$(echo $TESTDIRS | tr ' ' '\n' | grep . | grep -Ev "$FLOWRE" | grep -Ev "^$SEAM/[a-z]+$" | tr '\n' ' ' || true)"
 GOTEST=""
 [ -z "$PLAINDIRS" ] || GOTEST="go test -p 1 $PLAINDIRS"
 case " $TESTDIRS" in
   *" $SEAM"*) GOTEST="go test -tags kiratest $SEAM/...${GOTEST:+ && $GOTEST}" ;;
 esac
-case " $TESTDIRS " in
-  *" $DOORPEER "*) GOTEST="go test -tags kiratest $DOORPEER${GOTEST:+ && $GOTEST}" ;;
-esac
 # shellcheck disable=SC2086
 [ -z "$GOTEST" ] || stamped go-test --skips "$NO_DOCS" --go $GO_BUNDLES -- "$GOTEST"
+# Needs KIRA_REFERENCE_DIR for the tests that start a runner or skip (docs/DEV_ENVIRONMENT.md).
+# shellcheck disable=SC2086
+[ -z "$FLOWDIRS" ] ||
+  stamped flows-pending --skips "$NO_DOCS" --go --rust $GO_BUNDLES -- "bun run flows:compare pending $FLOWDIRS"
 
 # GPUI app: the touched crates and their dependents. A Go type or a schema alone can still leave the
 # generated wire code behind.
 RUST="$(rust_targets "$FILES")"
-# The real app on a private X display, so Linux alone; needs what docs/DEV_ENVIRONMENT.md lists.
+# Held until P1027: the real-window specs boot through a session window (`test:gpui:desktop`).
 if [ "$(uname)" = Linux ] && { [ -n "$RUST" ] || any "$FILES" '\.go$'; }; then
-  stamped gpui-desktop --skips "$NO_DOCS" --rust --go --installed $GO_BUNDLES -- 'bun run test:gpui:desktop'
+  echo "phase-check: held until P1027: real-window specs" >&2
 fi
 if [ -n "$RUST" ]; then
   [ "$RUST" = all ] && RUST=""

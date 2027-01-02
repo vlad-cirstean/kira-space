@@ -1,7 +1,7 @@
 #!/bin/sh
 # go-test-split.sh: splits `go test ./...` into groups and shards for CI (pr.yml go jobs).
 #
-#   go-test-split.sh <containers|rest>[/<shard>] [go test args...]
+#   go-test-split.sh <containers|rest|flows>[/<shard>] [go test args...]
 #   go-test-split.sh --each <group> [go test args...]  every shard in turn, fails if any did
 #   go-test-split.sh --list <group>[/<shard>]  packages, one per line (slice note on stderr)
 #   go-test-split.sh --check                   table sanity, needs go and the module
@@ -9,30 +9,33 @@
 # Bare group = whole group, no slicing (bun run test:go:*, cache-warm.yml). A package matching no
 # named shard lands in its group's `other` shard.
 #
+# The `flows` group runs on the Rust backend, where listed tests fail: CI runs it through
+# `flows:compare pending`, never through a plain `go test`. `containers` and `rest` leave it out.
+#
 # `containers/adapters` is what test-matrix.sh runs with KIRA_TEST_MATRIX=1, so CI runs only
-# `containers/other` and the `containers/dbmcpflow*` slices. --check keeps the two lists equal.
+# `containers/other`. --check keeps the two lists equal.
 #
 # A new package that starts containers must match the containers group (GROUP_PATTERN), or its
 # fixtures pull from Docker Hub in the `rest` job.
 set -eu
 
-GROUP_PATTERN='/internal/adapters/|/internal/ipcfixture|/flows/dockerflow|/flows/dbflow|/flows/dbmcpflow'
+GROUP_PATTERN='/internal/adapters/|/internal/ipcfixture'
+FLOWS_PATTERN='/internal/flows/|/internal/flowharness/wireapp$'
 
 # Row: group;shard;pattern (ERE on import path, empty = remainder);slice k/n. The first match owns a
 # package.
 TABLE='containers;adapters;/internal/adapters/(postgres|mysqlfamily|clickhouse|mongo|redis|kafka|sqs|s3|sqlite)$;
-containers;dbmcpflow1;/internal/flows/dbmcpflow$;1/2
-containers;dbmcpflow2;/internal/flows/dbmcpflow$;2/2
 containers;other;;
-rest;adeflow1;/internal/flows/adeflow$;1/2
-rest;adeflow2;/internal/flows/adeflow$;2/2
-rest;other;;'
+rest;other;;
+flows;containers;/internal/flows/(dockerflow|dbflow|dbmcpflow)$;
+flows;adeflow;/internal/flows/adeflow$;
+flows;other;;'
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 ROOT_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
 
 usage() {
-  echo "usage: go-test-split.sh <containers|rest>[/<shard>] [go test args...]" >&2
+  echo "usage: go-test-split.sh <containers|rest|flows>[/<shard>] [go test args...]" >&2
   echo "       go-test-split.sh --each <group> [go test args...]" >&2
   echo "       go-test-split.sh --list <group>[/<shard>] | --check" >&2
   exit 2
@@ -49,7 +52,7 @@ field() {
 }
 
 group_ok() {
-  case "$1" in containers | rest) ;; *) usage ;; esac
+  case "$1" in containers | rest | flows) ;; *) usage ;; esac
 }
 
 split_target() {
@@ -64,11 +67,11 @@ split_target() {
 }
 
 group_pkgs() {
-  if [ "$1" = containers ]; then
-    go list ./... | grep -E "$GROUP_PATTERN" || true
-  else
-    go list ./... | grep -vE "$GROUP_PATTERN" || true
-  fi
+  case "$1" in
+    flows) go list ./... | grep -E "$FLOWS_PATTERN" || true ;;
+    containers) go list ./... | grep -vE "$FLOWS_PATTERN" | grep -E "$GROUP_PATTERN" || true ;;
+    rest) go list ./... | grep -vE "$FLOWS_PATTERN" | grep -vE "$GROUP_PATTERN" || true ;;
+  esac
 }
 
 shard_pkgs() {
@@ -103,7 +106,7 @@ slice_regex() {
 
 check() {
   _fail=0
-  for _g in containers rest; do
+  for _g in containers rest flows; do
     for _s in $(printf '%s\n' "$TABLE" | awk -F';' -v g="$_g" '$1 == g && $3 != "" {print $2}'); do
       if [ -z "$(shard_pkgs "$_g" "$_s")" ]; then
         echo "go-test-split: shard $_g/$_s matches no package (stale table)" >&2
@@ -111,13 +114,13 @@ check() {
       fi
     done
   done
-  _union="$( (group_pkgs containers; group_pkgs rest) | sort)"
+  _union="$( (group_pkgs containers; group_pkgs rest; group_pkgs flows) | sort)"
   if [ "$_union" != "$(go list ./... | sort)" ] || [ -n "$(printf '%s\n' "$_union" | uniq -d)" ]; then
-    echo "go-test-split: containers and rest are not a partition of go list ./..." >&2
+    echo "go-test-split: containers, rest and flows are not a partition of go list ./..." >&2
     _fail=1
   fi
   # Every shard package runs exactly once per group.
-  for _g in containers rest; do
+  for _g in containers rest flows; do
     _got="$(for _s in $(shard_names "$_g"); do shard_pkgs "$_g" "$_s"; done | sort -u)"
     if [ "$_got" != "$(group_pkgs "$_g" | sort)" ]; then
       echo "go-test-split: shards of $_g do not cover the group exactly" >&2

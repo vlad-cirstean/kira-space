@@ -56,7 +56,7 @@ typecheck_targets() {
 
 # rust_targets <file list>: prints `all` or the crates of apps/kira-space-gpui the list touches.
 # A crate is named after its directory. The sidecar's Go side counts as its client, kira-backend,
-# whose tests run against it.
+# whose tests run against the program, kira-data.
 rust_targets() {
   # A patch changes a dependency of the app's crates.
   if any "$1" '^apps/kira-space-gpui/([^/]+\.(toml|lock)$|patches/)'; then
@@ -74,7 +74,7 @@ rust_targets() {
   done
   {
     for _c in $_rs; do basename "$_c"; done
-    if any "$1" '^(internal/sidecar|apps/kira-space/cmd/kira-backend)/'; then
+    if any "$1" '^(internal/sidecar|apps/kira-space/cmd/kira-data)/'; then
       echo kira-backend
     fi
     # Read at build time.
