@@ -6,7 +6,7 @@ use kira_svc_store::steps::{KIRA, Step};
 use kira_svc_store::{Connection, Error, migrate, testkit};
 
 /// The schema the Go app's migrations end in.
-const GOLDEN: &str = include_str!("../../../../kira-space/internal/storage/testdata/schema.sql");
+const GOLDEN: &str = include_str!("testdata/schema.sql");
 
 fn step(version: i64, sql: &'static str) -> Step {
     Step {
