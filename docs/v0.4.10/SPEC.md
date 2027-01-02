@@ -371,6 +371,8 @@ Measured on one machine, 2026-12-31: 12 GB free, Rust build folder 12 GB, Go bui
 - Imported native agent config: new files get two-space indent, not Go's tabs with aligned values; an older tab file gets
   new entries on one line. Import keeps the layout of `settings.yaml`; Go rewrote the file.
 - Script run log: when the log store falls over 5,000 lines behind, the oldest waiting lines are neither stored nor shown.
+- Script run with a missing fixed folder and a task worktree: a failed environment binding still blocks the run; Go
+  dropped the blocker and ran without the environment.
 
 ## Risks
 
