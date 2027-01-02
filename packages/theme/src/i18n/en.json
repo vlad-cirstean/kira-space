@@ -1185,8 +1185,35 @@
         }
       },
       "scriptRun": {
+        "alreadyRunning": {
+          "body": "{name} is already running here. Focus its tab or stop it first."
+        },
+        "answered": {
+          "body": "This run was already answered."
+        },
         "branchCannotRun": {
           "body": "That branch can’t run this script now."
+        },
+        "changedSincePreview": {
+          "body": "The script changed since the preview. Preview it again."
+        },
+        "closing": {
+          "body": "Kira {app} is closing."
+        },
+        "expired": {
+          "body": "This run expired. Start it again."
+        },
+        "fillIn": {
+          "body": "Fill in {names}."
+        },
+        "mcpSecret": {
+          "body": "An agent can’t set the secret parameter {name}. Save its value in Kira."
+        },
+        "mcpSmart": {
+          "body": "A smart run can’t be started by an agent."
+        },
+        "noSchedule": {
+          "body": "This script has no schedule."
         },
         "promptEmpty": {
           "body": "The prompt is empty."
@@ -1197,8 +1224,29 @@
         "promptTooLong": {
           "body": "The prompt is longer than {max} characters."
         },
+        "restoreNeedsInput": {
+          "body": "Needs values for: {names}. Save the secret values in the script, or start it yourself."
+        },
+        "restoreNotOffered": {
+          "body": "That run isn’t on the restore list."
+        },
+        "resumeCommandNone": {
+          "body": "Only a smart run with a saved conversation can continue in a terminal."
+        },
+        "resumeMissing": {
+          "body": "Resume needs values for: {names}. Save the secret values in the script, or run it again."
+        },
+        "resumeNotResumable": {
+          "body": "Only a run Kira {app} interrupted can resume."
+        },
+        "runNotFound": {
+          "body": "This run no longer exists."
+        },
         "savedSecretUnreadable": {
           "body": "The saved value of {names} can’t be read ({detail}). Type it, or save it again."
+        },
+        "sessionIdUnknown": {
+          "body": "This run hasn’t reported its conversation ID."
         },
         "smartCap": {
           "body": "{max} smart scripts are running. Wait for one to finish."
