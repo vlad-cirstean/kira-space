@@ -1,17 +1,7 @@
 #![cfg(test)]
 
-#[path = "support/masks.rs"]
-mod masks;
 #[path = "support/runs.rs"]
 mod runs;
-#[path = "support/scripts.rs"]
-mod scripts;
-#[path = "support/store.rs"]
-mod store;
-#[path = "support/told.rs"]
-mod told;
-#[path = "support/tools.rs"]
-mod tools;
 
 use std::path::Path;
 use std::sync::{Arc, PoisonError};
@@ -23,12 +13,13 @@ use kira_svc_agents::headless::{ResultEnd, RunResult};
 use kira_svc_agents::outcome::{End, STOPPED_BY_YOU};
 use kira_svc_scriptruns::decide::{self, Ended, SmartEnd};
 use kira_svc_scriptruns::headless::{Driven, launch, new_run};
-use kira_svc_scriptruns::live::{Cause, Runs};
+use kira_svc_scriptruns::live::Cause;
 use kira_svc_scriptruns::model::{Planned, RunMode, Secrets};
 use kira_wire::Secret;
 use kira_wire::runoutcome::{Source, Status};
 use kira_wire::scriptruns::{Preview, Run, RunArgs, Trigger};
 use kira_wire::scripts::{CustomScript, Dir, Smart};
+use runs::masks;
 
 const MARKER: &str = "marker-7f3a";
 
@@ -115,32 +106,12 @@ fn a_script_run_takes_the_first_end_that_applies() {
     assert_eq!(of(None, Ok(ok)).status, Status::DONE);
 }
 
-struct Fixture {
-    runs: Arc<Runs>,
-    store: Arc<store::MemStore>,
-    told: Arc<told::Recorder>,
-    dir: tempfile::TempDir,
-}
+use runs::Built as Fixture;
 
 fn fixture() -> Fixture {
-    let dir = tempfile::tempdir().expect("temp dir");
-    let store = Arc::new(store::MemStore::default());
-    let told = Arc::new(told::Recorder::default());
-    let parts = runs::Parts {
-        store: store.clone(),
-        told: told.clone(),
-        scripts: Arc::new(scripts::MemScripts::default()),
-        tools: Arc::new(tools::FakeTools::default()),
-        masks: Some(Arc::new(masks::MemMasks::default())),
-        runner: None,
-    };
-    let runs = runs::runs(parts, dir.path());
-    Fixture {
-        runs,
-        store,
-        told,
-        dir,
-    }
+    let mut parts = runs::Parts::new();
+    parts.masks = Some(Arc::new(masks::MemMasks::default()));
+    runs::build(parts)
 }
 
 fn planned(command: &str, dir: &Path) -> Planned {
@@ -178,7 +149,7 @@ fn planned(command: &str, dir: &Path) -> Planned {
 
 impl Fixture {
     fn start(&self, command: &str) -> (Run, Driven) {
-        let planned = planned(command, self.dir.path());
+        let planned = planned(command, &self.runs.home);
         let run = new_run(&planned, None, self.runs.now());
         match launch(self.runs.clone(), planned, run.clone(), false) {
             Ok(driven) => (run, driven),

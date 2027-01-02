@@ -9,25 +9,31 @@ use kira_base::ids;
 use kira_base::mask::Masker;
 use kira_process::lines::LineWriter;
 use kira_process::roots::SCRIPTS;
+use kira_process::run::Env;
 use kira_process::shell::scrub_git_env;
 use kira_svc_agents::headless::{STREAM_STDERR, STREAM_STDOUT, login_argv};
 use kira_svc_agents::outcome::{End, Process, for_process, with_last_error, with_output_tail};
-use kira_svc_agents::spawn::{Child, ChildIo, Exit, LocalSpawner, SpawnError, Spawner};
+use kira_svc_agents::spawn::{
+    Child, ChildIo, Exit, LocalSpawner, Reattachable, SpawnError, Spawner,
+};
 use kira_svc_runner::launch::RunKind;
 use kira_svc_scripts::model::KIND_SMART;
 use kira_svc_scripts::work_dir;
+use kira_wire::Secret;
 use kira_wire::runoutcome::{Outcome, Status};
 use kira_wire::scriptruns::{Run, RunTools, Started, Trigger};
+use kira_wire::scripts::Dir;
 
 use crate::decide::{self, Ended};
 use crate::error::RunError;
 use crate::live::{Enrolled, Lane, Runs};
 use crate::log_sink::LogSink;
 use crate::model::{Claim, Planned};
-use crate::seams::STATE_RUNNING;
+use crate::seams::{RunnerPlace, STATE_RUNNING};
 
 /// From a stop to the kill.
 pub const GRACE: Duration = Duration::from_secs(2);
+// A child with nobody at its stdin must not wait for a password.
 const GIT_PROMPT_OFF: (&str, &str) = ("GIT_TERMINAL_PROMPT", "0");
 
 /// A run that has started: what its caller answers with, and the future that takes it to its end.
@@ -118,6 +124,66 @@ pub(crate) fn record_unstarted(runs: &Runs, mut run: Run, why: &str) {
     runs.journal.record(&run);
 }
 
+/// Takes a new run into the live set and makes its folder ready.
+pub(crate) fn admit(
+    runs: &Runs,
+    lane: Lane,
+    dir: &Dir,
+    run: &Run,
+    existing: bool,
+) -> Result<Enrolled, RunError> {
+    let entry = runs
+        .live()
+        .enrol(&run.id, lane)
+        .map_err(|refused| runs.refusal(refused))?;
+    if let Err(why) = work_dir::prepare(dir) {
+        if !existing {
+            record_unstarted(runs, run.clone(), &why);
+        }
+        return Err(RunError::bad_request(why));
+    }
+    Ok(entry)
+}
+
+/// The runner session of a run.
+pub(crate) fn session(
+    runner: &Arc<dyn RunnerPlace>,
+    run_id: &str,
+    entry: &Enrolled,
+    sink: &Arc<LogSink>,
+) -> Arc<dyn Reattachable> {
+    let gap = Arc::clone(sink);
+    runner.run(
+        run_id,
+        RunKind::Script,
+        entry.detach_check(),
+        Box::new(move || gap.gap()),
+    )
+}
+
+/// `base` without git prompts, plus the run's own variables.
+pub(crate) fn child_env(mut base: Env, own: &[(String, Secret)]) -> Env {
+    base.push((GIT_PROMPT_OFF.0.into(), GIT_PROMPT_OFF.1.into()));
+    base.extend(
+        own.iter()
+            .map(|(name, value)| (OsString::from(name), OsString::from(&value.0))),
+    );
+    base
+}
+
+pub(crate) fn child_io<'a>(
+    stdout: &'a mut (dyn FnMut(&[u8]) + Send),
+    stderr: &'a mut (dyn FnMut(&[u8]) + Send),
+    timeout: Duration,
+) -> ChildIo<'a> {
+    ChildIo {
+        stdout,
+        stderr,
+        timeout,
+        grace: GRACE,
+    }
+}
+
 /// Starts a normal script under the login shell. `existing` says `run` is a waiting row to turn
 /// running.
 pub fn launch(
@@ -126,16 +192,7 @@ pub fn launch(
     run: Run,
     existing: bool,
 ) -> Result<Driven, RunError> {
-    let entry = runs
-        .live()
-        .enrol(&run.id, Lane::Script)
-        .map_err(|refused| runs.refusal(refused))?;
-    if let Err(why) = work_dir::prepare(&planned.dir) {
-        if !existing {
-            record_unstarted(&runs, run, &why);
-        }
-        return Err(RunError::bad_request(why));
-    }
+    let entry = admit(&runs, Lane::Script, &planned.dir, &run, existing)?;
     runs.journal.begin(&run, existing)?;
     if let Some(limit) = &runs.schedule_limit {
         planned.timeout = limit.wait;
@@ -171,22 +228,11 @@ async fn drive(runs: Arc<Runs>, planned: Planned, run_id: String, entry: Enrolle
     let exec = async {
         let spawner: Arc<dyn Spawner> = match (&runs.runner, runs.runner_port().await) {
             (Some(runner), Some(_)) if runs.seal(&run_id, secrets.values()) => {
-                let gap = Arc::clone(&sink);
-                runner.run(
-                    &run_id,
-                    RunKind::Script,
-                    entry.detach_check(),
-                    Box::new(move || gap.gap()),
-                )
+                session(runner, &run_id, &entry, &sink)
             }
             _ => Arc::new(LocalSpawner),
         };
-        let mut environ = scrub_git_env(runs.environ.clone());
-        environ.push((GIT_PROMPT_OFF.0.into(), GIT_PROMPT_OFF.1.into()));
-        environ.extend(
-            env.iter()
-                .map(|(name, value)| (OsString::from(name), OsString::from(&value.0))),
-        );
+        let environ = child_env(scrub_git_env(runs.environ.clone()), &env);
         let mut out = LineWriter::new(|line: String| sink.add(STREAM_STDOUT, &line));
         let mut err = LineWriter::new(|line: String| sink.add(STREAM_STDERR, &line));
         let mut stdout = |bytes: &[u8]| out.write(bytes);
@@ -196,21 +242,15 @@ async fn drive(runs: Arc<Runs>, planned: Planned, run_id: String, entry: Enrolle
             env: environ,
             dir: Some(dir.path.into()),
             stdin: Vec::new(),
-            io: ChildIo {
-                stdout: &mut stdout,
-                stderr: &mut stderr,
-                timeout,
-                grace: GRACE,
-            },
+            io: child_io(&mut stdout, &mut stderr, timeout),
             on_start: Some(Box::new(|pid| Box::new(SCRIPTS.track(pid)))),
         };
         let exit = spawner.run(entry.token(), child).await;
         out.flush();
         err.flush();
-        sink.close();
         exit
     };
-    let (exit, ()) = tokio::join!(exec, sink.pump());
+    let exit = sink.around(exec).await;
     if matches!(exit, Err(SpawnError::Detached)) {
         // The runner child goes on: no outcome, and its mask stays for the next process.
         return;
@@ -244,10 +284,7 @@ pub(crate) fn outcome_of(
                 "output may be incomplete"
             );
         }
-        Ended {
-            code: exit.code,
-            timed_out: exit.timed_out,
-        }
+        Ended::from(&exit)
     });
     let ran = ran.as_ref().map(|ended| *ended).map_err(String::as_str);
     decide::headless(entry.cause(), ran, lost, timeout, &runs.app)

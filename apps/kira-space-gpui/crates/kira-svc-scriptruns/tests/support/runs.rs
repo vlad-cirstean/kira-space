@@ -3,45 +3,25 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use futures_util::future::{self, BoxFuture};
 use kira_base::clock::SystemClock;
-use kira_svc_agentcfg::servers::{CliServers, ServerSource};
-use kira_svc_agents::claude::Claude;
-use kira_svc_agents::error::AgentError;
-use kira_svc_agents::lookup::{LoginShell, Lookup};
-use kira_svc_agents::provider::Provider;
-use kira_svc_agents::registry::{Registry, Selector};
 use kira_svc_scriptruns::live::{Journal, Live, Runs};
 use kira_svc_scriptruns::seams::{Masks, RunnerPlace, Scripts, Tools};
-use kira_wire::harness::UserServer;
-use tokio_util::sync::CancellationToken;
 
-use crate::store::MemStore;
-use crate::told::Recorder;
+#[path = "agents.rs"]
+mod agents;
+#[path = "masks.rs"]
+pub(crate) mod masks;
+#[path = "scripts.rs"]
+pub(crate) mod scripts;
+#[path = "store.rs"]
+pub(crate) mod store;
+#[path = "told.rs"]
+pub(crate) mod told;
+#[path = "tools.rs"]
+pub(crate) mod tools;
 
-struct NoServers;
-
-impl CliServers for NoServers {
-    fn list<'a>(
-        &'a self,
-        _: &'a CancellationToken,
-        _: &'a dyn Provider,
-        _: &'a Path,
-    ) -> BoxFuture<'a, Result<Vec<UserServer>, AgentError>> {
-        Box::pin(future::ready(Ok(Vec::new())))
-    }
-
-    fn presence<'a>(
-        &'a self,
-        _: &'a CancellationToken,
-        _: &'a dyn Provider,
-        _: &'a Path,
-        _: &'a [String],
-        _: bool,
-    ) -> BoxFuture<'a, Result<Option<Vec<UserServer>>, AgentError>> {
-        Box::pin(future::ready(Ok(Some(Vec::new()))))
-    }
-}
+use store::MemStore;
+use told::Recorder;
 
 pub(crate) struct Parts {
     pub(crate) store: Arc<MemStore>,
@@ -52,11 +32,42 @@ pub(crate) struct Parts {
     pub(crate) runner: Option<Arc<dyn RunnerPlace>>,
 }
 
+impl Parts {
+    /// Empty stores, no saved script, no mask store and no runner.
+    pub(crate) fn new() -> Self {
+        Self {
+            store: Arc::default(),
+            told: Arc::default(),
+            scripts: Arc::new(scripts::MemScripts::default()),
+            tools: Arc::new(tools::FakeTools::default()),
+            masks: None,
+            runner: None,
+        }
+    }
+}
+
+/// What a test reads back, over a temporary data folder that lasts as long as this does.
+pub(crate) struct Built {
+    pub(crate) runs: Arc<Runs>,
+    pub(crate) store: Arc<MemStore>,
+    pub(crate) told: Arc<Recorder>,
+    _dir: tempfile::TempDir,
+}
+
+pub(crate) fn build(parts: Parts) -> Built {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let (store, told) = (parts.store.clone(), parts.told.clone());
+    let runs = runs(parts, dir.path());
+    Built {
+        runs,
+        store,
+        told,
+        _dir: dir,
+    }
+}
+
 /// `environ` has no `SHELL`, so a script runs under `/bin/sh`.
-pub(crate) fn runs(parts: Parts, home: &Path) -> Arc<Runs> {
-    let lookup = Lookup::new(Arc::new(Default::default), Arc::new(LoginShell));
-    let claude = Claude::new(Arc::new(lookup), Vec::new());
-    let registry = Registry::new(vec![Arc::new(claude)]);
+fn runs(parts: Parts, home: &Path) -> Arc<Runs> {
     Arc::new(Runs {
         journal: Journal {
             store: parts.store,
@@ -69,12 +80,8 @@ pub(crate) fn runs(parts: Parts, home: &Path) -> Arc<Runs> {
         tasks: None,
         tools: parts.tools,
         stores_grants: false,
-        agents: Selector::new(Arc::new(registry), Arc::new(String::new)),
-        servers: Arc::new(ServerSource {
-            store: None,
-            hermetic: None,
-            cli: Arc::new(NoServers),
-        }),
+        agents: agents::selector(),
+        servers: agents::servers(),
         settings: None,
         context_file: None,
         hermetic: None,

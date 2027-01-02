@@ -7,6 +7,7 @@ use kira_svc_agents::outcome::{
     Agent, End, Kind, Process, apply_result, first_non_empty, for_process, result_outcome,
     with_last_error,
 };
+use kira_svc_agents::spawn::Exit;
 use kira_wire::runoutcome::{Outcome, Source, Status};
 
 use crate::live::Cause;
@@ -18,6 +19,15 @@ const NO_REASON: &str = "the agent reported failure without a reason";
 pub struct Ended {
     pub code: i32,
     pub timed_out: bool,
+}
+
+impl From<&Exit> for Ended {
+    fn from(exit: &Exit) -> Self {
+        Self {
+            code: exit.code,
+            timed_out: exit.timed_out,
+        }
+    }
 }
 
 fn outside(cause: Cause) -> End {

@@ -1,19 +1,9 @@
 #![cfg(test)]
 
-#[path = "support/masks.rs"]
-mod masks;
 #[path = "support/runner.rs"]
 mod runner;
 #[path = "support/runs.rs"]
 mod runs;
-#[path = "support/scripts.rs"]
-mod scripts;
-#[path = "support/store.rs"]
-mod store;
-#[path = "support/told.rs"]
-mod told;
-#[path = "support/tools.rs"]
-mod tools;
 
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -23,11 +13,11 @@ use kira_base::mask::MASK;
 use kira_svc_agentmcp::finish::Finish;
 use kira_svc_agents::spawn::{Child, ChildIo, Exit, Reattachable, SpawnError, Spawner};
 use kira_svc_scriptruns::adopt::{adopt_held, prune_masks, start_adopted};
-use kira_svc_scriptruns::live::Runs;
 use kira_svc_scriptruns::seams::{Masks, RunStore, STATE_RUNNING};
 use kira_wire::Secret;
 use kira_wire::runoutcome::Status;
 use kira_wire::scriptruns::Run;
+use runs::masks;
 use tokio_util::sync::CancellationToken;
 
 const MARKER: &str = "marker-7f3a";
@@ -68,19 +58,13 @@ impl Reattachable for Scripted {
 }
 
 struct Fixture {
-    runs: Arc<Runs>,
-    store: Arc<store::MemStore>,
-    told: Arc<told::Recorder>,
+    built: runs::Built,
     masks: Arc<masks::MemMasks>,
     runner: Arc<runner::FakeRunner>,
     session: Arc<Scripted>,
-    _dir: tempfile::TempDir,
 }
 
 fn fixture(held: &[&str]) -> Fixture {
-    let dir = tempfile::tempdir().expect("temp dir");
-    let store = Arc::new(store::MemStore::default());
-    let told = Arc::new(told::Recorder::default());
     let masks = Arc::new(masks::MemMasks::default());
     let session = Arc::new(Scripted::default());
     let runner = Arc::new(runner::FakeRunner {
@@ -91,23 +75,14 @@ fn fixture(held: &[&str]) -> Fixture {
         placed: Mutex::default(),
         dropped: Mutex::default(),
     });
-    let parts = runs::Parts {
-        store: store.clone(),
-        told: told.clone(),
-        scripts: Arc::new(scripts::MemScripts::default()),
-        tools: Arc::new(tools::FakeTools::default()),
-        masks: Some(masks.clone()),
-        runner: Some(runner.clone()),
-    };
-    let runs = runs::runs(parts, dir.path());
+    let mut parts = runs::Parts::new();
+    parts.masks = Some(masks.clone());
+    parts.runner = Some(runner.clone());
     Fixture {
-        runs,
-        store,
-        told,
+        built: runs::build(parts),
         masks,
         runner,
         session,
-        _dir: dir,
     }
 }
 
@@ -121,25 +96,29 @@ impl Fixture {
             started_at: Some(0),
             ..Run::default()
         };
-        self.store.insert(&run).expect("insert");
+        self.built.store.insert(&run).expect("insert");
         let value = [Secret(MARKER.to_owned())];
         self.masks.seal(id, &value).expect("seal");
     }
 
     /// Adopts what the runner holds and follows it to its end.
     async fn adopt(&self) -> Vec<String> {
-        let adopted = adopt_held(&self.runs).await;
+        let adopted = adopt_held(&self.built.runs).await;
         let ids = adopted.iter().map(|run| run.id().to_owned()).collect();
-        future::join_all(start_adopted(&self.runs, adopted)).await;
+        future::join_all(start_adopted(&self.built.runs, adopted)).await;
         ids
     }
 
     fn row(&self, id: &str) -> Run {
-        self.store.get(id).expect("get").expect("a stored run")
+        self.built
+            .store
+            .get(id)
+            .expect("get")
+            .expect("a stored run")
     }
 
     fn log(&self, id: &str) -> Vec<String> {
-        let page = self.store.read_log(id, 0).expect("log");
+        let page = self.built.store.read_log(id, 0).expect("log");
         page.chunks.into_iter().map(|line| line.text).collect()
     }
 }
@@ -161,11 +140,13 @@ async fn a_held_run_is_followed_and_what_nothing_can_follow_is_dropped() {
     let everything = format!(
         "{:?} {:?}",
         fixture
+            .built
             .told
             .changed
             .lock()
             .unwrap_or_else(PoisonError::into_inner),
         fixture
+            .built
             .told
             .logs
             .lock()
@@ -216,7 +197,11 @@ async fn an_adopted_smart_run_settles_with_the_finish_stored_before_the_quit() {
         summary: format!("used {MARKER}"),
         reason: String::new(),
     };
-    fixture.store.set_finish("r1", &finish).expect("finish");
+    fixture
+        .built
+        .store
+        .set_finish("r1", &finish)
+        .expect("finish");
 
     fixture.adopt().await;
 
@@ -238,7 +223,11 @@ async fn an_unreadable_mask_withholds_what_the_agent_wrote() {
         reason: format!("which of {MARKER}"),
         summary: format!("used {MARKER}"),
     };
-    fixture.store.set_finish("r1", &finish).expect("finish");
+    fixture
+        .built
+        .store
+        .set_finish("r1", &finish)
+        .expect("finish");
 
     fixture.adopt().await;
 
@@ -254,7 +243,7 @@ fn a_mask_nothing_follows_is_pruned() {
     fixture.running("keep", "script", "");
     fixture.running("gone", "script", "");
 
-    prune_masks(&fixture.runs, &["keep".to_owned()]);
+    prune_masks(&fixture.built.runs, &["keep".to_owned()]);
 
     assert_eq!(fixture.masks.owners().expect("owners"), ["keep"]);
 }

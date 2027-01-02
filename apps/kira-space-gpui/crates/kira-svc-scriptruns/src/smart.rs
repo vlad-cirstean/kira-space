@@ -1,6 +1,5 @@
 //! A smart script: an agent run headless and isolated, which reports its own end over MCP.
 
-use std::ffi::OsString;
 use std::sync::{Arc, Mutex};
 
 use futures_util::future::BoxFuture;
@@ -17,13 +16,12 @@ use kira_svc_agents::headless::{Handler, HeadlessSpec, Line, RunResult};
 use kira_svc_agents::outcome::Agent;
 use kira_svc_agents::provider::{AppConfig, LaunchKind, Provider};
 use kira_svc_agents::spawn::{PROMPT_MAX, Spawner};
-use kira_svc_runner::launch::RunKind;
-use kira_svc_scripts::work_dir;
+use kira_wire::runoutcome::Outcome;
 use kira_wire::scriptruns::{Run, Started};
 
 use crate::decide::{self, Ended, SmartEnd};
 use crate::error::RunError;
-use crate::headless::{Driven, Ending, record_unstarted};
+use crate::headless::{Driven, Ending, admit, child_env, session};
 use crate::live::{Enrolled, Journal, Lane, Runs};
 use crate::log_sink::LogSink;
 use crate::model::Planned;
@@ -86,6 +84,25 @@ pub(crate) fn take_finish(runs: &Runs, run_id: &str) -> Option<Finish> {
         })
 }
 
+/// The outcome of a smart run that ended, from `end` and what the run reported.
+pub(crate) fn settle(
+    runs: &Runs,
+    run_id: &str,
+    provider: &dyn Provider,
+    output: &RunOutput,
+    end: SmartEnd<'_>,
+) -> Outcome {
+    let finish = take_finish(runs, run_id);
+    let result = output.result();
+    decide::smart(SmartEnd {
+        finish: finish.as_ref(),
+        result: result.as_ref(),
+        agent: Agent::of(provider),
+        app: &runs.app,
+        ..end
+    })
+}
+
 /// What a run holds until it ends. Files go when this is dropped.
 struct Holding {
     ticked: Ticked,
@@ -100,16 +117,7 @@ pub async fn launch(
     run: Run,
     existing: bool,
 ) -> Result<Driven, RunError> {
-    let entry = runs
-        .live()
-        .enrol(&run.id, Lane::Smart)
-        .map_err(|refused| runs.refusal(refused))?;
-    if let Err(why) = work_dir::prepare(&planned.dir) {
-        if !existing {
-            record_unstarted(&runs, run, &why);
-        }
-        return Err(RunError::bad_request(why));
-    }
+    let entry = admit(&runs, Lane::Smart, &planned.dir, &run, existing)?;
     let Some(provider) = planned.agent.clone().filter(|a| a.headless().is_some()) else {
         return Err(RunError::internal("a smart run without an agent to run it"));
     };
@@ -245,25 +253,10 @@ async fn drive(runs: Arc<Runs>, launched: Launched, entry: Enrolled) {
         Some(limit) => (limit.wait, limit.text.clone()),
         None => (planned.timeout, planned.timeout_text.clone()),
     };
-    let mut environ = headless.scrub_env(scrub_git_env(runs.environ.clone()));
-    environ.push(("GIT_TERMINAL_PROMPT".into(), "0".into()));
-    environ.extend(
-        planned
-            .env
-            .iter()
-            .map(|(name, value)| (OsString::from(name), OsString::from(&value.0))),
-    );
+    let scrubbed = headless.scrub_env(scrub_git_env(runs.environ.clone()));
+    let environ = child_env(scrubbed, &planned.env);
     let spawner = match &runs.runner {
-        Some(runner) if placed => {
-            let gap = Arc::clone(&sink);
-            let session = runner.run(
-                &run.id,
-                RunKind::Script,
-                entry.detach_check(),
-                Box::new(move || gap.gap()),
-            );
-            Some(session as Arc<dyn Spawner>)
-        }
+        Some(runner) if placed => Some(session(runner, &run.id, &entry, &sink) as Arc<dyn Spawner>),
         _ => None,
     };
     let mut mcp_configs: Vec<_> = holding
@@ -296,13 +289,10 @@ async fn drive(runs: Arc<Runs>, launched: Launched, entry: Enrolled) {
         ..HeadlessSpec::default()
     };
 
-    let exec = async {
-        let handler: Arc<dyn Handler> = output.clone();
-        let exit = headless.run_headless(entry.token(), spec, handler).await;
-        sink.close();
-        exit
-    };
-    let (exit, ()) = tokio::join!(exec, sink.pump());
+    let handler: Arc<dyn Handler> = output.clone();
+    let exit = sink
+        .around(headless.run_headless(entry.token(), spec, handler))
+        .await;
     let (ended, error) = match exit {
         Ok(exit) => {
             let ended = Ended {
@@ -323,21 +313,23 @@ async fn drive(runs: Arc<Runs>, launched: Launched, entry: Enrolled) {
     grant.release();
 
     let last_error = sink.last_stderr();
-    let finish = take_finish(&runs, &run.id);
-    let result = output.result();
-    let outcome = decide::smart(SmartEnd {
-        cause: entry.cause(),
-        finish: finish.as_ref(),
-        resume_lost: !planned.resume.is_empty() && headless.resume_lost(&last_error),
-        result: result.as_ref(),
-        agent: Agent::of(provider.as_ref()),
-        ended,
-        error: error.as_deref(),
-        timeout: &timeout_text,
-        budget_usd: planned.smart.max_budget_usd,
-        app: &runs.app,
-        last_error: &last_error,
-    });
+    let resume_lost = !planned.resume.is_empty() && headless.resume_lost(&last_error);
+    let outcome = settle(
+        &runs,
+        &run.id,
+        provider.as_ref(),
+        &output,
+        SmartEnd {
+            cause: entry.cause(),
+            resume_lost,
+            ended,
+            error: error.as_deref(),
+            timeout: &timeout_text,
+            budget_usd: planned.smart.max_budget_usd,
+            last_error: &last_error,
+            ..SmartEnd::default()
+        },
+    );
     let ending = Ending {
         outcome,
         tail: false,

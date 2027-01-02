@@ -9,24 +9,24 @@ use kira_base::duration::go_duration;
 use kira_base::mask::Masker;
 use kira_process::lines::LineWriter;
 use kira_svc_agents::headless::{Handler, STREAM_STDERR, STREAM_STDOUT};
-use kira_svc_agents::outcome::{Agent, End};
+use kira_svc_agents::outcome::End;
 use kira_svc_agents::provider::Provider;
-use kira_svc_agents::spawn::{ChildIo, SpawnError};
-use kira_svc_runner::launch::RunKind;
+use kira_svc_agents::spawn::{Exit, Reattachable, SpawnError};
 use kira_svc_scripts::check::DEFAULT_SCHEDULE_TIMEOUT;
 use kira_svc_scripts::model::KIND_SMART;
 use kira_svc_scripts::{mcp, smart};
+use kira_wire::runoutcome::Outcome;
 use kira_wire::scriptruns::{Run, Trigger};
 use kira_wire::scripts::{CustomScript, Smart};
 
 use crate::decide::{self, Ended, SmartEnd};
-use crate::headless::{Ending, GRACE, outcome_of};
+use crate::headless::{Ending, child_io, outcome_of, session};
 use crate::live::{Enrolled, Lane, Runs};
 use crate::log_sink::{HIDDEN_OUTPUT, LogSink};
 use crate::model::Claim;
 use crate::run_files;
 use crate::seams::{MaskError, RunnerPlace, STATE_RUNNING};
-use crate::smart::{RunOutput, take_finish};
+use crate::smart::{RunOutput, settle};
 
 /// A run the runner kept through the last quit.
 pub struct Adopted {
@@ -42,6 +42,27 @@ pub struct Adopted {
 impl Adopted {
     pub fn id(&self) -> &str {
         &self.run.id
+    }
+
+    /// Records the end of the followed run; its lines were printed before, so no tail is kept.
+    fn end(
+        &self,
+        runs: &Runs,
+        outcome: Outcome,
+        sink: &LogSink,
+        claim: Option<Claim>,
+        entry: Enrolled,
+    ) {
+        let masker = self.masker.clone().unwrap_or_default();
+        let ending = Ending {
+            outcome,
+            tail: false,
+            sink,
+            masker: &masker,
+            claim,
+            entry,
+        };
+        ending.record(runs, &self.run.id);
     }
 }
 
@@ -203,6 +224,18 @@ fn headless_limit(runs: &Runs, adopted: &Adopted) -> (Duration, String) {
     (wait.unwrap_or(Duration::from_secs(30 * 60)), text)
 }
 
+/// Runs an adopted child to its end.
+async fn follow(
+    session: &Arc<dyn Reattachable>,
+    entry: &Enrolled,
+    stdout: &mut (dyn FnMut(&[u8]) + Send),
+    stderr: &mut (dyn FnMut(&[u8]) + Send),
+    timeout: Duration,
+) -> Result<Exit, SpawnError> {
+    let io = child_io(stdout, stderr, timeout);
+    session.follow(entry.token(), io).await
+}
+
 async fn follow_headless(
     runs: Arc<Runs>,
     runner: Arc<dyn RunnerPlace>,
@@ -218,40 +251,19 @@ async fn follow_headless(
         let mut err = LineWriter::new(|line: String| sink.add(STREAM_STDERR, &line));
         let mut stdout = |bytes: &[u8]| out.write(bytes);
         let mut stderr = |bytes: &[u8]| err.write(bytes);
-        let gap = Arc::clone(&sink);
-        let session = runner.run(
-            &run.id,
-            RunKind::Script,
-            entry.detach_check(),
-            Box::new(move || gap.gap()),
-        );
-        let io = ChildIo {
-            stdout: &mut stdout,
-            stderr: &mut stderr,
-            timeout: remaining(&runs, run, limit),
-            grace: GRACE,
-        };
-        let exit = session.follow(entry.token(), io).await;
+        let session = session(&runner, &run.id, &entry, &sink);
+        let limit = remaining(&runs, run, limit);
+        let exit = follow(&session, &entry, &mut stdout, &mut stderr, limit).await;
         out.flush();
         err.flush();
-        sink.close();
         exit
     };
-    let (exit, ()) = tokio::join!(exec, sink.pump());
+    let exit = sink.around(exec).await;
     if matches!(exit, Err(SpawnError::Detached)) {
         return;
     }
     let outcome = outcome_of(&runs, &run.id, &entry, exit, &timeout_text, End::Restart);
-    let masker = adopted.masker.clone().unwrap_or_default();
-    let ending = Ending {
-        outcome,
-        tail: false,
-        sink: &sink,
-        masker: &masker,
-        claim,
-        entry,
-    };
-    ending.record(&runs, &run.id);
+    adopted.end(&runs, outcome, &sink, claim, entry);
 }
 
 fn resume_sink(runs: &Runs, adopted: &Adopted) -> Arc<LogSink> {
@@ -300,34 +312,16 @@ async fn follow_smart(
         let mut streams = streamer.streams(handler);
         let mut stdout = |bytes: &[u8]| streams.stdout.write(bytes);
         let mut stderr = |bytes: &[u8]| streams.stderr.write(bytes);
-        let gap = Arc::clone(&sink);
-        let session = runner.run(
-            &run.id,
-            RunKind::Script,
-            entry.detach_check(),
-            Box::new(move || gap.gap()),
-        );
-        let io = ChildIo {
-            stdout: &mut stdout,
-            stderr: &mut stderr,
-            timeout: remaining(&runs, run, limit),
-            grace: GRACE,
-        };
-        let exit = session.follow(entry.token(), io).await;
+        let session = session(&runner, &run.id, &entry, &sink);
+        let limit = remaining(&runs, run, limit);
+        let exit = follow(&session, &entry, &mut stdout, &mut stderr, limit).await;
         streams.stdout.flush();
         streams.stderr.flush();
-        sink.close();
         exit
     };
-    let (exit, ()) = tokio::join!(exec, sink.pump());
+    let exit = sink.around(exec).await;
     let (ended, error) = match exit {
-        Ok(exit) => {
-            let ended = Ended {
-                code: exit.code,
-                timed_out: exit.timed_out,
-            };
-            (ended, None)
-        }
+        Ok(exit) => (Ended::from(&exit), None),
         Err(SpawnError::Detached) => return,
         Err(error) => (Ended::default(), Some(error.to_string())),
     };
@@ -336,34 +330,23 @@ async fn follow_smart(
     }
     run_files::remove(&runs.home, &run.id);
     let last_error = sink.last_stderr();
-    let finish = take_finish(&runs, &run.id);
-    let result = output.result();
-    let outcome = decide::smart(SmartEnd {
-        cause: entry.cause(),
-        finish: finish.as_ref(),
-        resume_lost: false,
-        result: result.as_ref(),
-        agent: Agent::of(agent.as_ref()),
-        ended,
-        error: error.as_deref(),
-        timeout: &timeout_text,
-        budget_usd: settings.max_budget_usd,
-        app: &runs.app,
-        last_error: &last_error,
-    });
-    let outcome = if adopted.masker.is_some() {
-        outcome
-    } else {
-        decide::withheld(outcome, HIDDEN_OUTPUT)
-    };
-    let masker = adopted.masker.clone().unwrap_or_default();
-    let ending = Ending {
-        outcome,
-        tail: false,
-        sink: &sink,
-        masker: &masker,
-        claim,
-        entry,
-    };
-    ending.record(&runs, &run.id);
+    let mut outcome = settle(
+        &runs,
+        &run.id,
+        agent.as_ref(),
+        &output,
+        SmartEnd {
+            cause: entry.cause(),
+            ended,
+            error: error.as_deref(),
+            timeout: &timeout_text,
+            budget_usd: settings.max_budget_usd,
+            last_error: &last_error,
+            ..SmartEnd::default()
+        },
+    );
+    if adopted.masker.is_none() {
+        outcome = decide::withheld(outcome, HIDDEN_OUTPUT);
+    }
+    adopted.end(&runs, outcome, &sink, claim, entry);
 }

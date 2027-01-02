@@ -172,6 +172,17 @@ impl LogSink {
         }
     }
 
+    /// Runs `child`, which fills the log, while the pump stores it; the log closes with the child.
+    pub async fn around<T>(&self, child: impl Future<Output = T>) -> T {
+        let child = async {
+            let ended = child.await;
+            self.close();
+            ended
+        };
+        let (ended, ()) = tokio::join!(child, self.pump());
+        ended
+    }
+
     fn flush(&self) {
         let chunks: Vec<LogChunk> = std::mem::take(&mut lock(&self.state).pending).into();
         if chunks.is_empty() {

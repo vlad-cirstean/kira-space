@@ -1,22 +1,18 @@
 #![cfg(test)]
 
+#[path = "support/agents.rs"]
+mod agents;
 #[path = "support/scripts.rs"]
 mod scripts;
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use futures_util::future::{self, BoxFuture};
 use kira_agent_texts::Defaults;
 use kira_base::mask::MASK;
-use kira_svc_agentcfg::servers::{CliServers, ServerSource};
 use kira_svc_agentmcp::tools::SpaceTools;
-use kira_svc_agents::claude::Claude;
-use kira_svc_agents::error::AgentError;
-use kira_svc_agents::lookup::{LoginShell, Lookup};
-use kira_svc_agents::provider::Provider;
-use kira_svc_agents::registry::{Registry, Selector};
 use kira_svc_scriptruns::model::{Claim, Planned, RunMode};
 use kira_svc_scriptruns::plan::Planner;
 use kira_svc_scriptruns::seams::{TaskContext, Tasks};
@@ -24,7 +20,6 @@ use kira_svc_scripts::env_binding::{EnvSource, RunEnv, RunEnvVar};
 use kira_svc_scripts::model::StoreError;
 use kira_svc_scripts::rows::{ParamSecrets, SecretValues};
 use kira_wire::Secret;
-use kira_wire::harness::UserServer;
 use kira_wire::scriptruns::{BranchChoice, RunArgs, TaskChoice};
 use kira_wire::scripts::{CustomScript, Param, Smart};
 use kira_wire::secrets::Status;
@@ -126,30 +121,6 @@ impl Tasks for Board {
     }
 }
 
-struct NoServers;
-
-impl CliServers for NoServers {
-    fn list<'a>(
-        &'a self,
-        _: &'a CancellationToken,
-        _: &'a dyn Provider,
-        _: &'a Path,
-    ) -> BoxFuture<'a, Result<Vec<UserServer>, AgentError>> {
-        Box::pin(future::ready(Ok(Vec::new())))
-    }
-
-    fn presence<'a>(
-        &'a self,
-        _: &'a CancellationToken,
-        _: &'a dyn Provider,
-        _: &'a Path,
-        _: &'a [String],
-        _: bool,
-    ) -> BoxFuture<'a, Result<Option<Vec<UserServer>>, AgentError>> {
-        Box::pin(future::ready(Ok(Some(Vec::new()))))
-    }
-}
-
 fn script(kind: &str) -> CustomScript {
     CustomScript {
         id: "s1".to_owned(),
@@ -175,21 +146,14 @@ fn script(kind: &str) -> CustomScript {
 }
 
 fn planner(script: CustomScript, saved: &str, fails: bool) -> Planner {
-    let lookup = Lookup::new(Arc::new(Default::default), Arc::new(LoginShell));
-    let claude = Claude::new(Arc::new(lookup), Vec::new());
-    let registry = Registry::new(vec![Arc::new(claude)]);
     let scripts = scripts::MemScripts(Mutex::new(vec![script]));
     Planner {
         scripts: Arc::new(scripts),
         saved: Arc::new(Saved(Mutex::new(saved.to_owned()))),
         environment: Some(Arc::new(Environment { fails })),
         tasks: Some(Arc::new(Board)),
-        agents: Selector::new(Arc::new(registry), Arc::new(String::new)),
-        servers: Arc::new(ServerSource {
-            store: None,
-            hermetic: None,
-            cli: Arc::new(NoServers),
-        }),
+        agents: agents::selector(),
+        servers: agents::servers(),
         texts: Arc::new(Defaults),
         smart_running: Box::new(|| 0),
         home: PathBuf::from("/nonexistent"),
