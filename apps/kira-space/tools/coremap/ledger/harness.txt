@@ -25,7 +25,7 @@ internal/agentmcp.TestStepEntriesTooLong: P1041 ported kira-svc-agentmcp a_step_
 internal/agentmcp.TestStepGrantOpenActions: P1041 ported kira-svc-agentmcp a_step_session_keeps_the_orchestrators_actions_shut
 internal/agentmcp.TestStoredGrantWithoutConfirm: P1041 ported kira-svc-agentmcp the_stored_grant_is_in_the_go_shape
 internal/agentmcp.TestToolSchemaBudget: P1041 ported kira-svc-agentmcp each_grant_lists_within_its_token_budget
-internal/agentport.TestClassify: P1049 port
+internal/agentport.TestClassify: P1049 ported kira-svc-agentport a_value_splits_by_place_name_and_shape
 internal/agentsandbox.TestAttributeVanishedProcess: P1041 ported kira-svc-sandbox attribute_vanished_process
 internal/agentsandbox.TestEnforceGitPointers: P1041 ported kira-svc-sandbox enforce_git_pointers
 internal/agentsandbox.TestEnforceNetworkOff: P1041 ported kira-svc-sandbox enforce_network_off
