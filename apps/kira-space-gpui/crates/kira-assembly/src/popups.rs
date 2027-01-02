@@ -1,4 +1,4 @@
-//! Popups, approvals, agent texts and desktop notes, one line per service.
+//! Popups, approvals, agent texts, git password prompts and desktop notes, one line per service.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -6,6 +6,7 @@ use std::sync::Arc;
 use kira_service::{BoxFuture, Clock, Service};
 use kira_svc_agent_texts::LlmPromptsService;
 use kira_svc_approvals::ApprovalsService;
+use kira_svc_gitcred::{GitCredentialService, Relay};
 use kira_svc_notify::{AgentNotifyService, NoSubjects, Notifier};
 use kira_svc_prompts::{Notes, PromptsService, Router, Windows};
 use kira_svc_settings::SettingsService;
@@ -36,7 +37,7 @@ impl Windows for NoWindows {
 pub(crate) struct Popups {
     /// The one that runs the note lane is first, and the texts are read before a later service
     /// starts.
-    pub(crate) services: [Arc<dyn Service>; 4],
+    pub(crate) services: [Arc<dyn Service>; 5],
     pub(crate) texts: Arc<LlmPromptsService>,
 }
 
@@ -65,7 +66,8 @@ pub(crate) fn popups(
     Popups {
         services: [
             PromptsService::new(router.clone()),
-            ApprovalsService::new(router),
+            ApprovalsService::new(router.clone()),
+            GitCredentialService::new(Relay::new(router)),
             texts.clone(),
             AgentNotifyService::new(notifier),
         ],

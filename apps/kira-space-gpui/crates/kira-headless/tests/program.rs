@@ -311,6 +311,7 @@ mod cases {
                 "desktop notes",
                 "docker restore",
                 "docker restore kicks",
+                "git askpass",
                 "llmprompts-watch",
                 "op log flush",
                 "op log writer"
