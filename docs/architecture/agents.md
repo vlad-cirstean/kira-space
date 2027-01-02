@@ -67,7 +67,12 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
   `kira-svc-agentmcp`. The hook request checks and HTTP loop are `kira-local-http`, shared with the
   runner daemon. `kira-svc-agents` `service.rs` serves `AgentService`, the installer doors and the
   shared server and model lists; `kira-svc-agentcfg` `service.rs` serves `AgentSettingsService` and
-  watches the settings folder. No program starts the hook endpoint or the agent MCP server yet.
+  `AgentContextService`, writes each settings file's docs at start and watches the folders. The backend
+  starts the MCP server, the sandbox's allowlist proxy and the hook endpoint before terminals and stops
+  them after. The MCP server keeps a runner's grants as rows of kind `agent` in `runner_grants`. No launch
+  reaches them yet: no hook token or grant is composed, the hook endpoint answers nothing and drops events,
+  and the MCP server has no space or orchestrator tools. `kira-headless` swaps in the fake sandbox enforcer
+  when `sandbox.mode` is `fake` and serves `Test.Sandbox` and `Test.InjectDenial` from it.
 - OpenCode (CLI 1.19.5, P449) implements Locator, Interactive, Sandboxed, MCPHost, Headless, HookHost,
   SessionLocator and CostCapper (no cost cap). It has no UsageReporter. Facts about the CLI live in `opencode/facts.go`, each marked verified or
   UNVERIFIED with its probe id; Known open items lists the unverified ones.
