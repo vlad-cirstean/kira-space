@@ -1041,13 +1041,15 @@ impl TabsStore {
     // --- save ---
 
     fn snapshot(&self) -> Snapshot {
-        Snapshot::of(
-            self.tabs
-                .iter()
-                .filter(|t| self.kinds.get(&t.kind).is_none_or(|k| k.persisted(t)))
-                .cloned()
-                .collect(),
-        )
+        let (mut tabs, mut private) = (Vec::new(), Vec::new());
+        for tab in &self.tabs {
+            if self.kinds.get(&tab.kind).is_none_or(|k| k.persisted(tab)) {
+                tabs.push(tab.clone());
+            } else {
+                private.push(tab.id.clone());
+            }
+        }
+        Snapshot::of(tabs, private)
     }
 
     fn enqueue_save(&mut self, cx: &mut Context<Self>) -> Done {
@@ -1089,11 +1091,13 @@ impl TabsStore {
     fn next_save(&mut self, cx: &mut Context<Self>) -> Option<(Snapshot, Vec<Done>, Call<()>)> {
         let (snapshot, batch) = self.saves.take()?;
         let tabs = snapshot.tabs.clone();
+        let private_ids = snapshot.private_ids.clone();
         let call = client::call(
             bridge::TABS_SERVICE_SAVE,
             (TabsSaveArgs {
                 window_key: self.window.key.clone(),
                 tabs,
+                private_ids,
             },),
             cx,
         );

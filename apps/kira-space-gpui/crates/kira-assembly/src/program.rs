@@ -1,5 +1,6 @@
 //! Starts the data program: on the backend's start and again after each restart, it sends
-//! `DoorLife.Start` with the home, the storage key and the agent texts.
+//! `DoorLife.Start` with the home, the storage key and the agent texts. The first start is followed
+//! by the clean-up of links between the two database files.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -88,6 +89,9 @@ pub(crate) struct DataProgram {
     home: String,
     secrets: Arc<Secrets>,
     cleanup: Cleanup,
+    /// Set when the app's windows outlived this backend or its program: tabs whose save failed may
+    /// be open without a row.
+    restarted: AtomicBool,
     starts: Starts,
     texts: TextFeed,
 }
@@ -98,11 +102,13 @@ impl DataProgram {
         secrets: Arc<Secrets>,
         texts: TextFeed,
         cleanup: Cleanup,
+        restarted: bool,
     ) -> Arc<Self> {
         Arc::new(Self {
             home: home.to_string_lossy().into_owned(),
             secrets,
             cleanup,
+            restarted: AtomicBool::new(restarted),
             starts: Starts::default(),
             texts,
         })
@@ -158,8 +164,11 @@ impl DataProgram {
         match ctx.door(DOOR_LIFE_START, start).await {
             Ok(_) => {
                 feed.follow(&ctx);
-                // Once per run of the program. The next one tries again.
-                if let Err(error) = self.cleanup.run(&ctx).await
+                // Once per run of the app, before its tabs can differ from their rows. The next
+                // launch catches a message lost meanwhile.
+                if self.restarted.load(Ordering::SeqCst) {
+                    tracing::info!(scope = "program", "clean-up left to the next launch");
+                } else if let Err(error) = self.cleanup.run(&ctx).await
                     && !ctx.is_cancelled()
                 {
                     tracing::warn!(scope = "program", code = error.code, "clean-up not done");
@@ -188,7 +197,10 @@ impl Service for DataProgram {
     fn register(self: Arc<Self>, to: &mut Registry) {
         to.program_lost(|program: Arc<Self>, ctx, loss| async move {
             match loss {
-                Loss::Restarted => program.begin(&ctx),
+                Loss::Restarted => {
+                    program.restarted.store(true, Ordering::SeqCst);
+                    program.begin(&ctx);
+                }
                 Loss::GaveUp => program.cancel_all(),
             }
         });

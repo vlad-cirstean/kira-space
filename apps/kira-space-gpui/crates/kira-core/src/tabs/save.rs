@@ -10,13 +10,16 @@ use crate::windows::Done;
 pub struct Snapshot {
     pub text: String,
     pub tabs: Vec<TabRecord>,
+    /// Open tabs kept out of storage.
+    pub private_ids: Vec<String>,
 }
 
 impl Snapshot {
-    pub fn of(tabs: Vec<TabRecord>) -> Self {
+    pub fn of(tabs: Vec<TabRecord>, private_ids: Vec<String>) -> Self {
         Self {
-            text: serde_json::to_string(&tabs).unwrap_or_default(),
+            text: serde_json::to_string(&(&tabs, &private_ids)).unwrap_or_default(),
             tabs,
+            private_ids,
         }
     }
 }
@@ -89,6 +92,7 @@ mod tests {
         Snapshot {
             text: text.into(),
             tabs: Vec::new(),
+            private_ids: Vec::new(),
         }
     }
 

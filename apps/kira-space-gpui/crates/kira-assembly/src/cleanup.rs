@@ -1,4 +1,4 @@
-//! After each start of the data program: drops what either file keeps for a row of the other that
+//! After the data program's first start: drops what either file keeps for a row of the other that
 //! is gone, in case the message about it was lost.
 
 use std::sync::Arc;
@@ -6,19 +6,27 @@ use std::sync::Arc;
 use kira_service::{Ctx, ServiceError};
 use kira_svc_oplog::OpLogService;
 use kira_svc_store::Db;
+use kira_svc_tabs::TabsService;
 use kira_wire::door::{Ids, LiveRefs};
 use kira_wire::door_in::DOOR_LIFE_RECONCILE;
 
 pub(crate) struct Cleanup {
     pub(crate) db: Db,
     pub(crate) oplog: Arc<OpLogService>,
+    pub(crate) tabs: Arc<TabsService>,
+    /// `data.db` was not there: the connections it held are unknown, not gone.
+    pub(crate) data_missing: bool,
 }
 
 impl Cleanup {
     /// Drops only ids read before the program was asked, so a row made meanwhile stays. Nothing
     /// is sent unless every list was read: an empty one would delete everything.
     pub(crate) async fn run(&self, ctx: &Ctx) -> Result<(), ServiceError> {
-        let (candidates, live) = self
+        if self.data_missing {
+            tracing::warn!(scope = "program", "clean-up skipped: data.db was missing");
+            return Ok(());
+        }
+        let (candidates, mut live) = self
             .db
             .read(ctx, |conn| {
                 let mut connections = kira_svc_tabs::connection_ids(conn)?;
@@ -32,6 +40,7 @@ impl Cleanup {
                 Ok((connections, live))
             })
             .await?;
+        live.tab_ids.extend(self.tabs.private_tabs());
         let mut gone = candidates;
         let known = ctx.door(DOOR_LIFE_RECONCILE, live).await?.connection_ids;
         gone.retain(|id| !known.contains(id));

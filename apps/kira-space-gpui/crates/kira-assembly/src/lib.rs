@@ -80,6 +80,7 @@ pub struct Opened {
     pub db: Db,
     home: PathBuf,
     settings: Loaded,
+    data_missing: bool,
 }
 
 /// Locks the home at `home`, backs up and upgrades its databases, and reads the settings, whose
@@ -102,6 +103,7 @@ pub fn open(home: &Path, app_version: &str, seams: &Seams) -> Result<Opened, Ope
         upgraded: seams.upgraded.as_ref(),
     };
     let db = kira_svc_store::open_home(&request, Some(&mut mover))?;
+    let data_missing = mover.data_was_missing();
     let settings = db
         .blocking_read(kira_svc_settings::load)
         .map_err(|error| OpenError::Settings(Box::new(error)))?;
@@ -110,6 +112,7 @@ pub fn open(home: &Path, app_version: &str, seams: &Seams) -> Result<Opened, Ope
         db,
         home: home.to_owned(),
         settings,
+        data_missing,
     })
 }
 
@@ -161,7 +164,12 @@ pub fn start(options: Options) -> Result<Arc<dyn Backend>, BuildError> {
 
 fn config(options: Options, known: &'static [&'static str]) -> Config {
     // First, so that it stops last. Then the app's services, one line each.
-    let Opened { db, home, settings } = options.opened;
+    let Opened {
+        db,
+        home,
+        settings,
+        data_missing,
+    } = options.opened;
     // Without a data program nothing reads the system's store.
     let source = || -> Option<Arc<dyn KeySource>> {
         options.upstream.as_ref()?;
@@ -203,9 +211,11 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
         let cleanup = Cleanup {
             db,
             oplog: log.clone(),
+            tabs: tabs.clone(),
+            data_missing,
         };
         let texts = TextFeed::new(popups.texts.clone());
-        DataProgram::new(&home, secrets, texts, cleanup)
+        DataProgram::new(&home, secrets, texts, cleanup, options.restarted)
     });
     let mut services: Vec<Arc<dyn Service>> = vec![held, settings, tabs, log, docker];
     services.extend(popups.services);

@@ -963,6 +963,8 @@ type TabsListArgs struct {
 type TabsSaveArgs struct {
 	WindowKey string            `json:"windowKey"`
 	Tabs      []model.TabRecord `json:"tabs"`
+	// PrivateIDs are open tabs the window keeps out of storage.
+	PrivateIDs []string `json:"privateIds,omitempty"`
 }
 
 type TabDrop struct {

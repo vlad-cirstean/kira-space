@@ -1703,6 +1703,13 @@ pub struct TabsSaveArgs {
     pub window_key: String,
     #[serde(deserialize_with = "crate::null_default")]
     pub tabs: Vec<model::TabRecord>,
+    /// Open tabs the window keeps out of storage: their rows go, they are not closed.
+    #[serde(
+        rename = "privateIds",
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "crate::null_default"
+    )]
+    pub private_ids: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

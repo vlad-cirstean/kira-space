@@ -637,6 +637,8 @@ fn a_kind_keeps_one_tab_out_of_storage_by_its_state(cx: &mut TestAppContext) {
         .map(|t| t["path"].clone())
         .collect();
     assert_eq!(paths, [json!("pfalse")]);
+    // The other is named, so that the backend does not take it for closed.
+    assert_eq!(saved[0]["privateIds"].as_array().unwrap().len(), 1);
 }
 
 #[gpui::test]

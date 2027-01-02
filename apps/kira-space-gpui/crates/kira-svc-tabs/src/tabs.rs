@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use kira_base::json::go_readable;
 use kira_service::ServiceError;
-use kira_svc_store::{Connection, Transaction};
+use kira_svc_store::{Connection, Transaction, ids};
 use kira_wire::Json;
 use kira_wire::model::TabRecord;
 use rusqlite::params;
@@ -103,11 +103,13 @@ fn ids_json<'a>(tabs: impl Iterator<Item = &'a TabRecord>) -> String {
 }
 
 /// Replaces the tab set of `window`: every record is checked before any write, then upserted by
-/// id and the rows not named are removed. No window erases another's tabs. Gives the removed ids.
+/// id and the rows not named are removed. No window erases another's tabs. Gives the ids of the
+/// removed tabs that closed: a row named in `private` went because its tab is kept out of storage.
 pub fn save(
     tx: &Transaction<'_>,
     window: &str,
     tabs: &[TabRecord],
+    private: &[String],
 ) -> Result<Vec<String>, ServiceError> {
     check_window(tx, window)?;
     for (at, tab) in tabs.iter().enumerate() {
@@ -123,18 +125,13 @@ pub fn save(
     }
     let prune = |e| internal("sqlb: replace tabs: prune", e);
     let mut statement = tx.prepare_cached(sql::TABS_PRUNE).map_err(prune)?;
-    let removed = statement
+    let mut removed: Vec<String> = statement
         .query_map(params![window, ids_json(tabs.iter())], |row| row.get(0))
         .map_err(prune)?
         .collect::<Result<_, _>>()
         .map_err(prune)?;
+    removed.retain(|id| !private.contains(id));
     Ok(removed)
-}
-
-fn ids(conn: &Connection, statement: &str) -> Result<Vec<String>, rusqlite::Error> {
-    conn.prepare_cached(statement)?
-        .query_map([], |row| row.get(0))?
-        .collect()
 }
 
 /// The connections that tabs name.
@@ -235,7 +232,7 @@ mod tests {
 
         fn save(&mut self, window: &str, tabs: &[TabRecord]) -> Result<(), ServiceError> {
             let tx = self.0.transaction()?;
-            save(&tx, window, tabs)?;
+            save(&tx, window, tabs, &[])?;
             Ok(tx.commit()?)
         }
 
@@ -373,8 +370,8 @@ mod tests {
             persist: false,
         }];
         move_rows(&tx, "main", "other", &moves).unwrap();
-        assert!(save(&tx, "main", &[record("t2")]).unwrap().is_empty());
-        assert_eq!(save(&tx, "main", &[]).unwrap(), ["t2"]);
+        assert!(save(&tx, "main", &[record("t2")], &[]).unwrap().is_empty());
+        assert_eq!(save(&tx, "main", &[], &[]).unwrap(), ["t2"]);
     }
 
     #[test]

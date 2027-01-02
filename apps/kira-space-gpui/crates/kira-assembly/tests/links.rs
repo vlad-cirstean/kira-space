@@ -1,17 +1,20 @@
 //! What links `kira.db` to the data program's file, with that program played by a fake: the
 //! clean-up after its start, and the message about tabs that a save removed.
 
-use std::sync::Arc;
+use std::path::Path;
 use std::sync::mpsc;
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use kira_assembly::{KeyPlace, Options, Seams, Upstream, open, start};
 use kira_backend::codes;
 use kira_backend::fake::Fake;
 use kira_backend::message::WireError;
+use kira_backend::relay::RESTARTED;
 use kira_backend::testkit::{TestResult, eventually};
 use kira_wire::door::{Ids, LiveConnections, LiveRefs};
 use kira_wire::door_in::{DOOR_LIFE_RECONCILE, DOOR_LIFE_START, DOOR_REMOVED_TABS};
+use kira_wire::model::TabRecord;
 use kira_wire::{Empty, Json, METHODS, Method};
 
 const WAIT: Duration = Duration::from_secs(20);
@@ -33,11 +36,40 @@ struct Run {
     db: kira_assembly::Db,
     asked: mpsc::Receiver<LiveRefs>,
     removed: mpsc::Receiver<Ids>,
+    program: Arc<Fake>,
     _home: tempfile::TempDir,
 }
 
-/// A home with [`ROWS`], started against a program that answers `Reconcile` with `known`.
-fn run(known: Option<&'static str>) -> TestResult<Run> {
+/// The clean-up tells of its end only in the log, which every test here shares.
+fn log() -> &'static Path {
+    static LOG: OnceLock<tempfile::TempDir> = OnceLock::new();
+    let dir = LOG.get_or_init(|| {
+        let dir = tempfile::tempdir().expect("log folder");
+        let target = kira_service::log::Target::Daily(dir.path().to_owned());
+        kira_service::log::init(target, false).expect("log");
+        dir
+    });
+    dir.path()
+}
+
+fn logged(line: &str) -> usize {
+    let files = std::fs::read_dir(log()).into_iter().flatten().flatten();
+    files
+        .filter_map(|file| std::fs::read_to_string(file.path()).ok())
+        .map(|text| text.matches(line).count())
+        .sum()
+}
+
+/// Waits for one more `line` than `before`.
+fn wait_logged(line: &str, before: usize) -> TestResult {
+    eventually(line, || (logged(line) > before).then_some(()))?;
+    Ok(())
+}
+
+/// A home with [`ROWS`], changed by `prepare`, started against a program that answers
+/// `Reconcile` with `known`.
+fn run(known: Option<&'static str>, prepare: fn(&Path) -> TestResult) -> TestResult<Run> {
+    log();
     assert!(METHODS.contains(&"TabsService.Save"));
     let home = tempfile::tempdir()?;
     let seams = Seams {
@@ -45,8 +77,11 @@ fn run(known: Option<&'static str>) -> TestResult<Run> {
         keyring: KeyPlace::Program,
         ..Seams::default()
     };
+    let first = open(home.path(), "0.0.0", &seams)?;
+    first.db.blocking_read(|conn| conn.execute_batch(ROWS))?;
+    drop(first);
+    prepare(home.path())?;
     let opened = open(home.path(), "0.0.0", &seams)?;
-    opened.db.blocking_read(|conn| conn.execute_batch(ROWS))?;
     let db = opened.db.clone();
 
     let program = Fake::new();
@@ -71,7 +106,7 @@ fn run(known: Option<&'static str>) -> TestResult<Run> {
         Ok(Empty {})
     });
     let backend = start(Options {
-        upstream: Some(Upstream::new(program)),
+        upstream: Some(Upstream::new(program.clone())),
         seams,
         ..Options::new(opened)
     })?;
@@ -80,6 +115,7 @@ fn run(known: Option<&'static str>) -> TestResult<Run> {
         db,
         asked,
         removed,
+        program,
         _home: home,
     })
 }
@@ -88,30 +124,117 @@ fn tabs(db: &kira_assembly::Db) -> TestResult<Vec<String>> {
     Ok(db.blocking_read(kira_svc_tabs::tab_ids)?)
 }
 
+fn unchanged(_: &Path) -> TestResult {
+    Ok(())
+}
+
+fn save(run: &Run, tabs: Json, private: Json) -> TestResult {
+    let args = serde_json::json!([{ "windowKey": "w", "tabs": tabs, "privateIds": private }]);
+    run.backend
+        .call_raw("TabsService.Save", args)
+        .wait_blocking()?;
+    Ok(())
+}
+
 #[test]
 fn the_clean_up_drops_what_the_program_does_not_have() -> TestResult {
-    let run = run(Some("kept"))?;
+    let run = run(Some("kept"), unchanged)?;
     let live = run.asked.recv_timeout(WAIT)?;
     assert_eq!(live.tab_ids.len(), 2);
     eventually("the clean-up", || {
         tabs(&run.db).ok().filter(|ids| ids == &["stays"])
     })?;
 
-    let save: Json = serde_json::json!([{ "windowKey": "w", "tabs": [] }]);
-    run.backend
-        .call_raw("TabsService.Save", save)
-        .wait_blocking()?;
+    save(&run, serde_json::json!([]), serde_json::json!([]))?;
     assert_eq!(run.removed.recv_timeout(WAIT)?.ids, ["stays"]);
     run.backend.shutdown();
     Ok(())
 }
 
 #[test]
-fn a_clean_up_without_the_programs_list_drops_nothing() -> TestResult {
-    let run = run(None)?;
+fn a_tab_made_private_is_not_told_as_removed() -> TestResult {
+    let run = run(Some("kept"), unchanged)?;
     run.asked.recv_timeout(WAIT)?;
-    // Shutdown ends the task that asked.
+    eventually("the clean-up", || {
+        tabs(&run.db).ok().filter(|ids| ids == &["stays"])
+    })?;
+
+    save(&run, serde_json::json!([]), serde_json::json!(["stays"]))?;
+    assert_eq!(tabs(&run.db)?, Vec::<String>::new());
+    // A tab that did close, so that a message has something to say.
+    let tab = serde_json::to_value([TabRecord {
+        id: "next".to_owned(),
+        path: "database:app".to_owned(),
+        kind: "data".to_owned(),
+        state: serde_json::json!({}),
+        ..TabRecord::default()
+    }])?;
+    save(&run, tab, serde_json::json!(["stays"]))?;
+    save(&run, serde_json::json!([]), serde_json::json!(["stays"]))?;
+    assert_eq!(run.removed.recv_timeout(WAIT)?.ids, ["next"]);
     run.backend.shutdown();
+    Ok(())
+}
+
+/// Held by a test that counts the lines of a clean-up that ended badly.
+static FAILED_CLEAN_UPS: Mutex<()> = Mutex::new(());
+const NOT_DONE: &str = "clean-up not done";
+
+#[test]
+fn a_clean_up_without_the_programs_list_drops_nothing() -> TestResult {
+    let _one = FAILED_CLEAN_UPS.lock();
+    log();
+    let before = logged(NOT_DONE);
+    let run = run(None, unchanged)?;
+    run.asked.recv_timeout(WAIT)?;
+    wait_logged(NOT_DONE, before)?;
     assert_eq!(tabs(&run.db)?, ["lost", "stays"]);
+    run.backend.shutdown();
+    Ok(())
+}
+
+#[test]
+fn a_clean_up_that_cannot_read_its_own_ids_asks_nothing() -> TestResult {
+    let _one = FAILED_CLEAN_UPS.lock();
+    log();
+    let before = logged(NOT_DONE);
+    let run = run(Some("kept"), |home| {
+        let kira = kira_svc_store::connect(&home.join("kira.db"))?;
+        kira.execute_batch("ALTER TABLE ade_tasks RENAME TO away")?;
+        Ok(())
+    })?;
+    wait_logged(NOT_DONE, before)?;
+    assert!(run.asked.try_recv().is_err());
+    assert_eq!(tabs(&run.db)?, ["lost", "stays"]);
+    run.backend.shutdown();
+    Ok(())
+}
+
+#[test]
+fn a_home_without_its_data_file_is_not_cleaned() -> TestResult {
+    const SKIPPED: &str = "clean-up skipped";
+    log();
+    let before = logged(SKIPPED);
+    let run = run(Some("kept"), |home| {
+        Ok(std::fs::remove_file(home.join("data.db"))?)
+    })?;
+    wait_logged(SKIPPED, before)?;
+    assert!(run.asked.try_recv().is_err());
+    assert_eq!(tabs(&run.db)?, ["lost", "stays"]);
+    run.backend.shutdown();
+    Ok(())
+}
+
+#[test]
+fn a_restarted_program_is_not_cleaned_up_after_again() -> TestResult {
+    const LEFT: &str = "clean-up left to the next launch";
+    log();
+    let before = logged(LEFT);
+    let run = run(Some("kept"), unchanged)?;
+    run.asked.recv_timeout(WAIT)?;
+    run.program.publish(RESTARTED, &())?;
+    wait_logged(LEFT, before)?;
+    assert!(run.asked.try_recv().is_err());
+    run.backend.shutdown();
     Ok(())
 }

@@ -5,7 +5,7 @@ use std::time::Duration;
 use jiff::{Span, ZonedDateTime};
 use kira_base::time;
 use kira_service::ServiceError;
-use kira_svc_store::Connection;
+use kira_svc_store::{Connection, ids};
 use kira_wire::oplog::{Record, Step};
 use rusqlite::{Row, params};
 
@@ -149,9 +149,7 @@ pub(crate) fn reconcile(conn: &Connection, message: &str) -> Result<(), ServiceE
 
 /// The connections that stored rows name.
 pub fn connection_ids(conn: &Connection) -> Result<Vec<String>, rusqlite::Error> {
-    conn.prepare_cached(sql::CONNECTIONS)?
-        .query_map([], |row| row.get(0))?
-        .collect()
+    ids(conn, sql::CONNECTIONS)
 }
 
 pub(crate) fn forget_connections(conn: &Connection, ids: &[String]) -> Result<(), ServiceError> {

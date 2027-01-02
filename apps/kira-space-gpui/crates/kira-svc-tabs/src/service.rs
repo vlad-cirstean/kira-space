@@ -1,7 +1,9 @@
 //! `TabsService`: the tabs of a window and what other windows sent it.
 
-use std::sync::Arc;
+use std::collections::HashSet;
+use std::sync::{Arc, Mutex};
 
+use kira_base::sync::lock;
 use kira_service::{Ctx, Registry, Service, ServiceError};
 use kira_svc_store::Db;
 use kira_wire::bridge::{TABS_SERVICE_INBOUND, TABS_SERVICE_LIST, TABS_SERVICE_SAVE, TabInbound};
@@ -36,6 +38,8 @@ fn tell_removed(ctx: &Ctx, ids: Vec<String>) {
 pub struct TabsService {
     db: Db,
     inbox: Inbox,
+    /// The tabs the last save that named each kept private, since this run began.
+    private: Mutex<HashSet<String>>,
 }
 
 fn window(key: &str) -> Result<(), ServiceError> {
@@ -50,7 +54,13 @@ impl TabsService {
         Arc::new(Self {
             db,
             inbox: Inbox::default(),
+            private: Mutex::default(),
         })
+    }
+
+    /// Tabs that may be open without a row, for a clean-up that takes the rows for the open tabs.
+    pub fn private_tabs(&self) -> Vec<String> {
+        lock(&self.private).iter().cloned().collect()
     }
 
     /// Deletes the row of `window` and its tabs, and tells the data program which tabs went.
@@ -64,6 +74,9 @@ impl TabsService {
                 Ok(ids)
             })
             .await?;
+        // A private tab's row is left only where the save that made it private failed.
+        let private = self.private_tabs();
+        let ids = ids.into_iter().filter(|id| !private.contains(id)).collect();
         tell_removed(ctx, ids);
         Ok(())
     }
@@ -88,11 +101,19 @@ impl TabsService {
         ctx: &Ctx,
         key: String,
         records: Vec<TabRecord>,
+        private: Vec<String>,
     ) -> Result<(), ServiceError> {
         window(&key)?;
+        {
+            let mut known = lock(&self.private);
+            for record in &records {
+                known.remove(&record.id);
+            }
+            known.extend(private.iter().cloned());
+        }
         let removed = self
             .db
-            .write(ctx, move |tx| tabs::save(tx, &key, &records))
+            .write(ctx, move |tx| tabs::save(tx, &key, &records, &private))
             .await?;
         tell_removed(ctx, removed);
         Ok(())
@@ -114,7 +135,9 @@ impl Service for TabsService {
         to.method(
             TABS_SERVICE_SAVE,
             |service: Arc<Self>, ctx, (args,)| async move {
-                service.save(&ctx, args.window_key, args.tabs).await
+                service
+                    .save(&ctx, args.window_key, args.tabs, args.private_ids)
+                    .await
             },
         );
         to.method(
