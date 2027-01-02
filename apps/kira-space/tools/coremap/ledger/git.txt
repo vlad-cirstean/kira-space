@@ -225,8 +225,8 @@ apps/kira-space/internal/gitclient/porcelain.TestSplitTrailerBlock_TrailingBlank
 apps/kira-space/internal/gitclient/porcelain.TestStashListArgs: P1028 ported kira-git-porcelain stash_list_args_ask_for_numstat
 apps/kira-space/internal/gitclient/porcelain.TestStashUntrackedLsTreeArgs: P1028 ported kira-git-porcelain stash_untracked_ls_tree_args_list_names
 apps/kira-space/internal/gitclient/porcelain.TestWorkingTreeReadsIgnoreSubmodules: P1028 ported kira-git-porcelain working_tree_reads_ignore_submodules
-apps/kira-space/internal/gitcred.TestConcurrentAsksAllResolve: P1028 port
-apps/kira-space/internal/gitcred.TestCtxCancelWithdrawsAndEmits: P1028 port
+apps/kira-space/internal/gitcred.TestConcurrentAsksAllResolve: P1028 ported kira-svc-gitcred concurrent_asks_all_resolve
+apps/kira-space/internal/gitcred.TestCtxCancelWithdrawsAndEmits: P1028 ported kira-svc-gitcred cancel_withdraws_and_emits
 apps/kira-space/internal/gitops.TestAutoStashMessage_NoNewline: P1030 port
 apps/kira-space/internal/gitops.TestClassifyOpError_AlreadyExists: P1030 port
 apps/kira-space/internal/gitops.TestClassifyOpError_AuthFailed: P1030 port

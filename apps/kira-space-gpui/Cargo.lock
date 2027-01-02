@@ -5400,15 +5400,21 @@ name = "kira-svc-gitcred"
 version = "0.0.0"
 dependencies = [
  "futures-util",
+ "kira-backend",
  "kira-base",
  "kira-files",
+ "kira-messages",
  "kira-process",
+ "kira-service",
+ "kira-svc-prompts",
+ "kira-wire",
  "serde",
  "serde_json",
  "subtle",
  "tempfile",
  "tokio",
  "tokio-util",
+ "tracing",
  "zeroize",
 ]
 

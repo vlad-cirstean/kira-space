@@ -8,15 +8,23 @@ publish.workspace = true
 futures-util.workspace = true
 kira-base.workspace = true
 kira-files.workspace = true
+kira-messages.workspace = true
 kira-process.workspace = true
+kira-service.workspace = true
+kira-svc-prompts.workspace = true
+kira-wire.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 subtle.workspace = true
-tokio = { workspace = true, features = ["io-util", "net", "time"] }
+tokio = { workspace = true, features = ["io-util", "net", "sync", "time"] }
 tokio-util.workspace = true
+tracing.workspace = true
 zeroize.workspace = true
 
 [dev-dependencies]
+kira-backend = { workspace = true, features = ["fake"] }
+kira-svc-prompts = { workspace = true, features = ["testkit"] }
+serde_json.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["macros", "rt"] }
 

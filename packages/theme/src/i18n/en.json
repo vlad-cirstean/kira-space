@@ -1594,6 +1594,12 @@
       "dbMcpScript": {
         "title": "Run script {name}"
       },
+      "gitCredential": {
+        "title": "Git needs a credential"
+      },
+      "gitCredentialNamed": {
+        "title": "Git needs a credential · {repository}"
+      },
       "masking": {
         "title": "New columns on {name} need a masking review"
       },
