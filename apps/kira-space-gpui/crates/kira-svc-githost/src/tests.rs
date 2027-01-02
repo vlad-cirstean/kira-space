@@ -912,6 +912,14 @@ impl azure::Runner for Az {
     }
 }
 
+fn web_app() -> Repo {
+    Repo {
+        host: "dev.azure.com".into(),
+        owner: "acme/Web App".into(),
+        name: "api".into(),
+    }
+}
+
 #[test]
 fn az_calls_name_their_organization() {
     let (_backend, ctx) = backend();
@@ -920,12 +928,10 @@ fn az_calls_name_their_organization() {
     let call = ctx.child();
     let (status, found) = wait(&ctx, async move {
         let cli = host.cli().unwrap().cli_status(&call, false).await;
-        let r = Repo {
-            host: "dev.azure.com".into(),
-            owner: "acme/Web App".into(),
-            name: "api".into(),
-        };
-        (cli, host.for_branch(&call, &r, "feature/login").await)
+        (
+            cli,
+            host.for_branch(&call, &web_app(), "feature/login").await,
+        )
     });
     assert_eq!(
         (status.kind, status.account.as_str()),
@@ -964,12 +970,7 @@ fn az_never_gets_a_branch_it_reads_as_a_file() {
     let host = azure_host(runner.clone());
     let call = ctx.child();
     wait(&ctx, async move {
-        let r = Repo {
-            host: "dev.azure.com".into(),
-            owner: "acme/Web App".into(),
-            name: "api".into(),
-        };
-        host.for_branch(&call, &r, "@notes/todo").await
+        host.for_branch(&call, &web_app(), "@notes/todo").await
     })
     .unwrap();
     let calls = runner.0.lock().unwrap().clone();
@@ -1013,11 +1014,7 @@ fn a_null_review_or_commit_does_not_lose_the_page() {
 #[test]
 fn azure_remote_forms() {
     let host = azure_host(Arc::new(Az::default()));
-    let good = Repo {
-        host: "dev.azure.com".into(),
-        owner: "acme/Web App".into(),
-        name: "api".into(),
-    };
+    let good = web_app();
     for raw in [
         "https://dev.azure.com/acme/Web%20App/_git/api",
         "https://acme@dev.azure.com/acme/Web%20App/_git/api",
