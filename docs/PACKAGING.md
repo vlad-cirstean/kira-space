@@ -4,7 +4,7 @@ See the [README](../README.md) for what the app is and how to run it.
 
 Kira Space ships as an unsigned (ad-hoc), local, arm64-only macOS build. One app, one bundle, one DMG (P537).
 
-The bundle is the GPUI app: the `kira-app` shell, the `kira-backend` Go sidecar and three runners.
+The bundle is the GPUI app: `kira-app` and the `kira-data` Go program. Runners are held until P1033.
 `scripts/package-app.sh` builds the binaries and stages them; [`cargo-packager`](https://github.com/crabnebula-dev/cargo-packager)
 (Apache-2.0 OR MIT, pinned 0.11.8, build tool only) assembles the `.app`, signs it ad hoc and writes the DMG.
 Its config is `apps/kira-space/build/Packager.toml`. Checks: `scripts/verify-packaging.sh`.
@@ -24,13 +24,12 @@ The first run builds the pinned `cargo-packager` under `.tools/` (`scripts/insta
 Steps of `scripts/package-app.sh`:
 
 1. Read `info.version` from `build/config.yml`.
-2. `bun run build:mobile` (the backend embeds the phone app).
-3. Release build of `kira-app`; `go build` of `kira-backend` and the three runners.
-4. `actool` compiles `build/appicon-xmas.icon` to `Assets.car`.
-5. Stage binaries, runners, icons, `Assets.car`, the version-stamped `Info.plist` and
+2. Release build of `kira-app`; `go build` of `kira-data`.
+3. `actool` compiles `build/appicon-xmas.icon` to `Assets.car`.
+4. Stage binaries, icons, `Assets.car`, the version-stamped `Info.plist` and
    `Packager.toml` (plus a `version` line) in a temporary input directory.
-6. `cargo-packager --formats app,dmg`, then `codesign --verify --deep --strict`.
-7. Move the results into `apps/kira-space/bin`. A failed run leaves the previous bundle.
+5. `cargo-packager --formats app,dmg`, then `codesign --verify --deep --strict`.
+6. Move the results into `apps/kira-space/bin`. A failed run leaves the previous bundle.
 
 Artifacts:
 
@@ -44,10 +43,9 @@ Artifacts:
 Kira Space.app/Contents/
   Info.plist                     build/darwin/Info.plist, version stamped, merged over cargo-packager's keys
   MacOS/Kira Space               kira-app; the name must equal CFBundleExecutable
-  MacOS/kira-backend             Go sidecar
+  MacOS/kira-data                Go data program
   Resources/icons.icns           fallback icon
   Resources/Assets.car           compiled icon (§6)
-  Resources/runner/<os>-<arch>/kira-runner   darwin-arm64, linux-amd64, linux-arm64
 ```
 
 `scripts/package-app.sh --stage` builds the same tree from host binaries on any OS into `bin/stage`, without
@@ -61,7 +59,7 @@ Kira Space.app/Contents/
 **Signing.** `cargo-packager` signs every Mach-O inside out, then the app, then the DMG. It always adds the hardened
 runtime to binaries, ad hoc included, and has no switch. No file gets entitlements: nothing generates machine code at run
 time, and `scripts/verify-packaging.sh` rejects `com.apple.security.cs.allow-unsigned-executable-memory`. The signing
-identifier of `kira-backend` is its file name.
+identifier of `kira-data` is its file name.
 
 **DMG.** `cargo-packager`'s default layout (no background, 128 px icons, the `create-dmg` script it downloads from
 GitHub at a pinned commit). With `CI=true` it skips the Finder layout step, so an image built in CI has no window
@@ -70,7 +68,7 @@ layout. A local build scripts Finder, and macOS may ask for Automation permissio
 **`apps/kira-space/build/darwin/Info.plist`**: `CFBundleName` and `CFBundleExecutable` `Kira Space`,
 `CFBundleIdentifier com.kirathecat.kira-space`, version keys `0.0.0` (stamped in the bundle's copy),
 `CFBundleIconFile` `icons`, `CFBundleIconName` `appicon-xmas`, `LSMinimumSystemVersion` `26.0.0`, and the generated
-document-type block (rerun `go run ./apps/kira-space/tools/gendoctypes` after changing types). `cargo-packager` adds
+document-type block (rerun `sh scripts/cargo.sh run -p kira-files --example doctypes` after changing types). `cargo-packager` adds
 `CFBundleDevelopmentRegion`, `CFBundleDisplayName`, `CFBundleInfoDictionaryVersion`, `CSResourcesFileMapped` and
 `LSRequiresCarbon`.
 
@@ -80,7 +78,7 @@ The minimum macOS is 26.0 on purpose (`LSMinimumSystemVersion`, `install.sh` pre
 ### Where the version comes from
 
 `build/config.yml`'s `info.version` is the single source. `scripts/package-app.sh` stamps it into `kira-app`
-(`KIRA_APP_VERSION`), `kira-backend` (`internal/buildinfo.Version`), the runners and both plist version keys. A build
+(`KIRA_APP_VERSION`), `kira-data` (`internal/buildinfo.Version`) and both plist version keys. A build
 outside the script reports `0.0.0-dev`. The root `package.json`'s `version` is not it.
 
 **Keychain consequence of ad-hoc signing.** Credentials are encrypted under an AES-256-GCM key held in
@@ -92,7 +90,7 @@ permanently for that build. Expected, and the honest cost of deferring signing �
 around with a bundled private key.
 
 **Whether ad-hoc signing affects `LAContext.evaluatePolicy` too is an open question (P14 F7 item
-1), not yet answered.** The credential-reveal confirmation gate (`internal/localauth`) calls
+1), not yet answered.** The credential-reveal confirmation gate (`kira-svc-system`, `local_auth.rs`) calls
 `LAContext.evaluatePolicy(.deviceOwnerAuthentication)` to confirm the device owner before
 decrypting a saved password for display; whether an ad-hoc-signed bundle is allowed to present that
 prompt at all has not been confirmed on real hardware. If it turns out not to be, the app is still
@@ -105,7 +103,8 @@ real Mac, gets recorded.
 ## 3. Verified off macOS
 
 On Linux, `package-app.sh --stage` runs the same `cargo-packager` config and yields the layout in §1,
-`package-smoke.sh` starts it, and `verify-packaging.sh` checks it. Code signatures, `actool`, the DMG, Gatekeeper
+`package-smoke.sh` starts it, and `verify-packaging.sh` checks it. The smoke's window and Quit checks are held until
+P1027, its runner check until P1033. Code signatures, `actool`, the DMG, Gatekeeper
 and the app on macOS need a Mac: the `app (macOS)` PR job covers build, signature and `verify:packaging`, §4 the rest.
 
 ## 4. Human checklist (run on macOS 26+ arm64)
@@ -198,13 +197,13 @@ merges several checks, each step runs after an earlier one failed, so one run re
 | `checks (Linux)` | `ubuntu-24.04` | lint and rule checks, typecheck, the phone build, golangci-lint (root and nested modules), Go and TS dead code, cycles, duplication, look compare self-check, licences, audits, `verify:packaging` and the bun unit tests |
 | `ui (Linux)` | `ubuntu-24.04` | The UI specs on the GPUI test host, one job. A required-check name |
 | `rust (Linux)` | `ubuntu-24.04` | `scripts/rust-check.sh`: format, crate rules, cargo-shear, clippy, tests and generated wire code of `apps/kira-space-gpui` |
-| `gpui-window (Linux)` | `ubuntu-24.04` | Every spec in `apps/kira-space-gpui/specs` on a real window, under Xvfb on lavapipe; Docker images and `dbus-daemon` for the `real-*` specs |
-| `app (macOS)` | `macos-26` (pinned, not `macos-latest`) | The phone build, golangci-lint (type-checks every package, so it catches darwin build-tag breaks) and the darwin-relevant test packages; then the GPUI bundle and disk image (`scripts/package-app.sh --profile ci`: unoptimised), `verify:packaging` (S18 runs the source-only scan under macOS grep), then clippy of the shipped crates on the same profile, macOS-only code included. `app-stage (Linux)` is the PR proof of the release profile; `release.yml` is the only macOS release build |
+| `gpui-window (Linux)` | `ubuntu-24.04` | Builds `kira-testhost` and `kira-data`. The specs in `apps/kira-space-gpui/specs` are held until P1027: each boots through a window |
+| `app (macOS)` | `macos-26` (pinned, not `macos-latest`) | The phone build, golangci-lint (type-checks every package, so it catches darwin build-tag breaks) and the darwin-relevant test packages (the task watch on FSEvents is held until P1053); then the GPUI bundle and disk image (`scripts/package-app.sh --profile ci`: unoptimised), `verify:packaging` (S18 runs the source-only scan under macOS grep), then clippy of the shipped crates on the same profile, macOS-only code included. `app-stage (Linux)` is the PR proof of the release profile; `release.yml` is the only macOS release build |
 | `app-stage (Linux)` | `ubuntu-24.04` | The staged bundle (`package-app.sh --stage`), started by `scripts/package-smoke.sh`, then `verify-packaging.sh --bundle` (artefact checks only; `checks (Linux)` runs the source checks) |
 | `visual (Linux)` | `ubuntu-24.04` | `bun run test:visual`: the GPUI look against its committed dumps, no browser; then `compare.ts --baseline`, which fails on a listed state no spec drew; then the phone app build and its specs (`mobile-ios`, `mobile-insecure`); then `bun run screenshots`: phone shots in WebKit, app shots on `kira-testhost`, so a failed shot fails the PR. 60 min |
-| `go (Linux)` | `ubuntu-24.04` | Go packages that start no container: `go-test-split.sh --each rest` runs shards `adeflow1`, `adeflow2` (`flows/adeflow` split by test name, round robin) and `other` (everything else) in turn, 20 min, `go test -timeout 7m` |
-| `go split (Linux)` | `ubuntu-24.04` | The six flow packages that reach the Go block (`envflow`, `apiflow`, `httpflow`, `grpcflow`, `dbflow`, `dbmcpflow`) with `KIRA_TEST_BACKEND=split`: the block runs in `kira-data`, 40 min, `go test -p 1 -timeout 20m` |
-| `test-matrix (Linux)` | `ubuntu-24.04` | Go packages that start Testcontainers. First all but the adapter packages (`ipcfixture`, `dockerflow`, `dbflow`, `dbmcpflow` and the rest of `internal/adapters`; `go test -timeout 7m`), then every adapter's general and complete auth/config suite (P25). One job, 25 min; images pull through `mirror.gcr.io` in the background (P614). No bun or real frontend build |
+| `go (Linux)` | `ubuntu-24.04` | Go packages that start no container, flow tests apart: `go-test-split.sh --each rest`, 30 min, `go test -timeout 7m`; `tools/homecheck` builds `kira-headless` |
+| `flows pending <shard> (Linux)` | `ubuntu-24.04` | The flow tests on the Rust backend against `flows/pending-rust.txt`, in shards `containers`, `adeflow`, `other`; old programs build from a worktree of `scripts/reference-commit`. 60 min |
+| `test-matrix (Linux)` | `ubuntu-24.04` | Go packages that start Testcontainers. First all but the adapter matrix (`ipcfixture` and the rest of `internal/adapters`; `go test -timeout 7m`), then every adapter's general and complete auth/config suite (P25). One job, 25 min; images pull through `mirror.gcr.io` in the background (P614). No bun or real frontend build |
 | `db-compat (Linux)` | `ubuntu-24.04` | Conformance against each kind's oldest server, then, after an image prune, its newest (P16), 20 min. A newest image equal to the normal suite's pin is left out (`--skip-pinned`). No image cache: about 12 GB would pass the 10 GB repo cache limit |
 
 The bundle assertion lives only in `release.yml`'s own "Assert packaged bundle and disk image" step.
@@ -283,9 +282,9 @@ After a release, add its home to the upgrade tests (`docs/DEV_ENVIRONMENT.md` "O
    updater steps to it. `install-smoke` runs `install.sh` three times, no retry or delay: the latest-release path,
    `--tag=<tag>` over it, then (plain tag, patch not 0) a self-update from the lowest release of the tag's minor in the index,
    without `--tag`, which must stage `<tag>`. Before that lowest release, it stops leftover processes (`kira-runner`
-   included) and moves `~/.kira-space` aside: an older build refuses a newer database. After each install it waits for
-   `kira-backend` to run (when the bundle has one), requires the app running with no startup alert, stops the app and
-   requires both processes gone. A failed launch prints processes, logs and crash reports. It then asserts no run
+   included, which an older release runs) and moves `~/.kira-space` aside: an older build refuses a newer database. After each install it waits for
+   `kira-data` (`kira-backend` in an older release) to run when the bundle has it, requires the app running with no startup alert, stops the app and
+   requires the processes gone. A failed launch prints processes, logs and crash reports. It then asserts no run
    logged `using the GitHub API`.
    Never re-dispatch `release.yml` for a tag retention deleted: `publish`
    refuses only a tag that has a published release, so it would republish an old version.
@@ -307,8 +306,8 @@ install/update, run through `scripts/install.sh`, is not that. macOS's own silen
 also requires a signed and notarized app, which §6 still defers. `verify-packaging.sh` keeps
 re-asserting the absence of the silent kind:
 
-- The shipped entry points (`cmd/kira-backend/main.go`, `kira-app/src/main.rs`) read no environment switch.
-- The bundled backend carries only the allowed build tags.
+- The shipped entry points (`cmd/kira-data/main.go`, `kira-app/src/main.rs`) read no environment switch.
+- The bundled data program carries only the allowed build tags.
 - **S10** — no reference under `apps/`, `packages/` or `internal/` to `browser_download_url` or
   `releases/download` or `releases/latest/download` — rescoped by P119 to include `internal/`
   (`appupdate` now lives there). The one allowed hit is `internal/appupdate/checker.go`'s `indexURL`
@@ -331,8 +330,8 @@ re-asserting the absence of the silent kind:
 - **S17** (P707) — `scripts/check-install-resolve.ts` runs `resolve_release` and `download_release` against a
   local fake GitHub (`Bun.serve`; the script's `GH_WEB` and `CURL_PROTO` globals point at it):
   latest, `--tag`, size and sha256 mismatch, malformed or failing index, missing disk image.
-- **S13** (P332) — `Info.plist` matches `go run ./apps/kira-space/tools/gendoctypes
-  --check`: the generated document-type and imported-UTI block equals `internal/filetypes`.
+- **S13** (P332) — `Info.plist` matches the `doctypes` example of `kira-files` with
+  `--check`: the generated document-type and imported-UTI block equals that crate's table. Skipped without cargo.
 
 There is no publish provider, no update feed, no `latest-mac.yml`, and no `.blockmap` — the last of
 those was an electron-builder differential-update artifact that has no equivalent here, so it is absent

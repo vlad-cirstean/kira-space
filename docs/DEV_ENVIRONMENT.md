@@ -86,9 +86,6 @@ hands it off to the user's own machine/VM. Never ask the user to run a command i
   running and there's no systemd. Start it directly, as root: `nohup dockerd > /tmp/dockerd.log 2>&1 &
   disown`, then check `docker info` / `/tmp/dockerd.log` for `"API listen on
   /var/run/docker.sock"`. Once per fresh container.
-- **The Docker module's real-engine test needs the daemon up** (P200): `go test -race -v
-  ./internal/docker/... ./internal/shell/...`; `TestEngine` skips without `dockerd`, so confirm it
-  shows `--- PASS`, not `SKIP`.
 - **Studio Docker flow tests need the daemon up too**; see "Studio flow
   suites (P232)" below.
 - **The other dev environment (macOS) uses Colima** (`colima start`) — not `dockerd` directly, and
@@ -181,7 +178,7 @@ running it here. **As of v1.9 P100, the whole module lives under `apps/kira-spac
 `apps/kira-space`** — every path and env var below was retargeted at Part 1/Part 2, not left as
 historical prose.
 
-- **`go test ./apps/kira-space/internal/git...` needs a real `git` on `PATH` and nothing else** —
+- **The git crates' tests (`kira-git*`, `kira-svc-git*`) need a real `git` on `PATH` and nothing else** —
   no Docker, no container, no display. Each test builds its own repository under
   `t.TempDir()`, and cases that need `git` self-skip without it. The app's own floor is **git
   2.38** (`merge-tree --write-tree`), so an older `git` skips more than it runs rather than failing
@@ -191,8 +188,8 @@ historical prose.
   and a test never contends with a `bun run dev` session. Anything needing a server builds
   one over its own temp `KIRA_SPACE_HOME` — never the fixed path.
 - **A test binary panics if it resolves an app home with `KIRA_SPACE_HOME` unset** (`kirapaths.Home`, non-`production` builds). A package whose tests reach one calls `testx.RunWithTempHomes` from `TestMain`.
-- **`bun run dev` runs the one dev loop** (`scripts/dev.sh`): builds the phone app, `kira-backend` and
-  `kira-app`, then starts the app. No hot reload: rerun after a change. Arguments go to `kira-app`.
+- **`bun run dev` runs the one dev loop** (`scripts/dev.sh`): builds `kira-app` and
+  `kira-data`, then starts the app. No hot reload: rerun after a change. Arguments go to `kira-app`.
 - **The perf probes are opt-in and assert nothing.**
   `KIRA_GIT_PERF=1 go test -run 'TestGraphStreamPerf|TestG8PerfBaseline' ./apps/kira-space/internal/flows/gitflow/ -v`
   prints one `key=value` line per probe. No threshold assertion, deliberately: this container's
@@ -204,14 +201,8 @@ historical prose.
 - **The FSEvents backend is `darwin && cgo`** (`internal/fswatch/backend_fsevents_darwin.go`), so a Linux run
   exercises the fsnotify backend only. The `internal/fswatch` contract suite runs fsnotify on Linux and both
   backends on the macOS CI job; only the darwin backend's own behaviour needs real hardware.
-- **The scoped Go race run** for a git-chapter phase is the git packages in play plus
-  `internal` itself for the layering test, not the whole tree — `git show bd0c224688d9:docs/v1.3/SPEC.md`'s own "Full
-  verification scope" note fixes the list and the reason. The unscoped tree stays worth running
-  occasionally as a backstop, not per phase.
-- **A fresh worktree fails `go build ./...` (pre-push)** even after `bun install`: the Go build embeds
-  `frontend/dist-mobile`. Run `sh scripts/prepare-worktree.sh` once per fresh worktree; it runs setup
-  and builds the phone app. `scripts/prepare-dev-environment.sh` runs it together with the UI test,
-  CodeGraph and rtk setup.
+- **`sh scripts/prepare-worktree.sh` once per fresh worktree**: it runs setup and builds the phone app, so hooks pass.
+  `scripts/prepare-dev-environment.sh` runs it together with the UI test, CodeGraph and rtk setup.
 
 - **A fresh `git worktree` in this container can check out an orphaned "Initial commit" scaffold
   instead of the real branch tip.** Hit by 5 of P79's 6 fix batches. It is a provisioning race, not
@@ -226,15 +217,10 @@ historical prose.
   integrated. With `--rebase-merges` the same rebase replayed exactly one real conflict, once.
   State the shape that makes this apply (a feature branch that carries merge commits of its own),
   not just the flag.
-- **Git discovery in a `-tags server` build** (`appboot/locator_server.go`) uses
-  `gitclient.NewHostLocator`, which finds `git` on `PATH`. The darwin locator stays native-only. Set
-  `git.path` via `SettingsService.Set` (`{"git":{"gitPath":"/usr/bin/git"}}`) or the `settings` row
-  `git.path`; the default `""` fails `exec: no command` in ADE git calls.
 - **The session's own auto-mode permission classifier blocks `git remote set-url`/`git remote add`
   outright, even against a disposable scratch repo built for a live check** (P129 Part 6's own
   `§6.1`) — flagged as a "Remote Repoint" regardless of intent. A live check that needs a
-  GitHub-shaped `origin` to exercise a GitHub-gated code path (`githost/github`'s `ParseRemote`
-  and `Claims`) cannot repoint an existing scratch remote to fake that shape in this environment; plan
+  GitHub-shaped `origin` to exercise a GitHub-gated code path (`kira-svc-githost`) cannot repoint an existing scratch remote to fake that shape in this environment; plan
   around it (seed the scratch repo with the right remote URL from the start, before it exists as a
   git remote at all) or fall back to reading the gate's own source plus its existing unit coverage,
   rather than spending a retry loop on the same denied action.
@@ -249,7 +235,7 @@ historical prose.
   cgo one cannot be built for darwin here at all, while a real macOS build is `CGO_ENABLED=1`. So a
   `darwin && cgo` file is compiled, vetted and tested only on a Mac (CI's macOS jobs or a human).
   Treat that as a design constraint: prefer a pure-Go implementation this container can build and
-  test (`internal/startupfail` spawns `osascript` instead of a cgo shim for this reason).
+  test.
 - **A background process started in one shell invocation cannot be signalled from a later, separate
   one** — it still shows up in the later call's `ps aux` (the process table is shared) but the
   signal doesn't land, leaving an unreapable zombie squatting on its port for the rest of the
@@ -286,27 +272,23 @@ historical prose.
 - **In harness scripts never `pkill -f` or `pgrep -f` a pattern that appears in your own command line**
   (e.g. `claude --session-id`): it kills the calling shell. Anchor it (`pgrep -f '^claude --session-id'`).
 
-## Running the sidecar (`kira-backend`)
+## Running the data program (`kira-data`)
 
-Build: `bun run setup` once, `bun run build:mobile`, then
-`go build -tags server -o <dir>/kira-backend ./apps/kira-space/cmd/kira-backend/` (Linux needs the tag).
-It serves only its parent over stdin and stdout (`docs/architecture/gpui-backend.md`): run by hand it prints a
-`hello` frame and waits for one. Give it a temp `KIRA_SPACE_HOME`; a second instance on one home exits with an
-error. Logs go to stderr and the home's log dir. Closing stdin ends it.
+Build: `go build -o <dir>/kira-data ./apps/kira-space/cmd/kira-data`. It serves only its parent over stdin and stdout
+(`docs/architecture/data-program.md`): run by hand it prints a `hello` frame and waits for one. Give it a temp
+`KIRA_SPACE_HOME`. Logs go to stderr and the home's log dir. Closing stdin ends it. The app starts the `kira-data`
+beside its own binary. `sh scripts/cargo.sh build -p kira-headless` builds the same backend without a window, which
+the flow tests drive.
 
-- The `kira-backend` sidecar integration tests (`tests/sidecar`) run on Linux only: the harness reads
-  `/proc/<pid>/environ`, and the macOS sidecar ignores `KIRA_INSECURE_SECRETS` and uses the Keychain, which the temp home lacks.
-- macOS without the Keychain: add `-tags kiratest` to the build above (opt-in, never default). The binary uses the
-  insecure cipher, prints that credentials are NOT protected, and exits 2 unless `KIRA_TEST_SIDECAR=1`. Combined
-  with `-tags production` it fails to compile (`internal/appboot/cipher_kiratest_production.go`), so no release ships it.
-- A `kiratest` build also reads the options document `KIRA_TEST_OPTIONS` names (fields: `flowharness/wireapp/testopts`).
-  `{"version":1,"phone":{"network":"loopback"}}` serves the phone page on a machine without a private network.
-  Unset, the build behaves as the product does.
+- A `-tags kiratest` build (opt-in, never default) uses no keychain and reads the options document
+  `KIRA_TEST_OPTIONS` names (fields: `flowharness/wireapp/testopts`). Combined with `-tags production` it fails to
+  compile, so no release ships it.
 
 ## Studio flow suites (P232)
 
 - Go flows: `bun run test:flows`. Complete suite: `bun run test:flows:complete`
   (`KIRA_FLOW_COMPLETE=1 KIRA_FLOW_DOCKER=require`, 20 min timeout). No CI job runs the complete suite.
+  Backends and the pending list: "Kira Space flow suites" below.
 - Run `go test` with `CGO_ENABLED=1`.
 - `dbmcpflow` `TestDbMcpEngine*` (P602) run one scenario per engine on the memoized `testsupport` containers, in the complete suite; SQLite runs without Docker, the rest skip without it. One engine: `KIRA_FLOW_COMPLETE=1 go test ./apps/kira-space/internal/flows/dbmcpflow -run 'TestDbMcpEngineTimeout/mysql'`. Scratch objects are `p602_<area>_<kind>`.
 - Fake `claude` also plays `claude mcp list` (reads `$HOME/.claude.json`, records `mcp-list-<n>.args`) and, for `--setting-sources user`, finds tools on those servers within `--settings` `allowedMcpServers`. A test that changes the config sets `claude.SetMCPListTTL(0)`.
@@ -354,21 +336,24 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 ## Kira Space flow suites (P231)
 
 - Go flows: `bun run test:flows`. Complete suite: `bun run test:flows:complete`
-  (`KIRA_FLOW_COMPLETE=1`, 20 min timeout).
+  (`KIRA_FLOW_COMPLETE=1`, 20 min timeout). Tests listed in `flows/pending-rust.txt` fail in a plain run: the gate
+  is `bun run flows:compare pending <package>...`.
 - Wire harness: `go test ./apps/kira-space/internal/flowharness/wireapp`. It builds the backend once per test process.
-  `KIRA_TEST_BACKEND` picks the program: unset or `go`, `empty` (refuses every call, so a test that still passes checks
-  nothing), `split` (the Go backend with the block in its own program, `kira-data`), `reference`, or an absolute path. The harness passes `KIRA_TEST_SIDECAR=1` and `KIRA_TEST_OPTIONS` (the path of the
-  options document) to it. `KIRA_WIRE_RAW=<dir>` keeps the wire values of a run, as for the recorder. A run of the
-  whole package also fails on a `testseam` table row that never crossed the wire (the boot probe only with a Docker
-  engine). Two backends run at once on their own homes: each takes a free DB MCP port.
+  `KIRA_TEST_BACKEND` picks the program: unset or `rust` (`kira-headless` with `kira-data`), `empty` (refuses every
+  call, so a test that still passes checks nothing), `reference`, or an absolute path. The harness passes
+  `KIRA_TEST_SIDECAR=1` and `KIRA_TEST_OPTIONS` (the path of the options document) to it. `KIRA_WIRE_RAW=<dir>` keeps
+  the wire values of a run, as for the recorder. A run of the whole package also fails on a `testseam` table row that
+  never crossed the wire (the boot probe only with a Docker engine). Two backends run at once on their own homes: each
+  takes a free DB MCP port.
 - Reference (pinned old Go code): `git worktree add --detach ../reference $(cat scripts/reference-commit)`, then once
   `mkdir -p ../reference/apps/kira-space/frontend/dist-mobile && touch ../reference/apps/kira-space/frontend/dist-mobile/.keep`
   (embedded, untracked; no flow test reads it). Keep the tree otherwise unedited, without `node_modules`.
-  Run with `KIRA_TEST_BACKEND=reference KIRA_REFERENCE_DIR=<its absolute path>`: backend and runner build from
-  it, once per test process, and write nothing there.
-- `split`: `ReadDB` and `RestartAfter` open `data.db` with `kira.db` attached as `core`; a test that means the core's
-  rows of `secret_values`, `config_last_valid` or `runner_grants` names `core.`. Each test ends by checking the core wrote
-  no row into the block's tables. The block's `cmd/kira-data` kill tests need `-tags kiratest`.
+  Set `KIRA_REFERENCE_DIR=<its absolute path>`: the runner builds from it on every backend, so tests that start a runner
+  need it. With `KIRA_TEST_BACKEND=reference` the backend builds from it too. Each builds once per test process and
+  writes nothing there.
+- Rust backend: `ReadDB` and `RestartAfter` open `data.db` with `kira.db` attached as `core`; a test that means the
+  app's rows of `secret_values`, `config_last_valid` or `runner_grants` names `core.`. The `cmd/kira-data` kill tests
+  need `-tags kiratest`.
 - Fake `claude`/`gh`: the test binary or `fakeclaude` symlinked as `claude`/`gh`. Scenario JSON
   path in `KIRA_FAKE_SCEN`, call records (`.args`, `.cwd`, `.prompt`) in `KIRA_FAKE_DIR`.
 - Second code host: `wireapp.WithGitHost(fakehost.New())` registers an in-process `forge.test` host
@@ -395,9 +380,9 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 - `bun run flows:compare empty <package>...`: runs the tests with `KIRA_TEST_BACKEND=empty`; each
   pass fails unless `flows/empty-exempt.txt` lists it, and so does a test that did not finish or a
   package that failed with no failing test. Each package gets 30 minutes.
-- `bun run flows:compare pending <package>...`: runs the tests with `KIRA_TEST_BACKEND=rust` against
-  `flows/pending-rust.txt` (`package.Test: Pnn what is missing`). Fails on an unlisted failure, a
-  listed pass or unknown name, a skip the Go backend does not make, and a package that ran no test.
+- `bun run flows:compare pending <package>...`: runs the tests on the Rust backend against `flows/pending-rust.txt`
+  (`package.Test: Pnn what is missing`). Fails on an unlisted failure, a listed pass or unknown name, a skip the
+  reference does not make, and a package that ran no test. Needs `KIRA_REFERENCE_DIR`.
 
 ## Old homes
 
@@ -410,17 +395,20 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 - A new release adds its tag to `oldhome.Tags` and a seed that its sources compile
   (`tools/oldhomes/testdata/seed`), then runs `homes:make <tag>`.
 - Count check on real data: quit Kira Space, `cp -R ~/.kira-space ~/kira-check`, then
-  `bun run home:check ~/kira-check`. It upgrades a private copy of the databases and config, never
-  starts the app, refuses the live or a held home, and exits 1 on an unexplained row. Its stdout
-  holds table names and counts only, so it is safe to send (`bun` and `go` echo the folder path on
-  stderr). `--details <file>` writes table, column and salted key hash locally. File steps the app
-  runs at start are not covered. `--backend <kira-headless>` checks the Rust upgrade instead.
+  `bun run home:check ~/kira-check`. It builds `kira-headless` and passes it as `--backend <kira-headless>`, upgrades a
+  private copy of the databases and config, never starts the app, refuses the live or a held home, and exits 1 on an
+  unexplained row. Its stdout holds table names and counts only, so it is safe to send (`bun` and `go` echo the folder
+  path on stderr). `--details <file>` writes table, column and salted key hash locally. File steps the app runs at
+  start are not covered.
 - `kira-headless upgrade --home <folder>` backs up and upgrades a home and exits, no backend
   started. Exit 0 done, 1 failed (stderr says why), 2 bad usage. `upgrade.stopAfter` in the
   `KIRA_TEST_OPTIONS` document (a step number, `backup-copied`, `backup` or `closed`) kills it after
-  that point. `--data-home <folder>` gives the Go data program a home of its own.
-- `go test -tags rustbackend ./apps/kira-space/internal/flows/upgradeflow -run '^TestCommand'`
-  drives that command on the old homes; CI's `rust` job runs it.
+  that point.
+- `go test ./apps/kira-space/internal/flows/upgradeflow -run '^TestCommand'` drives that command on the old homes;
+  CI's `rust` job runs it.
+- **Until P1029, run a build of this branch only on a test home** (`KIRA_SPACE_HOME`), never on a real one. It upgrades
+  `kira.db` and does not copy Studio or API client rows, and the released app may refuse the newer file. Way back: put
+  the backup file back.
 
 ## Test ledger
 
@@ -438,13 +426,13 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 
 ## Kira runner (P842)
 
-- Build here: `CGO_ENABLED=0 go build -o "$TMPDIR/kira-runner" ./apps/kira-space/cmd/kira-runner`.
+- Build the shipped-to-be runner: `sh scripts/cargo.sh build -p kira-runner`. The Go runner the flow tests drive exists
+  in the reference only.
 - Run by hand: `kira-runner daemon --state <dir>` or `kira-runner --stdio --state <dir>` (starts the daemon). Log: `<dir>/runner.log`.
-- Fault suite (`internal/runner/runnertest`): `go test -race ./internal/runner/...` runs it with the 32 fixed seeds (`-short`: 6). Replay one failure with the command it prints: `KIRA_CHAOS_SEED=<n> go test ./internal/runner/... -run '^<Test>$'`. Soak: `KIRA_RUNNER_SOAK=10m go test -race -run '^TestRunnerSoak$' -timeout 30m ./internal/runner/runnertest` (default 4 s). Fuzz: `go test -fuzz FuzzSessionModel -fuzztime 10m ./internal/runner/runnertest`; `FuzzFrameDecode` and `FuzzHandshake` in `proto`, `FuzzJournalRecover` in `journal`.
-- Rust suite (`kira-runner-testkit`; needs Go, which builds the runner it drives): `sh scripts/cargo.sh test -p kira-runner-testkit` runs it with 32 fixed seeds (`KIRA_CHAOS_SHORT=1`: 6). One seed: `KIRA_CHAOS_SEED=<n> sh scripts/cargo.sh test -p kira-runner-testkit <test>`, the command a failure prints. Soak: `KIRA_RUNNER_SOAK=10m sh scripts/cargo.sh test -p kira-runner-testkit --test soak` (default 4 s). Model, long run: `PROPTEST_CASES=<n> sh scripts/cargo.sh test -p kira-runner-testkit --test desk model::`. Against the reference's runner: `KIRA_REFERENCE_DIR=<absolute path of the reference worktree>`.
+- Rust suite (`kira-runner-testkit`; needs Go and `KIRA_REFERENCE_DIR`, whose Go programs it builds): `sh scripts/cargo.sh test -p kira-runner-testkit` runs it with 32 fixed seeds (`KIRA_CHAOS_SHORT=1`: 6). One seed: `KIRA_CHAOS_SEED=<n> sh scripts/cargo.sh test -p kira-runner-testkit <test>`, the command a failure prints. Soak: `KIRA_RUNNER_SOAK=10m sh scripts/cargo.sh test -p kira-runner-testkit --test soak` (default 4 s). Model, long run: `PROPTEST_CASES=<n> sh scripts/cargo.sh test -p kira-runner-testkit --test desk model::`.
 - Inspect and stop by hand: `kira-runner list` and `kira-runner stop [--home <dir>]` (default home `<KiraSpaceHome>/runner`).
-- Tests: `go test -race ./internal/runner/...`. Darwin check without a Mac: `GOOS=darwin CGO_ENABLED=0 go vet ./internal/runner/... ./apps/kira-space/cmd/kira-runner`. Peer-cred and socket-path behaviour on macOS is owner-run (plan 6.3).
-- Docker host suites (`apps/kira-space/internal/hosts/dockerhost`): start `dockerd` by hand (Docker section). General: `KIRA_FLOW_DOCKER=require go test -race ./apps/kira-space/internal/hosts/dockerhost/`. Complete adds `KIRA_FLOW_COMPLETE=1` (`-run TestComplete`). The sandbox proxy CA is not in images: a full `kira-dev` build (curl) and `apk add` fail here, so no test builds `kira-dev` or installs from alpine; add the CA to build it by hand.
+- Peer-cred and socket-path behaviour on macOS is owner-run.
+- Docker host tests: `sh scripts/cargo.sh test -p kira-svc-hosts` runs on a fake engine. The sandbox proxy CA is not in images: a full `kira-dev` build (curl) and `apk add` fail here, so no test builds `kira-dev` or installs from alpine; add the CA to build it by hand.
 
 ## Real `claude` tests
 
@@ -475,26 +463,26 @@ Opt-in tests that run the real `claude` CLI and spend tokens. Never in CI, hooks
 - Exec text bench (P798): `KIRA_EXEC_BENCH_OUT=<scratch>/x.md bun run test:claude:exec` runs 13 tasks (`S1` to `S13`: kubectl, docker, gh, curl, denial, review) through the exec tool, 3 reps, Sonnet, and tabulates first-try validity, refusal recovery, effect, `outsideSubset` misuse and argument use. About 0.062 USD a run, 0.81 USD a rep, 2.4 USD a round (2026-12-13: 39 runs, 38 ok). Knobs: `KIRA_EXEC_BENCH_REPS`, `KIRA_EXEC_BENCH_BUDGET` (USD guard, default 2.8), `KIRA_EXEC_BENCH_ONLY=S3,S12`, `KIRA_EXEC_BENCH_DUMP=<scratch dir>` (keeps each stream; never commit). Never fails on agent metrics. `OUT` is required, never under `docs/`.
 - Agent trial (P891): `bun run test:claude:trial` has a real orchestrator on Sonnet work one task (playbook pick, steps, a worktree, a spawned agent, messages, an exec push) through the built backend, TUI sessions, `KIRA_TRIAL=run` gate (a whole-module run skips it). Writes `calls.jsonl` (every tool call of every session joined to Kira's op row) and `trial.md` (tokens, calls per action, refusals, repeats, checklist misses, permission dialogs, gate answers, hand edits, op and timeline mismatches) to `KIRA_TRIAL_OUT` (default `<tmp>/kira-agent-trial/<stamp>`, never under `docs/`). Knobs: `KIRA_TRIAL_MODEL` (comparison runs), `KIRA_TRIAL_TOKENS` (cap over all session transcripts, input plus cache plus output; default 2,120,000, 0 is none; a cap or the 15 min wall ends the run, not a failure), `KIRA_TRIAL_DUMP=<scratch dir>` (copies transcripts; never commit). Assertions cover Kira only. TUI sessions report no USD to Kira: measured 2026-12-13 (CLI 2.1.330, Sonnet) 0.8 to 0.86 million orchestrator tokens (cache reads included) and 0.23 to 0.24 USD for the orchestrator; with the spawned agent (2026-12-13 run 4) 1.43 million tokens and 0.41 USD, 1 refused spawn (a capitalised name; the refusal now offers the valid slug and the retry passed), read from the transcript `cost-state` line. The report prints both per session. Free check of the report builder: `-run TestAgentTrialReportServes`.
 - Resume rows (P279, CLI 2.1.296): a held `hold.sh` Bash call, app restart, Resume. Prompts say the call is safe to rerun and to inspect nothing first; the model otherwise runs `ps`/`ls`, gets denied (no approval surface) and stops as blocked. The CLI's "interrupted" `tool_result` is not in the run log; the check is the shared Claude session id. Hand probe recipe: temp `HOME` with an onboarding-done `.claude.json`, parent `CLAUDE_CODE_SESSION_ID`, `CLAUDE_CODE_REMOTE_SESSION_ID`, `CLAUDECODE` unset, SIGKILL the child's process group mid tool call, then `claude -p --resume <id>`.
-- Agent config import and export (P454): `internal/agentport/**` or `internal/harness/claude/mcpinstall/**` changed: `bun run test:claude -count=1 -run 'TestAgentPortClaude|TestRealClaudeSettingsUntouched'`, plus Studio `TestDbMcpInstallRegisters` (shared `register`). No model call; real `claude mcp add-json`, `mcp list` and a temp `HOME`.
+- Agent config import and export (P454): `kira-svc-agentport/**` or the MCP installer changed: `bun run test:claude -count=1 -run 'TestAgentPortClaude|TestRealClaudeSettingsUntouched'`, plus Studio `TestDbMcpInstallRegisters` (shared `register`). No model call; real `claude mcp add-json`, `mcp list` and a temp `HOME`.
 - P444 (CLI 2.1.316): `TestSmartScriptRun/user_MCP_server_loads_through_claude` (hermetic off) runs real `claude mcp list` plus one Sonnet run, 0.005 USD. Studio `app_MCP_server_loads_through_claude` is the hermetic case.
-- Hermetic launches (P455): `internal/harness/**`, `internal/agentcfg/servers.go`, `apps/*/internal/ade/launches.go`, `internal/scriptruns/**`: `bun run test:claude -run 'TestHermeticSession|TestAgentSettingsClaude|TestRealClaudeSettingsUntouched|TestSmartScriptRun|TestTerminalAgentHooks' -count=1` and `bun run test:claude:db -run TestSmartScriptRun -count=1`. `TestHermeticSession` runs two Sonnet TUI sessions (hermetic, control with hermetic off) and reads each reply from the transcript, about 10 s.
+- Hermetic launches (P455): `kira-svc-agents/**`, `kira-svc-agentcfg/src/servers.rs`, `kira-svc-scriptruns/**`: `bun run test:claude -run 'TestHermeticSession|TestAgentSettingsClaude|TestRealClaudeSettingsUntouched|TestSmartScriptRun|TestTerminalAgentHooks' -count=1` and `bun run test:claude:db -run TestSmartScriptRun -count=1`. `TestHermeticSession` runs two Sonnet TUI sessions (hermetic, control with hermetic off) and reads each reply from the transcript, about 10 s.
 - Resumed tool schema (P713, CLI 2.1.330): the CLI saves a deferred MCP tool's schema at its first `ToolSearch` load (transcript attachment `deferred_tools_record`) and `--resume` replays it, even after another `ToolSearch`. Hand probe: stdio MCP server, one tool `act`, description `Version code <NONCE>`, enum from env. Run 1 `--session-id <uuid>` loads it (`ToolSearch select:mcp__probe__act`) and calls it. Run 2 `--resume <uuid>` with a new nonce and longer enum, prompt "Do not call any tool. Quote the description of mcp__probe__act and its action enum.": the first nonce and enum come back. Use `--strict-mcp-config`, `--allowedTools mcp__probe__act`, `--model sonnet`, `--max-budget-usd 0.30`, parent session ids unset. Never route `ANTHROPIC_BASE_URL` through a logging proxy: it reads auth headers.
 - Claude CLI upgrade: a TUI test stuck with `saw []` ("no SessionStart hook event") means a new start dialog blocks the TUI. Dump the PTY output (`appevent.ChannelTerminal` events) to see it.
 - Spend, measured on 2026-12-13 (CLI 2.1.330, Sonnet): whole module `bun run test:claude` 1.4 USD of `claude -p` results (TUI sessions not counted) and about 7.5 min; `test:claude:db` (DB MCP, exec, proof, Studio tasks, smart scripts) 1.1 USD, 160 s; the rest (ADE TUI rows, hooks, settings, hermetic, sandbox, resume) 0.3 USD; exec bench 2.4 USD, 3 min. A fully cold first turn costs 0.15 USD, so run the preflight cap at 0.30. Details bench round not rerun. The run prints its measured `claude -p` spend.
 
 | Changed area (paths) | Command |
 |---|---|
-| Hook injection, shim, listener: `internal/harness/claude/hooks/**`, `internal/harness/settings.go`, `apps/kira-space/internal/ade/tracker.go`, `internal/terminal/bound.go` | `bun run test:claude -run 'TestTerminalAgentHooks\|TestHookPayloadContract\|TestShimInertForPlainClaude\|TestHookBackgroundTasks\|TestAdeMailboxDelivery\|TestStopGate\|TestAgentUsageStatusLine'` (`TestAgentUsageStatusLine` checks the status line payload feeds usage and needs a login with subscription rate-limit windows, else it fails; `TestStopGate` answers a Stop with a block reason and checks the agent acts on it; `TestAdeMailboxDelivery` checks a message pasted at a turn end and one folded into a launch both reach `delivered` through the prompt receipt) |
-| Claude config isolation and agent settings: anything that composes a `claude` argv or env (`internal/harness/claude/**`), `internal/agentcfg/**`, `apps/kira-space/internal/appwire/wire.go` | `bun run test:claude -run 'TestHermeticSession\|TestAgentSettingsClaude\|TestRealClaudeSettingsUntouched\|TestCompactReminder' -count=1` (about 65 s, under a cent of `claude -p` beyond the preflight; `TestCompactReminder` runs one session with `/compact` against the hook listener and checks the answered `SessionStart:compact` text comes back) |
-| ADE sessions: `apps/kira-space/internal/{ade,adeflow}/**, internal/agentmcp/**, internal/mcpcall/**, internal/harness/claude/headless.go` | `bun run test:claude -run 'TestAdeSession\|TestAdeSessionBrief\|TestAdeStartTask\|TestAdeKiraRequest\|TestAdeSandbox\|TestAdeSandboxReadOnly\|TestAdeGitExec\|TestAdeMergePrompt\|TestAdeOrchestrator\|TestAdeAgentSpawn\|TestAdeOrchestratorRestart\|TestAdeTimelineActions\|TestAdeStopGate\|TestAdeSyncReminder'` (`TestAdeSessionBrief` starts an orchestrator with no prompt, checks no turn runs for 10 s, then asks for the task folder before and after `/clear`; `TestAdeAgentSpawn` has the orchestrator `agent.spawn` a helper in its own worktree (no target given) at low effort, whose `note.add` lands as its own handover and names the task folder its brief gave, then read its last message with `agent.read`; `TestAdeKiraRequest` asks the orchestrator to rebase through `AskOrchestrator` (the test presses Enter on the permission dialogs the TUI raises); `TestAdeOrchestratorRestart` kills the orchestrator's CLI and checks the restart event and the brief; `TestAdeGitExec` also pushes through exec git and checks no approval card rises; `TestAdeStartTask` starts a task's orchestrator with a repo and no branch and checks it makes its own branch with `git worktree add` in Bash; `TestAdeOrchestrator` drives a task's TUI orchestrator (`create_task`, then `steps.set`, `step.enter`, `step.finish`), then marks the child done and waits for the idle parent to answer; `TestAdeTimelineActions` drives the timeline actions, `message.send` to the parent task included, from a TUI session and a spawned step session's `steps.set` substeps) `TestAdeStopGate` stops a step session with its step open and checks the finish reaches the orchestrator as one forwarded message; `TestAdeSyncReminder` stops the orchestrator after an undecided step finish reached it and checks it decides the step. |
-| Agent sandbox: `internal/agentsandbox/**`, `apps/kira-space/internal/ade/sandbox_tui.go` | `bun run test:claude -run 'TestAdeSandbox\|TestAdeSandboxReadOnly\|TestAdeSandboxNetwork' -count=1` (the owner's task sandbox set through `UpdateTask`; `TestAdeSandboxNetwork` sets an allowlist, has the agent curl a listed and an unlisted host, add a worktree under the task folder, commit and remove it; the denial and worktree asserts run on macOS only). Linux checks the second layer (flags, note, `enforced 0`); the macOS half is in the Mac checklist below. |
-| Orchestrator tools, task flow: `internal/agentmcp/**`, `apps/kira-space/internal/ade/**` (as a probe after prompt or tool-shape changes) | `bun run test:claude:trial` (opt-in, spends tokens; read `trial.md`) |
-| Details on disk benchmark (P643): `internal/taskfiles/**`, the Space tools of `internal/agentmcp/**`, `tests/claude/details_bench_test.go`, `tests/claude/testdata/details-bench/**` | Free harness check: `bun run test:claude -run TestDetailsBenchFrozenServes`. Round: `KIRA_BENCH_OUT=/tmp/bench.md KIRA_BENCH_FLOWS=F4,F5,F6,F1 KIRA_BENCH_BUDGET=2.2 KIRA_BENCH_DUMP=<scratch dir> bun run test:claude:details` (flows F1 to F6; sonnet, 3 reps per flow and arm, `KIRA_BENCH_BUDGET` caps the round, `KIRA_BENCH_DUMP` keeps each run's transcript). 24 runs cost about 1.9 USD (P714: 1.89); the guard reserves the dearest run seen, and the 0.5 USD cap for the first, so the 1.5 default stops near 18 runs, 2 reps per cell, too few for a verdict. A gated round needs the dumps (an inconclusive verdict gets an Opus review of them); never commit them. Arm R (the real `agentmcp.Server`) went with the run engine (P889): only arm T is registered, so a round has no R-over-T gate until an arm R returns. F5 and F6 prompts of both arms end with a finish clause and both oracles need a done finish (arm T finishes like a real step); 12 runs of F5 and F6 cost about 0.93 USD, guard 1.2. The report gates R over T per flow: cost 1.2 (F1 1.35, F6 1.40, P714 recalibration), context 1.05 on F1 to F4, 1.0 on F5, 1.08 on F6 (`benchCostBound`, `benchCtxBound`). `KIRA_BENCH_OUT` is required, never a path under `docs/`. Arm T serves the frozen `tools-baseline.json`. Fixtures seed through `SyncTaskFiles`; prompts name no submit call: Kira applies saves and the finish flush files the rest (P695, P703). Opt-in, never in hooks or CI. |
-| Smart scripts: `internal/{agentmcp,mcpcall,scriptruns,scripts}/**` (incl. `scheduler.go`, `confirm.go`), `internal/harness/claude/headless.go`, `apps/kira-space/internal/ade/automation.go` | `bun run test:claude -run 'TestSmartScriptRun\|TestSmartScriptResume'` and `bun run test:claude:db -run TestSmartScriptRun` |
-| DB MCP: `apps/kira-space/internal/dbmcp/**`, `apps/kira-space/internal/execcmd/**`, `apps/kira-space/internal/bridge/dbmcp.go`, `apps/kira-space/internal/proof/**`, `apps/kira-space/internal/bridge/proof.go` | `bun run test:claude:db` (`TestExecKubectlThroughClaude` covers kubectl through exec with the fake kubectl persona, P773; `TestStudioMcpTasksThroughClaude` covers the lean tool surface, P733; `TestExecKeptChainThroughClaude` covers keep then `{{secret.name}}`, `TestExecKubectlThroughClaudeReviewWithheld` a withheld kubectl result, P773; `TestDbMcpKeptChainThroughClaude` covers `run_query` `select`, `keep` and `params` schemas and a chain by name, P686, P803; `TestDbMcpConfirmThroughClaude` covers the `confirm` arg raising a prompt for an allowed read, P742), `TestDbMcpPrepareThroughClaude` covers `prepare` returning `prepared`, no `run_query` and the text held for the window, P860). After exec text changes also run `bun run test:claude:exec` |
-| Prompt registry, store, templates: `internal/llmprompts/**` (after a default rewrite run the whole row; regenerate goldens with `go test ./internal/llmprompts -run TestGolden -update` and contracts with `KIRA_CONTRACT=write`) | ADE, smart scripts and DB MCP rows above (after exec text changes also `bun run test:claude:exec`): `test:claude -run 'TestAdeSession\|TestAdeKiraRequest\|TestAdeOrchestrator\|TestAdeSandbox\|TestSmartScriptRun\|TestSmartScriptResume'` and `bun run test:claude:db` |
-| Agent context: `internal/agentctx/**`, `ContextFile` in `internal/harness/claude/{interactive,headless}.go`, `apps/kira-space/internal/ade/tracker.go`, `internal/scriptruns/{smart_run,resume}.go` | `bun run test:claude -run TestAgentContextHeadless -count=1` (one Sonnet smart run, about 3 s, under a cent) |
-| Any other `internal/harness/**` change | `bun run test:claude` |
+| Hook injection, shim, listener: `kira-svc-agenthooks/**`, `kira-svc-terminal/**`, `kira-svc-agents/src/hooks.rs` | `bun run test:claude -run 'TestTerminalAgentHooks\|TestHookPayloadContract\|TestShimInertForPlainClaude\|TestHookBackgroundTasks\|TestAdeMailboxDelivery\|TestStopGate\|TestAgentUsageStatusLine'` (`TestAgentUsageStatusLine` checks the status line payload feeds usage and needs a login with subscription rate-limit windows, else it fails; `TestStopGate` answers a Stop with a block reason and checks the agent acts on it; `TestAdeMailboxDelivery` checks a message pasted at a turn end and one folded into a launch both reach `delivered` through the prompt receipt) |
+| Claude config isolation and agent settings: anything that composes a `claude` argv or env (`kira-svc-agents/**`), `kira-svc-agentcfg/**` | `bun run test:claude -run 'TestHermeticSession\|TestAgentSettingsClaude\|TestRealClaudeSettingsUntouched\|TestCompactReminder' -count=1` (about 65 s, under a cent of `claude -p` beyond the preflight; `TestCompactReminder` runs one session with `/compact` against the hook listener and checks the answered `SessionStart:compact` text comes back) |
+| ADE sessions: `kira-ade*/**`, `kira-svc-agentmcp/**`, `kira-svc-agents/src/headless.rs` | `bun run test:claude -run 'TestAdeSession\|TestAdeSessionBrief\|TestAdeStartTask\|TestAdeKiraRequest\|TestAdeSandbox\|TestAdeSandboxReadOnly\|TestAdeGitExec\|TestAdeMergePrompt\|TestAdeOrchestrator\|TestAdeAgentSpawn\|TestAdeOrchestratorRestart\|TestAdeTimelineActions\|TestAdeStopGate\|TestAdeSyncReminder'` (`TestAdeSessionBrief` starts an orchestrator with no prompt, checks no turn runs for 10 s, then asks for the task folder before and after `/clear`; `TestAdeAgentSpawn` has the orchestrator `agent.spawn` a helper in its own worktree (no target given) at low effort, whose `note.add` lands as its own handover and names the task folder its brief gave, then read its last message with `agent.read`; `TestAdeKiraRequest` asks the orchestrator to rebase through `AskOrchestrator` (the test presses Enter on the permission dialogs the TUI raises); `TestAdeOrchestratorRestart` kills the orchestrator's CLI and checks the restart event and the brief; `TestAdeGitExec` also pushes through exec git and checks no approval card rises; `TestAdeStartTask` starts a task's orchestrator with a repo and no branch and checks it makes its own branch with `git worktree add` in Bash; `TestAdeOrchestrator` drives a task's TUI orchestrator (`create_task`, then `steps.set`, `step.enter`, `step.finish`), then marks the child done and waits for the idle parent to answer; `TestAdeTimelineActions` drives the timeline actions, `message.send` to the parent task included, from a TUI session and a spawned step session's `steps.set` substeps) `TestAdeStopGate` stops a step session with its step open and checks the finish reaches the orchestrator as one forwarded message; `TestAdeSyncReminder` stops the orchestrator after an undecided step finish reached it and checks it decides the step. |
+| Agent sandbox: `kira-svc-sandbox/**`, `kira-svc-agents/src/sandbox.rs` | `bun run test:claude -run 'TestAdeSandbox\|TestAdeSandboxReadOnly\|TestAdeSandboxNetwork' -count=1` (the owner's task sandbox set through `UpdateTask`; `TestAdeSandboxNetwork` sets an allowlist, has the agent curl a listed and an unlisted host, add a worktree under the task folder, commit and remove it; the denial and worktree asserts run on macOS only). Linux checks the second layer (flags, note, `enforced 0`); the macOS half is in the Mac checklist below. |
+| Orchestrator tools, task flow: `kira-svc-agentmcp/**`, `kira-ade*/**` (as a probe after prompt or tool-shape changes) | `bun run test:claude:trial` (opt-in, spends tokens; read `trial.md`) |
+| Details on disk benchmark (P643): the task files and Space tools of `kira-svc-agentmcp/**`, `tests/claude/details_bench_test.go`, `tests/claude/testdata/details-bench/**` | Free harness check: `bun run test:claude -run TestDetailsBenchFrozenServes`. Round: `KIRA_BENCH_OUT=/tmp/bench.md KIRA_BENCH_FLOWS=F4,F5,F6,F1 KIRA_BENCH_BUDGET=2.2 KIRA_BENCH_DUMP=<scratch dir> bun run test:claude:details` (flows F1 to F6; sonnet, 3 reps per flow and arm, `KIRA_BENCH_BUDGET` caps the round, `KIRA_BENCH_DUMP` keeps each run's transcript). 24 runs cost about 1.9 USD (P714: 1.89); the guard reserves the dearest run seen, and the 0.5 USD cap for the first, so the 1.5 default stops near 18 runs, 2 reps per cell, too few for a verdict. A gated round needs the dumps (an inconclusive verdict gets an Opus review of them); never commit them. Arm R (the real `agentmcp.Server`) went with the run engine (P889): only arm T is registered, so a round has no R-over-T gate until an arm R returns. F5 and F6 prompts of both arms end with a finish clause and both oracles need a done finish (arm T finishes like a real step); 12 runs of F5 and F6 cost about 0.93 USD, guard 1.2. The report gates R over T per flow: cost 1.2 (F1 1.35, F6 1.40, P714 recalibration), context 1.05 on F1 to F4, 1.0 on F5, 1.08 on F6 (`benchCostBound`, `benchCtxBound`). `KIRA_BENCH_OUT` is required, never a path under `docs/`. Arm T serves the frozen `tools-baseline.json`. Fixtures seed through `SyncTaskFiles`; prompts name no submit call: Kira applies saves and the finish flush files the rest (P695, P703). Opt-in, never in hooks or CI. |
+| Smart scripts: `kira-svc-{agentmcp,scriptruns,scripts}/**`, `kira-svc-agents/src/headless.rs` | `bun run test:claude -run 'TestSmartScriptRun\|TestSmartScriptResume'` and `bun run test:claude:db -run TestSmartScriptRun` |
+| DB MCP: `apps/kira-space/internal/dbmcp/**`, `apps/kira-space/internal/execcmd/**`, `apps/kira-space/internal/bridge/dbmcp.go` | `bun run test:claude:db` (`TestExecKubectlThroughClaude` covers kubectl through exec with the fake kubectl persona, P773; `TestStudioMcpTasksThroughClaude` covers the lean tool surface, P733; `TestExecKeptChainThroughClaude` covers keep then `{{secret.name}}`, `TestExecKubectlThroughClaudeReviewWithheld` a withheld kubectl result, P773; `TestDbMcpKeptChainThroughClaude` covers `run_query` `select`, `keep` and `params` schemas and a chain by name, P686, P803; `TestDbMcpConfirmThroughClaude` covers the `confirm` arg raising a prompt for an allowed read, P742), `TestDbMcpPrepareThroughClaude` covers `prepare` returning `prepared`, no `run_query` and the text held for the window, P860). After exec text changes also run `bun run test:claude:exec` |
+| Prompt registry, store, templates: `internal/llmprompts/**`, `kira-agent-texts/**`, `kira-svc-prompts/**` (after a default rewrite run the whole row; regenerate goldens with `go test ./internal/llmprompts -run TestGolden -update` and contracts with `KIRA_CONTRACT=write`) | ADE, smart scripts and DB MCP rows above (after exec text changes also `bun run test:claude:exec`): `test:claude -run 'TestAdeSession\|TestAdeKiraRequest\|TestAdeOrchestrator\|TestAdeSandbox\|TestSmartScriptRun\|TestSmartScriptResume'` and `bun run test:claude:db` |
+| Agent context: `kira-svc-agentcfg/src/context*`, `kira-svc-agents/src/{interactive,headless}.rs` | `bun run test:claude -run TestAgentContextHeadless -count=1` (one Sonnet smart run, about 3 s, under a cent) |
+| Any other `kira-svc-agents/**` change | `bun run test:claude` |
 | Claude CLI upgrade | `bun run test:claude` |
 
 Sandbox notes:
@@ -510,7 +498,7 @@ Sandbox notes:
 
 ## OpenCode (P449, P452 to P456)
 
-Flow tests run a fake `opencode` (`fakeagent` persona, `wireapp.WithOpenCode()`); no real OpenCode test exists, since no model key is available here. The facts in `internal/harness/opencode/facts.go` come from the installed CLI (1.19.5) through the no-model probes below.
+Flow tests run a fake `opencode` (`fakeagent` persona, `wireapp.WithOpenCode()`); no real OpenCode test exists, since no model key is available here. The facts in `kira-svc-agents/src/opencode/facts.rs` come from the installed CLI (1.19.5) through the no-model probes below.
 
 - Install, in a scratch dir outside the repo: `npm init -y && npm i --ignore-scripts opencode-ai`. It installs the launcher plus a platform package such as `opencode-linux-x64`. Run `node_modules/opencode-linux-x64/bin/opencode` directly; the launcher refuses without postinstall under `--ignore-scripts`. The orchestrating session keeps a copy at `<scratchpad>/oc/node_modules/opencode-linux-x64/bin/opencode` (1.19.5) between phases. Set `OC=<that path>`.
 - The Claude Code auto-mode classifier blocks a subagent told to install an external package, and a probe that runs a model prompt. Run the install and the stub provider recipe from the orchestrating session or have the user approve.
@@ -531,7 +519,7 @@ Flow tests run a fake `opencode` (`fakeagent` persona, `wireapp.WithOpenCode()`)
   env XDG_CONFIG_HOME="$ISO" OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1 "$OC" debug config
   ```
 
-  Expect no user `model`, `mcp` or `plugin`, and the project `opencode.json` `mcp` kept (H-OC1). The data folder and login stay unchanged. Opt-in check: `KIRA_OPENCODE_BIN=$OC go test ./internal/harness/opencode -run TestHermeticDebugConfig -count=1` (hermetic probes H-OC1 to H-OC5, orchestrator-run, results in `facts.go`).
+  Expect no user `model`, `mcp` or `plugin`, and the project `opencode.json` `mcp` kept (H-OC1). The data folder and login stay unchanged. Opt-in check: `KIRA_OPENCODE_BIN=$OC sh scripts/cargo.sh test -p kira-svc-agents hermetic_debug_config` (hermetic probes H-OC1 to H-OC5, orchestrator-run, results in `facts.rs`).
 - `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` facts (H-OC4, stub model). Markers: C `~/.claude/CLAUDE.md`, G global `AGENTS.md`, P project `AGENTS.md`, K Kira `instructions` file.
   - Baseline: G, P, K arrive; C does not (a global `AGENTS.md` wins over `~/.claude/CLAUDE.md`).
   - Redirect alone: C, P, K (C fills in once G is gone).
@@ -656,7 +644,7 @@ lower-only baseline in `scripts/checks/baselines/<check>.json`, a key missing fr
 
 The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbelt, so these steps wait for a Mac.
 
-1. `go test ./internal/agentsandbox -run TestEnforce -count=1 -v`. Expect every subtest to pass: worktree
+1. `sh scripts/cargo.sh test -p kira-svc-sandbox --test enforce`. Expect every test to pass: worktree
    write and `git commit` allowed; write outside, `git branch`, `git worktree add`, `git update-ref`, `git tag`,
    object delete and `.git` file write denied; home file read denied, `read` folder allowed; direct connect
    with network off denied; the watcher reports the `git branch` denial within 5 s.
@@ -679,10 +667,7 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
 9. Token refresh (P341): run an ADE step after the OAuth token expires. It must still sign in; the refresh
    happens under the sandbox, where keychain file writes stay denied. Record a failure as a Known open item.
 10. If everything passes, delete the "unverified on a real Mac (P287)" item from `docs/architecture/known-open-items.md`.
-11. Multi-image clipboard (P621): `go test -tags imagecliptest ./apps/kira-space/internal/imageclip -count=1 -v` (the tag compiles the test's readback helpers, kept out of the app binary). Expect
-    `TestWriteImagesPrivatePasteboard` to pass: 3 items on a private pasteboard, each with `public.png`
-    equal to its file and `public.file-url`, in order, and a missing file leaves the content unchanged.
-    PR CI runs it too (`app (macOS)`).
+11. Multi-image clipboard (P621): checked by step 12; no test drives the app's pasteboard write.
 12. In the app, open a proof with 3 steps and click Copy screenshots. Paste into Notes (3 images), Finder
     (3 PNG files) and Mail (3 attachments). The status strip says "Copied 3 screenshots". Record a failure
     as a Known open item; if all pass, delete "Multi-image clipboard is unverified (P621)" from
@@ -691,7 +676,7 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
     `git worktree add` and `git worktree remove` in each repo's checkout, and `git worktree remove` of a worktree
     Kira created (under the task worktree folder). All succeed; with read access they fail with
     `Operation not permitted`.
-14. Git pointer rules (review round 3): `go test ./internal/agentsandbox -run TestEnforceGitPointers -count=1 -v`
+14. Git pointer rules (review round 3): `sh scripts/cargo.sh test -p kira-svc-sandbox --test enforce enforce_git_pointers`
     passes. In a write-access run, `git worktree remove` of a worktree that existed at launch succeeds; rewriting
     or recreating its `gitdir`, `commondir` or `.git` fails; `mv` of `<common>/worktrees` or the common dir fails.
     Record a failure in the pointer item of `docs/architecture/known-open-items.md`; if all pass, drop its
@@ -700,10 +685,9 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
 ## Load, disk and test scope (P236-P251)
 
 - **Go suite split.** `bun run test:go:containers` and `bun run test:go:rest` split `go test ./...`
-  for CI; leave `-count=1` off to reuse the test cache. `flows/dbmcpflow` starts containers, so it sits
-  in the containers group. Both groups have shards: `rest/<adeflow1|adeflow2|other>`, run in turn by
-  CI (`--each rest`), and `containers/<adapters|dbmcpflow1|dbmcpflow2|other>`, of which CI runs all but `adapters`,
-  since `test-matrix` holds those. `--list <group>[/<shard>]` lists packages, `--check` validates the table. A
+  for CI; leave `-count=1` off to reuse the test cache. The flow packages are their own group, `flows`. Shards: `rest/other`, run by CI (`--each rest`); `containers/<adapters|other>`, of which CI runs all but `adapters`,
+  since `test-matrix` holds those; `flows/<containers|adeflow|other>`, which CI's `flows-pending` job runs against the
+  pending list. `--list <group>[/<shard>]` lists packages, `--check` validates the table. A
   slice shard refuses `-run`, `-list` and `-exec`.
 - **UI suites run in PR CI**, not as a full local run. Run single specs with
   `sh scripts/test-ui-gpui.sh <spec>`; `bun run test:ui:changed` runs only the suites a change can
@@ -718,8 +702,6 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
   answer a load failure with a longer wait or a retry; find what the step waits on.
 - **`golangci-lint` refuses parallel instances** (two runs fail on the lock). Run it alone. On a lock error
   wait 60 s and retry. This covers `bun run lint:go`, `lint:claude` and `check:phase`.
-- **`bun run lint:go` needs `bun run build:mobile` once per checkout** (the Go module embeds
-  `frontend/dist-mobile`; absent, typecheck of the Go module fails).
 - **Docker flow tests need `dockerd` started by hand** (section above) and `KIRA_FLOW_DOCKER=require`, or
   they skip and report green.
 - **Check `df -h /` before a build.** Aim for 6 GB free. The Go build cache once reached 8 GB and filled the
@@ -745,9 +727,8 @@ exits 0. It overrides `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` for that one install 
 
 ## Mobile agents web — build, test, try on a phone (P212)
 
-- Build: `bun run build:mobile` writes `apps/kira-space/frontend/dist-mobile`, which the Go backend
-  embeds; it is gitignored, so `go build ./...` fails on a clean checkout until built.
-  `scripts/prepare-worktree.sh` builds it, and `scripts/package-app.sh` builds it before the backend.
+- Build: `bun run build:mobile` writes `apps/kira-space/frontend/dist-mobile` (gitignored; no Go program embeds it).
+  `scripts/prepare-worktree.sh` builds it.
 - Tests: `bun run test:ui:mobile` (projects `mobile-ios` WebKit, `mobile-insecure` Chromium;
   builds first; PR CI runs it in the `visual` job). `insecure-origin.spec.ts` runs on `mobile-insecure` only (Chromium host mapping in
   `playwright.config.ts`).
@@ -823,11 +804,10 @@ shipping app would be permanent code for a one-off developer chore.
 
 ## Database MCP server — reaching it in this environment (M1-M5)
 
-This server exists only inside the app process: `apps/kira-space/cmd/` holds the sidecar `kira-backend` (the same backend) and the one-off main `kira-runner`, and
-`package.json` has no `mcp:*` script for it.
+This server runs in `kira-data`, which only the app (or `kira-headless`) starts, and `package.json` has no `mcp:*`
+script for it.
 
-- **No headless binary and no `bun run mcp:*` script exists for it.** Reach it through a running
-  sidecar (see "Running the sidecar"), which needs a parent that speaks its frames, or through the Go
+- **No `bun run mcp:*` script exists for it.** Reach it through a running app, `kira-headless` or the Go
   flow tests (`apps/kira-space/internal/flows/dbmcpflow`).
 - Its token is `${KIRA_SPACE_HOME}/mcp-db-token.json` — no repo slug, one per `KIRA_SPACE_HOME`
   (`internal/bridge/dbmcp.go`'s `dbMcpTokenName`, via `mcpauth.PathNamed`) — and it carries a 7-day
@@ -959,7 +939,7 @@ Every name read or set in Go, the Rust app or its build and spec scripts. "Set b
 | `KIRA_SPACE_HOME` | The one data dir and instance-lock dir (`app.lock`). Panics in a non-`production` test binary when unset | you; `testx.RunWithTempHomes` |
 | `KIRA_DEV` | Overrides the production check on a non-`production` build (`kirapaths`) | you |
 | `KIRA_INSECURE_SECRETS` | `1` stores secrets unencrypted on Linux without a keyring. Dev only | you; IPC fixture harness |
-| `KIRA_NO_STARTUP_ALERT` | Skips the native startup-failure dialog; the failure is still logged (`startupfail`) | you, CI and headless runs |
+| `KIRA_NO_STARTUP_ALERT` | Skips the native startup-failure dialog; the failure is still logged (`kira-assembly`) | you, CI and headless runs |
 | `KIRA_RAM_PROBE` | `1` runs `TestRAMProbeAgents` (flows/adeflow, P693 Go RAM probe); skipped when unset | you |
 | `KIRA_RAM_OUT` | Output dir of that probe (`space-go.jsonl`). Relative paths resolve against the repo root. Default `apps/kira-space/perf-ram/go/<unix time>/` | you |
 | `KIRA_TERMINAL_ID`, `KIRA_AGENT_HOOK_SOCKET`, `KIRA_AGENT_HOOK_TOKEN` | Identify a terminal and its hook socket to the Claude hook shim; point at the runner relay for an agent on the runner | `terminal` on launch, `harness/claude/hooks`, `agentrunner` |
@@ -1000,13 +980,13 @@ Every name read or set in Go, the Rust app or its build and spec scripts. "Set b
 Rust workspace with its own pinned toolchain (1.100.1, installed by `rustup` on first `cargo` call) and apt
 packages: [`apps/kira-space-gpui/README.md`](../apps/kira-space-gpui/README.md).
 
-`bun run dev` builds and runs the app (`scripts/dev.sh`). By hand, it starts the `kira-backend` beside its own binary; set `KIRA_SPACE_HOME` to keep it off
+`bun run dev` builds and runs the app (`scripts/dev.sh`). By hand, it starts the `kira-data` beside its own binary; set `KIRA_SPACE_HOME` to keep it off
 `~/.kira-space`:
 
 ```sh
 sh scripts/cargo.sh build --locked -p kira-app
 target="$(sh scripts/cargo.sh target-dir)/debug"
-sh scripts/build-gate.sh build go build -o "$target/kira-backend" ./apps/kira-space/cmd/kira-backend
+sh scripts/build-gate.sh build go build -o "$target/kira-data" ./apps/kira-space/cmd/kira-data
 KIRA_SPACE_HOME=/path/to/scratch "$target/kira-app"
 ```
 
@@ -1069,9 +1049,9 @@ New upstream release: change `patches/crates.txt` (version and SHA-256) and the 
 
 ### GPUI real-window specs
 
-`bun run test:gpui:desktop` runs `specs/shell.spec.ts` and `specs/terminal.spec.ts`: the real app and a real
-`kira-backend` on a private X display, under the exclusive compile gate. Linux only. `check:phase` runs it when Rust or
-Go changed. Besides the README's packages:
+Held until P1027: every real-window spec boots through a session window, which the app does not open yet, so
+`check:phase` and CI run none. `bun run test:gpui:desktop` runs `specs/shell.spec.ts` and `specs/terminal.spec.ts`:
+the real app and a real `kira-data` on a private X display, under the exclusive compile gate. Linux only. Besides the README's packages:
 
 - `apt-get install -y openbox vim less tmux`
 - `claude` and `node` on `PATH` for the start-screen case. It runs with an empty `HOME`, sends no prompt and costs no

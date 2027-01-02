@@ -39,7 +39,7 @@
     "tests:ledger": "go run ./apps/kira-space/tools/coremap ledger",
     "flows:compare": "go run ./apps/kira-space/tools/flowcompare",
     "homes:make": "sh scripts/build-gate.sh batch go run ./apps/kira-space/tools/oldhomes",
-    "home:check": "sh scripts/build-gate.sh batch go run ./apps/kira-space/tools/homecheck",
+    "home:check": "sh scripts/cargo.sh build --locked -q -p kira-headless@0.0.0 && sh scripts/build-gate.sh batch go run ./apps/kira-space/tools/homecheck --backend \"$(sh scripts/cargo.sh target-dir)/debug/kira-headless\"",
     "test:gpui:desktop": "sh scripts/build-gate.sh batch bun test ./apps/kira-space-gpui/specs/shell.spec.ts ./apps/kira-space-gpui/specs/terminal.spec.ts",
     "lint:docs": "bun site/scripts/check-docs.ts",
     "lint:go": "sh scripts/install-golangci-lint.sh && \"$(go env GOPATH)/bin/golangci-lint\" run && \"$(go env GOPATH)/bin/golangci-lint\" run --build-tags kiratest ./apps/kira-space/internal/testseam/... ./apps/kira-space/cmd/kira-data/... ./apps/kira-space/internal/flows/upgradeflow/...",
