@@ -1,7 +1,9 @@
 # Data program
 
 `kira-data` (`apps/kira-space/cmd/kira-data`): the Go block (database tools, API client, database MCP server) as its
-own program. The app does not start it yet. Doors: package `door`.
+own program, the only Go the app ships. The Rust backend starts it (`kira_assembly::data_program`) behind a relay
+that starts it again when it dies; `kira-headless` takes the same path. Below, "core" is that backend. Doors:
+package `door`.
 
 ## Over the pipe
 
@@ -50,7 +52,6 @@ own program. The app does not start it yet. Doors: package `door`.
 
 ## Test builds
 
-- `KIRA_TEST_BACKEND=split` runs the flow tests with the block here: `kira-backend` starts this program and stands in
-  for the Rust side (`testseam/splitblock`).
+- Flow tests drive `kira-headless`, which starts this program (`--data-program`).
 - A `kiratest` build reads the block's part of the options document, binds the block's `Test` calls, and answers
   `DoorKey.Read` with the development key without touching a keychain.

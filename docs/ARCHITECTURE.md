@@ -9,6 +9,10 @@ reconstructing it from phase-history prose. Environment-specific operational not
 Docker in Claude Code's own sandbox, working around a proxy block, which env var a headless
 Linux box needs) belong in `docs/DEV_ENVIRONMENT.md`, not here.
 
+A topic file may still name Go code that left the tree with the move to the Rust backend. Such a passage states the
+behaviour the port must keep; the code is in the reference tree (`KIRA_REFERENCE_DIR`). The phase that ports a
+subsystem rewrites its passage.
+
 The tree outranks these files — if they disagree, the tree is right and the doc needs fixing, not
 the other way around. Where these files and any chapter's `SPEC.md` disagree (`docs/HISTORY.md (v1)`,
 `docs/HISTORY.md (v1.1)`, `docs/HISTORY.md (v1.2)`, `docs/HISTORY.md (v1.3)`, `docs/HISTORY.md (v1.4)`, `docs/HISTORY.md (v1.5)`, `docs/HISTORY.md (v1.6)`, `docs/HISTORY.md (v1.7)`,

@@ -4,12 +4,13 @@ Stack, toolchain and dependency choices, cross-cutting invariants, id scheme.
 
 ## Stack
 
-- The desktop app is the GPUI app (`apps/kira-space-gpui`, Rust), targeting macOS 26+ on arm64 only. It starts the Go
-  backend (`apps/kira-space/cmd/kira-backend`) as a child process. Crates, start, slices and state: [`gpui-ui.md`](gpui-ui.md).
-  The seam between the two: [`gpui-backend.md`](gpui-backend.md).
+- The desktop app is the GPUI app (`apps/kira-space-gpui`, Rust), targeting macOS 26+ on arm64 only. Its
+  backend is Rust and in-process; database tools, the API client and the database MCP server run in the Go data program
+  (`apps/kira-space/cmd/kira-data`, [`data-program.md`](data-program.md)) as a child process. Crates, start, slices and
+  state: [`gpui-ui.md`](gpui-ui.md). The backend seam: [`gpui-backend.md`](gpui-backend.md).
 - The app draws its own title bar under the system's window controls (`appears_transparent`, `kira-app/src/window.rs`).
 - On macOS 26 AppKit picks window chrome by the executable's linked-SDK field. The SDK is the building machine's Xcode; CI and release run on `macos-26`, so both link SDK 26.
-- The phone app (`apps/kira-space/frontend/mobile`, `mobile.md`) is the only web UI: Vue 3 with `<script setup>`, Vite, Tailwind v4, Pinia, TanStack Query and VueUse. `build:mobile` writes `frontend/dist-mobile`, which the backend embeds (`frontend/mobileassets.go`).
+- The phone app (`apps/kira-space/frontend/mobile`, `mobile.md`) is the only web UI: Vue 3 with `<script setup>`, Vite, Tailwind v4, Pinia, TanStack Query and VueUse. `build:mobile` writes `frontend/dist-mobile`, which `frontend/mobileassets.go` embeds.
 - TypeScript is pinned to 6.0.3 (latest 6.x) on purpose: TS 7.0.2 is stable but ships no stable programmatic compiler API (its `exports` expose the API only under `./unstable/*`), and vue-tsc 3.3.14 (typecheck:mobile) still consumes the TS 6 API in-process.
 - The tsgo binary from @typescript/native-preview (used by typecheck:tests and typecheck:unit) is a separate tool already at latest upstream; the plan is to converge on one toolchain once TS 7.1 ships and vue-tsc adopts it.
 - Bun is package manager, script runner and test runner for tooling only; every adapter is native Go, so nothing at runtime depends on Bun.
@@ -31,7 +32,7 @@ Stack, toolchain and dependency choices, cross-cutting invariants, id scheme.
 - Rows read back out of SQLite are validated in Go with hand-written model decoders in apps/kira-space/internal/storage/model/.
 - Linting uses Biome for TS/Vue and golangci-lint for Go; gocognit and gocyclo run at min-complexity 30 and Biome's noExcessiveCognitiveComplexity at maxAllowedComplexity 30.
 - dependency-cruiser enforces TS import boundaries and cycles (`.dependency-cruiser.json`, `bun run lint:deps`, `bun run lint:cycles`); Biome holds no import rules.
-- golangci-lint `depguard` keeps DB drivers inside `internal/adapters` and `internal/sqlitex`, and app packages out of `gitprepare`.
+- golangci-lint `depguard` keeps DB drivers inside `internal/adapters` and `internal/sqlitex`, and the block's doors leaves.
 - knip checks TS/Vue dead files, dependencies, duplicate exports, and unused exports/types/binaries.
 - Biome is the single TS/Vue formatter and linter; ESLint and Prettier are not used.
 - golangci-lint and knip run in `bun run check:phase` and CI, in no git hook.
