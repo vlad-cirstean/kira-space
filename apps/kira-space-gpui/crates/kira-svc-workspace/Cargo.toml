@@ -18,9 +18,7 @@ kira-svc-settings.workspace = true
 kira-svc-store.workspace = true
 kira-wire.workspace = true
 rusqlite.workspace = true
-tokio.workspace = true
 tokio-util.workspace = true
-tracing.workspace = true
 
 [dev-dependencies]
 nix = { workspace = true, features = ["fs"] }

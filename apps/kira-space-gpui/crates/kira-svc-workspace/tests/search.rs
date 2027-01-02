@@ -21,9 +21,7 @@ use kira_svc_settings as _;
 use kira_svc_store as _;
 use nix as _;
 use rusqlite as _;
-use tokio as _;
 use tokio_util as _;
-use tracing as _;
 
 fn query(text: &str, regex: bool) -> Query {
     Query {

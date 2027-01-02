@@ -5448,7 +5448,6 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
- "tokio",
  "tokio-util",
  "tracing",
 ]
@@ -5578,7 +5577,6 @@ dependencies = [
  "kira-svc-agents",
  "kira-wire",
  "regex",
- "serde",
  "serde_json",
  "tempfile",
  "tokio",
@@ -5605,7 +5603,6 @@ dependencies = [
  "kira-svc-scripts",
  "kira-svc-terminal",
  "kira-wire",
- "serde_json",
  "tempfile",
  "tokio",
  "tokio-util",
@@ -5767,9 +5764,7 @@ dependencies = [
  "rusqlite",
  "serde_json",
  "tempfile",
- "tokio",
  "tokio-util",
- "tracing",
 ]
 
 [[package]]

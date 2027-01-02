@@ -20,7 +20,6 @@ kira-svc-runner.workspace = true
 kira-svc-scripts.workspace = true
 kira-svc-terminal.workspace = true
 kira-wire.workspace = true
-serde_json.workspace = true
 tokio = { workspace = true, features = ["macros", "sync", "time"] }
 tokio-util.workspace = true
 tracing.workspace = true
