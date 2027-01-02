@@ -2,7 +2,7 @@
 //! `DoorLife.Start` with the home, the storage key and the prompt texts.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use kira_backend::relay::{Policy, Relay};
@@ -35,11 +35,56 @@ pub fn data_program(
     Ok(Upstream::new(Arc::new(relay)))
 }
 
+/// One start on its way to the program.
+struct Attempt {
+    stop: CancellationToken,
+    /// Its `Start` was issued: it may be at the newest program already.
+    issued: Arc<AtomicBool>,
+}
+
+/// The attempts that still matter. A newer one ends those that wait for the key. One whose call is
+/// issued stays: the relay may have swapped before the loss was heard, and cancelling a `Start` the
+/// new program runs leaves that program failed for good.
+#[derive(Default)]
+struct Starts(Mutex<Vec<Attempt>>);
+
+impl Starts {
+    fn begin(&self, stop: CancellationToken) -> Arc<AtomicBool> {
+        let issued = Arc::new(AtomicBool::new(false));
+        let mut attempts = lock(&self.0);
+        attempts.retain(|before| {
+            let keep = before.issued.load(Ordering::SeqCst);
+            if !keep {
+                before.stop.cancel();
+            }
+            keep
+        });
+        attempts.push(Attempt {
+            stop,
+            issued: issued.clone(),
+        });
+        issued
+    }
+
+    /// Marks the call as issued; `false` when the attempt ended meanwhile.
+    fn issue(&self, stop: &CancellationToken, issued: &AtomicBool) -> bool {
+        let _attempts = lock(&self.0);
+        let live = !stop.is_cancelled();
+        issued.store(live, Ordering::SeqCst);
+        live
+    }
+
+    fn cancel_all(&self) {
+        for attempt in lock(&self.0).drain(..) {
+            attempt.stop.cancel();
+        }
+    }
+}
+
 pub(crate) struct DataProgram {
     home: String,
     secrets: Arc<Secrets>,
-    /// The start that runs; only the newest program gets one.
-    starting: Mutex<Option<CancellationToken>>,
+    starts: Starts,
 }
 
 impl DataProgram {
@@ -47,29 +92,27 @@ impl DataProgram {
         Arc::new(Self {
             home: home.to_string_lossy().into_owned(),
             secrets,
-            starting: Mutex::default(),
+            starts: Starts::default(),
         })
-    }
-
-    fn cancel(&self) {
-        if let Some(before) = lock(&self.starting).take() {
-            before.cancel();
-        }
     }
 
     /// Never awaited: the key's place may wait on a person, and the backend serves meanwhile.
     fn begin(self: &Arc<Self>, ctx: &Ctx) {
-        let (ctx, token) = ctx.detached().cancellable();
-        if let Some(before) = lock(&self.starting).replace(token) {
-            before.cancel();
-        }
+        let (ctx, stop) = ctx.detached().cancellable();
+        let issued = self.starts.begin(stop.clone());
         let program = self.clone();
-        ctx.clone()
-            .spawn("data program start", async move { program.send(ctx).await });
+        ctx.clone().spawn("data program start", async move {
+            program.send(ctx, stop, issued).await
+        });
     }
 
     /// A start that fails is not repeated: later calls get the program's own answer.
-    async fn send(&self, ctx: Ctx) -> Result<(), ServiceError> {
+    async fn send(
+        &self,
+        ctx: Ctx,
+        stop: CancellationToken,
+        issued: Arc<AtomicBool>,
+    ) -> Result<(), ServiceError> {
         // A store that cannot be read still starts the program, which then works without secrets.
         let read = async {
             let status = self.secrets.status(&ctx).await?;
@@ -79,9 +122,6 @@ impl DataProgram {
             tracing::warn!(scope = "program", code = error.code, "storage key not read");
             (unread_status(), Secret::default())
         });
-        if ctx.is_cancelled() {
-            return Ok(());
-        }
         let start = LifeStart {
             home: self.home.clone(),
             key,
@@ -94,6 +134,9 @@ impl DataProgram {
                 reason: status.reason,
             },
         };
+        if !self.starts.issue(&stop, &issued) {
+            return Ok(());
+        }
         match ctx.door(DOOR_LIFE_START, start).await {
             Ok(_) => Ok(()),
             // Only the code: the text may quote what was sent.
@@ -119,7 +162,7 @@ impl Service for DataProgram {
         to.program_lost(|program: Arc<Self>, ctx, loss| async move {
             match loss {
                 Loss::Restarted => program.begin(&ctx),
-                Loss::GaveUp => program.cancel(),
+                Loss::GaveUp => program.starts.cancel_all(),
             }
         });
     }
@@ -132,6 +175,32 @@ impl Service for DataProgram {
     }
 
     fn stop(self: Arc<Self>) -> BoxFuture<'static, ()> {
-        Box::pin(async move { self.cancel() })
+        Box::pin(async move { self.starts.cancel_all() })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_newer_start_ends_only_what_was_not_issued() {
+        let starts = Starts::default();
+        let (waiting, issued, newest) = (
+            CancellationToken::new(),
+            CancellationToken::new(),
+            CancellationToken::new(),
+        );
+        let flag = starts.begin(issued.clone());
+        assert!(starts.issue(&issued, &flag));
+        let late = starts.begin(waiting.clone());
+        let last = starts.begin(newest.clone());
+        assert!(!issued.is_cancelled());
+        assert!(waiting.is_cancelled());
+        assert!(!starts.issue(&waiting, &late));
+        assert!(starts.issue(&newest, &last));
+
+        starts.cancel_all();
+        assert!(issued.is_cancelled() && newest.is_cancelled());
     }
 }
