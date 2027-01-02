@@ -761,63 +761,59 @@ reviewflow.TestReviewWalkResetsAfterRefsChange: P1050 needs git review and the d
 reviewflow.TestSinceReviewSides: P1050 needs git review and the doors it serves
 reviewflow.TestTwoConnectionsReviewIndependently: P1050 needs git review and the doors it serves
 reviewflow.TestUnmarkingPartOfAFullFileDemotesIt: P1050 needs git review and the doors it serves
-termflow.TestAgentTabCountsForKeepAwake: P1040 needs terminals
-termflow.TestAppMetricsCountsScripts: P1040 needs terminals
-termflow.TestClaudeCodeLaunchWithoutClaude: P1040 needs terminals
-termflow.TestCollectionsMoveAndDelete: P1040 needs terminals
-termflow.TestCustomScriptUpdateRemove: P1040 needs terminals
+termflow.TestAgentTabCountsForKeepAwake: P1027 needs keep-awake
+termflow.TestAppMetricsCountsScripts: P1048 needs script runs
+termflow.TestClaudeCodeLaunchWithoutClaude: P1040 needs the agent CLI lookup
+termflow.TestCollectionsMoveAndDelete: P1042 needs script definitions
+termflow.TestCustomScriptUpdateRemove: P1042 needs script definitions
 termflow.TestHeadlessScriptSurvivesUpdate: P1034 needs the updater and agent placement
-termflow.TestLargeOutput: P1040 needs terminals
-termflow.TestOpenRefusals: P1040 needs terminals
-termflow.TestQuitTearsDownTerminals: P1040 needs terminals
-termflow.TestRunLogPaging: P1040 needs terminals
-termflow.TestRunScheduleNow: P1040 needs terminals
-termflow.TestRunScheduleNowConcurrent: P1040 needs terminals
-termflow.TestRunnerAgentTerminalClose: P1040 needs terminals
-termflow.TestRunsBadFileBesideGood: P1040 needs terminals
-termflow.TestRunsConfigFile: P1040 needs terminals
-termflow.TestRunsForm: P1040 needs terminals
-termflow.TestRunsLifecycle: P1040 needs terminals
-termflow.TestRunsRestore: P1040 needs terminals
-termflow.TestRunsRestoreRestartedSmartFreshTimeout: P1040 needs terminals
-termflow.TestRunsStopUnderTimeoutIsCancelled: P1040 needs terminals
-termflow.TestScheduleConfirm: P1040 needs terminals
-termflow.TestScheduleConfirmSecret: P1040 needs terminals
-termflow.TestScheduleHeadless: P1040 needs terminals
-termflow.TestScheduleMissingTask: P1040 needs terminals
-termflow.TestScheduleNoDuplicateFireAfterRestart: P1040 needs terminals
-termflow.TestScheduleNoTaskWithBuiltinVar: P1040 needs terminals
-termflow.TestScheduleOverlap: P1040 needs terminals
-termflow.TestScheduleRestart: P1040 needs terminals
-termflow.TestScheduleTicksRestartAndPause: P1040 needs terminals
-termflow.TestScheduleValidation: P1040 needs terminals
-termflow.TestScriptCollections: P1040 needs terminals
-termflow.TestScriptFolders: P1040 needs terminals
-termflow.TestScriptInPickedFolder: P1040 needs terminals
-termflow.TestScriptLaunchIgnoresForgedCommand: P1040 needs terminals
-termflow.TestScriptOrder: P1040 needs terminals
-termflow.TestScriptParamsReachProcess: P1040 needs terminals
-termflow.TestScriptRunLifecycle: P1040 needs terminals
-termflow.TestScriptRunNonZeroExit: P1040 needs terminals
-termflow.TestScriptRunQuitAndRestart: P1040 needs terminals
-termflow.TestScriptRunRetentionAndRemove: P1040 needs terminals
-termflow.TestScriptRunStopAndClose: P1040 needs terminals
-termflow.TestScriptRunTwice: P1040 needs terminals
-termflow.TestScriptRunWindowClose: P1040 needs terminals
+termflow.TestQuitTearsDownTerminals: P1040 needs E_CONFLICT, not E_CANCELLED, for an open during quit
+termflow.TestRunLogPaging: P1048 needs script runs
+termflow.TestRunScheduleNow: P1048 needs script runs
+termflow.TestRunScheduleNowConcurrent: P1048 needs script runs
+termflow.TestRunnerAgentTerminalClose: P1047 needs agent sessions
+termflow.TestRunsBadFileBesideGood: P1048 needs script runs
+termflow.TestRunsConfigFile: P1048 needs script runs
+termflow.TestRunsForm: P1048 needs script runs
+termflow.TestRunsLifecycle: P1048 needs script runs
+termflow.TestRunsRestore: P1048 needs script runs
+termflow.TestRunsRestoreRestartedSmartFreshTimeout: P1048 needs script runs
+termflow.TestRunsStopUnderTimeoutIsCancelled: P1048 needs script runs
+termflow.TestScheduleConfirm: P1048 needs script runs
+termflow.TestScheduleConfirmSecret: P1048 needs script runs
+termflow.TestScheduleHeadless: P1048 needs script runs
+termflow.TestScheduleMissingTask: P1048 needs script runs
+termflow.TestScheduleNoDuplicateFireAfterRestart: P1048 needs script runs
+termflow.TestScheduleNoTaskWithBuiltinVar: P1048 needs script runs
+termflow.TestScheduleOverlap: P1048 needs script runs
+termflow.TestScheduleRestart: P1048 needs script runs
+termflow.TestScheduleTicksRestartAndPause: P1048 needs script runs
+termflow.TestScheduleValidation: P1048 needs script runs
+termflow.TestScriptCollections: P1042 needs script definitions
+termflow.TestScriptFolders: P1048 needs script runs
+termflow.TestScriptInPickedFolder: P1048 needs script runs
+termflow.TestScriptLaunchIgnoresForgedCommand: P1048 needs script runs
+termflow.TestScriptOrder: P1042 needs script definitions
+termflow.TestScriptParamsReachProcess: P1048 needs script runs
+termflow.TestScriptRunLifecycle: P1048 needs script runs
+termflow.TestScriptRunNonZeroExit: P1048 needs script runs
+termflow.TestScriptRunQuitAndRestart: P1048 needs script runs
+termflow.TestScriptRunRetentionAndRemove: P1048 needs script runs
+termflow.TestScriptRunStopAndClose: P1048 needs script runs
+termflow.TestScriptRunTwice: P1048 needs script runs
+termflow.TestScriptRunWindowClose: P1048 needs script runs
 termflow.TestScriptSurvivesUpdate: P1034 needs the updater and agent placement
-termflow.TestSecretParamCleanup: P1040 needs terminals
-termflow.TestSecretParamResume: P1040 needs terminals
-termflow.TestSecretParamSchedule: P1040 needs terminals
-termflow.TestSecretParamSmartRun: P1040 needs terminals
-termflow.TestSecretParamStorageOff: P1040 needs terminals
-termflow.TestSecretParamTerminalRun: P1040 needs terminals
-termflow.TestShellTabRunsGit: P1040 needs terminals
-termflow.TestSmartScriptFailedSpace: P1040 needs terminals
-termflow.TestSmartScriptResume: P1040 needs terminals
-termflow.TestSmartScriptRules: P1040 needs terminals
-termflow.TestSmartScriptSpace: P1040 needs terminals
-termflow.TestSmartScriptSurvivesUpdate: P1040 needs terminals
-termflow.TestWindowCloseKillsOnlyItsShells: P1040 needs terminals
+termflow.TestSecretParamCleanup: P1048 needs script runs
+termflow.TestSecretParamResume: P1048 needs script runs
+termflow.TestSecretParamSchedule: P1048 needs script runs
+termflow.TestSecretParamSmartRun: P1048 needs script runs
+termflow.TestSecretParamStorageOff: P1048 needs script runs
+termflow.TestSecretParamTerminalRun: P1048 needs script runs
+termflow.TestSmartScriptFailedSpace: P1048 needs script runs
+termflow.TestSmartScriptResume: P1048 needs script runs
+termflow.TestSmartScriptRules: P1048 needs script runs
+termflow.TestSmartScriptSpace: P1048 needs script runs
+termflow.TestSmartScriptSurvivesUpdate: P1048 needs script runs
 upgradeflow.TestHeldConnections: P1023 needs the database rows moved
 upgradeflow.TestReviewReplies: P1037 needs git review
 upgradeflow.TestTaskYamlGone: P1053 needs the task board
@@ -835,13 +831,11 @@ usageflow.TestUserStatusLineFromAppSettings: P1049 needs proofs and agent usage
 windowflow.TestFocusSessionAcrossWindows: P1032 needs the file workspace
 windowflow.TestOpenedFileEdit: P1032 needs opened files
 windowflow.TestOpenedFilesWindow: P1032 needs the file workspace
-windowflow.TestStudioWindows: P1040 needs terminals
 windowflow.TestTabMove: P1032 needs opened files
-windowflow.TestTabMoveMany: P1040 needs terminals
+windowflow.TestTabMoveMany: P1040 needs terminal tab moves
 windowflow.TestTerminalFileLinks: P1032 needs the file workspace
-windowflow.TestTerminalMove: P1040 needs terminals
-windowflow.TestTerminalMoveCases: P1040 needs terminals
-windowflow.TestTwoWindowsIsolation: P1040 needs terminals
+windowflow.TestTerminalMove: P1040 needs terminal tab moves
+windowflow.TestTerminalMoveCases: P1040 needs terminal tab moves
 wireapp.TestCancelQuitExpectsNoExit: P1032 needs the file workspace
 wireapp.TestEffectAz: P1031 needs code hosts
 wireapp.TestEffectChangeRequestSync: P1027 needs the Test calls relayed to the data program
