@@ -1308,6 +1308,14 @@
       },
       "seed": {
         "body": "Core seed placeholder."
+      },
+      "terminal": {
+        "commandTooLong": {
+          "body": "The command is too long."
+        },
+        "cwdMissing": {
+          "body": "The working folder doesn’t exist or isn’t a folder."
+        }
       }
     },
     "definition": {
