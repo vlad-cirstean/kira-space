@@ -1,4 +1,5 @@
-//! A wall clock whose timers stall, as over a sleep: they end only when the test says so.
+//! The moved clock, keeping the waits asked of it: a jump past them is a timer that stalled over a
+//! sleep.
 
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
@@ -6,56 +7,42 @@ use std::time::Duration;
 use futures_util::future::BoxFuture;
 use jiff::ZonedDateTime;
 use kira_svc_scriptruns::seams::WallTimer;
-use tokio::sync::oneshot;
 
-struct State {
-    now: ZonedDateTime,
-    waits: Vec<Duration>,
-    pending: Vec<oneshot::Sender<()>>,
+use crate::clock::FakeClock;
+
+pub(crate) struct StallClock {
+    clock: FakeClock,
+    waits: Mutex<Vec<Duration>>,
 }
-
-pub(crate) struct StallClock(Mutex<State>);
 
 impl StallClock {
     pub(crate) fn at(now: ZonedDateTime) -> Self {
-        Self(Mutex::new(State {
-            now,
-            waits: Vec::new(),
-            pending: Vec::new(),
-        }))
+        Self {
+            clock: FakeClock::at(now),
+            waits: Mutex::default(),
+        }
     }
 
     /// The waits asked for, in order.
     pub(crate) fn waits(&self) -> Vec<Duration> {
-        let state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        state.waits.clone()
+        let waits = self.waits.lock().unwrap_or_else(PoisonError::into_inner);
+        waits.clone()
     }
 
-    /// Moves to `now` and ends every pending wait.
+    /// Jumps to `now`, which ends every wait that is then due.
     pub(crate) fn wake(&self, now: ZonedDateTime) {
-        let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        state.now = now;
-        for wake in state.pending.drain(..) {
-            // A dropped wait takes no wake.
-            wake.send(()).ok();
-        }
+        self.clock.set(now);
     }
 }
 
 impl WallTimer for StallClock {
     fn now(&self) -> ZonedDateTime {
-        let state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        state.now.clone()
+        self.clock.now()
     }
 
     fn after(&self, wait: Duration) -> BoxFuture<'static, ()> {
-        let (wake, woken) = oneshot::channel();
-        let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        state.waits.push(wait);
-        state.pending.push(wake);
-        Box::pin(async move {
-            // A clock that is gone ends the wait.
-            woken.await.ok();
-        })
+        let mut waits = self.waits.lock().unwrap_or_else(PoisonError::into_inner);
+        waits.push(wait);
+        self.clock.after(wait)
     }
 }
