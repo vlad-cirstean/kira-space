@@ -26,6 +26,13 @@ pub enum ReadError {
     Failed(Problem),
 }
 
+/// `path` as the module and file it is synced as, when a listed module shares it.
+pub fn module_file<'a>(path: &'a str, modules: &[String]) -> Option<(&'a str, &'a str)> {
+    let (module, file) = path.split_once('/')?;
+    let listed = !file.contains('/') && modules.iter().any(|m| m == module);
+    (listed && syncable_file(module, file)).then_some((module, file))
+}
+
 /// The content of one shared commit that its manifest lists.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SharedTree {
@@ -68,15 +75,9 @@ impl SharedTree {
         let modules = manifest::parse(&content(&listed.object, MANIFEST_FILE)?)?;
         let mut files: BTreeMap<String, BTreeMap<String, Vec<u8>>> = BTreeMap::new();
         for blob in blobs {
-            let Some((module, file)) = blob.path.split_once('/') else {
+            let Some((module, file)) = module_file(&blob.path, &modules) else {
                 continue;
             };
-            if file.contains('/')
-                || !modules.iter().any(|m| m == module)
-                || !syncable_file(module, file)
-            {
-                continue;
-            }
             let data = content(&blob.object, &blob.path)?;
             files
                 .entry(module.to_owned())

@@ -264,6 +264,11 @@ pub fn remote_get_url_args(name: &str) -> Args {
     with(["remote", "get-url"], &[name])
 }
 
+/// Every URL of `name`, one a line.
+pub fn remote_url_list_args(name: &str) -> Args {
+    with(["remote", "get-url", "--all"], &[name])
+}
+
 /// Exit 1 means no such tracking ref.
 pub fn remote_tip_args(remote: &str, branch: &str) -> Args {
     let mut out = args(["rev-parse", "-q", "--verify"]);

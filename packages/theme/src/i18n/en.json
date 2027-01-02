@@ -1728,9 +1728,17 @@
         }
       },
       "configSync": {
+        "auth": {
+          "required": {
+            "body": "The repository asked for credentials. Fetch it by hand to be prompted."
+          }
+        },
         "branch": {
           "invalid": {
             "body": "Enter a plain branch name."
+          },
+          "missing": {
+            "body": "The repository has no such branch."
           }
         },
         "changed": {
@@ -1756,8 +1764,16 @@
             "body": "This repository has more than one origin address, so it doesn’t sync."
           }
         },
+        "git": {
+          "unavailable": {
+            "body": "Git is not available. Set it up in the Git settings."
+          }
+        },
         "internal": {
           "body": "Shared config failed. See the log."
+        },
+        "interrupted": {
+          "body": "An earlier pull did not finish, so new pulls stop. Restart Kira Space to retry the recovery."
         },
         "interval": {
           "invalid": {
@@ -1789,10 +1805,37 @@
             "body": "That module does not offer this mode."
           }
         },
+        "notConfigured": {
+          "body": "No shared config repository is set."
+        },
+        "nothingFetched": {
+          "body": "Nothing is fetched yet. Fetch the repository first."
+        },
+        "previewExpired": {
+          "body": "The review expired. Open it again."
+        },
+        "repo": {
+          "notFound": {
+            "body": "The repository was not found."
+          }
+        },
+        "repoSync": {
+          "noOrigin": {
+            "body": "This repository has no single origin URL to share it by."
+          }
+        },
+        "unit": {
+          "invalid": {
+            "body": "That is not a shared file or entry."
+          }
+        },
         "url": {
           "invalid": {
             "body": "Enter an https, ssh or file URL without credentials in it."
           }
+        },
+        "window": {
+          "title": "Shared config changes"
         }
       },
       "gitGraph": {

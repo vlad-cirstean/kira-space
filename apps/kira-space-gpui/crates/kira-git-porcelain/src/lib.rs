@@ -13,6 +13,7 @@ pub mod diff_tree;
 pub mod inventory;
 pub mod left_right;
 pub mod log;
+pub mod ls_tree;
 pub mod merge_tree;
 pub mod op_error;
 pub mod ops;
