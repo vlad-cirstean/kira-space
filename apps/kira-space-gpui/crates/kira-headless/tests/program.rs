@@ -327,6 +327,7 @@ mod cases {
                 "desktop notes",
                 "docker restore",
                 "docker restore kicks",
+                "figures",
                 // The first window is asked for and never answered here.
                 "first windows",
                 "git askpass",
