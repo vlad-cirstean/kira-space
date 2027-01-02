@@ -992,6 +992,8 @@ describe('N35 credentials of the Rust code hosts', () => {
       'header("Authorization: Bearer")',
       'join("gh/hosts.yml")',
       'home.join(".azure/config")',
+      'home.join(".config/gh/config.yml")',
+      'read("azureProfile.json")',
       'use reqwest::Client;',
       'use hyper::Request;',
     ]) {

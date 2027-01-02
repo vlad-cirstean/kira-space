@@ -1726,7 +1726,7 @@ export function agentCredentialHits(path: string, source: string): Hit[] {
 const N35_RUST = /^apps\/kira-space-gpui\/crates\/kira-svc-(?:githost|changerequests)\/src\//;
 const N35_SETUP = /\/kira-svc-githost\/src\/azure\/setup\.rs$/;
 const N35_ANY =
-  /auth token|--show-token|get-access-token|\bGH_TOKEN\b|\bGITHUB_TOKEN\b|\bGH_ENTERPRISE_TOKEN\b|\bAZURE_DEVOPS_EXT_PAT\b|\bAuthorization\b|hosts\.yml|\.azure\/|\breqwest\b|\bhyper\b/;
+  /auth token|--show-token|get-access-token|\bGH_TOKEN\b|\bGITHUB_TOKEN\b|\bGH_ENTERPRISE_TOKEN\b|\bAZURE_DEVOPS_EXT_PAT\b|\bAuthorization\b|hosts\.yml|\.config\/gh\b|\.azure\/|\bazureProfile\b|\breqwest\b|\bhyper\b/;
 
 export function hostCredentialHits(path: string, source: string): Hit[] {
   if (!N35_RUST.test(path) || N35_SETUP.test(path)) return [];
