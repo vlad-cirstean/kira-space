@@ -1,10 +1,10 @@
 # Test ledger, area files. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
-apps/kira-space/internal/bridge.TestDialogFilterTranslation: P1032 port
-apps/kira-space/internal/codeworkspace.TestReadFile_FIFO_ReturnsMissingWithoutHanging: P1032 port
-apps/kira-space/internal/codeworkspace.TestSession_BeginSearch_AfterClose_ReturnsAlreadyCancelledContext: P1032 port
-apps/kira-space/internal/codeworkspace.TestSession_BeginSearch_BeforeClose_StillCancellable: P1032 port
-apps/kira-space/internal/codeworkspace.TestSession_CatfileSession_AfterClose_ReturnsErrSessionClosed: P1032 port
-apps/kira-space/internal/codeworkspace.TestSession_CatfileSession_BeforeClose_StillConstructs: P1032 port
+apps/kira-space/internal/bridge.TestDialogFilterTranslation: P1032 ported kira-svc-workspace filters_become_one_extension_set
+apps/kira-space/internal/codeworkspace.TestReadFile_FIFO_ReturnsMissingWithoutHanging: P1032 ported kira-svc-workspace a_pipe_reads_as_missing_without_hanging
+apps/kira-space/internal/codeworkspace.TestSession_BeginSearch_AfterClose_ReturnsAlreadyCancelledContext: P1032 ported kira-svc-workspace a_search_begun_on_a_closed_session_is_cancelled
+apps/kira-space/internal/codeworkspace.TestSession_BeginSearch_BeforeClose_StillCancellable: P1032 ported kira-svc-workspace a_search_is_cancellable_by_the_next_and_by_cancel
+apps/kira-space/internal/codeworkspace.TestSession_CatfileSession_AfterClose_ReturnsErrSessionClosed: P1032 ported kira-svc-workspace a_closed_session_starts_no_catfile
+apps/kira-space/internal/codeworkspace.TestSession_CatfileSession_BeforeClose_StillConstructs: P1032 ported kira-svc-workspace an_open_session_keeps_one_catfile
 apps/kira-space/internal/filesearch.TestBuildPreview_CutsOnRuneBoundaries: P1032 ported kira-file-search a_long_line_is_cut_at_character_edges
 apps/kira-space/internal/filesearch.TestLineIndexByteOffsetAndPosition: P1032 drop nothing in the app uses LineIndex
 apps/kira-space/internal/filesearch.TestLineIndexRoundTrip: P1032 drop nothing in the app uses LineIndex
@@ -22,8 +22,8 @@ apps/kira-space/internal/filesearch.TestScanFile_RegexAnchorsWithinLine: P1032 p
 apps/kira-space/internal/filesearch.TestScanFile_WordBoundaryWithinLine: P1032 ported kira-file-search the_answers_are_the_references
 apps/kira-space/internal/filesearch.TestScanFile_ZeroWidthPatternTerminates: P1032 ported kira-file-search the_answers_are_the_references
 apps/kira-space/internal/openedfiles.TestCoalescer: P1032 port
-apps/kira-space/internal/storage/repos.TestApplyFolderHiddenSkipsChangedRepos: P1032 port
-apps/kira-space/internal/storage/repos.TestCodeReposRepo_Reorder: P1032 port
+apps/kira-space/internal/storage/repos.TestApplyFolderHiddenSkipsChangedRepos: P1044 port
+apps/kira-space/internal/storage/repos.TestCodeReposRepo_Reorder: P1032 ported kira-svc-workspace reorder_keeps_positions_dense
 internal/configfs.TestAgentsDocCoversSchema: P1020 ported kira-config the_doc_covers_the_schema
 internal/configfs.TestAgentsDocKeyedBy: P1020 ported kira-config a_key_can_name_the_item
 internal/configfs.TestEditYAML: P1020 ported kira-config sets_in_order_creating_parents

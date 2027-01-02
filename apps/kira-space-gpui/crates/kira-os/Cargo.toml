@@ -8,8 +8,13 @@ publish.workspace = true
 libc.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
+block2.workspace = true
 kira-base.workspace = true
 mach2.workspace = true
+objc2.workspace = true
+objc2-app-kit = { workspace = true, features = ["block2", "NSWorkspace", "objc2-uniform-type-identifiers"] }
+objc2-foundation = { workspace = true, features = ["NSBundle", "NSError", "NSString", "NSURL"] }
+objc2-uniform-type-identifiers.workspace = true
 tracing.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]

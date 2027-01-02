@@ -4845,10 +4845,15 @@ dependencies = [
 name = "kira-os"
 version = "0.0.0"
 dependencies = [
+ "block2 0.6.2",
  "cc",
  "kira-base",
  "libc",
  "mach2",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "objc2-uniform-type-identifiers",
  "procfs",
  "rustix",
  "tracing",
@@ -5638,6 +5643,31 @@ dependencies = [
  "kira-process",
  "kira-wire",
  "rustix",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
+name = "kira-svc-workspace"
+version = "0.0.0"
+dependencies = [
+ "futures-util",
+ "kira-base",
+ "kira-file-search",
+ "kira-files",
+ "kira-git-porcelain",
+ "kira-messages",
+ "kira-service",
+ "kira-svc-gitclient",
+ "kira-svc-oplog",
+ "kira-svc-settings",
+ "kira-svc-store",
+ "kira-wire",
+ "nix",
+ "rusqlite",
+ "serde_json",
  "tempfile",
  "tokio",
  "tokio-util",

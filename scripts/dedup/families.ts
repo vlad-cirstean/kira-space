@@ -752,6 +752,24 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /kira_os::/ },
   },
   {
+    // What opens a file type, asked of the system. The app's own crates drive their windows.
+    id: 'os-file-types',
+    rs: {
+      body: /\bNSWorkspace\b|\bUTType\b/,
+      notIn: /(?:^|\/)(?:crates\/(?:kira-os|kira-app|kira-ui)\/|vendor\/)/,
+    },
+    lib: { rs: /kira_os::file_types::/ },
+  },
+  {
+    // A system file dialog the backend asks the app for; `FilesService` asks for the windows.
+    id: 'backend-dialog',
+    rs: {
+      body: /\bDIALOG_(?:OPEN_FILE|OPEN_FILES|OPEN_DIRECTORY|SAVE_FILE)\b|\.dialog_(?:open|save)_\w+\(/,
+      notIn: /(?:^|\/)(?:crates\/(?:kira-backend|kira-app|kira-wire|kira-service)\/|dialogs\.rs$)/,
+    },
+    lib: { rs: /\bchoose_(?:open|open_many|save|folder)\b/ },
+  },
+  {
     id: 'release-index',
     rs: {
       body: /kira-release-index|releases\/(?:latest\/)?download/,

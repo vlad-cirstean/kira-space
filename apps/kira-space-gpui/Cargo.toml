@@ -50,6 +50,7 @@ kira-runner-daemon = { path = "crates/kira-runner-daemon" }
 kira-runner-journal = { path = "crates/kira-runner-journal" }
 kira-service = { path = "crates/kira-service" }
 kira-svc-githost = { path = "crates/kira-svc-githost" }
+kira-svc-gitclient = { path = "crates/kira-svc-gitclient" }
 kira-svc-oplog = { path = "crates/kira-svc-oplog" }
 kira-svc-prompts = { path = "crates/kira-svc-prompts" }
 kira-svc-secrets = { path = "crates/kira-svc-secrets" }
@@ -57,6 +58,7 @@ kira-svc-settings = { path = "crates/kira-svc-settings" }
 kira-svc-store = { path = "crates/kira-svc-store" }
 kira-svc-tabs = { path = "crates/kira-svc-tabs" }
 kira-svc-terminal = { path = "crates/kira-svc-terminal" }
+kira-file-search = { path = "crates/kira-file-search" }
 kira-shell = { path = "crates/kira-shell" }
 kira-studio = { path = "crates/kira-studio" }
 kira-terminal = { path = "crates/kira-terminal" }
@@ -90,6 +92,7 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = ["s
 ashpd = { version = "0.13", default-features = false, features = ["async-io", "settings"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAccessibility", "NSPasteboard", "NSPasteboardItem", "NSResponder", "NSView", "NSWindow", "NSWorkspace"] }
+objc2-uniform-type-identifiers = { version = "0.3.2", default-features = false, features = ["std", "UTType", "UTCoreTypes"] }
 objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGDirectDisplay"] }
 raw-window-handle = "0.6"
 gpui_renderer_wgpu = "=0.3.0"
