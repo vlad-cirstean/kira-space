@@ -70,7 +70,8 @@ const SIDECAR_STARTER = { crate: 'kira-app', file: '/kira-app/src/start.rs' };
 const BACKEND = 'kira-backend';
 const TEST_SUPPORT = 'test-support';
 /** The sidecar's binary name in a string, or the client type behind `Backend`. */
-const NAMES_SIDECAR = /"[^"\n]*\bkira-backend\b[^"\n]*"|\bkira_backend::sidecar\b|\bSidecar::/;
+const NAMES_SIDECAR =
+  /"[^"\n]*\bkira-(?:backend|data)\b[^"\n]*"|\bkira_backend::sidecar\b|\bSidecar::/;
 
 export interface Hit {
   crate: string;

@@ -319,13 +319,12 @@ export const FAMILIES: readonly Family[] = [
     id: 'truncate',
     go: {
       name: n('truncate|ellipsi[sz]e|shorten|clip'),
-      notIn: /(?:^|\/)internal\/harness\/hooks\.go$/,
     },
     rs: {
       name: n('truncate_(?:message|to)\\b'),
       notIn: /(?:^|\/)crates\/kira-svc-agents\/src\/cut\.rs$/,
     },
-    lib: { go: /harness\.TruncateMessage\(/, rs: /\bcut::truncate_(?:message|to)\(|\bcut_to\(/ },
+    lib: { rs: /\bcut::truncate_(?:message|to)\(|\bcut_to\(/ },
     ts: { name: n('truncate|ellipsi[sz]e|shorten|clip'), body: /…|'\.\.\.'|"\.\.\."/ },
   },
   {
@@ -339,7 +338,7 @@ export const FAMILIES: readonly Family[] = [
   },
   {
     id: 'diff',
-    go: { name: n('diff|patch|hunk'), notIn: /(?:^|\/)internal\/git|(?:^|\/)githost\// },
+    go: { name: n('diff|patch|hunk') },
     ts: { name: n('diff|patch|hunk'), notIn: /^packages\/git-/ },
   },
   {
@@ -808,9 +807,8 @@ export const FAMILIES: readonly Family[] = [
   },
   {
     id: 'pty-master',
-    go: { body: /pty\.Setsize\(/, notIn: /(?:^|\/)internal\/ptyfile\// },
+    go: { body: /pty\.Setsize\(/ },
     rs: { body: /\bpty_process::/, notIn: /(?:^|\/)crates\/kira-process\/src\/pty\.rs$/ },
-    lib: { go: /ptyfile\./ },
   },
   {
     // A pattern that matches escape sequences: output as plain text has one owner.
@@ -833,26 +831,24 @@ export const FAMILIES: readonly Family[] = [
     id: 'sandbox-denies',
     go: {
       body: /"(?:Edit|Bash)\([^"]*"\s*\+|filepath\.Base\(\w+\) == "bin"/,
-      notIn: /(?:^|\/)internal\/harness\/sandbox\.go$/,
     },
     rs: {
       body: /format!\(\s*"(?:Edit|Read)\(\/|file_name\(\)[^;{}]*==\s*"bin"/,
       notIn: /(?:^|\/)crates\/kira-svc-agents\/src\/sandbox\.rs$/,
     },
     lib: {
-      go: /harness\.(?:SandboxDenies|InstallPrefix)\(/,
       rs: /\bsandbox::(?:sandbox_denies|install_prefix)\(/,
     },
   },
   {
     id: 'owner-sandbox',
-    go: { body: /agentsandbox\.Input\{/, notIn: /(?:^|\/)internal\/agentsandbox\// },
+    go: { body: /agentsandbox\.Input\{/ },
     rs: {
       // A launch policy put together, or a tunnel served, outside the sandbox crate.
       body: /\bPolicyInput\s*\{|\bMethod::CONNECT\b/,
       notIn: /(?:^|\/)crates\/kira-svc-sandbox\/src\//,
     },
-    lib: { go: /agentsandbox\.OwnerPolicy\(/, rs: /\bowner::owner_policy\(/ },
+    lib: { rs: /\bowner::owner_policy\(/ },
   },
   {
     id: 'mcp-http',
@@ -870,14 +866,13 @@ export const FAMILIES: readonly Family[] = [
     id: 'hook-endpoint',
     go: {
       body: /Header\.Get\("X-Kira-Terminal"\)/,
-      notIn: /(?:^|\/)internal\/(?:harness\/hookhttp|runner\/daemon)\//,
     },
     rs: {
       // Reading the terminal header: one Rust module checks a hook request, for every endpoint.
       body: /\.get\(\s*(?:(?:HeaderName::from_static\(\s*)?TERMINAL_HEADER\b|"x-kira-terminal")|header\(TERMINAL_HEADER\)\.filter/,
       notIn: /(?:^|\/)crates\/kira-local-http\/src\/hook\.rs$/,
     },
-    lib: { go: /hookhttp\./, rs: /\bkira_local_http::hook::/ },
+    lib: { rs: /\bkira_local_http::hook::/ },
   },
   {
     id: 'frame-prefix',

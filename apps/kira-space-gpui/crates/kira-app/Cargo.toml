@@ -17,6 +17,7 @@ kira-ade-task.workspace = true
 kira-review-window.workspace = true
 kira-api.workspace = true
 kira-assembly.workspace = true
+kira-base.workspace = true
 kira-backend.workspace = true
 kira-connect.workspace = true
 kira-core.workspace = true

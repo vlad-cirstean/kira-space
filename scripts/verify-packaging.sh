@@ -232,12 +232,11 @@ source_grep() {
 
 DOWNLOAD_RE='browser_download_url|releases/(latest/)?download'
 
-# s10_hits: release-download references in app sources. Image Dockerfiles under
-# hosts/dockerhost/images are exempt: `docker build` runs them with pinned sha256s; the app never
-# downloads from them.
+# s10_hits: release-download references in app sources. The dev image's Dockerfile is exempt:
+# `docker build` runs it with pinned sha256s; the app never downloads from it.
 s10_hits() {
   source_grep "$DOWNLOAD_RE" apps/ packages/ internal/ |
-    grep -v '^apps/kira-space/internal/hosts/dockerhost/images/[^:]*\.Dockerfile:' || true
+    grep -v '^apps/kira-space-gpui/crates/kira-svc-hosts/src/images/kira-dev\.Dockerfile:' || true
 }
 
 # s10_verdict <hits>: prints why <hits> break S10, nothing when they hold exactly checker.go's

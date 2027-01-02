@@ -249,13 +249,6 @@ describe('N16 raw SQL', () => {
     expect(rawSqlHits(repo, 'rows, err := db.QueryContext(ctx, q, "x")')).toEqual([]);
     expect(rawSqlHits(repo, '// db.Exec(`DELETE FROM t`)\n/* tx.Query("x") */')).toEqual([]);
   });
-  test('the two allowlisted raw spots pass; other SQL beside them fails', () => {
-    const maint = 'apps/kira-space/internal/storage/repos/maintenance.go';
-    const oplog = 'apps/kira-space/internal/storage/repos/oplogforeign.go';
-    expect(rawSqlHits(maint, 'db.Exec(`PRAGMA incremental_vacuum`)')).toEqual([]);
-    expect(rawSqlHits(oplog, 'db.QueryRow(`PRAGMA data_version`)')).toEqual([]);
-    expect(rawSqlHits(oplog, 'db.Exec(`DELETE FROM op_log`)')).toHaveLength(1);
-  });
 });
 
 describe('N12 state and menu names', () => {
@@ -579,49 +572,14 @@ describe('N25 Kira never blocks agent tools', () => {
     expect(agentBlockHits('apps/kira-space/tests/claude/a.go', 'spec.Deny = rules')).toEqual([]);
     expect(agentBlockHits('scripts/x.go', 'spec.Deny = rules')).toEqual([]);
   });
-  test('the alias flags and the OpenCode deny rules hit', () => {
-    const oc = 'internal/harness/opencode/x.go';
+  test('the alias flags hit', () => {
     expect(
       agentBlockHits(
         p,
         'words = append(words, "--disallowed-tools", x)\nwords = append(words, "--tools", y)',
       ).length,
     ).toBe(2);
-    const src = [
-      'perm["bash"] = &ruleSet{entries: []ruleEntry{{"*", "deny"}}}',
-      'rules, err := translateRules(list, "deny")',
-    ].join('\n');
-    expect(agentBlockHits(oc, src).map((h) => h.path)).toEqual([`${oc}:1`, `${oc}:2`]);
     expect(agentBlockHits(p, 'for _, list := range []string{"allow", "deny"} {')).toEqual([]);
-  });
-  test('a guarded file passes only its listed lines', () => {
-    const http = 'internal/harness/claude/hooks/http.go';
-    const reminder = 'body = map[string]string{"decision": "block", "reason": text}';
-    expect(agentBlockHits(http, reminder)).toEqual([]);
-    expect(
-      agentBlockHits(http, `${reminder}\nout := map[string]any{"permissionDecision": "deny"}`).map(
-        (h) => h.path,
-      ),
-    ).toEqual([`${http}:2`]);
-    const tracker = 'apps/kira-space/internal/ade/tracker.go';
-    expect(agentBlockHits(tracker, 'DisallowedTools: args.DisallowedTools,')).toEqual([]);
-    expect(agentBlockHits(tracker, 'DisallowedTools: []string{"Bash(git push:*)"},')).toHaveLength(
-      1,
-    );
-    const oc = 'internal/harness/opencode/tools.go';
-    expect(
-      agentBlockHits(oc, 'perm["bash"] = &ruleSet{entries: []ruleEntry{{"*", "deny"}}}'),
-    ).toHaveLength(1);
-  });
-  test('the task folder read-only files pass their two lines only', () => {
-    const tf = 'apps/kira-space/internal/ade/taskfolder.go';
-    const rules = 'return []string{"Edit(" + pattern + ")", "Write(" + pattern + ")"}';
-    expect(agentBlockHits(tf, rules)).toEqual([]);
-    expect(agentBlockHits(tf, 'return []string{"Bash(" + cmd + ")"}')).toHaveLength(1);
-    const lg = 'apps/kira-space/internal/ade/launches.go';
-    const append = 'pa.DisallowedTools = append(slices.Clone(pa.DisallowedTools), denied...)';
-    expect(agentBlockHits(lg, append)).toEqual([]);
-    expect(agentBlockHits(lg, append.replace('denied...', 'extra...'))).toHaveLength(1);
   });
   test('a tool rule built by concat hits', () => {
     const [hit] = agentBlockHits(p, 'out[i] = "Bash(git " + sub + ":*)"');
@@ -634,30 +592,11 @@ describe('N25 Kira never blocks agent tools', () => {
     expect(hit?.message).toContain('denial literal slice');
     expect(agentBlockHits(p, slice.replace('extraDenies', 'toolNames'))).toEqual([]);
   });
-  test('the sandbox file passes its three lines only, no whole-file allow remains', () => {
-    const sb = 'internal/harness/sandbox.go';
-    const allowed = [
-      'func SandboxDenies() []string {',
-      'out = append(out, "Edit", "Write", "NotebookEdit")',
-      'out = append(out, "Edit(/"+filepath.ToSlash(r)+"/**)")',
-      'out = append(out, "WebFetch", "WebSearch")',
-    ].join('\n');
-    expect(agentBlockHits(sb, allowed)).toEqual([]);
-    expect(agentBlockHits(sb, `${allowed}\nout = append(out, "Bash")`)).toHaveLength(1);
-    const ex = 'internal/agentport/claude_export.go';
-    expect(agentBlockHits(ex, 'DefaultMode string `json:"defaultMode"`')).toEqual([]);
-    expect(agentBlockHits(ex, 'DisallowedTools: x')).toHaveLength(1);
-  });
-  test('a hard-coded sandbox hits, the owner converter passes', () => {
+  test('a hard-coded sandbox hits', () => {
     const [hit] = agentBlockHits(p, 'in := agentsandbox.Input{Network: agentsandbox.NetworkOff}');
     expect(hit?.message).toContain('hard-coded sandbox');
     expect(agentBlockHits(p, 'x := t.WriteSandbox()')).toHaveLength(1);
-    expect(agentBlockHits('internal/agentsandbox/x.go', 'agentsandbox.Input{}')).toEqual([]);
-    const sb = 'apps/kira-space/internal/ade/sandbox_tui.go';
-    const conv =
-      'return adewire.LaunchSandbox{Access: string(o.Access), Harden: o.Harden}.Normalized()';
-    expect(agentBlockHits(sb, conv)).toEqual([]);
-    expect(agentBlockHits(sb, 'return adewire.LaunchSandbox{Access: "write"}')).toHaveLength(1);
+    expect(agentBlockHits(p, 'return adewire.LaunchSandbox{Access: "write"}')).toHaveLength(1);
   });
   test('the failure names the rule and the owner-set sources', () => {
     const [hit] = agentBlockHits(p, 'x.Deny = d');
@@ -667,21 +606,7 @@ describe('N25 Kira never blocks agent tools', () => {
 });
 
 describe('N25 owner settings', () => {
-  const wire = 'apps/kira-space/internal/appwire/wire.go';
-  const stop = 'apps/kira-space/internal/ade/stopgate.go';
   const exec = 'apps/kira-space/internal/execcmd/x.go';
-  test('the stop answer must come from StopAnswer, which reads the setting', () => {
-    expect(
-      ownerSettingHits(wire, 'tracker.SetAnswerHandlers(board.OnStop, board.OnCompact)'),
-    ).toHaveLength(1);
-    expect(
-      ownerSettingHits(wire, 'tracker.SetAnswerHandlers(board.StopAnswer, board.OnCompact)'),
-    ).toEqual([]);
-    const body = (g: string) =>
-      `func (b *TaskBoard) StopAnswer(id string) string {\n${g}\n\treturn ""\n}\n`;
-    expect(ownerSettingHits(stop, body('\tx := 1'))).toHaveLength(1);
-    expect(ownerSettingHits(stop, body('\tif b.rules().StopGate {}'))).toEqual([]);
-  });
   test('exec defaults and forced prompts hit only in their trees', () => {
     const ask = 'Defaults: Levels{Read: Allow, Write: Ask, Destructive: Allow},';
     expect(ownerSettingHits(exec, ask)).toHaveLength(1);
@@ -695,15 +620,9 @@ describe('N25 owner settings', () => {
     expect(ownerSettingHits(db, 'r.ask(req, true, nil)')).toHaveLength(1);
     expect(ownerSettingHits(db, 'r.ask(req, confirm, nil)')).toEqual([]);
   });
-  test('the exec unknown default must allow; the unreadable row fails closed', () => {
+  test('the exec unknown default must allow', () => {
     const model = 'apps/kira-space/internal/storage/model/settings.go';
     expect(ownerSettingHits(model, 'ExecUnknown: string(execcmd.Ask),')).toHaveLength(1);
-    expect(
-      ownerSettingHits(
-        'apps/kira-space/internal/storage/repos/settings.go',
-        'return string(execcmd.Deny)',
-      ),
-    ).toEqual([]);
   });
 });
 

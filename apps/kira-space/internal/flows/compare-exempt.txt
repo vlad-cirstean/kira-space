@@ -13,16 +13,17 @@ adeflow.TestStopGateHelperOwnsNoStep: InsertTUI is gone: the test's sessions are
 adeflow.TestStopGateNamedAgentFinishesOnlyOwnStep: InsertTUI is gone: the test's sessions are real ones, started and spawned through the app.
 adeflow.TestStopGateSetting: InsertTUI is gone: the test's sessions are real ones, started and spawned through the app.
 adeflow.TestSyncReminder: InsertTUI is gone: the test's sessions are real ones, started and spawned through the app.
+apiflow.TestApiConfigFiles: the Ops.Recent error check is now in `wireapp.App.WaitOp` and has a message.
+apiflow.TestHistoryClear: the Ops.Recent error check is now in `wireapp.App.WaitOp` and has a message.
+apiflow.TestIncognitoLeavesNoTrace: the Ops.Recent error check is now in `wireapp.App.WaitOp` and has a message.
 appflow.TestQuitConfirm: the check of the prompt list's error moved to `wireapp.App.QuitPrompts`, which fails the test the same way.
 appflow.TestQuitFlushHandshake: detach counts of in-process window handles and a repeated in-process ShouldQuit, Shutdown and Teardown have no outside effect; exit code 0 after WaitExit replaces them
 appflow.TestQuitWithoutLiveWorkAsksNothing: the check of the prompt list's error moved to `wireapp.App.QuitPrompts`, which fails the test the same way.
+contract/ade-git-exec.json: the adopted row was captured while its conflict check still ran; it is now compared after the check ended.
 dbmcpflow.TestDbMcpListConnectionsExpensiveQuery: the app's check state is no longer read in process; internal/dbmcp's contract tables test holds the product table to the contract this flow writes
 gitflow.TestG8PerfBaseline: the inotify watches are counted in the backend process, so the /proc read error names its folder.
 gitflow.TestStalledStreamBlocksOnlyItsOwnConnection: the stream's hold of its walk is shown by its first chunk, not by a goroutine of the test process, so the other stream reads 600 rows, not 3.
 repoflow.TestRepoConfigFile: Compared with an earlier snapshot, not with `model.DefaultGitRepoSettings()`. Snapshot has the fields a client sees; the contract of `repoSettings.get` holds the values
 repoflow.TestShutdownClosesSessions: counts the cat-file processes through /proc, so it skips where there is none.
+windowflow.TestOpenNewWindow: the check of OpenNew without a shell went with the Go window service; the Rust window service needs its own test without a shell.
 windowflow.TestQuitHandshake: the check of the prompt list's error moved to `wireapp.App.QuitPrompts`, which fails the test the same way.
-contract/ade-git-exec.json: the adopted row was captured while its conflict check still ran; it is now compared after the check ended.
-apiflow.TestApiConfigFiles: the Ops.Recent error check is now in `wireapp.App.WaitOp` and has a message.
-apiflow.TestHistoryClear: the Ops.Recent error check is now in `wireapp.App.WaitOp` and has a message.
-apiflow.TestIncognitoLeavesNoTrace: the Ops.Recent error check is now in `wireapp.App.WaitOp` and has a message.

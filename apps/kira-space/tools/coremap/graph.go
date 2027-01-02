@@ -38,15 +38,15 @@ type graph struct {
 	ext   []extCall
 }
 
-// loadGraph type checks the two programs and builds their call graph.
+// loadGraph type checks the program and builds their call graph.
 func loadGraph(root string) (*graph, error) {
 	cfg := &packages.Config{Dir: root, Mode: packages.LoadAllSyntax}
-	pkgs, err := packages.Load(cfg, "./apps/kira-space/cmd/kira-backend", "./apps/kira-space/cmd/kira-runner")
+	pkgs, err := packages.Load(cfg, "./apps/kira-space/cmd/kira-data")
 	if err != nil {
 		return nil, err
 	}
 	if packages.PrintErrors(pkgs) > 0 {
-		return nil, errors.New("the programs do not type check")
+		return nil, errors.New("the program does not type check")
 	}
 	g := &graph{root: root, pkgs: pkgs}
 	g.collectRefs()

@@ -12,6 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/blocktest"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/testdoc"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
@@ -40,7 +41,7 @@ var storageKey keyReader = func(create bool) ([]byte, secrets.KeyState, error) {
 }
 
 func fileKey(path string, create bool) ([]byte, secrets.KeyState, error) {
-	key, err := os.ReadFile(path)
+	key, err := fileservice.HostPrivate().ReadFile(path)
 	switch {
 	case err == nil && len(key) == testKeyBytes:
 		return key, secrets.KeyOK, nil
@@ -52,7 +53,7 @@ func fileKey(path string, create bool) ([]byte, secrets.KeyState, error) {
 		return nil, secrets.KeyMissing, nil
 	}
 	key = []byte(ids.Token(testKeyBytes))
-	if err := os.WriteFile(path, key, 0o600); err != nil {
+	if err := fileservice.HostPrivate().WriteFile(path, key, 0o600); err != nil {
 		return nil, secrets.KeyFailed, err
 	}
 	return key, secrets.KeyOK, nil

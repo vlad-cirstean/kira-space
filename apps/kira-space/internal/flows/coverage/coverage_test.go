@@ -22,7 +22,11 @@ func gitRequests(t *testing.T) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return strings.Fields(string(raw))
+	out := strings.Fields(string(raw))
+	if len(out) < 20 {
+		t.Fatalf("parsed %d git requests from handlers.go, parser out of date", len(out))
+	}
+	return out
 }
 
 // boundMethods reads the generated client of every bound service but Test; wireapp's parity test

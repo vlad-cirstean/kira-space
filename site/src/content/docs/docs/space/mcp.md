@@ -4,9 +4,9 @@ description: Which MCP servers Kira offers, and what an agent session gets.
 sources:
   - README.md
   - apps/kira-space/README.md
-  - internal/agentmcp
+  - apps/kira-space-gpui/crates/kira-svc-agentmcp/src
   - apps/kira-space/internal/dbmcp/server.go
-  - internal/harness/claude/mcpinstall
+  - apps/kira-space-gpui/crates/kira-svc-agents/src/claude/install.rs
 sidebar:
   order: 6
 ---

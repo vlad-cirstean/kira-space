@@ -17,10 +17,6 @@ const (
 	keyBytes        = 32
 )
 
-func loadOrCreateKey() ([]byte, error) {
-	return loadOrCreateKeyIn(keychainService, keychainAccount)
-}
-
 func itemQuery(service, account string) keychain.Item {
 	query := keychain.NewItem()
 	query.SetSecClass(keychain.SecClassGenericPassword)
@@ -82,24 +78,6 @@ func addKey(service, account string) ([]byte, error) {
 }
 
 var errKeyLength = errors.New("secrets: the keychain item is not a key")
-
-func loadOrCreateKeyIn(service, account string) ([]byte, error) {
-	data, found, err := findKey(service, account)
-	if err != nil {
-		return nil, err
-	}
-	if found && len(data) == keyBytes {
-		return data, nil
-	}
-	if found {
-		// A foreign or corrupt item of the wrong length: delete it and create anew instead of
-		// failing forever.
-		if err := keychain.DeleteItem(itemQuery(service, account)); err != nil {
-			return nil, fmt.Errorf("secrets: delete malformed keychain item: %w", err)
-		}
-	}
-	return addKey(service, account)
-}
 
 // ReadKey reads the storage key for another process, making one only when create is set and none
 // exists. An item is never changed or deleted. The error says why a state is not KeyOK.

@@ -270,17 +270,13 @@ SOFTWARE.
 
 ## GitHub GraphQL schema (test fixture)
 
-`apps/kira-space/internal/githost/github/testdata/github-schema.docs.graphql` is a copy of GitHub's
+`apps/kira-space-gpui/crates/kira-svc-githost/testdata/github-schema.docs.graphql` is a copy of GitHub's
 published public GraphQL schema, fetched from
 <https://docs.github.com/public/fpt/schema.docs.graphql> (source: the `github/docs` repository).
 Content in `github/docs` is licensed CC-BY-4.0 (<https://creativecommons.org/licenses/by/4.0/>);
-the copy is unmodified and used only by `schema_test.go` to validate Kira's GraphQL documents.
+the copy is unmodified and used only by the tests of `kira-svc-githost` to validate Kira's GraphQL
+documents.
 Refresh it by downloading the same URL again.
-
-## gqlparser
-
-`github.com/vektah/gqlparser/v2` (MIT, with its dependency `github.com/agnivade/levenshtein`, MIT)
-validates GraphQL documents in `schema_test.go`. Test-only; not shipped in the app binary.
 
 ## go-sql-driver/mysql
 
@@ -304,7 +300,7 @@ ship them. Licence text: <https://openfontlicense.org/open-font-license-official
 ## Docker host images
 
 Kira ships only the Dockerfile text of the default Docker host image (`kira-dev`,
-`apps/kira-space/internal/hosts/dockerhost/images/`). The user's own Docker builds the image and
+`apps/kira-space-gpui/crates/kira-svc-hosts/src/images/`). The user's own Docker builds the image and
 pulls everything below from its upstream. None of it is linked into Kira or distributed by Kira.
 
 - Debian packages, each under its own licence: git (GPL-2.0), bash (GPL-3.0), make (GPL-3.0),

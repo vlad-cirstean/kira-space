@@ -50,7 +50,7 @@ internal/secrets.TestEncryptUsesAFreshNoncePerCall: P1018 ported kira-svc-secret
 internal/secrets.TestMasker: P1048 port
 internal/secrets.TestProbe: P1018 ported kira-svc-secrets every_place_of_the_key
 internal/secrets.TestRealKeychainReadKey: P1022 keep the Go data program reads the item through this package
-internal/secrets.TestRealKeychainRoundTrip: P1022 port
+internal/secrets.TestRealKeychainRoundTrip: P1022 keep the Go data program reads the item through this package
 internal/secrets.TestScopeBindsCiphertextToItsKind: P1018 ported kira-svc-secrets a_scope_binds_its_ciphertext
 internal/secrets.TestScopeStringsAndEnvelopePrefixAreFrozen: P1018 ported kira-svc-secrets scope_names_and_the_prefix_are_frozen
 internal/secrets.TestTamperDetectionFailsAuthentication: P1018 ported kira-svc-secrets a_changed_envelope_fails_authentication

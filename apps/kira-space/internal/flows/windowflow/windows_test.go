@@ -7,8 +7,6 @@ import (
 	"testing"
 	"time"
 
-	corewindowsvc "github.com/kirathecat/kira-studio/internal/windowsvc"
-
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/appevent"
@@ -216,8 +214,5 @@ func TestOpenNewWindow(t *testing.T) {
 	ensure(t, app, key)
 	if res, err := app.W.WindowsSvc.Ensure(windowsvc.EnsureArgs{WindowKey: key}); err != nil || res.Mode != "git" {
 		t.Fatalf("Ensure of the new window = %+v, %v, want mode git", res, err)
-	}
-	if err := (&corewindowsvc.Service{}).OpenNew(); err == nil {
-		t.Fatal("OpenNew without a shell succeeded")
 	}
 }

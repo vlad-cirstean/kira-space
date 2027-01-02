@@ -23,8 +23,8 @@ func TestImportsNothingOfTheApp(t *testing.T) {
 		"internal/fileservice", "internal/flowtest", "internal/fswatch", "internal/procgroup",
 		"internal/testx",
 		// The fake agent, which speaks to the app's MCP server as the real CLI would.
-		"internal/flowtest/fakeagent", "internal/agentmcp", "internal/harness", "internal/llmprompts",
-		"internal/loginshell", "internal/mcpcall", "internal/mcphttp", "internal/runoutcome",
+		"internal/flowtest/fakeagent", "internal/llmprompts",
+		"internal/loginshell", "internal/mcpcall", "internal/mcphttp",
 		"internal/tokenauth", "internal/toolexec",
 	})
 }

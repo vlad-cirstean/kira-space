@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -322,7 +323,9 @@ func goFinder(root string, areaOf *areas.Map) func(folder, area string) bool {
 			return len(files) > 0
 		}
 		return slices.ContainsFunc(files, func(f string) bool {
-			return !strings.HasSuffix(f, "_test.go") && areaOf.File(relTo(root, f)) == area
+			rel := relTo(root, f)
+			// A shared file outlives the code of its area.
+			return !strings.HasSuffix(f, "_test.go") && areas.Shared[rel] == "" && areaOf.File(rel) == area
 		})
 	}
 }
@@ -411,6 +414,11 @@ func ledger(w io.Writer, args []string) error {
 	for _, r := range rows {
 		if r.phase == *phase && r.word == "port" {
 			problems = append(problems, r.file+": "+r.name+": still open")
+		}
+	}
+	if *phase == "P1027" {
+		for _, dir := range slices.Sorted(maps.Keys(areas.WaitsP1027)) {
+			problems = append(problems, "areas.WaitsP1027: "+dir+": still listed")
 		}
 	}
 	if *pkg != "" {

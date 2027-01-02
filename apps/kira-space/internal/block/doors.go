@@ -5,13 +5,12 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/google/uuid"
-
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/in"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/tokenauth"
 )
@@ -142,7 +141,7 @@ func (d sessionsDoor) Grant(_ context.Context, g door.SessionGrant) (door.Grant,
 }
 
 func (b *Block) holdRelease(release func()) string {
-	id := uuid.NewString()
+	id := ids.NewID()
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.releases[id] = release

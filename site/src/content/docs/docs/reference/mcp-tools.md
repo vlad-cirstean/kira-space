@@ -4,8 +4,8 @@ description: Every tool each Kira MCP server offers, with its arguments.
 sources:
   - internal/llmprompts/registry.go
   - apps/kira-space/internal/dbmcp/server.go
-  - internal/agentmcp
-  - internal/harness/claude/mcpinstall
+  - apps/kira-space-gpui/crates/kira-svc-agentmcp/src
+  - apps/kira-space-gpui/crates/kira-svc-agents/src/claude/install.rs
 sidebar:
   order: 3
 ---

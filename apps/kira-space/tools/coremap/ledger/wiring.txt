@@ -19,7 +19,7 @@ apps/kira-space/cmd/kira-data.TestStopDuringQuery: P1022 keep the Go data progra
 apps/kira-space/cmd/kira-data.TestStopFreesTheLockOfAStuckBlock: P1022 keep the Go data program stays and bounds its stop
 apps/kira-space/cmd/kira-data.TestWithoutAKeySavingASecretFails: P1022 keep the Go data program stays and gates its start
 apps/kira-space/internal/appwire.TestParity: P1022 drop goes with the Go core, whose bound services it compares with the typed copies
-apps/kira-space/internal/bridge/channeltypes.TestEveryChannelHasARow: P1022 port
+apps/kira-space/internal/bridge/channeltypes.TestEveryChannelHasARow: P1022 ported kira-wire every_message_has_a_recorded_value_that_round_trips
 apps/kira-space/internal/config.TestAcquireLock: P1018 ported kira-headless a_second_start_on_a_held_home_leaves
 apps/kira-space/internal/doorwire.TestCancelCrossesBothWaysAndALostCoreIsUnavailable: P1022 keep the doors of the Go data program stay
 apps/kira-space/internal/doorwire.TestInBindsEveryRowByName: P1022 keep the doors of the Go data program stay
@@ -45,11 +45,11 @@ internal/sidecar.TestPriorityAndChunks: P1022 keep the Go data program serves th
 internal/sidecar.TestShellLeavingTearsDownOnce: P1022 keep the Go data program serves this transport
 internal/sidecar.TestStreams: P1022 keep the Go data program serves this transport
 internal/sidecar.TestStrictRequests: P1022 keep the Go data program serves this transport
-internal/sidecar/hostadapter.TestCloseDecisions: P1022 port
-internal/sidecar/hostadapter.TestFailedOpenLeavesNoWindow: P1022 port
-internal/sidecar/hostadapter.TestSecondCloseDuringFlushGetsItsOutcome: P1022 port
-internal/sidecar/hostadapter.TestSlowOpenKeepsTheWindow: P1022 port
-internal/sidecar/hostadapter.TestWindowState: P1022 port
+internal/sidecar/hostadapter.TestCloseDecisions: P1027 port
+internal/sidecar/hostadapter.TestFailedOpenLeavesNoWindow: P1027 port
+internal/sidecar/hostadapter.TestSecondCloseDuringFlushGetsItsOutcome: P1027 port
+internal/sidecar/hostadapter.TestSlowOpenKeepsTheWindow: P1027 port
+internal/sidecar/hostadapter.TestWindowState: P1027 port
 
 # testdata folders, with the phase that moves them
 apps/kira-space/cmd/genwire/testdata: P1022

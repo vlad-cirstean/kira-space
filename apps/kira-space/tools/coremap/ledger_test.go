@@ -101,7 +101,7 @@ func TestRustTestFinder(t *testing.T) {
 func TestGoFinderInMixedFolders(t *testing.T) {
 	root := t.TempDir()
 	const repos = "apps/kira-space/internal/storage/repos"
-	for _, name := range []string{"connections.go", "helpers.go", "adelogs_test.go"} {
+	for _, name := range []string{"connections.go", "oplog.go", "adelogs_test.go"} {
 		p := filepath.Join(root, repos, name)
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)

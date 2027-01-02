@@ -28,33 +28,17 @@ var table = map[string]string{
 	"api":      "@httpclient @grpcclient @apifiles @postman @environments",
 	"agentapi": "@agentapi @apiaccess @keptvars",
 	"mcpexec":  "@dbmcp @execcmd @execrules @dbaudit @prepared",
-	"ade":      "@ade @adeflow @bridge/adewire @taskfiles @repocfg @livework @agentnotify @sessionrestore @crsnap internal/llmprompts",
-	"proof":    "@proof",
-	"harness": "internal/harness internal/agentcfg internal/agentctx internal/agentmcp internal/agentport internal/agentsandbox @agentusage " +
-		"internal/mcphttp internal/mcpcall internal/mcpauth @mcpauth internal/runoutcome",
-	"git":        "@gitaskpass @gitclient @gitcred @gitops @gitpath @gitpreflight @gitprepare @gitreview @gitrpc @gitsearch @gitsession @gitstore @gitwire @graphplane @reporoot internal/gitremote",
-	"githost":    "@githost",
-	"runner":     "internal/runner @agentrunner @hosts apps/kira-space/cmd/kira-runner",
-	"docker":     "internal/docker",
-	"terminal":   "internal/terminal internal/ptyfile internal/termtext internal/drainread",
-	"phone":      "@mobileweb @mobileterm @lannet internal/pairing",
-	"scripts":    "internal/scripts internal/scriptruns",
-	"configsync": "@configsync",
-	Storage:      "@storage @datastore @oplog internal/kiraschema internal/sqlitex internal/sqlb internal/appstorage internal/appsettings",
-	"files": "internal/fileservice internal/fswatch internal/configfs internal/filelock internal/embedded " +
-		"@filesearch @codeworkspace @openedfiles @filehandlers @filetypes @editorlaunch",
-	"process": "internal/procgroup internal/procroots internal/toolexec internal/loginshell internal/linewriter @cliprobe",
-	"os": "internal/shell internal/windowsvc internal/keepawake internal/metrics internal/imageclip @imageclip internal/startupfail " +
-		"internal/secrets internal/appupdate internal/releaseline internal/logging internal/desknotify @localauth internal/localsock",
-	"approve": "internal/approvals internal/prompts internal/notify",
-	Wiring: "@bridge @doorwire apps/kira-space/cmd/kira-data @appwire @appboot @appcore @buildinfo @config internal/sidecar internal/wireschema internal/boundmethods " +
-		"internal/appevent internal/kirapaths apps/kira-space/cmd/kira-backend apps/kira-space/cmd/genwire apps/kira-space/frontend",
-	Testing: "@doorwire/doorpeer @flowharness @flows @ipcfixture @testseam internal/flowtest internal/testx internal/conventiontest internal/layeringtest " +
-		"apps/kira-space/cmd/wirerecord apps/kira-space/tools @adapters/testsupport internal/runner/runnertest " +
-		"internal/agentsandbox/sandboxtest internal/scripts/scriptstest @repocfg/repocfgtest @apifiles/apifilestest scripts " +
-		"internal/llmprompts/cmd internal/sidecar/client internal/wirereport",
-	Util: "internal/ids internal/ipcerr internal/jsonx internal/kiratime internal/bytelru internal/lenframe internal/credshape " +
-		"internal/palette internal/redact @clisetup internal/tokenauth packages/theme/src/i18n @door",
+	"ade":      "internal/llmprompts",
+	"harness":  "internal/mcphttp internal/mcpcall @mcpauth",
+	"terminal": "internal/drainread",
+	Storage:    "@storage @datastore internal/kiraschema internal/sqlitex internal/sqlb internal/appstorage",
+	"files":    "internal/fileservice internal/fswatch internal/configfs internal/filelock internal/embedded",
+	"process":  "internal/procgroup internal/toolexec internal/loginshell",
+	"os":       "internal/secrets internal/appupdate internal/releaseline internal/logging",
+	"approve":  "internal/notify",
+	Wiring:     "@bridge @doorwire apps/kira-space/cmd/kira-data @buildinfo @config internal/sidecar internal/wireschema internal/boundmethods internal/appevent internal/kirapaths apps/kira-space/cmd/genwire",
+	Testing:    "@flowharness @flows @ipcfixture @testseam internal/flowtest internal/testx internal/conventiontest internal/layeringtest apps/kira-space/cmd/wirerecord apps/kira-space/tools @adapters/testsupport @apifiles/apifilestest scripts internal/llmprompts/cmd internal/sidecar/client internal/wirereport",
+	Util:       "internal/ids internal/ipcerr internal/jsonx internal/kiratime internal/bytelru internal/lenframe internal/credshape internal/palette internal/redact @clisetup internal/tokenauth packages/theme/src/i18n @door",
 }
 
 // exactAreas hold packages a prefix must not reach: the app's internal root holds only a layering
@@ -63,56 +47,24 @@ var exactAreas = map[string]string{"apps/kira-space/internal": Testing}
 
 // Three folders hold one file per area, so their files are assigned one by one.
 var bridgeFiles = map[string]string{
-	"ade": "adetask adetask_files adetask_review_sync adetask_review_working adetask_validate agentnotify agentsessions reviewagent " +
-		"llmprompts repoconfig sessionrestore work windowlaunch capture",
-	"harness":  "agent agentcontext agentport agentsettings agentusage",
 	"api":      "apiconfig apidata collections environments grpc grpchistory http responsehistory variables",
 	"studio":   "connectionconfig connections console datagrip filters maskreview maskrules queries schema tree studio_events studio_stream",
 	"mcpexec":  "dbmcp dbmcp_api dbmcp_exec dbmcp_tables prepared",
 	"agentapi": "keptvars",
-	"approve":  "approvals prompts",
-	"git":      "gitcredential gitgraph gitservice gitservice_graph gitservice_review gitservice_writes gitwindows",
-	"githost":  "clitools githost",
-	"files":    "codeworkspace openedfiles filehandlers files",
-	"scripts":  "customscripts scriptruns",
-	"docker":   "docker",
-	"terminal": "terminal",
-	"phone":    "mobile mobilenet mobilewrite",
-	"proof":    "proof proofclip proofshots",
-	"runner":   "hosts",
-	"os":       "keepawake lifecycle update windows link browser",
-
-	"configsync": "configsync",
-	Storage:      "settings layout tabs ops",
 }
 
 var repoFiles = map[string]string{
-	"ade": "ade_sqlb adeartifact adefacts adehandover adelogs aderepoconfig adereview adesessions adesessionsandbox adetask " +
-		"adetaskevent taskfiles trackeditems instant detailscache adesessions_plans adetask_plans",
-	"api": "collections environments grpc_history history response_history variablerows variables " +
-		"history_bytes_index secret_scope",
-	"studio": "block connections filter_history maskkeys maskreview maskrules metadata_cache " +
-		"saved_queries saved_queries_plans",
+	"ade":     "instant",
+	"api":     "collections environments grpc_history history response_history variablerows variables history_bytes_index secret_scope",
+	"studio":  "block connections filter_history maskkeys maskreview maskrules metadata_cache saved_queries saved_queries_plans",
 	"mcpexec": "dbaudit",
-	"githost": "githostchangerequests githostchangerequests_plans",
-	"docker":  "docker_restore",
-	"files":   "coderepos filehandlerprevious",
-	"runner":  "hostgitops runnergrants runnersessions",
-	"phone":   "mobiledevices mobiletrustednetwork",
-	"proof":   "proof proofcache proofshotlocation",
-	"scripts": "scriptruns_plans",
+	"runner":  "runnergrants",
 }
 
 var modelFiles = map[string]string{
-	"ade":     "adeartifact adehandover adesession adetask adetaskevent taskfile trackeditem",
 	"studio":  "connection console cursor definition maskrule mutations objectstore queries resolvedconnection schema tree treefilter uriescape strict textlen",
 	"api":     "collections grpc responsehistory variables",
 	"mcpexec": "dbaudit",
-	"githost": "githostchangerequest",
-	"git":     "gitreposettings",
-	"phone":   "mobiledevice mobilenetwork",
-	"files":   "coderepos",
-	"scripts": "scriptref",
 }
 
 // IsBlock reports whether an area stays in Go.
@@ -217,32 +169,17 @@ var Shared = map[string]string{
 // Composition are the folders outside the block that may import it, each with the block folders it
 // may name; nil means all of them. Test support is not listed: the guard does not read it.
 var Composition = map[string][]string{
-	AppPrefix + "appwire": composed,
-	AppPrefix + "appboot": composed,
 	// The block in its own program.
-	"apps/kira-space/cmd/kira-data": composed,
-	// The channel table and the writer of the doors' Rust types.
-	AppPrefix + "bridge/channeltypes": {AppPrefix + "bridge", AppPrefix + "storage/model"},
-	Generator:                         nil,
+	"apps/kira-space/cmd/kira-data": {AppPrefix + "block", AppPrefix + "blockcore", AppPrefix + "bridge"},
+	// The writer of the doors' Rust types.
+	Generator: nil,
 }
 
-var composed = []string{AppPrefix + "block", AppPrefix + "blockcore", AppPrefix + "bridge"}
-
-// Naming lets a file outside the block use the types and constants of block folders.
-type Naming struct {
-	Dirs []string
-	Why  string
-}
-
-const execSettings = "the settings method sends the exec rule types; a copy would rename wire types"
-
-var execFolders = []string{AppPrefix + "execrules", AppPrefix + "execcmd"}
-
-// CoreMayName are the files outside the block that name its types.
-var CoreMayName = map[string]Naming{
-	AppPrefix + "storage/model/dbsettings.go": {execFolders, execSettings},
-	AppPrefix + "storage/model/settings.go":   {execFolders, execSettings},
-	AppPrefix + "storage/repos/settings.go":   {execFolders, execSettings},
+// WaitsP1027 are the packages of moved code still read by release tooling, each with why. The
+// ledger report of the phase it names fails while any is left.
+var WaitsP1027 = map[string]string{
+	"internal/appupdate":   "verify-packaging.sh reads its sources as text",
+	"internal/releaseline": "the release tools and appupdate use its version rules",
 }
 
 // Helpers are the packages outside the block that it may import, each with why. A helper imports
@@ -250,9 +187,7 @@ var CoreMayName = map[string]Naming{
 var Helpers = map[string]string{
 	AppPrefix + "buildinfo": "version of the program",
 	AppPrefix + "clisetup":  "steps to set up a driven CLI",
-	AppPrefix + "cliprobe":  "finds a driven CLI",
 	AppPrefix + "config":    "environment switches",
-	AppPrefix + "gitpath":   "path of the git binary",
 	AppPrefix + "mcpauth":   "token check of an MCP server",
 
 	"internal/appevent":    "push event emitter",
@@ -271,16 +206,13 @@ var Helpers = map[string]string{
 	"internal/kirapaths":   "paths under the home",
 	"internal/kiraschema":  "table names",
 	"internal/kiratime":    "time format",
-	"internal/linewriter":  "line splitting",
 	"internal/llmprompts":  "prompt texts",
-	"internal/localsock":   "local socket",
 	"internal/loginshell":  "user's shell environment",
 	"internal/mcpcall":     "MCP call shapes",
 	"internal/mcphttp":     "MCP server over HTTP",
 	"internal/notify":      "change subscriptions",
 	"internal/palette":     "colour names",
 	"internal/procgroup":   "child process groups",
-	"internal/ptyfile":     "pty file handling",
 	"internal/redact":      "redaction of text, JSON and argv",
 	"internal/secrets":     "encryption at rest",
 	"internal/sqlb":        "SQL builder",

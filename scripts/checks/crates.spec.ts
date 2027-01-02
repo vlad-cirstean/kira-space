@@ -207,6 +207,8 @@ describe('sidecarHits', () => {
     const line = 'let path = dir.join("kira-backend");';
     expect(sidecarHits('kira-app', file(line))).toHaveLength(1);
     expect(sidecarHits('kira-app', file('use kira_backend::sidecar::Child;'))).toHaveLength(1);
+    expect(sidecarHits('kira-app', file('const DATA: &str = "kira-data";'))).toHaveLength(1);
+    expect(sidecarHits('kira-app', file('use kira_data::Reads;'))).toEqual([]);
     expect(sidecarHits('kira-backend', file(line))).toEqual([]);
     expect(sidecarHits('kira-app', file('use kira_backend::start;'))).toEqual([]);
     expect(sidecarHits('kira-app', file('// starts "kira-backend"'))).toEqual([]);

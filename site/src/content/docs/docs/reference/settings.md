@@ -8,7 +8,7 @@ sources:
   - apps/kira-space-gpui/crates/kira-shell/src/settings
   - apps/kira-space/internal/config/paths.go
   - internal/kirapaths/paths.go
-  - internal/appsettings/agent.go
+  - apps/kira-space-gpui/crates/kira-svc-settings/src
   - packages/theme/src/i18n/en.json
 sidebar:
   order: 1

@@ -770,17 +770,11 @@
         },
         "skipHook": {
           "body": "The skip list names {hook}, which is not a common hook."
-        },
-        "unavailable": {
-          "body": "Agent settings did not start. See the app log."
         }
       },
       "appUpdate": {
         "canceled": {
           "body": "The update was cancelled."
-        },
-        "checkFailed": {
-          "body": "Couldn’t check for updates ({cause})."
         },
         "downloadFailed": {
           "body": "Couldn’t download the installer ({cause})."
@@ -793,9 +787,6 @@
         },
         "logOpenFailed": {
           "body": "Couldn’t open the install log ({cause})."
-        },
-        "noNewerRelease": {
-          "body": "No newer release is available."
         },
         "notRelease": {
           "body": "Updates are available only in release builds."
@@ -998,11 +989,6 @@
           }
         }
       },
-      "link": {
-        "invalidUrl": {
-          "body": "That isn’t a valid web address."
-        }
-      },
       "prompt": {
         "gone": {
           "body": "This prompt no longer exists."
@@ -1199,35 +1185,8 @@
         }
       },
       "scriptRun": {
-        "alreadyRunning": {
-          "body": "{name} is already running here. Focus its tab or stop it first."
-        },
-        "answered": {
-          "body": "This run was already answered."
-        },
         "branchCannotRun": {
           "body": "That branch can’t run this script now."
-        },
-        "changedSincePreview": {
-          "body": "The script changed since the preview. Preview it again."
-        },
-        "closing": {
-          "body": "Kira {app} is closing."
-        },
-        "expired": {
-          "body": "This run expired. Start it again."
-        },
-        "fillIn": {
-          "body": "Fill in {names}."
-        },
-        "mcpSecret": {
-          "body": "An agent can’t set the secret parameter {name}. Save its value in Kira."
-        },
-        "mcpSmart": {
-          "body": "A smart run can’t be started by an agent."
-        },
-        "noSchedule": {
-          "body": "This script has no schedule."
         },
         "promptEmpty": {
           "body": "The prompt is empty."
@@ -1238,29 +1197,8 @@
         "promptTooLong": {
           "body": "The prompt is longer than {max} characters."
         },
-        "restoreNeedsInput": {
-          "body": "Needs values for: {names}. Save the secret values in the script, or start it yourself."
-        },
-        "restoreNotOffered": {
-          "body": "That run isn’t on the restore list."
-        },
-        "resumeCommandNone": {
-          "body": "Only a smart run with a saved conversation can continue in a terminal."
-        },
-        "resumeMissing": {
-          "body": "Resume needs values for: {names}. Save the secret values in the script, or run it again."
-        },
-        "resumeNotResumable": {
-          "body": "Only a run Kira {app} interrupted can resume."
-        },
-        "runNotFound": {
-          "body": "This run no longer exists."
-        },
         "savedSecretUnreadable": {
           "body": "The saved value of {names} can’t be read ({detail}). Type it, or save it again."
-        },
-        "sessionIdUnknown": {
-          "body": "This run hasn’t reported its conversation ID."
         },
         "smartCap": {
           "body": "{max} smart scripts are running. Wait for one to finish."
@@ -1311,14 +1249,6 @@
       },
       "seed": {
         "body": "Core seed placeholder."
-      },
-      "terminal": {
-        "commandTooLong": {
-          "body": "The command is too long."
-        },
-        "cwdMissing": {
-          "body": "The working folder doesn’t exist or isn’t a folder."
-        }
       }
     },
     "definition": {
@@ -1616,12 +1546,6 @@
       "dbMcpScript": {
         "title": "Run script {name}"
       },
-      "gitCredential": {
-        "title": "Git needs a credential"
-      },
-      "gitCredentialNamed": {
-        "title": "Git needs a credential · {repository}"
-      },
       "masking": {
         "title": "New columns on {name} need a masking review"
       },
@@ -1630,12 +1554,6 @@
       },
       "mcpQueriesHeld": {
         "title": "Query access is off for restricted connection {name}"
-      },
-      "mobilePairing": {
-        "title": "A phone asks for access"
-      },
-      "mobilePairingNamed": {
-        "title": "A phone asks for access · {label}"
       },
       "open": {
         "body": "Open Kira {app} to answer."
@@ -1651,27 +1569,12 @@
           "title": "SQL prepared for {connection}"
         }
       },
-      "quit": {
-        "title": "Kira {app} waits to quit"
-      },
-      "schedule": {
-        "title": "Run {name}"
-      },
-      "stopWork": {
-        "title": "Kira {app} waits to stop work"
-      },
-      "taskCreate": {
-        "title": "Approve task · {task}"
-      },
       "test": {
         "body": "A popup that waits for you posts like this.",
         "title": "Kira {app} notifications work"
       },
       "update": {
         "title": "Kira {app} {version} is available"
-      },
-      "worktreePrepare": {
-        "title": "Run prepare script on {owner}’s branch · {task}"
       }
     },
     "queryPlan": {
@@ -1689,116 +1592,6 @@
     },
     "space": {
       "ade": {
-        "branchMissing": {
-          "body": "That branch no longer exists."
-        },
-        "branchNameInvalid": {
-          "body": "That branch name isn’t valid."
-        },
-        "branchNameTooLong": {
-          "body": "That branch name is too long."
-        },
-        "branchNotCreated": {
-          "body": "The branch isn’t created yet."
-        },
-        "branchOnTask": {
-          "body": "That branch is already on a task."
-        },
-        "childParent": {
-          "body": "A child task needs a live top-level task as its parent."
-        },
-        "draftInRepo": {
-          "body": "This task already has a branch slot waiting for a name in that repository."
-        },
-        "estimateInvalid": {
-          "body": "Enter an estimate like 2h or 3d."
-        },
-        "estimateTooLong": {
-          "body": "An estimate can be at most 480h or 60d."
-        },
-        "files": {
-          "badPath": {
-            "body": "This path is outside the task worktree."
-          },
-          "editorMissing": {
-            "body": "VS Code was not found. Install it, or add its “code” command to your PATH."
-          },
-          "launchUnsupported": {
-            "body": "Not available in the browser build."
-          },
-          "noMainWorktree": {
-            "body": "The repository’s main worktree is missing."
-          },
-          "targetMissing": {
-            "body": "This file no longer exists in the worktree."
-          }
-        },
-        "filesWindow": {
-          "title": "Files · {task} · {branch}"
-        },
-        "handoverChanged": {
-          "body": "This entry changed while you edited. Save again to overwrite it, or cancel to see the new text."
-        },
-        "handoverReadOnly": {
-          "body": "Only your own notes can be edited. Agent notes and copies of a child task’s handover are read-only."
-        },
-        "handoverTooLong": {
-          "body": "The handover notes are too long."
-        },
-        "jiraKeyInvalid": {
-          "body": "That Jira key isn’t valid."
-        },
-        "linkAlreadyLinked": {
-          "body": "This task already has that link."
-        },
-        "linkNotLink": {
-          "body": "Not a link or issue key. Put free text in the notes."
-        },
-        "linkNotTracker": {
-          "body": "Not an issue or pull request link, or a Jira key."
-        },
-        "linkOneLink": {
-          "body": "Add one link per line."
-        },
-        "messageTooLong": {
-          "body": "The message is too long."
-        },
-        "nameTooLong": {
-          "body": "That name is too long."
-        },
-        "notesTooLong": {
-          "body": "The notes are too long."
-        },
-        "panelForward": {
-          "empty": {
-            "body": "No panel changes to send."
-          }
-        },
-        "planChanged": {
-          "body": "The plan changed in another window. Refresh it and move the task again."
-        },
-        "restore": {
-          "branchGone": {
-            "body": "Its branch is no longer on the task."
-          },
-          "notOffered": {
-            "body": "That agent isn’t on the restore list."
-          },
-          "providerGone": {
-            "body": "Its agent is no longer available."
-          },
-          "taskGone": {
-            "body": "Its task is archived or gone."
-          }
-        },
-        "resumeCwdNotDir": {
-          "body": "The folder to resume in is a file, not a folder."
-        },
-        "reviewStep": {
-          "noOpen": {
-            "body": "There are no unsent review comments to send."
-          }
-        },
         "sandbox": {
           "blocked": {
             "body": "Sandbox blocked {op} {target}."
@@ -1818,53 +1611,6 @@
           "profileInvalid": {
             "body": "The sandbox profile did not load: {detail}."
           }
-        },
-        "sessionIdUnknown": {
-          "body": "The agent hasn’t reported its session ID yet. Retry once it has started."
-        },
-        "sessionNotFound": {
-          "body": "That session no longer exists."
-        },
-        "sessionNotRunning": {
-          "body": "That session isn’t running."
-        },
-        "sessionRunning": {
-          "body": "That session is already running."
-        },
-        "setupPending": {
-          "body": "The worktree is still being set up."
-        },
-        "taskMoved": {
-          "body": "The task moved on. Refresh and retry."
-        },
-        "taskNotFound": {
-          "body": "That task no longer exists."
-        },
-        "unchecked": {
-          "body": "Couldn’t be checked."
-        },
-        "urlScheme": {
-          "body": "A link must start with http:// or https://."
-        },
-        "urlTooLong": {
-          "body": "That link is too long."
-        },
-        "workflowChanged": {
-          "body": "The workflow changed. Refresh and retry."
-        },
-        "workingChanged": {
-          "body": "The file changed while you reviewed it. Refresh the diff."
-        },
-        "yamlTooLarge": {
-          "body": "The workflow is too large."
-        }
-      },
-      "capture": {
-        "noBranch": {
-          "body": "The task “{title}” was added without its branch. Reason: {error}."
-        },
-        "partial": {
-          "body": "The task “{title}” was added, but its details were not saved: {error}."
         }
       },
       "codeWorkspace": {
@@ -1903,17 +1649,9 @@
         }
       },
       "configSync": {
-        "auth": {
-          "required": {
-            "body": "The repository asked for credentials. Fetch it by hand to be prompted."
-          }
-        },
         "branch": {
           "invalid": {
             "body": "Enter a plain branch name."
-          },
-          "missing": {
-            "body": "The repository has no such branch."
           }
         },
         "changed": {
@@ -1939,16 +1677,8 @@
             "body": "This repository has more than one origin address, so it doesn’t sync."
           }
         },
-        "git": {
-          "unavailable": {
-            "body": "Git is not available. Set it up in the Git settings."
-          }
-        },
         "internal": {
           "body": "Shared config failed. See the log."
-        },
-        "interrupted": {
-          "body": "An earlier pull did not finish, so new pulls stop. Restart Kira Space to retry the recovery."
         },
         "interval": {
           "invalid": {
@@ -1980,325 +1710,25 @@
             "body": "That module does not offer this mode."
           }
         },
-        "notConfigured": {
-          "body": "No shared config repository is set."
-        },
-        "nothingFetched": {
-          "body": "Nothing is fetched yet. Fetch the repository first."
-        },
-        "previewExpired": {
-          "body": "The review expired. Open it again."
-        },
-        "repo": {
-          "notFound": {
-            "body": "The repository was not found."
-          }
-        },
-        "repoSync": {
-          "noOrigin": {
-            "body": "This repository has no single origin URL to share it by."
-          }
-        },
-        "unit": {
-          "invalid": {
-            "body": "That is not a shared file or entry."
-          }
-        },
         "url": {
           "invalid": {
             "body": "Enter an https, ssh or file URL without credentials in it."
           }
-        },
-        "window": {
-          "title": "Shared config changes"
-        }
-      },
-      "gitGraph": {
-        "frameTooLarge": {
-          "body": "The graph data is larger than the frame size limit."
         }
       },
       "gitHost": {
         "notChangeRequestUrl": {
           "body": "That isn’t a {changeRequests} link."
-        },
-        "notLink": {
-          "error": "Not a {links}."
         }
       },
       "gitrpc": {
-        "commentEmpty": {
-          "body": "A comment can’t be empty."
-        },
-        "commentGone": {
-          "body": "This comment no longer exists."
-        },
-        "commentNeedsText": {
-          "body": "Only text files can have comments."
-        },
-        "commentRangePastEnd": {
-          "body": "The comment range is past the end of the file."
-        },
-        "commentTooLong": {
-          "body": "A comment can’t be longer than 8,192 bytes."
-        },
-        "fieldUnavailable": {
-          "body": "This setting isn’t available from the graph."
-        },
-        "fileNotInCommit": {
-          "body": "This commit doesn’t change that file."
-        },
         "gitUnavailable": {
           "body": "Git is unavailable."
-        },
-        "hostCommentTooLong": {
-          "body": "A comment can’t be longer than 65,536 bytes."
-        },
-        "noSharedHistory": {
-          "body": "The base and the branch share no history."
-        },
-        "parentOutOfRange": {
-          "body": "This commit has no such parent."
-        },
-        "pathEscapesRoot": {
-          "body": "That path is outside the repository."
-        },
-        "prepareScriptSpaceOnly": {
-          "body": "Only Kira Space can set the worktree prepare script."
-        },
-        "rangedMarkNeedsText": {
-          "body": "Only text files can be marked by line range."
-        },
-        "repoNotOpen": {
-          "body": "This repository is no longer open."
-        },
-        "resultTooLarge": {
-          "body": "The result is too large to send."
-        },
-        "reviewNeedsText": {
-          "body": "A review that comments or requests changes needs text."
-        },
-        "reviewStoreClosed": {
-          "body": "The review store is closed because Kira Space is shutting down."
-        },
-        "stashNotFound": {
-          "body": "No stash entry matches this commit."
-        },
-        "unknownMethod": {
-          "body": "Git doesn’t support {method}."
-        }
-      },
-      "hosts": {
-        "baseMissing": {
-          "body": "A custom image needs a base image."
-        },
-        "baseSet": {
-          "body": "The kira-dev image takes no base image."
-        },
-        "engineDown": {
-          "body": "Docker isn’t reachable. Start Docker and retry."
-        },
-        "imageKind": {
-          "body": "Choose the kira-dev image or a custom base image."
-        },
-        "inUse": {
-          "body": "Can’t remove this host. Tasks still use it."
-        },
-        "kind": {
-          "body": "Only Docker hosts exist for now."
-        },
-        "name": {
-          "body": "A host name needs 1 to 64 characters."
-        },
-        "nameTaken": {
-          "body": "A host with this name already exists."
-        },
-        "noEngine": {
-          "body": "Can’t run this host: Docker isn’t available."
-        },
-        "notFound": {
-          "body": "This host no longer exists."
-        },
-        "notOnHost": {
-          "body": "{feature} does not run in a Docker host yet. Use a task on this computer for it."
-        },
-        "runnerDown": {
-          "body": "Can’t reach the runner of host {host}. Check that the host runs, then run the step again."
-        },
-        "runnerSilent": {
-          "body": "Can’t tell whether agents run in this host. Stop the host first, then retry."
-        },
-        "scriptSize": {
-          "body": "The setup script is too long. The limit is 65,536 bytes."
-        },
-        "seedDepth": {
-          "body": "Seed depth must be 1 or more."
-        },
-        "sessionsLive": {
-          "body": "Can’t change this host. Agents or runs are live in it. Stop them first."
         }
       },
       "menu": {
         "reviewCode": {
           "label": "Review code"
-        }
-      },
-      "mobileterm": {
-        "accessOff": {
-          "body": "Terminal access was turned off for this phone."
-        },
-        "controlledElsewhere": {
-          "body": "Another phone controls this terminal."
-        },
-        "noLiveTerminal": {
-          "body": "No live terminal for this session."
-        }
-      },
-      "mobileweb": {
-        "accessDenied": {
-          "body": "Access was denied."
-        },
-        "afterSeq": {
-          "body": "The event position must be a number."
-        },
-        "agentInputOffDevice": {
-          "body": "Agent input is off for this phone. Turn it on for this phone in the mobile access settings on the computer."
-        },
-        "agentInputOffGlobal": {
-          "body": "Agent input is off. Turn it on in the mobile access settings on the computer."
-        },
-        "approvalsUnavailable": {
-          "body": "Approvals are unavailable."
-        },
-        "changesUnavailable": {
-          "body": "Changes are unavailable."
-        },
-        "crossOrigin": {
-          "body": "Cross-origin requests are refused."
-        },
-        "deviceExpired": {
-          "body": "Access for this phone expired."
-        },
-        "deviceRevoked": {
-          "body": "Access for this phone was revoked."
-        },
-        "deviceStoreUnavailable": {
-          "body": "The device store is unavailable."
-        },
-        "idempotencyKey": {
-          "body": "The idempotency key must be a UUID."
-        },
-        "idempotencyMismatch": {
-          "body": "That key was used for another request."
-        },
-        "invalidBody": {
-          "body": "The request body is invalid."
-        },
-        "invalidCredentials": {
-          "body": "The credentials are invalid."
-        },
-        "notPaired": {
-          "body": "This phone isn’t paired."
-        },
-        "pairingFields": {
-          "body": "A label and a 4-digit code are required."
-        },
-        "pairingSave": {
-          "body": "Couldn’t save the pairing."
-        },
-        "pairingUnavailable": {
-          "body": "Pairing is unavailable."
-        },
-        "requestInFlight": {
-          "body": "That request is still running."
-        },
-        "requestTimedOut": {
-          "body": "The request timed out."
-        },
-        "terminalsUnavailable": {
-          "body": "Terminals are unavailable."
-        },
-        "tooManyRequests": {
-          "body": "Too many requests."
-        },
-        "tooManyStreams": {
-          "body": "Too many streams are open."
-        },
-        "writeOff": {
-          "body": "Changes are off for this phone. Turn them on for it in the mobile access settings on the computer."
-        }
-      },
-      "openedFiles": {
-        "notOpenable": {
-          "body": "Can’t open {path}. The file is missing, or Kira Space can’t show this type."
-        },
-        "notOpened": {
-          "body": "Kira Space can only save files opened in this window."
-        },
-        "window": {
-          "title": "Opened files"
-        }
-      },
-      "repoFiles": {
-        "basePathAbsolute": {
-          "body": "The worktree base path must be absolute."
-        },
-        "changed": {
-          "body": "The settings changed since you opened them. Refresh and retry."
-        },
-        "duplicatePath": {
-          "body": "Other settings already configure this repository, so these apply nothing."
-        },
-        "envDuplicate": {
-          "body": "An environment name is listed twice."
-        },
-        "envScriptOne": {
-          "body": "An environment needs exactly one of deployed_sha_script and deployed_sha_run."
-        },
-        "fileBroken": {
-          "body": "The repository settings have an error on line {line}. Fix it first."
-        },
-        "gone": {
-          "body": "These repository settings no longer exist."
-        },
-        "hashRequired": {
-          "body": "Saving an existing file needs the hash of the text you loaded."
-        },
-        "integrationBlank": {
-          "body": "An integration branch name is empty."
-        },
-        "integrationDuplicate": {
-          "body": "An integration branch is listed twice."
-        },
-        "nicknameLong": {
-          "body": "The nickname must be at most 40 characters on one line."
-        },
-        "originInvalid": {
-          "body": "Set origin to the repository’s remote URL, with no credentials in it."
-        },
-        "pathAbsolute": {
-          "body": "The path must be absolute and free of ~ and relative segments."
-        },
-        "pathRequired": {
-          "body": "A repository path is required."
-        },
-        "pathTaken": {
-          "body": "Other settings already configure this repository."
-        },
-        "prepareBoth": {
-          "body": "Set one of prepare_script and prepare_run, not both."
-        },
-        "refParamName": {
-          "body": "A param name is lowercase letters, digits and underscores, starting with a letter, at most 32 characters."
-        },
-        "refScriptBlank": {
-          "body": "A script reference needs a script name on one line, at most 200 characters."
-        },
-        "serviceDuplicate": {
-          "body": "Each service names a different script."
-        },
-        "timeoutInvalid": {
-          "body": "The prepare timeout must be a duration such as 15m, above 0 and at most 2h."
         }
       },
       "seed": {
@@ -2307,17 +1737,6 @@
       "testing": {
         "emptyBackend": {
           "body": "Empty backend."
-        },
-        "noAppServer": {
-          "body": "The grant wrote no app server."
-        }
-      },
-      "windowLaunch": {
-        "noWindow": {
-          "body": "Open Kira Space on the computer first, then retry."
-        },
-        "timeout": {
-          "body": "The computer didn’t open the terminal in time."
         }
       }
     },
@@ -2837,47 +2256,6 @@
         },
         "urlSchemeUnsupported": {
           "body": "Unsupported URL scheme: {scheme}."
-        }
-      },
-      "proof": {
-        "clipboardUnavailable": {
-          "body": "This system can’t copy several images to the clipboard. Save the screenshots instead."
-        },
-        "clipEmpty": {
-          "body": "There are no screenshots to copy."
-        },
-        "notPng": {
-          "body": "The screenshot is not a PNG image."
-        },
-        "shotExists": {
-          "body": "A screenshot with that name is already in the folder."
-        },
-        "shotFolderGone": {
-          "body": "The screenshot folder is no longer available. Save again."
-        },
-        "shotFolderTaken": {
-          "body": "Too many folders named {name} exist in {path}. Change the location."
-        },
-        "shotLocation": {
-          "title": "Choose where proof screenshots are saved"
-        },
-        "shotLocationInvalid": {
-          "body": "{path} is not a folder Kira Space can save to."
-        },
-        "shotLocationMissing": {
-          "body": "The save location {path} no longer exists. Change the location or reset it to the Desktop."
-        },
-        "shotLocationUnwritable": {
-          "body": "Kira Space can’t write to {path}. Change the location."
-        },
-        "tooLarge": {
-          "body": "The screenshot is too large to save."
-        },
-        "unavailable": {
-          "body": "The proof window is not available."
-        },
-        "window": {
-          "title": "Validation proof"
         }
       },
       "query": {

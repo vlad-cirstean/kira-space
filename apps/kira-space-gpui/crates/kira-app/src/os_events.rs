@@ -1,7 +1,7 @@
 //! What the system tells the app, passed on to the backend, and what the app tells the system back.
 //! The only place that sets these hooks; the UI specs' host sets none.
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use gpui::{App, Application, SystemNotification};
 use kira_backend::Backend;
@@ -25,7 +25,7 @@ struct Target {
 
 impl Reports {
     fn target(&self) -> std::sync::MutexGuard<'_, Target> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        kira_base::sync::lock(&self.0)
     }
 
     fn report(&self, event: OsEvent) {

@@ -16,25 +16,16 @@ import (
 	"testing"
 )
 
-var permanentExemptions = map[string]string{
-	"G5 internal/harness/claude/sandbox.go":        "names ~/.claude.json as a sandbox write path; Kira never opens it",
-	"G5 internal/harness/opencode/hooks/server.go": "writes Kira's own opencode.json into its private temp dir; never the user's",
-	"G5 internal/harness/opencode/headless.go":     "reads only Kira's own generated MCP config files, to merge them into one",
-	"G5 internal/harness/opencode/sandbox.go":      "names OpenCode's config and data dirs as sandbox paths; Kira never opens them",
-}
+var permanentExemptions = map[string]string{}
 
 // fileCallDirs are directory prefixes (on "/" boundaries) exempt from G8, each with its reason; an
 // entry with no G8 hit fails as stale.
 var fileCallDirs = map[string]string{
 	"internal/fileservice":                          "the service itself",
 	"internal/fswatch":                              "watch backend under the service",
-	"internal/harness":                              "agent CLI harnesses: hermetic homes, hook sockets, sandbox profiles in Kira's own temp dirs",
-	"internal/agentsandbox":                         "sandbox profiles and test fake in Kira's own temp dirs",
 	"internal/kirapaths":                            "creates the app-home skeleton before any Service exists",
 	"internal/logging":                              "log files and sweep, below the service in the import graph",
-	"internal/startupfail":                          "crash marker written before app services start",
 	"internal/filelock":                             "lock files are kernel handles, not content",
-	"internal/localsock":                            "socket dirs with 0700 and token files, per-process",
 	"internal/appupdate":                            "installs a downloaded bundle over the running app",
 	"apps/kira-space/tools":                         "build-time generators",
 	"internal/llmprompts/cmd":                       "build-time prompt tools",
@@ -43,22 +34,13 @@ var fileCallDirs = map[string]string{
 	"apps/kira-space/internal/ipcfixture":           "test fixtures; a torn write only fails the test run",
 	"internal/testx":                                "test helpers",
 	"apps/kira-space/internal/adapters/testsupport": "test fixtures",
-	"internal/runner/daemon":                        "kira-runner daemon: private state dir, O_APPEND log rotation, 0600/0700 chmods and socket cleanup in its own process; same class as localsock",
-	"internal/runner/journal":                       "journal FS seam over os for fault injection; needs O_APPEND, truncate and fsync of dirs, which fileservice does not offer",
-	"internal/runner/runnertest":                    "test fixtures and the fake runner main",
 }
 
 // fileCallFiles are single files where G8 does not apply, each with its reason.
 var fileCallFiles = map[string]string{
-	"apps/kira-space/internal/config/paths.go":        "resolves the app home before any Service exists",
-	"internal/sqlitex/sqlitex.go":                     "creates the database file and its dir for the SQLite driver",
-	"apps/kira-space/internal/gitclient/runner.go":    "temp files and dirs for git's own argv",
-	"apps/kira-space/internal/editorlaunch/locate.go": "probes the user's installed editors",
-	"apps/kira-space/internal/lannet/lannet_linux.go": "reads kernel /proc and /sys files",
-	"internal/docker/endpoint.go":                     "reads docker context metadata",
-	"internal/loginshell/shell.go":                    "probes the user's shells",
-	"internal/terminal/shell.go":                      "probes the user's shells",
-	"internal/terminal/validate.go":                   "probes the shell binary",
+	"apps/kira-space/internal/config/paths.go": "resolves the app home before any Service exists",
+	"internal/sqlitex/sqlitex.go":              "creates the database file and its dir for the SQLite driver",
+	"internal/loginshell/shell.go":             "probes the user's shells",
 }
 
 // codeLiteralDirs are directory prefixes (on "/" boundaries) exempt from G2, each with its reason;

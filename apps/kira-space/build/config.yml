@@ -13,6 +13,6 @@ info:
   version: "0.0.0" # The application version
   # cfBundleIconName: "appicon" # Optional macOS icon name in Assets.car; defaults to "appicon"
 
-# File associations: left empty, `go run ./apps/kira-space/tools/gendoctypes` owns the
+# File associations: left empty, `sh scripts/cargo.sh run -p kira-files --example doctypes` owns the
 # kira:doctypes block in the Info.plist.
 fileAssociations:

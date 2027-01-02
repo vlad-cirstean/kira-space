@@ -174,8 +174,12 @@ const TS_IDS_PATH = 'packages/shared/ids.ts';
 const RS_IDS_PATH = 'apps/kira-space-gpui/crates/kira-base/src/ids.rs';
 const EVENT_NAME = /^kira:[a-z][a-zA-Z]*:[a-z][a-zA-Z]*$/;
 const MIGRATION_SETS: ReadonlyArray<{ dir: string; baseline: number; strictFrom?: number }> = [
-  { dir: 'apps/kira-space/internal/gitreview/migrations', baseline: 8 },
-  { dir: 'apps/kira-space/internal/storage/migrations', baseline: 140, strictFrom: 83 },
+  { dir: 'apps/kira-space-gpui/crates/kira-svc-store/migrations/review', baseline: 8 },
+  {
+    dir: 'apps/kira-space-gpui/crates/kira-svc-store/migrations/kira',
+    baseline: 140,
+    strictFrom: 83,
+  },
 ];
 const MIGRATION_NAME = /^(\d{4})_[a-z]\d+[a-z]?_[a-z0-9]+(?:_[a-z0-9]+)*\.sql$/;
 const BAD_FOLDERS = new Set(['util', 'utils', 'helpers']);
@@ -631,10 +635,6 @@ const SQL_DIR_ROOTS = ['apps/kira-space/internal/storage/repos'];
 const SQL_FILES = [
   'internal/appstorage/window.go',
   'internal/appstorage/tabs.go',
-  'internal/scripts/repo.go',
-  'internal/scripts/lifecycle.go',
-  'internal/scripts/loader.go',
-  'internal/scriptruns/repo.go',
   'internal/secrets/store.go',
   'internal/configfs/table.go',
   'apps/kira-space/internal/connfiles/projection.go',
@@ -717,13 +717,7 @@ export function buttonVariantHits(path: string, source: string): Hit[] {
 }
 
 /** The only raw SQL left in N16's files: SQLite maintenance PRAGMAs with no Postgres analogue. */
-const RAW_SQL_ALLOW: ReadonlyArray<{ path: string; contains?: string }> = [
-  { path: 'apps/kira-space/internal/storage/repos/maintenance.go' },
-  {
-    path: 'apps/kira-space/internal/storage/repos/oplogforeign.go',
-    contains: 'PRAGMA data_version',
-  },
-];
+const RAW_SQL_ALLOW: ReadonlyArray<{ path: string; contains?: string }> = [];
 const SQL_CALL = /\.(Exec|Query|QueryRow|Prepare)(Context)?\(/g;
 
 /** Blanks Go comments, keeping string and rune literals, so a commented call never matches. */
@@ -1078,7 +1072,6 @@ const N21_SKIP: readonly RegExp[] = [
   /^site\/src\/content\//,
   /(^|\/)testdata\//,
   /(^|\/)node_modules\//,
-  /^apps\/kira-space\/internal\/gitwire\//,
   /^apps\/kira-space\/internal\/page\/wire\//,
   /^internal\/kiraschema\/kiraschema_gen\.go$/,
   /^packages\/shared\/protocol\/wire(\/|\.ts$)/,
@@ -1087,7 +1080,7 @@ const N21_SKIP: readonly RegExp[] = [
   /^packages\/theme\/src\/components\/ui\//,
   /\.fixture\.ts$/,
   /\.d\.ts$/,
-  /^internal\/harness\/opencode\/hooks\/plugin\.js$/,
+  /^apps\/kira-space-gpui\/crates\/kira-svc-agents\/src\/opencode\/plugin\.js$/,
   /^apps\/kira-space\/tests\/unit\/support\/fixtures\/ade-v2-mockup-logic\.js$/,
   /^scripts\/check-conventions\.spec\.ts$/,
 ];
@@ -1343,148 +1336,7 @@ export function modelLiteralHits(path: string, source: string): Hit[] {
 }
 
 /** Exact lines in otherwise guarded files; each is an owner rule pass-through or a reminder. */
-const AGENT_BLOCK_LINE_ALLOW: ReadonlyArray<{ path: string; line: RegExp; reason: string }> = [
-  {
-    path: 'apps/kira-space/internal/ade/sandbox_tui.go',
-    line: /pa\.DisallowedTools = append\(slices\.Clone\(pa\.DisallowedTools\), sr\.prep\.Disallowed\.\.\.\)/,
-    reason: 'owner-chosen launch sandbox',
-  },
-  {
-    path: 'apps/kira-space/internal/ade/taskfolder.go',
-    line: /return \[\]string\{"Edit\(" \+ pattern \+ "\)", "Write\(" \+ pattern \+ "\)"\}/,
-    reason: 'task folder rules: allow the folder, deny the read-only files Kira writes in it',
-  },
-  {
-    path: 'apps/kira-space/internal/ade/launches.go',
-    line: /pa\.DisallowedTools = append\(slices\.Clone\(pa\.DisallowedTools\), denied\.\.\.\)/,
-    reason: 'read-only files Kira writes in the task folder',
-  },
-  {
-    path: 'internal/agentcfg/build.go',
-    line: /out\.Allow, out\.Deny = s\.Permissions\.Allow, s\.Permissions\.Deny/,
-    reason: "owner's settings.yaml",
-  },
-  {
-    path: 'internal/agentport/claude_export.go',
-    line: /DefaultMode string\s+`json:"defaultMode"`/,
-    reason: "owner's own agent config files",
-  },
-  {
-    path: 'internal/agentport/claude_export.go',
-    line: /p\.set\(\[\]string\{"permissions", "defaultMode"\}, perm\.DefaultMode\)/,
-    reason: "owner's own agent config files",
-  },
-  {
-    path: 'internal/agentport/claude_import.go',
-    line: /DefaultMode string\s+`json:"defaultMode"`/,
-    reason: "owner's own agent config files",
-  },
-  {
-    path: 'internal/harness/claude/mcp.go',
-    line: /add\("Bash\(" \+ bp \+ "\)"\)/,
-    reason: 'allow rule of an owner smart script',
-  },
-  {
-    path: 'internal/harness/claude/settings.go',
-    line: /perm := permissionsDoc\{Deny: s\.Deny, Allow: s\.Allow, DefaultMode: sec\.PermissionMode\}/,
-    reason: 'renders owner settings.yaml',
-  },
-  {
-    path: 'internal/harness/opencode/port.go',
-    line: /return "(?:Bash|Edit)\(/,
-    reason: "translates the owner's own rules",
-  },
-  {
-    path: 'internal/harness/opencode/tools.go',
-    line: /add\("Bash\(" \+ bp \+ "\)"\)/,
-    reason: 'allow rule of an owner smart script',
-  },
-  {
-    path: 'internal/harness/sandbox.go',
-    line: /out = append\(out, "Edit", "Write", "NotebookEdit"\)/,
-    reason: 'owner sandbox: read only',
-  },
-  {
-    path: 'internal/harness/sandbox.go',
-    line: /"Edit\(\/"\+filepath\.ToSlash\(r\)\+"\/\*\*\)"/,
-    reason: 'owner sandbox: read dirs',
-  },
-  {
-    path: 'internal/harness/sandbox.go',
-    line: /out = append\(out, "Read\(\/"\+filepath\.ToSlash\([df]\)\+"(?:\/\*\*)?\)"\)/,
-    reason: 'owner sandbox: harden credential reads',
-  },
-  {
-    path: 'internal/harness/sandbox.go',
-    line: /out = append\(out, "WebFetch", "WebSearch"\)/,
-    reason: 'owner sandbox: network off',
-  },
-  {
-    path: 'apps/kira-space/internal/ade/tracker.go',
-    line: /DisallowedTools:\s*args\.DisallowedTools/,
-    reason: 'passes the owner-chosen sandbox denies to the spec',
-  },
-  {
-    path: 'internal/harness/claude/headless.go',
-    line: /"--permission-prompts", "none"/,
-    reason: 'headless run asks nobody, refuses nothing',
-  },
-  {
-    path: 'internal/harness/claude/headless.go',
-    line: /"--tools", loginshell\.Quote\(strings\.Join\(s\.Tools,/,
-    reason: 'renders the spec tool list of an owner smart script',
-  },
-  {
-    path: 'internal/harness/claude/headless.go',
-    line: /words = append\(words, "--disallowedTools"\)/,
-    reason: 'flag renderer of spec field',
-  },
-  {
-    path: 'internal/harness/claude/interactive.go',
-    line: /word\("--disallowedTools"\)/,
-    reason: 'flag renderer of spec field',
-  },
-  {
-    path: 'internal/harness/claude/hooks/http.go',
-    line: /"decision": "block", "reason": text/,
-    reason: 'Stop hands the owner-enabled stop gate text once',
-  },
-  {
-    path: 'internal/harness/opencode/interactive.go',
-    line: /translateRules\(s\.DisallowedTools, "deny"\)/,
-    reason: 'renderer of spec field',
-  },
-  {
-    path: 'internal/harness/opencode/port.go',
-    line: /translateRules\(\[\]string\{e\}, "deny"\)/,
-    reason: "owner's deny list on port",
-  },
-  {
-    path: 'internal/harness/opencode/settings.go',
-    line: /translateRules\(\[\]string\{e\}, "deny"\)/,
-    reason: "owner's settings.yaml deny",
-  },
-  {
-    path: 'internal/harness/opencode/tools.go',
-    line: /translateRules\(s\.DisallowedTools, "deny"\)/,
-    reason: 'renderer of spec field',
-  },
-  {
-    path: 'internal/harness/opencode/tools.go',
-    line: /(?:perm\["doom_loop"\] =|dirs :=|perm\[id\] =) &ruleSet\{entries: \[\]ruleEntry\{\{"\*", "deny"\}\}\}/,
-    reason: 'isolated smart-script permission doc: tool list narrowed by the script file',
-  },
-  {
-    path: 'internal/harness/opencode/tools.go',
-    line: /r\.entries = append\(\[\]ruleEntry\{\{"\*", "deny"\}\}, r\.entries\.\.\.\)/,
-    reason: 'isolated smart-script permission doc: allow list without star denies the rest',
-  },
-  {
-    path: 'apps/kira-space/internal/ade/sandbox_tui.go',
-    line: /adewire\.LaunchSandbox\{Access: string\(o\.Access\)/,
-    reason: 'converter of the owner setting to its wire shape',
-  },
-];
+const AGENT_BLOCK_LINE_ALLOW: ReadonlyArray<{ path: string; line: RegExp; reason: string }> = [];
 const N25_DENIAL_FUNC = /Den(?:y|ies|ial)|Disallow/;
 const N25_FUNC = /^func (?:\([^)]*\)\s*)?(\w+)\(/;
 const N25_TOOL_LITERAL = /"(?:Bash|Edit|Write|NotebookEdit|Read|WebFetch|WebSearch)"/;
@@ -1510,17 +1362,11 @@ const N25_PATTERNS: readonly [RegExp, string, RegExp?][] = [
     'tool rule built by concat',
   ],
   [N25_SANDBOX_LITERAL, 'hard-coded sandbox'],
-  [
-    /\{[^{}]*,\s*"deny"\s*\}|\btranslateRules\(.*"deny"/,
-    'opencode deny rule',
-    /^internal\/harness\/opencode\//,
-  ],
 ];
 
 /** N25: Kira-originated blocks on agent tools. */
 export function agentBlockHits(path: string, source: string): Hit[] {
-  if (!N25_PATH.test(path) || N25_SKIP.test(path) || path.startsWith('internal/agentsandbox/'))
-    return [];
+  if (!N25_PATH.test(path) || N25_SKIP.test(path)) return [];
   const lineAllow = AGENT_BLOCK_LINE_ALLOW.filter((a) => a.path === path);
   const hits: Hit[] = [];
   let inDenial = false;
@@ -1550,11 +1396,6 @@ const OWNER_SETTING_RULES: ReadonlyArray<{
   label: string;
 }> = [
   {
-    path: /(?:^|\/)internal\/appwire\//,
-    re: /SetAnswerHandlers\((?![\w.]*\bStopAnswer\b)/,
-    label: 'stop answer bypasses the owner stop setting',
-  },
-  {
     path: /(?:^|\/)internal\/execcmd\//,
     re: /\bDefaults:\s*Levels\{[^}]*\b(?:Ask|Deny)\b/,
     label: 'exec default asks or denies',
@@ -1575,18 +1416,6 @@ const OWNER_SETTING_RULES: ReadonlyArray<{
     label: 'exec unknown default asks or denies',
   },
 ];
-const OWNER_SETTING_LINE_ALLOW: ReadonlyArray<{
-  path: RegExp;
-  line: RegExp;
-  reason: string;
-}> = [
-  {
-    path: /(?:^|\/)repos\/settings\.go$/,
-    line: /(?:return|ExecUnknown =) string\(execcmd\.Deny\)/,
-    reason: 'unreadable stored value fails closed',
-  },
-];
-
 /** N25: Kira adds no gate the owner did not set (stop answer, exec defaults, forced prompts). */
 export function ownerSettingHits(path: string, source: string): Hit[] {
   if (!N25_PATH.test(path) || N25_SKIP.test(path)) return [];
@@ -1601,16 +1430,9 @@ export function ownerSettingHits(path: string, source: string): Hit[] {
   src.split('\n').forEach((line, i) => {
     for (const r of OWNER_SETTING_RULES) {
       if (!r.path.test(path) || !r.re.test(line)) continue;
-      if (OWNER_SETTING_LINE_ALLOW.some((a) => a.path.test(path) && a.line.test(line))) continue;
       push(`${path}:${i + 1}`, r.label);
     }
   });
-  if (/(?:^|\/)internal\/ade\/stopgate\.go$/.test(path)) {
-    const at = src.indexOf('func (b *TaskBoard) StopAnswer(');
-    const end = at < 0 ? -1 : src.indexOf('\n}\n', at);
-    const body = at < 0 || end < 0 ? '' : src.slice(at, end);
-    if (!/\bStopGate\b/.test(body)) push(path, 'stop answer ignores the owner stop setting');
-  }
   return hits;
 }
 

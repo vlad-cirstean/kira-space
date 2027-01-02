@@ -30,17 +30,17 @@ func TestRealKeychainRoundTrip(t *testing.T) {
 	t.Cleanup(cleanup)
 	cleanup() // in case a previous crashed run left the test item behind
 
-	key1, err := loadOrCreateKeyIn(testService, testAccount)
-	if err != nil {
-		t.Fatalf("loadOrCreateKeyIn (create): %v", err)
+	key1, state, err := readKeyIn(testService, testAccount, true)
+	if state != KeyOK {
+		t.Fatalf("readKeyIn (create): %s (%v)", state, err)
 	}
 	if len(key1) != keyBytes {
 		t.Fatalf("len(key1) = %d, want %d", len(key1), keyBytes)
 	}
 
-	key2, err := loadOrCreateKeyIn(testService, testAccount)
-	if err != nil {
-		t.Fatalf("loadOrCreateKeyIn (load): %v", err)
+	key2, state, err := readKeyIn(testService, testAccount, true)
+	if state != KeyOK {
+		t.Fatalf("readKeyIn (load): %s (%v)", state, err)
 	}
 	if !bytes.Equal(key1, key2) {
 		t.Errorf("second call returned a different key — create-then-load did not round trip")
@@ -84,9 +84,9 @@ func TestRealKeychainRoundTrip(t *testing.T) {
 	if err := loadOrCreateKeyDelete(testService, testAccount); err != nil {
 		t.Fatalf("delete before regenerate check: %v", err)
 	}
-	key3, err := loadOrCreateKeyIn(testService, testAccount)
-	if err != nil {
-		t.Fatalf("loadOrCreateKeyIn (recreate): %v", err)
+	key3, state, err := readKeyIn(testService, testAccount, true)
+	if state != KeyOK {
+		t.Fatalf("readKeyIn (recreate): %s (%v)", state, err)
 	}
 	if bytes.Equal(key1, key3) {
 		t.Errorf("recreated key equals the deleted one — expected a fresh random key")

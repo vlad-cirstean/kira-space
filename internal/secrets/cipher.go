@@ -8,8 +8,6 @@ import (
 	"encoding/base64"
 	"fmt"
 	"log/slog"
-	"os"
-	"runtime"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -32,20 +30,13 @@ type Cipher struct {
 	aead   cipher.AEAD // nil when status.Available is false
 }
 
-// New probes once and returns a Cipher whose Status never changes for the process lifetime
-// (secret-cipher.ts's createSecretCipher, called once after startup).
-func New() *Cipher {
-	return build(probe(runtime.GOOS, os.Getenv("KIRA_INSECURE_SECRETS"), loadOrCreateKey))
-}
-
 // NewInsecure is for test harnesses only: it never reads the OS keychain, which blocks on a CI
 // runner prompt.
 func NewInsecure(available bool) *Cipher {
-	env := ""
-	if available {
-		env = "1"
+	if !available {
+		return build(Status{Backend: BackendUnavailable, Reason: reason(unavailableReason())}, nil)
 	}
-	return build(probe("linux", env, nil))
+	return build(Status{Available: true, Backend: BackendBasicText, InsecureFallback: true}, developmentKey())
 }
 
 // FromKey builds the cipher of a process that gets the key from another instead of reading it. An
@@ -153,22 +144,4 @@ func decryptFailure(err error) error {
 func developmentKey() []byte {
 	sum := sha256.Sum256([]byte(insecureKeyMaterial))
 	return sum[:]
-}
-
-func probe(goos, insecureEnv string, loadKey func() ([]byte, error)) (Status, []byte) {
-	switch goos {
-	case "darwin":
-		key, err := loadKey()
-		if err != nil {
-			return Status{Available: false, Backend: BackendUnavailable, Reason: reason(darwinUnavailableReason())}, nil
-		}
-		return Status{Available: true, Backend: BackendKeychain}, key
-	case "linux":
-		if insecureEnv != "" && insecureEnv != "0" && insecureEnv != "false" {
-			return Status{Available: true, Backend: BackendBasicText, InsecureFallback: true}, developmentKey()
-		}
-		return Status{Available: false, Backend: BackendUnavailable, Reason: reason(linuxUnavailableReason())}, nil
-	default:
-		return Status{Available: false, Backend: BackendUnavailable, Reason: reason(otherPlatformReason())}, nil
-	}
 }

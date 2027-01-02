@@ -24,16 +24,8 @@ var wrappers = map[string]bool{
 	"internal/llmprompts/validate.go":                true,
 	"apps/kira-space/internal/adapters/errors.go":    true,
 	"apps/kira-space/internal/httpclient/errors.go":  true,
-	"apps/kira-space/internal/mobileweb/respond.go":  true,
-	"apps/kira-space/internal/ade/stagesettings.go":  true,
-	"apps/kira-space/internal/adeflow/docs.go":       true,
-	"internal/agentcfg/rules.go":                     true,
-	"internal/scripts/scripts.go":                    true,
-	"apps/kira-space/internal/repocfg/rules.go":      true,
 	"apps/kira-space/internal/environments/rules.go": true,
 	"apps/kira-space/internal/connfiles/validate.go": true,
-	"apps/kira-space/internal/ade/links.go":          true,
-	"internal/agentsandbox/enforcer.go":              true,
 }
 
 func repoRoot(t *testing.T) string {

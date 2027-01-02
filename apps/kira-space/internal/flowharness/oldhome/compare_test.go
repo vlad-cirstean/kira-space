@@ -12,8 +12,8 @@ import (
 
 // The one path to move with the .sql files.
 var migrationDirs = map[string]string{
-	"kira.db":   "apps/kira-space/internal/storage/migrations",
-	"review.db": "apps/kira-space/internal/gitreview/migrations",
+	"kira.db":   "apps/kira-space-gpui/crates/kira-svc-store/migrations/kira",
+	"review.db": "apps/kira-space-gpui/crates/kira-svc-store/migrations/review",
 }
 
 var baselines = map[string]int{"kira.db": 140, "review.db": 8}

@@ -3,8 +3,8 @@ package block
 import (
 	"errors"
 	"io/fs"
-	"os"
 
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
@@ -19,7 +19,7 @@ var sealedQueries = []string{
 // HoldsSealed reports whether the database at path holds a sealed value. It takes no lock and
 // writes nothing. No file holds none; one that cannot be read counts as holding some.
 func HoldsSealed(path string) bool {
-	if _, err := os.Stat(path); err != nil {
+	if _, err := fileservice.Host().Stat(path); err != nil {
 		return !errors.Is(err, fs.ErrNotExist)
 	}
 	db, err := sqlitex.OpenReadOnly(path)

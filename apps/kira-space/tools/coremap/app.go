@@ -18,7 +18,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// service is one bound service: a field of appwire.Wired that Bound returns.
+// service is one bound service: a field of block.Block that Services returns.
 type service struct {
 	Field, Type, Area string
 	Methods           []string
@@ -27,17 +27,17 @@ type service struct {
 // hostHooks are the methods the host calls itself, never the app; boundmethods excludes the same.
 var hostHooks = map[string]bool{"ServiceName": true, "ServiceStartup": true, "ServiceShutdown": true, "ServeHTTP": true}
 
-// boundServices reads the services from appwire.Wired.Bound's list of fields.
+// boundServices reads the services from block.Block.Services' list of fields.
 func boundServices(areaOf *areas.Map, g *graph) ([]service, error) {
-	wired := g.packageOf(areas.AppPrefix + "appwire")
+	wired := g.packageOf(areas.AppPrefix + "block")
 	if wired == nil {
-		return nil, errors.New("appwire is not part of the backend program")
+		return nil, errors.New("block is not part of the program")
 	}
 	var out []service
 	for _, file := range wired.Syntax {
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
-			if !ok || fn.Name.Name != "Bound" || fn.Recv == nil {
+			if !ok || fn.Name.Name != "Services" || fn.Recv == nil {
 				continue
 			}
 			ast.Inspect(fn.Body, func(n ast.Node) bool {
@@ -51,7 +51,7 @@ func boundServices(areaOf *areas.Map, g *graph) ([]service, error) {
 		}
 	}
 	if len(out) == 0 {
-		return nil, errors.New("found no bound service in appwire.Wired.Bound")
+		return nil, errors.New("found no bound service in block.Block.Services")
 	}
 	return out, nil
 }

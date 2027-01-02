@@ -219,12 +219,6 @@ pub fn on_resync(cx: &mut App, mut handler: impl FnMut(&mut App) + 'static) -> S
     })
 }
 
-/// Calls `handler` once the backend was replaced, before the resync that follows: what the old
-/// one held is gone. A plain resync leaves it alive.
-pub fn on_restart(cx: &mut App, mut handler: impl FnMut(&mut App) + 'static) -> Subscription {
-    subscribe(RESTARTED, cx, move |_, cx| handler(cx))
-}
-
 /// Calls `handler` once the data program was replaced or given up: what it held is gone.
 pub fn on_data_dropped(cx: &mut App, handler: impl FnMut(&mut App) + 'static) -> Subscription {
     let handler = Rc::new(RefCell::new(handler));

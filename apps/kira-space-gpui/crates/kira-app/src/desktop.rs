@@ -122,7 +122,7 @@ impl Desktop {
         let failed = lifecycle.clone();
         cx.spawn(async move |cx| {
             // Closed with nothing in the slot: the start panicked.
-            let _ = started.recv().await;
+            started.recv().await.ok();
             cx.update(|cx| match slot.get() {
                 Some(Ok(backend)) => {
                     let backend = backend.clone();
@@ -251,7 +251,8 @@ pub fn show_failure(failure: Failure) {
     });
 }
 
-/// The backend ended by itself: the app says why, stays until the user leaves and ends with a failure code.
+/// The backend ended by itself: the app says why, stays until the user leaves and ends with a
+/// failure code.
 fn watch_backend(lifecycle: Lifecycle, cx: &mut App) {
     hub::on_gone(cx, move |gone, cx| {
         if lifecycle.exiting.load(Ordering::SeqCst) {

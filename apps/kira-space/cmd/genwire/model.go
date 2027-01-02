@@ -6,6 +6,7 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"path"
 	"reflect"
 	"sort"
 	"strings"
@@ -92,6 +93,7 @@ type konst struct{ name, value string }
 
 // universe is the loaded Go type information and the Rust declarations collected from it.
 type universe struct {
+	moved map[string]*types.Named
 	fset  *token.FileSet
 	pkgs  map[string]*types.Package
 	alias map[string]string // package path to module name
@@ -105,7 +107,8 @@ type universe struct {
 
 func newUniverse(roots []*packages.Package, alias map[string]string) *universe {
 	u := &universe{
-		pkgs: map[string]*types.Package{}, alias: alias, decls: map[string]*decl{},
+		moved: map[string]*types.Named{},
+		pkgs:  map[string]*types.Package{}, alias: alias, decls: map[string]*decl{},
 		byPkg: map[string]string{}, seen: map[types.Type]*decl{}, shapes: map[string]types.Type{},
 	}
 	packages.Visit(roots, nil, func(p *packages.Package) {
@@ -318,12 +321,10 @@ func (u *universe) named(n *types.Named, path string) (*rtype, error) {
 	return u.rust(n.Underlying(), path)
 }
 
-// sameWire names the types written as another Go type: a package that may not import the owner
-// declares the same shape.
-var sameWire = map[string][2]string{
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge.IDArgs": {
-		"github.com/kirathecat/kira-studio/internal/prompts", "IDArgs",
-	},
+// movedWire names the types written in another module than their package's: the one whose plain
+// types declare the same shape.
+var movedWire = map[string]string{
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge.IDArgs": "github.com/kirathecat/kira-studio/internal/prompts",
 }
 
 // sameAs is the type n is written as.
@@ -332,19 +333,18 @@ func (u *universe) sameAs(n *types.Named) (*types.Named, error) {
 	if obj.Pkg() == nil {
 		return n, nil
 	}
-	to, ok := sameWire[obj.Pkg().Path()+"."+obj.Name()]
+	key := obj.Pkg().Path() + "." + obj.Name()
+	to, ok := movedWire[key]
 	if !ok {
 		return n, nil
 	}
-	t, err := u.lookup(to[0], to[1])
-	if err != nil {
-		return nil, err
+	if moved := u.moved[key]; moved != nil {
+		return moved, nil
 	}
-	named, ok := t.(*types.Named)
-	if !ok {
-		return nil, fmt.Errorf("%s.%s is not a named type", to[0], to[1])
-	}
-	return named, nil
+	pkg := types.NewPackage(to, path.Base(to))
+	moved := types.NewNamed(types.NewTypeName(obj.Pos(), pkg, obj.Name(), nil), n.Underlying(), nil)
+	u.moved[key] = moved
+	return moved, nil
 }
 
 // mapped is n's type when a table names it; ok is false when none does.

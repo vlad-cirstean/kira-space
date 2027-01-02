@@ -4416,6 +4416,7 @@ dependencies = [
  "kira-api",
  "kira-assembly",
  "kira-backend",
+ "kira-base",
  "kira-connect",
  "kira-core",
  "kira-data",

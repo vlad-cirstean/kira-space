@@ -329,7 +329,7 @@ func TestLeanProviderSeams(t *testing.T) {
 		t.Fatalf("session id after stop = %q, want none while the agent has not reported", s.AgentSessionID)
 	}
 	_, err = app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: step.SessionID})
-	if err == nil || !strings.Contains(err.Error(), i18n.T("backend.space.ade.sessionIdUnknown.body", nil)) {
+	if err == nil || !strings.Contains(err.Error(), "The agent hasn’t reported its session ID yet. Retry once it has started.") {
 		t.Fatalf("take over with no id = %v, want the idUnknown refusal", err)
 	}
 	if err := os.WriteFile(sessions, line, 0o600); err != nil {
@@ -385,7 +385,7 @@ func TestLeanProviderSeams(t *testing.T) {
 	})
 	err = open("continue-2", resume.Command, resume.Token)
 	var ie *ipcerr.Error
-	if !errors.As(err, &ie) || ie.Code != string(ipcerr.CodeConflict) || ie.Message != i18n.T("backend.core.scriptRun.expired.body", nil) {
+	if !errors.As(err, &ie) || ie.Code != string(ipcerr.CodeConflict) || ie.Message != "This run expired. Start it again." {
 		t.Fatalf("second open with the token = %v, want the expired conflict", err)
 	}
 

@@ -11,9 +11,12 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/datastore"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/tools/coremap/areas"
+	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
+
+// coreSchema is kira.db's golden schema.
+const coreSchema = "../../../kira-space-gpui/crates/kira-svc-store/tests/testdata/schema.sql"
 
 // kira.db's foreign key to the core's tasks: the one difference between the two files.
 const taskKey = " REFERENCES ade_tasks(id)ON DELETE CASCADE"
@@ -56,15 +59,22 @@ func TestSchemaEqualsTheCoreFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = data.Close() }()
-	core, err := storage.OpenAt(t.TempDir())
+	schema, err := os.ReadFile(coreSchema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	core, err := sqlitex.Open(filepath.Join(t.TempDir(), "kira.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = core.Close() }()
+	if _, err := core.Exec(string(schema)); err != nil {
+		t.Fatal(err)
+	}
 
 	tables := slices.Concat(areas.BlockTables, areas.SplitTables)
 	slices.Sort(tables)
-	got, want := definitions(t, data, tables), definitions(t, core.DB, tables)
+	got, want := definitions(t, data, tables), definitions(t, core, tables)
 	if !strings.Contains(want["ade_db_audit"], taskKey) {
 		t.Fatalf("kira.db's audit table lost its task key: %s", want["ade_db_audit"])
 	}
