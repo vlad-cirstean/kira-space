@@ -1,5 +1,5 @@
 //! Starts the data program: on the backend's start and again after each restart, it sends
-//! `DoorLife.Start` with the home, the storage key and the prompt texts.
+//! `DoorLife.Start` with the home, the storage key and the agent texts.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -11,9 +11,11 @@ use kira_base::sync::lock;
 use kira_service::{BoxFuture, Ctx, Doors, Loss, Registry, Service, ServiceError, Upstream};
 use kira_svc_secrets::{Secrets, unread_status};
 use kira_wire::Secret;
-use kira_wire::door::{LifeStart, StoreStatus, Texts};
+use kira_wire::door::{LifeStart, StoreStatus};
 use kira_wire::door_in::DOOR_LIFE_START;
 use tokio_util::sync::CancellationToken;
+
+use crate::texts::{Feed, TextFeed};
 
 /// Starts the data program at `program`, of this `version`, behind a relay that starts it again
 /// when it dies. `doors` answers its calls. Nothing asks it to exit, so every end but ours is a
@@ -85,24 +87,32 @@ pub(crate) struct DataProgram {
     home: String,
     secrets: Arc<Secrets>,
     starts: Starts,
+    texts: TextFeed,
 }
 
 impl DataProgram {
-    pub(crate) fn new(home: &Path, secrets: Arc<Secrets>) -> Arc<Self> {
+    pub(crate) fn new(home: &Path, secrets: Arc<Secrets>, texts: TextFeed) -> Arc<Self> {
         Arc::new(Self {
             home: home.to_string_lossy().into_owned(),
             secrets,
             starts: Starts::default(),
+            texts,
         })
+    }
+
+    fn cancel_all(&self) {
+        self.starts.cancel_all();
+        self.texts.end();
     }
 
     /// Never awaited: the key's place may wait on a person, and the backend serves meanwhile.
     fn begin(self: &Arc<Self>, ctx: &Ctx) {
         let (ctx, stop) = ctx.detached().cancellable();
         let issued = self.starts.begin(stop.clone());
+        let feed = self.texts.begin();
         let program = self.clone();
         ctx.clone().spawn("data program start", async move {
-            program.send(ctx, stop, issued).await
+            program.send(ctx, stop, issued, feed).await
         });
     }
 
@@ -112,6 +122,7 @@ impl DataProgram {
         ctx: Ctx,
         stop: CancellationToken,
         issued: Arc<AtomicBool>,
+        mut feed: Feed,
     ) -> Result<(), ServiceError> {
         // A store that cannot be read still starts the program, which then works without secrets.
         let read = async {
@@ -125,8 +136,7 @@ impl DataProgram {
         let start = LifeStart {
             home: self.home.clone(),
             key,
-            // The built-in texts, until the registry of texts is served here.
-            texts: Texts::default(),
+            texts: feed.first(),
             store: StoreStatus {
                 available: status.available,
                 backend: status.backend,
@@ -138,7 +148,10 @@ impl DataProgram {
             return Ok(());
         }
         match ctx.door(DOOR_LIFE_START, start).await {
-            Ok(_) => Ok(()),
+            Ok(_) => {
+                feed.follow(&ctx);
+                Ok(())
+            }
             // Only the code: the text may quote what was sent.
             Err(error) if !ctx.is_cancelled() => {
                 tracing::error!(
@@ -162,7 +175,7 @@ impl Service for DataProgram {
         to.program_lost(|program: Arc<Self>, ctx, loss| async move {
             match loss {
                 Loss::Restarted => program.begin(&ctx),
-                Loss::GaveUp => program.starts.cancel_all(),
+                Loss::GaveUp => program.cancel_all(),
             }
         });
     }
@@ -175,7 +188,7 @@ impl Service for DataProgram {
     }
 
     fn stop(self: Arc<Self>) -> BoxFuture<'static, ()> {
-        Box::pin(async move { self.starts.cancel_all() })
+        Box::pin(async move { self.cancel_all() })
     }
 }
 

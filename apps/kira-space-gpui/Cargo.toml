@@ -54,6 +54,9 @@ kira-svc-githost = { path = "crates/kira-svc-githost" }
 kira-svc-gitcred = { path = "crates/kira-svc-gitcred" }
 kira-svc-gitclient = { path = "crates/kira-svc-gitclient" }
 kira-svc-oplog = { path = "crates/kira-svc-oplog" }
+kira-svc-agent-texts = { path = "crates/kira-svc-agent-texts" }
+kira-svc-approvals = { path = "crates/kira-svc-approvals" }
+kira-svc-notify = { path = "crates/kira-svc-notify" }
 kira-svc-prompts = { path = "crates/kira-svc-prompts" }
 kira-svc-runner = { path = "crates/kira-svc-runner" }
 kira-svc-scripts = { path = "crates/kira-svc-scripts" }

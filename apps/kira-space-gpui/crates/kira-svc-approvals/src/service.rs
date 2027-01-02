@@ -183,6 +183,7 @@ impl Service for ApprovalsService {
             APPROVALS_SERVICE_ANSWER,
             |service: Arc<Self>, _, (args,)| async move { service.answer(args).await },
         );
+        to.program_lost(|service: Arc<Self>, _, _| async move { service.program_lost() });
         to.door_channel(
             DOOR_APPROVALS_PUT,
             |service: Arc<Self>, _, approval| async move {

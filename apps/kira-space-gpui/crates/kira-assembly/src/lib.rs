@@ -6,8 +6,10 @@ pub mod failure;
 mod helper;
 mod home;
 mod oplog;
+mod popups;
 mod program;
 mod settings;
+mod texts;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -27,8 +29,10 @@ use kira_svc_tabs::TabsService;
 
 pub use crate::helper::run_helper;
 use crate::home::Home;
+use crate::popups::popups;
 use crate::program::DataProgram;
 pub use crate::program::data_program;
+use crate::texts::TextFeed;
 use kira_wire::DATA_SERVICES;
 
 /// Every method of the app.
@@ -140,12 +144,13 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     };
     // Read on first use only.
     let secrets = Arc::new(Secrets::new(keyring));
-    let data_program = options
-        .upstream
-        .is_some()
-        .then(|| DataProgram::new(&home, secrets.clone()));
-    let held: Arc<dyn Service> = Arc::new(Home::new(db.clone(), secrets));
     let settings = SettingsService::new(db.clone(), settings, Arc::new(settings::ProgramBlock));
+    let popups = popups(&home, &settings, &options.seams.clock);
+    let data_program = options.upstream.is_some().then(|| {
+        let texts = TextFeed::new(popups.texts.clone());
+        DataProgram::new(&home, secrets.clone(), texts)
+    });
+    let held: Arc<dyn Service> = Arc::new(Home::new(db.clone(), secrets));
     let tabs: Arc<dyn Service> = TabsService::new(db.clone());
     let docker: Arc<dyn Service> = DockerService::new(db.clone(), options.seams.docker);
     let oplog: Arc<dyn Service> = OpLogService::new(
@@ -155,6 +160,7 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
         Arc::new(oplog::ProgramCancel),
     );
     let mut services = vec![held, settings, tabs, oplog, docker];
+    services.extend(popups.services);
     // After what it is answered from, so that its start finds them ready.
     services.extend(data_program.map(|program| program as Arc<dyn Service>));
     services.extend(options.services);

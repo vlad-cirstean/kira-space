@@ -308,8 +308,10 @@ mod cases {
             names,
             [
                 "RustTest.Hold",
+                "desktop notes",
                 "docker restore",
                 "docker restore kicks",
+                "llmprompts-watch",
                 "op log flush",
                 "op log writer"
             ]
