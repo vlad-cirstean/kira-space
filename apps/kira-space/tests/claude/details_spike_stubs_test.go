@@ -22,7 +22,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
 )
 
 type spikeStep struct {
@@ -278,7 +278,6 @@ type spikeBranch struct {
 }
 
 type spikeSpace struct {
-	agentmcp.SpaceTools
 	br       spikeBranch
 	children []frozenChildTaskInfo
 	chain    map[string][]frozenChainRow
@@ -287,11 +286,11 @@ type spikeSpace struct {
 }
 
 type spikeBranchInfo struct {
-	Repo     string             `json:"repo"`
-	Branch   string             `json:"branch"`
-	Worktree string             `json:"worktree"`
-	Setup    agentmcp.SetupInfo `json:"setup"`
-	Next     string             `json:"next"`
+	Repo     string    `json:"repo"`
+	Branch   string    `json:"branch"`
+	Worktree string    `json:"worktree"`
+	Setup    setupInfo `json:"setup"`
+	Next     string    `json:"next"`
 }
 
 func (s *spikeSpace) info(wait time.Duration) spikeBranchInfo {
@@ -304,18 +303,18 @@ func (s *spikeSpace) info(wait time.Duration) spikeBranchInfo {
 	if time.Now().Before(s.br.ReadyAt) {
 		state, note = "running", "installing dependencies"
 	}
-	return spikeBranchInfo{Repo: s.br.Repo, Branch: s.br.Branch, Worktree: s.br.Worktree, Setup: agentmcp.SetupInfo{State: state, Note: note}}
+	return spikeBranchInfo{Repo: s.br.Repo, Branch: s.br.Branch, Worktree: s.br.Worktree, Setup: setupInfo{State: state, Note: note}}
 }
 
 func (s *spikeSpace) BranchStatus(_ context.Context, _, _, _ string, wait time.Duration) (spikeBranchInfo, error) {
 	return s.info(wait), nil
 }
 
-func (s *spikeSpace) TaskInfo(context.Context, string, bool) (agentmcp.TaskInfo, error) {
+func (s *spikeSpace) TaskInfo(context.Context, string, bool) (taskInfo, error) {
 	b := s.br.Branch
 	bi := s.info(0)
-	return agentmcp.TaskInfo{Title: "Orders ledger", Workflow: "default", Step: "implement",
-		Repos: []agentmcp.TaskRepo{{Repo: s.br.Repo, CodeRepoID: "r-1", Branch: &b, Worktree: s.br.Worktree, Setup: bi.Setup}}}, nil
+	return taskInfo{Title: "Orders ledger", Workflow: "default", Step: "implement",
+		Repos: []taskRepo{{Repo: s.br.Repo, CodeRepoID: "r-1", Branch: &b, Worktree: s.br.Worktree, Setup: bi.Setup}}}, nil
 }
 
 func (s *spikeSpace) ListTasks(context.Context, agentmcp.SpaceCall, frozenListTasksArgs) (frozenListTasksResult, error) {

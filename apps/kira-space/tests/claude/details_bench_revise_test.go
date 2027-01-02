@@ -13,7 +13,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -81,11 +80,11 @@ func TestDetailsBenchFinishFlows(t *testing.T) {
 		if ok, _ := pass.oracle(r, ""); ok {
 			t.Fatalf("%s: oracle accepted a run with no finish", arm)
 		}
-		r.finishes = []agentmcp.Finish{{Status: "failed"}}
+		r.finishes = []finishReport{{Status: "failed"}}
 		if ok, _ := pass.oracle(r, ""); ok {
 			t.Fatalf("%s: oracle accepted a failed finish", arm)
 		}
-		r.finishes = []agentmcp.Finish{{Status: "done"}}
+		r.finishes = []finishReport{{Status: "done"}}
 		if ok, why := pass.oracle(r, ""); !ok {
 			t.Fatalf("%s: oracle refused a done finish: %s", arm, why)
 		}

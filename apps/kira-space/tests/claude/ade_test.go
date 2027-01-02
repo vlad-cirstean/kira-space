@@ -2,8 +2,8 @@ package claude
 
 import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"path/filepath"
 	"strings"
@@ -319,7 +319,7 @@ func callTool(t *testing.T, s *mcp.ClientSession, name string, args, out any) {
 // callState runs one state action and returns its item, failing on a refused or failed one.
 func callState(t *testing.T, s *mcp.ClientSession, action string, args map[string]any) agentmcp.Item {
 	t.Helper()
-	var reply agentmcp.Reply
+	var reply stateReply
 	callTool(t, s, "state", map[string]any{"action": action, "args": args}, &reply)
 	if len(reply.Items) == 0 || (reply.Items[0].Status != agentmcp.StatusDone && reply.Items[0].Status != agentmcp.StatusPending) {
 		t.Fatalf("state %s = %+v", action, reply)

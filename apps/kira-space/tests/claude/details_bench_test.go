@@ -21,7 +21,7 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
 )
 
 const (
@@ -110,7 +110,7 @@ func benchSetupT(_ *testing.T, base benchBaseline) func(*testing.T, *spikeRun, s
 				}
 				info, _ := r.space.TaskInfo(ctx, "", a.IncludeRegistered)
 				return textResult(struct {
-					agentmcp.TaskInfo
+					taskInfo
 					Branch *spikeBranchInfo `json:"branch,omitempty"`
 				}{info, br})
 			},
@@ -121,7 +121,7 @@ func benchSetupT(_ *testing.T, base benchBaseline) func(*testing.T, *spikeRun, s
 				if err := json.Unmarshal(req.Params.Arguments, &a); err != nil {
 					return errResult(err.Error()), nil
 				}
-				r.finishes = append(r.finishes, agentmcp.Finish{Status: a.Status, Summary: a.Summary, Reason: a.Reason})
+				r.finishes = append(r.finishes, finishReport{Status: a.Status, Summary: a.Summary, Reason: a.Reason})
 				return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: base.FinishAck}}}, nil
 			},
 			"list_tasks": func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {

@@ -1,13 +1,13 @@
 package claude
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/repocfg"
-	corerepocfg "github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -67,7 +67,10 @@ func (f *adeFixture) setIntegrationBranches(t *testing.T, branches ...string) {
 	if err != nil || view.Exists {
 		t.Fatalf("RepoConfig.File = %+v, %v, want no config yet", view, err)
 	}
-	text, err := configfs.RenderYAML(corerepocfg.File{Path: corerepocfg.Key(f.repoPath), IntegrationBranches: branches}, "")
+	text, err := configfs.RenderYAML(struct {
+		Path                string   `json:"path"`
+		IntegrationBranches []string `json:"integration_branches,omitempty"`
+	}{filepath.Clean(f.repoPath), branches}, "")
 	if err != nil {
 		t.Fatalf("render repo config: %v", err)
 	}

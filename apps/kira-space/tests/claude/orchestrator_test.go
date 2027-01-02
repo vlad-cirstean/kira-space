@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	coreade "github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -97,7 +96,7 @@ func TestAdeStartTask(t *testing.T) {
 		t.Fatalf("launch cwd = %q, want the repo main checkout %q", launch.Cwd, f.repo.Dir)
 	}
 	launch, mark := f.openLaunch(t, launch)
-	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "In Bash, run git worktree add -b feat/start-task " + filepath.Join(coreade.TaskWorktreeRoot(f.Home, task.ID), "api", "wt1") +
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "In Bash, run git worktree add -b feat/start-task " + filepath.Join(taskWorktreeRoot(f.Home, task.ID), "api", "wt1") +
 		" main in the api repo, then reply done."}); err != nil {
 		t.Fatalf("Send: %v", err)
 	}

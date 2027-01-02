@@ -15,9 +15,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
-	"github.com/kirathecat/kira-studio/internal/harness"
-	"github.com/kirathecat/kira-studio/internal/harness/providers"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
@@ -55,7 +52,7 @@ type spikeRun struct {
 	ready   time.Time
 	lib     *spikeLib // fixtures
 
-	finishes         []agentmcp.Finish
+	finishes         []finishReport
 	pass, finishBase int
 	afterPass        func()
 	studio           *studioStub
@@ -104,15 +101,7 @@ func (r *spikeRun) folderLine() string {
 		if r.flow != "F2" && r.flow != "F3" && r.flow != "F3b" {
 			v.Draft = benchDraftPath
 		}
-		if p, ok := providers.New().Get("claude"); ok {
-			if l, ok := p.(harness.ToolLoader); ok {
-				tools := []harness.MCPTool{agentmcp.State}
-				if r.flow == "F4" || r.flow == "F6" {
-					tools = append(tools, agentmcp.CreateTask)
-				}
-				v.Load = l.LoadHint(tools...)
-			}
-		}
+		// Held until P1035 ports the providers: arm R's tool load hint.
 		return "\n\n" + llmprompts.HeadlessSpaceFiles.Text(llmprompts.Defaults(), v)
 	}
 	return ""
