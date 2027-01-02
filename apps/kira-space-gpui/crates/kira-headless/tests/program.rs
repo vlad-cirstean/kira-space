@@ -323,8 +323,12 @@ mod cases {
             names,
             [
                 "RustTest.Hold",
+                "agent context watch",
+                "agent hooks",
+                "agent sandbox",
                 "agent settings watch",
                 "agent terminals",
+                "agent tool server",
                 "desktop notes",
                 "docker restore",
                 "docker restore kicks",
