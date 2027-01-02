@@ -4470,6 +4470,7 @@ dependencies = [
 name = "kira-base"
 version = "0.0.0"
 dependencies = [
+ "aho-corasick",
  "base64 0.22.1",
  "getrandom 0.4.4",
  "jiff 1.1.1",
@@ -5545,6 +5546,7 @@ name = "kira-svc-scripts"
 version = "0.0.0"
 dependencies = [
  "croner",
+ "futures-util",
  "jiff 1.1.1",
  "kira-base",
  "kira-config",

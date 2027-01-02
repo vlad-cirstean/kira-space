@@ -85,6 +85,9 @@
       "aes-gcm": {
         "reviewed": "2027-01-01"
       },
+      "aho-corasick": {
+        "reviewed": "2027-01-02"
+      },
       "alacritty_terminal": {
         "reviewed": "2026-12-22"
       },

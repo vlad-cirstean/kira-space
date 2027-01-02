@@ -1,7 +1,7 @@
 //! The tool that ends a run.
 
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 pub(crate) const DONE: &str = "done";
 pub(crate) const FAILED: &str = "failed";
@@ -14,8 +14,9 @@ pub(crate) const STATUSES: [&str; 3] = [DONE, FAILED, NEEDS_INPUT];
 
 const MAX_REASON_BYTES: usize = 1 << 10;
 
-/// One finish of a run.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// One finish of a run. A run row holds it in these field names.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
 pub struct Finish {
     pub status: String,
     pub reason: String,

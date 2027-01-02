@@ -1,7 +1,6 @@
 //! The one dialog that asks an agent: rebase, change base, merge, start and archive.
 
 use kira_core::behaviour::action::AsyncAction;
-use kira_core::prompts::preview_text;
 use kira_core::view::choice::view_checkbox;
 use kira_ui::controls::{clipped, error_alert, subtle};
 use kira_ui::scale::Space;
@@ -38,6 +37,7 @@ use kira_wire::adewire::{
 };
 use kira_wire::bridge;
 use kira_wire::llmprompts::{PreviewArgs, PromptPreview};
+use kira_wire::preview_text;
 use serde_json::{Value, json};
 
 use super::add::{combobox_labels, watched};

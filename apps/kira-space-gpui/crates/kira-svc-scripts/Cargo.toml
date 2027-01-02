@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 croner.workspace = true
+futures-util.workspace = true
 jiff.workspace = true
 kira-base.workspace = true
 kira-config.workspace = true

@@ -2,7 +2,6 @@
 
 use super::form_parts::error_line;
 use super::strip::smart_badge;
-use kira_core::prompts::preview_text;
 use kira_ui::controls::muted;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
@@ -32,6 +31,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_ui::timer::Debounce;
 use kira_wire::bridge as b;
+use kira_wire::preview_text;
 use kira_wire::scriptruns::{ConfirmArgs, IdArgs, ScheduleArgs, ScheduleStartArgs, Started};
 use kira_wire::scripts::CustomScript;
 

@@ -9,6 +9,7 @@ pub mod digest;
 pub mod duration;
 pub mod ids;
 pub mod json;
+pub mod mask;
 pub mod palette;
 pub mod path;
 pub mod percent;

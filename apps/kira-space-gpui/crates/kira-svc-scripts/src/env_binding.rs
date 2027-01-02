@@ -2,6 +2,7 @@
 
 use std::sync::LazyLock;
 
+use futures_util::future::BoxFuture;
 use regex::Regex;
 
 use crate::model::StoreError;
@@ -42,5 +43,9 @@ pub struct RunEnv {
 /// Answers a binding. `shell` is a normal script, which gets secrets; else a smart run, which
 /// gets plain values only.
 pub trait EnvSource: Send + Sync {
-    fn read(&self, binding: &str, shell: bool) -> Result<RunEnv, StoreError>;
+    fn read<'a>(
+        &'a self,
+        binding: &'a str,
+        shell: bool,
+    ) -> BoxFuture<'a, Result<RunEnv, StoreError>>;
 }

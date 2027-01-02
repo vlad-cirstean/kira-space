@@ -1182,11 +1182,28 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
-    // A previewed prompt joined by hand.
+    // A previewed prompt joined by hand, in a screen or a backend crate.
     id: 'gpui-prompt-preview',
     rs: {
-      body: /if \w+\.var\.is_empty\(\) \{\s*\w+\.text\.as_str\(\)/,
-      notIn: /(?:^|\/)crates\/kira-core\/src\/prompts\/mod\.rs$/,
+      body: /if \w+\.var\.is_empty\(\) \{\s*(?:\w+\.text\.as_str\(\)|&\w+\.text\b)/,
+      notIn: /(?:^|\/)crates\/kira-wire\/src\/preview\.rs$/,
+    },
+  },
+  {
+    // Secret values replaced in text by hand.
+    id: 'run-mask',
+    rs: {
+      name: n('mask_values|run_mask|secret_mask'),
+      body: /^(?=[\s\S]*\bAhoCorasick\b)(?=[\s\S]*\.replace_all)/,
+      notIn: /(?:^|\/)crates\/kira-base\/src\/mask\.rs$/,
+    },
+  },
+  {
+    // How a run ended, worded by hand.
+    id: 'run-outcome',
+    rs: {
+      body: /"stopped by you"|"its window closed while it ran"/,
+      notIn: /(?:^|\/)crates\/kira-svc-agents\/src\/outcome\.rs$/,
     },
   },
   {

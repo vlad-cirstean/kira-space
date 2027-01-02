@@ -1,4 +1,5 @@
 //! A run from create to delete, over a real folder with the kept state held in maps.
+#![cfg(test)]
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
@@ -8,7 +9,7 @@ use kira_config::{Projection, ProjectionError};
 use kira_svc_agents::provider::Catalog;
 use kira_svc_scripts::loader::{Loader, LoaderOptions};
 use kira_svc_scripts::model::{Fields, StoreError};
-use kira_svc_scripts::rows::{ParamSecrets, RowState, Rows};
+use kira_svc_scripts::rows::{ParamSecrets, RowState, Rows, SecretValues};
 use kira_wire::Secret;
 use kira_wire::scripts::{Collection, Snapshot};
 use kira_wire::secrets::Status;
@@ -121,6 +122,10 @@ impl ParamSecrets for Store {
 
     fn names(&self) -> Result<HashMap<String, Vec<String>>, StoreError> {
         Ok(self.kept(|k| k.secrets.clone()))
+    }
+
+    fn values(&self, _id: &str) -> Result<SecretValues, StoreError> {
+        Ok(SecretValues::default())
     }
 
     fn set(&self, id: &str, keep: &[String], put: &[(String, Secret)]) -> Result<(), StoreError> {

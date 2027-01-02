@@ -2,6 +2,7 @@
 
 mod custom;
 mod generated;
+mod preview;
 
 use std::collections::BTreeMap;
 use std::marker::PhantomData;
@@ -12,6 +13,7 @@ use serde::{Deserialize, Deserializer};
 pub use custom::{Empty, RowValues, Secret, StringList};
 pub use generated::methods::METHODS;
 pub use generated::*;
+pub use preview::{PreviewPart, preview_text};
 
 /// Any JSON value: Go's `any` and raw JSON.
 pub type Json = serde_json::Value;

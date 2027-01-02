@@ -15,6 +15,7 @@ pub mod lookup;
 pub mod mail_ref;
 pub mod mcp;
 pub mod opencode;
+pub mod outcome;
 pub mod provider;
 pub mod registry;
 mod roles;
