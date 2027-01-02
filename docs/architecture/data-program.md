@@ -58,7 +58,8 @@ package `door`.
 ## Links across the two files
 
 - A removed connection, tab or task reaches the other side as a message, sent after the commit and never awaited by the
-  save: `DoorConnections.Removed` to the core, `DoorRemoved.Tabs` and `.Tasks` to the block.
+  save: `DoorConnections.Removed` to the core, `DoorRemoved.Tabs` (after a tab save) and `.Tasks` to the block. Nothing in
+  the Rust backend deletes a task or a window yet, so only the clean-up covers those.
 - A lost message is caught by a clean-up after each Start: the core sends `DoorLife.Reconcile` with its live ids, the
   answer names the live connections. Each side drops only ids it listed before the other side was asked: the block
   lists its tab and task ids in Start.
