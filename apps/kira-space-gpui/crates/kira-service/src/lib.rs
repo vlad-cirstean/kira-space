@@ -25,7 +25,7 @@ pub use backend::{Config, start};
 pub use batch::Batch;
 pub use clock::{Clock, SystemClock};
 pub use ctx::Ctx;
-pub use door::Doors;
+pub use door::{Doors, Loss};
 pub use error::{ServiceError, codes};
 pub use events::Emitter;
 pub use flight::Flight;

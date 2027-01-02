@@ -13,7 +13,7 @@ use kira_wire::oplog::Record;
 use serde_json::json;
 
 use super::*;
-use crate::{sql, store};
+use crate::{block, sql, store};
 
 #[derive(Clone, Default)]
 struct Seen(Arc<Mutex<Vec<Record>>>);
@@ -412,4 +412,59 @@ fn the_service_settles_old_rows_takes_door_operations_and_stores_at_stop() {
     assert_eq!(exec.status, status::CANCELLED);
     assert_eq!(exec.source, "MCP exec");
     assert_eq!(exec.command.as_deref(), Some("kubectl get pods"));
+}
+
+#[test]
+fn a_lost_program_fails_what_it_left_running_once() {
+    let (log, seen) = watched();
+    let mut block = block::Block::default();
+    block
+        .opened(
+            &log,
+            OpStart {
+                id: "exec".into(),
+                kind: "kubectl".into(),
+                ..OpStart::default()
+            },
+            || false,
+        )
+        .unwrap();
+    let started = DbOpStarted {
+        op_id: "query".into(),
+        kind: "read".into(),
+        started_at: "2026-01-01T00:00:00.000Z".into(),
+        ..DbOpStarted::default()
+    };
+    block.database_started(&log, started);
+    block.settle_all(&log, block::PROGRAM_STOPPED);
+    let failed = log.recent(10);
+    assert_eq!(failed.len(), 2);
+    for record in &failed {
+        assert_eq!(record.status, status::ERROR, "{}", record.id);
+        assert_eq!(record.error.as_deref(), Some(block::PROGRAM_STOPPED));
+    }
+    let shown = seen.0.lock().unwrap().len();
+    block.settle_all(&log, block::PROGRAM_STOPPED);
+    block.database_ended(
+        &log,
+        &Seams::default(),
+        DbOpEnded {
+            op_id: "query".into(),
+            status: status::OK.into(),
+            duration_ms: 1,
+            rows: None,
+            command: None,
+            error: None,
+            path: None,
+        },
+    );
+    block
+        .closed(OpFinish {
+            id: "exec".into(),
+            status: status::OK.into(),
+            error: String::new(),
+        })
+        .unwrap();
+    assert_eq!(seen.0.lock().unwrap().len(), shown);
+    assert_eq!(log.recent(10).len(), 2);
 }

@@ -20,7 +20,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::clock::{Clock, SystemClock, deadline};
 use crate::ctx::{Ctx, Shared};
-use crate::door::{Answering, Doors};
+use crate::door::{Answering, Doors, Loss, Notice};
 use crate::error::{ServiceError, codes};
 use crate::host::{Host, HostSlot};
 use crate::runtime::{self, Running, Spawner};
@@ -132,6 +132,7 @@ pub fn start(config: Config) -> Result<Arc<dyn Backend>, BuildError> {
     let (events_tx, events) = async_channel::unbounded();
     let (notices, noticed) = mpsc::unbounded_channel();
     let program = config.upstream.as_ref().map(|upstream| upstream.0.clone());
+    let lost = notices.clone();
     let upstream = config.upstream.map(|upstream| {
         let pump = upstream.pump(events_tx.clone(), notices);
         (upstream, pump)
@@ -176,6 +177,8 @@ pub fn start(config: Config) -> Result<Arc<dyn Backend>, BuildError> {
         core.shared.spawner.detached(async move {
             if pump.run().await {
                 tracing::warn!(scope = "upstream", "the data program is gone");
+                // After every notice it sent.
+                lost.send(Notice::Lost(Loss::GaveUp)).ok();
             }
         });
     }
@@ -196,7 +199,7 @@ pub fn start(config: Config) -> Result<Arc<dyn Backend>, BuildError> {
         async move {
             // A backend that does not start takes no notice.
             if core.wait_ready("door", &core.calls).await.is_ok() {
-                core.answering.hear(noticed).await;
+                core.answering.hear(noticed, &core.calls).await;
             }
         }
     });

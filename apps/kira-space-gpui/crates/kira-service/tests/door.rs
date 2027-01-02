@@ -7,9 +7,11 @@ mod cases {
 
     use kira_backend::fake::Fake;
     use kira_backend::message::Event;
+    use kira_backend::relay::{DATA_LOST, DATA_RESTARTED, RESTARTED};
     use kira_backend::{Backend, DoorCalls, HostCancel, codes};
     use kira_service::{
-        BoxFuture, BuildError, Config, Ctx, Doors, Registry, Service, ServiceError, Upstream, start,
+        BoxFuture, BuildError, Config, Ctx, Doors, Loss, Registry, Service, ServiceError, Upstream,
+        start,
     };
     use kira_wire::door_out::{DOOR_GIT_RUN, DOOR_PROCESSES_TRACK, DOOR_SETTINGS_GET};
     use kira_wire::{Json, Method, door};
@@ -68,6 +70,13 @@ mod cases {
                     Ok(())
                 },
             );
+            to.program_lost(|probe: Arc<Self>, _, loss| async move {
+                let mark = match loss {
+                    Loss::Restarted => -1,
+                    Loss::GaveUp => -2,
+                };
+                probe.heard.lock().unwrap().send(mark).unwrap();
+            });
             to.method(ASK, |_: Arc<Self>, ctx: Ctx, _: [(); 0]| async move {
                 let approval = door::ApprovalRef { id: "db:1".into() };
                 let method = Method::<door::ApprovalRef, String>::new(DENY.name());
@@ -148,6 +157,39 @@ mod cases {
         assert_eq!(pids, (1..=20).collect::<Vec<_>>());
         let passed = events.recv_blocking().unwrap();
         assert_eq!(passed.channel, "kira:probe");
+        backend.shutdown();
+    }
+
+    #[test]
+    fn a_loss_is_heard_between_the_notices_of_the_two_programs() {
+        let (probe, heard) = Probe::new(false);
+        let program = Fake::new();
+        let upstream = Some(Upstream::new(program.clone()));
+        let backend = backend(probe, upstream, Doors::default());
+        let events = backend.events();
+        let notice = |pid: i64| {
+            program.emit(Event {
+                channel: DOOR_PROCESSES_TRACK.name().into(),
+                window: None,
+                focused: false,
+                payload: json!({ "pid": pid, "alive": true }),
+            });
+        };
+        notice(1);
+        program.publish(RESTARTED, &()).unwrap();
+        notice(2);
+        let order: Vec<i64> = (0..3).map(|_| heard.recv_timeout(WAIT).unwrap()).collect();
+        assert_eq!(order, [1, -1, 2]);
+        assert_eq!(
+            events.recv_blocking().unwrap().channel,
+            DATA_RESTARTED.name()
+        );
+
+        program.exit("gave up");
+        assert_eq!(heard.recv_timeout(WAIT).unwrap(), -2);
+        assert_eq!(events.recv_blocking().unwrap().channel, DATA_LOST.name());
+        // The backend goes on.
+        assert!(!backend.is_gone());
         backend.shutdown();
     }
 

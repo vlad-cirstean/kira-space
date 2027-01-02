@@ -8,6 +8,7 @@ use std::sync::{Arc, OnceLock, Weak};
 
 use futures_util::future::BoxFuture;
 use kira_backend::message::Event;
+use kira_backend::relay::{DATA_LOST, DATA_RESTARTED};
 use kira_backend::{CallError, DoorCalls, HostCancel, HostResult, guard_future};
 use kira_wire::{Json, Method};
 use serde::Serialize;
@@ -22,11 +23,29 @@ use crate::error::{ServiceError, codes};
 type Handler<R> =
     Arc<dyn Fn(Ctx, Json) -> BoxFuture<'static, Result<R, ServiceError>> + Send + Sync>;
 
+/// How the data program was lost.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Loss {
+    /// Another one runs in its place.
+    Restarted,
+    /// There will be no other.
+    GaveUp,
+}
+
+/// What the notices lane carries, in the order the program's events came.
+pub(crate) enum Notice {
+    Door(Event),
+    Lost(Loss),
+}
+
+type Lost = Arc<dyn Fn(Ctx, Loss) -> BoxFuture<'static, ()> + Send + Sync>;
+
 /// What the services take of the Go program.
 #[derive(Default)]
 pub(crate) struct DoorTable {
     calls: HashMap<&'static str, Handler<Json>>,
     notices: HashMap<&'static str, Vec<Handler<()>>>,
+    lost: Vec<(&'static str, Lost)>,
 }
 
 impl DoorTable {
@@ -67,6 +86,16 @@ impl DoorTable {
             })
         });
         self.notices.entry(name).or_default().push(erased);
+    }
+
+    /// Takers hear of a loss in the order they were added.
+    pub(crate) fn lost<F, Fut>(&mut self, service: &'static str, handler: F)
+    where
+        F: Fn(Ctx, Loss) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = ()> + Send + 'static,
+    {
+        let erased: Lost = Arc::new(move |ctx, loss| Box::pin(handler(ctx, loss)));
+        self.lost.push((service, erased));
     }
 }
 
@@ -123,9 +152,43 @@ impl Answering {
         }
     }
 
-    /// Hands the notices to their takers one at a time, as they came.
-    pub(crate) async fn hear(&self, mut notices: mpsc::UnboundedReceiver<Event>) {
-        while let Some(event) = notices.recv().await {
+    /// Settles what the lost program left, then tells the app. No notice of a new program is taken
+    /// before this ends.
+    async fn lose(&self, loss: Loss) {
+        for (service, taker) in &self.table.lost {
+            let work = taker(self.ctx(), loss);
+            let settled = guard_future(format!("{service}.program_lost"), async move {
+                work.await;
+            })
+            .await;
+            if settled.is_err() {
+                tracing::error!(scope = "door", service, "program loss not handled");
+            }
+        }
+        let channel = match loss {
+            Loss::Restarted => DATA_RESTARTED,
+            Loss::GaveUp => DATA_LOST,
+        };
+        self.ctx().events().emit(channel, ());
+    }
+
+    /// Hands the notices to their takers one at a time, as they came. A program that ends while
+    /// `stopping` is cancelled was told to.
+    pub(crate) async fn hear(
+        &self,
+        mut notices: mpsc::UnboundedReceiver<Notice>,
+        stopping: &CancellationToken,
+    ) {
+        while let Some(notice) = notices.recv().await {
+            let event = match notice {
+                Notice::Door(event) => event,
+                Notice::Lost(loss) => {
+                    if !stopping.is_cancelled() {
+                        self.lose(loss).await;
+                    }
+                    continue;
+                }
+            };
             let channel = event.channel.as_str();
             let Some((&name, takers)) = self.table.notices.get_key_value(channel) else {
                 tracing::debug!(scope = "door", channel, "no service takes this notice");

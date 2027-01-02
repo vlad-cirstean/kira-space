@@ -14,7 +14,7 @@ use serde::de::DeserializeOwned;
 
 use crate::args::Args;
 use crate::ctx::Ctx;
-use crate::door::DoorTable;
+use crate::door::{DoorTable, Loss};
 use crate::error::ServiceError;
 use crate::shell::Shell;
 use crate::stream::ServerStream;
@@ -212,6 +212,21 @@ impl Registry {
         };
         self.doors.notice(channel, move |ctx, args| {
             handler(service.clone(), ctx, args)
+        });
+    }
+
+    /// Tells the service the Go program was lost, so that it settles what that program left. It
+    /// runs in order with the program's notices, before any of a new program.
+    pub fn program_lost<S, Fut>(&mut self, handler: fn(Arc<S>, Ctx, Loss) -> Fut)
+    where
+        S: Service,
+        Fut: Future<Output = ()> + Send + 'static,
+    {
+        let Some(service) = self.current::<S>() else {
+            return self.fail(BuildError::Foreign("program_lost".into()));
+        };
+        self.doors.lost(service.name(), move |ctx, loss| {
+            handler(service.clone(), ctx, loss)
         });
     }
 

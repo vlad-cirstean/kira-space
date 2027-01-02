@@ -3,8 +3,11 @@
 use std::sync::Arc;
 
 use kira_backend::message::Event;
+use kira_backend::relay::RESTARTED;
 use kira_backend::{Backend, Pump, is_door_call};
 use tokio::sync::mpsc;
+
+use crate::door::{Loss, Notice};
 
 /// Channels that speak of the whole backend: from the Go program alone they would say something
 /// untrue to a window.
@@ -20,16 +23,21 @@ impl Upstream {
     }
 
     /// What moves this program's events onto `events`.
-    /// A door notice goes to `notices`, in the order the program sent it, and to no window.
+    /// A door notice and a restart go to `notices`, in the order the program sent them, and to no
+    /// window.
     pub(crate) fn pump(
         &self,
         events: async_channel::Sender<Event>,
-        notices: mpsc::UnboundedSender<Event>,
+        notices: mpsc::UnboundedSender<Notice>,
     ) -> Pump {
         Pump::filtered(self.0.events(), events, move |event| {
             if is_door_call(&event.channel) {
                 // It fails only once the backend has stopped.
-                notices.send(event.clone()).ok();
+                notices.send(Notice::Door(event.clone())).ok();
+                return false;
+            }
+            if event.channel == RESTARTED.name() {
+                notices.send(Notice::Lost(Loss::Restarted)).ok();
                 return false;
             }
             let held = event.channel.starts_with(HELD_BACK);

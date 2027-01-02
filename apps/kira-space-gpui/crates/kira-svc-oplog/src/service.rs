@@ -17,7 +17,7 @@ use kira_wire::door_out::{
 use kira_wire::oplog::Record;
 use tokio::sync::oneshot;
 
-use crate::block::{Block, Retention};
+use crate::block::{APP_EXITED, Block, PROGRAM_STOPPED, Retention};
 use crate::log::{FG_CAPACITY, Log};
 use crate::record::category;
 use crate::store;
@@ -176,6 +176,9 @@ impl Service for OpLogService {
                 service.cancel(ctx, args.op_id).await
             },
         );
+        to.program_lost(|service: Arc<Self>, _, _| async move {
+            lock(&service.block).settle_all(&service.log, PROGRAM_STOPPED);
+        });
         to.door(
             DOOR_OPS_START,
             |service: Arc<Self>, ctx: Ctx, start: OpStart| async move {
@@ -234,7 +237,7 @@ impl Service for OpLogService {
 
     fn stop(self: Arc<Self>) -> BoxFuture<'static, ()> {
         Box::pin(async move {
-            lock(&self.block).settle_all(&self.log);
+            lock(&self.block).settle_all(&self.log, APP_EXITED);
             self.log.queue().close();
             let stored = lock(&self.stored).take();
             if let Some(stored) = stored

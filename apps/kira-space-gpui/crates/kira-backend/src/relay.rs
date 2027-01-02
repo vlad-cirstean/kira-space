@@ -22,6 +22,13 @@ use crate::sidecar::StartError;
 /// one that replaced it: everything the app holds of the old one is stale.
 pub const RESTARTED: Channel<()> = Channel::new("shell:backendRestarted");
 
+/// The Rust backend emits it once the data program was replaced and what the old one left was
+/// settled: what the app holds of that program is stale, the rest of the backend is as it was.
+pub const DATA_RESTARTED: Channel<()> = Channel::new("data:restarted");
+
+/// The Rust backend emits it when the data program is gone for good. The backend goes on.
+pub const DATA_LOST: Channel<()> = Channel::new("data:lost");
+
 /// A window was reported open again to a restarted backend, which therefore knows it. The payload
 /// is its key.
 pub const REOPENED: Channel<String> = Channel::new("shell:windowReopened");

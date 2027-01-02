@@ -1,7 +1,7 @@
 //! Operations the Go program runs: its database operations, and the ones it opens and finishes by
 //! id.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use kira_base::time;
 use kira_service::ServiceError;
@@ -17,7 +17,8 @@ use crate::writer::Job;
 const PRUNE_EVERY: u32 = 500;
 const MAX_COMMAND_BYTES: usize = 64 * 1024;
 const MAX_ERROR_BYTES: usize = 8 * 1024;
-const APP_EXITED: &str = "app exited";
+pub(crate) const APP_EXITED: &str = "app exited";
+pub(crate) const PROGRAM_STOPPED: &str = "the data program stopped";
 
 const KINDS: &[&str] = &[
     "connect",
@@ -59,6 +60,8 @@ pub(crate) struct Block {
     database: HashMap<String, InFlight>,
     /// Operations opened by `DoorOps.Start`.
     opened: HashMap<String, Op>,
+    /// Database operations settled without their end, whose late end is ignored.
+    settled: HashSet<String>,
     finished: u32,
 }
 
@@ -97,6 +100,7 @@ impl Block {
         if dup {
             log.announce(record.clone());
         }
+        self.settled.remove(&event.op_id);
         self.database.insert(
             event.op_id,
             InFlight {
@@ -117,6 +121,9 @@ impl Block {
             event.status.as_str(),
             status::OK | status::ERROR | status::CANCELLED
         ) {
+            return;
+        }
+        if self.settled.remove(&event.op_id) {
             return;
         }
         // An end with no start shows once as a "test" operation, so no result is lost.
@@ -173,10 +180,18 @@ impl Block {
         }
     }
 
-    /// Finishes the database operations that never ended.
-    pub(crate) fn settle_all(&mut self, log: &Log) {
+    /// Finishes, as failed with `why`, the operations that never ended.
+    pub(crate) fn settle_all(&mut self, log: &Log, why: &str) {
+        for (_, op) in self.opened.drain() {
+            op.finish(status::ERROR, why);
+        }
         let now = log.clock().now().timestamp().as_millisecond();
+        // Only the last loss that left something can still see a late end.
+        if !self.database.is_empty() {
+            self.settled.clear();
+        }
         for (id, op) in self.database.drain() {
+            self.settled.insert(id.clone());
             if op.dup {
                 continue;
             }
@@ -185,7 +200,7 @@ impl Block {
             log.settle(&id, |record| {
                 record.status = status::ERROR.to_owned();
                 record.duration_ms = Some(elapsed);
-                record.error = Some(APP_EXITED.to_owned());
+                record.error = Some(why.to_owned());
                 record.cancellable = false;
             });
         }
