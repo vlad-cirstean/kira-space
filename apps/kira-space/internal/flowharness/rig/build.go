@@ -42,6 +42,9 @@ const (
 // Headless is the Rust backend as its test program.
 var Headless = &Program{Name: "kira-headless", Crate: "kira-headless"}
 
+// ReleaseTool is the program the release workflows build the release index with.
+var ReleaseTool = &Program{Name: "kira-release", Crate: "kira-release"}
+
 var runner = &Program{Name: "kira-runner", Package: runnerPackage, Env: []string{"CGO_ENABLED=0"}, Reference: true}
 
 // BuildRunner compiles kira-runner from the reference tree. Call it before rewriting HOME, so the
