@@ -3,7 +3,7 @@
 use kira_base::sync::unpoisoned;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use kira_service::{Ctx, Registry, Service, ServiceError, codes, log};
+use kira_service::{BoxFuture, Ctx, Registry, Service, ServiceError, codes, log};
 use kira_svc_store::{Connection, Db};
 use kira_wire::bridge::{
     LAYOUT_SERVICE_GET_ALL, LAYOUT_SERVICE_SET, SETTINGS_SERVICE_GET_ALL, SETTINGS_SERVICE_SET,
@@ -101,7 +101,11 @@ pub struct SettingsService {
     /// Orders a write and its effects, so that two writes cannot swap their events.
     effects: tokio::sync::Mutex<()>,
     watchers: watch::Sender<Arc<model::Settings>>,
+    applied: Mutex<Vec<Effect>>,
 }
+
+/// Runs before a write is answered, so that its caller finds the change in effect.
+pub type Effect = Arc<dyn Fn(Ctx, Arc<model::Settings>) -> BoxFuture<'static, ()> + Send + Sync>;
 
 impl SettingsService {
     pub fn new(db: Db, loaded: Loaded, block: Arc<dyn Block>) -> Arc<Self> {
@@ -116,6 +120,7 @@ impl SettingsService {
             state: Mutex::new(state),
             effects: tokio::sync::Mutex::new(()),
             watchers,
+            applied: Mutex::default(),
         })
     }
 
@@ -126,6 +131,10 @@ impl SettingsService {
     /// The settings now.
     pub fn current(&self) -> Arc<model::Settings> {
         Arc::new(self.state().view())
+    }
+
+    pub fn on_applied(&self, effect: Effect) {
+        unpoisoned(self.applied.lock()).push(effect);
     }
 
     /// Told of every change, after its other effects.
@@ -254,6 +263,10 @@ impl SettingsService {
                 err = %error.message,
                 "the data program was not told of changed settings"
             );
+        }
+        let effects = unpoisoned(self.applied.lock()).clone();
+        for effect in effects {
+            effect(ctx.clone(), view.clone()).await;
         }
         self.watchers.send_replace(view.clone());
         Ok(view.as_ref().clone())

@@ -124,6 +124,24 @@ pub fn delete(conn: &Connection, key: &str) -> Result<(), ServiceError> {
     Ok(())
 }
 
+/// A new row after the last one.
+pub fn append(
+    tx: &Transaction<'_>,
+    key: &str,
+    bounds: Option<WindowBounds>,
+) -> Result<WindowRecord, ServiceError> {
+    let order = tx
+        .query_row(sql::WINDOW_NEXT_ORDER, [], |row| row.get(0))
+        .map_err(|e| internal("appstorage/windows: next order", e))?;
+    let record = WindowRecord {
+        key: key.to_owned(),
+        order,
+        bounds,
+    };
+    create(tx, &record)?;
+    Ok(record)
+}
+
 /// A row for `key` after the last one, if it has none. One transaction, so two calls for a new
 /// key cannot both insert.
 pub fn ensure(tx: &Transaction<'_>, key: &str) -> Result<(), ServiceError> {

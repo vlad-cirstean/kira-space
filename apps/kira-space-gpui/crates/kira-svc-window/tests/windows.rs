@@ -48,6 +48,8 @@ mod cases {
         let service = WindowService::new(Deps {
             db: db.clone(),
             tabs,
+            settings: kira_svc_settings::testkit::fresh().unwrap(),
+            wayland: false,
             restarted: true,
             closed: Vec::new(),
             work: Vec::new(),

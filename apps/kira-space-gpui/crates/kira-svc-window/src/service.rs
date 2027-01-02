@@ -8,19 +8,20 @@ use kira_base::ids::new_id;
 use kira_base::sync::lock;
 use kira_service::{BoxFuture, Ctx, QuitAnswer, Registry, Service, ServiceError, Shell, codes};
 use kira_svc_prompts::{Router, Windows};
+use kira_svc_settings::SettingsService;
 use kira_svc_store::Db;
-use kira_svc_tabs::{TabsService, windows};
+use kira_svc_tabs::{DropAt, TabWindows, TabsService, windows};
 use kira_wire::appstorage::{WindowBounds, WindowRecord};
 use kira_wire::bridge::{
-    LIFECYCLE_SERVICE_CANCEL_QUIT, LIFECYCLE_SERVICE_CLOSE_DISCARDING,
+    CAPTURE_SERVICE_STATUS, LIFECYCLE_SERVICE_CANCEL_QUIT, LIFECYCLE_SERVICE_CLOSE_DISCARDING,
     LIFECYCLE_SERVICE_CONFIRM_QUIT, LIFECYCLE_SERVICE_FLUSHED, LIFECYCLE_SERVICE_QUIT_STATUS,
-    LIFECYCLE_SERVICE_SET_UNSAVED, LIFECYCLE_SERVICE_WINDOW_FLUSHED, WINDOWS_SERVICE_ENSURE,
-    WINDOWS_SERVICE_OPEN_NEW, WINDOWS_SERVICE_SET_MODE,
+    LIFECYCLE_SERVICE_SET_UNSAVED, LIFECYCLE_SERVICE_WINDOW_FLUSHED, TabDrop,
+    WINDOWS_SERVICE_ENSURE, WINDOWS_SERVICE_OPEN_NEW, WINDOWS_SERVICE_SET_MODE,
 };
-use kira_wire::channels::WINDOWS_CHANGED;
+use kira_wire::channels::{CAPTURE_STATUS, WINDOWS_CHANGED};
 use kira_wire::hostcall::{
-    CloseAnswer, OsEvent, OsEventKind, WindowEvent, WindowKeyArgs, WindowKind, WindowOpenArgs,
-    WindowState,
+    CloseAnswer, OsEvent, OsEventKind, ShortcutArgs, WindowEvent, WindowKeyArgs, WindowKind,
+    WindowOpenArgs, WindowState,
 };
 use kira_wire::windowsvc::EnsureResult;
 use tokio::time::timeout;
@@ -28,7 +29,9 @@ use tokio::time::timeout;
 use crate::bounds::Bounds;
 use crate::closing::Closing;
 use crate::first::{self, First};
+use crate::hotkey::{self, Hotkey, Shortcuts};
 use crate::lane::Lane;
+use crate::place;
 use crate::quit::Quit;
 use crate::registry::{Listed, Registry as Windowlist};
 use crate::work::{LiveWork, WindowClosed};
@@ -42,6 +45,9 @@ const MAX_UNSAVED: i64 = 100_000;
 pub struct Deps {
     pub db: Db,
     pub tabs: Arc<TabsService>,
+    pub settings: Arc<SettingsService>,
+    /// A Wayland session: the chord is only asked for, and window positions are unknown.
+    pub wayland: bool,
     /// The app's windows survived the backend: keep their rows.
     pub restarted: bool,
     pub closed: Vec<Arc<dyn WindowClosed>>,
@@ -60,6 +66,9 @@ pub struct WindowService {
     pub(crate) me: Weak<WindowService>,
     pub(crate) db: Db,
     tabs: Arc<TabsService>,
+    settings: Arc<SettingsService>,
+    wayland: bool,
+    hotkey: Hotkey,
     restarted: bool,
     closed: Vec<Arc<dyn WindowClosed>>,
     pub(crate) work: Vec<Arc<dyn LiveWork>>,
@@ -75,6 +84,9 @@ impl WindowService {
             me: me.clone(),
             db: deps.db,
             tabs: deps.tabs,
+            settings: deps.settings,
+            wayland: deps.wayland,
+            hotkey: Hotkey::default(),
             restarted: deps.restarted,
             closed: deps.closed,
             work: deps.work,
@@ -186,11 +198,24 @@ impl WindowService {
         }
     }
 
+    /// Makes the registered chord the one the settings name.
+    async fn apply_hotkey(&self, ctx: &Ctx) {
+        let capture = self.settings.current().capture.clone();
+        let shortcuts = HostShortcuts(ctx);
+        let changed = self
+            .hotkey
+            .apply(&shortcuts, self.wayland, capture.enabled, capture.hotkey)
+            .await;
+        if let Some(state) = changed {
+            ctx.events().emit(CAPTURE_STATUS, state);
+        }
+    }
+
     /// Opens a further window, as the title bar and the menu do.
     async fn open_new(&self, ctx: &Ctx) -> Result<(), ServiceError> {
         let record = self
             .db
-            .write(ctx, |tx| first::append(tx, &new_id(), None))
+            .write(ctx, |tx| windows::append(tx, &new_id(), None))
             .await?;
         self.open(ctx, WindowKind::NORMAL, record).await;
         Ok(())
@@ -307,6 +332,17 @@ impl WindowService {
         // Set once; a second start keeps the first.
         self.ctx.set(ctx.clone()).ok();
         self.lane.run(&ctx);
+        let service = self.me.clone();
+        self.settings.on_applied(Arc::new(move |ctx, _| {
+            let service = service.upgrade();
+            Box::pin(async move {
+                if let Some(service) = service {
+                    service.apply_hotkey(&ctx).await;
+                }
+            })
+        }));
+        let windows: Weak<dyn TabWindows> = self.me.clone();
+        self.tabs.set_windows(windows);
         let restarted = self.restarted;
         let stored: Vec<First> = self
             .db
@@ -320,6 +356,7 @@ impl WindowService {
         let service = self.clone();
         let opening = ctx.clone();
         ctx.spawn("first windows", async move {
+            service.apply_hotkey(&opening).await;
             for First { record, .. } in stored {
                 service.ask_open(&opening, WindowKind::NORMAL, record).await;
             }
@@ -378,6 +415,86 @@ impl WindowService {
             self.window_call(ctx, "window.close", &key).await;
         }
         Ok(())
+    }
+}
+
+struct HostShortcuts<'a>(&'a Ctx);
+
+impl Shortcuts for HostShortcuts<'_> {
+    fn register(&self, accelerator: String) -> BoxFuture<'_, Result<(), String>> {
+        Box::pin(async move {
+            let args = ShortcutArgs { accelerator };
+            let host = self.0.host();
+            let call = host.call("shortcut.register", move |h| h.shortcut_register(args));
+            match timeout(HOST_LIMIT, call).await {
+                Ok(Ok(_)) => Ok(()),
+                Ok(Err(error)) => Err(error.message),
+                Err(_) => Err("shortcut.register: no answer".to_owned()),
+            }
+        })
+    }
+
+    fn unregister(&self, accelerator: String) -> BoxFuture<'_, ()> {
+        Box::pin(async move {
+            let args = ShortcutArgs { accelerator };
+            let host = self.0.host();
+            let call = host.call("shortcut.unregister", move |h| h.shortcut_unregister(args));
+            if !matches!(timeout(HOST_LIMIT, call).await, Ok(Ok(_))) {
+                tracing::debug!(scope = "capture", "unregister global shortcut");
+            }
+        })
+    }
+}
+
+impl TabWindows for WindowService {
+    fn real(&self) -> Vec<String> {
+        self.state().registry.real()
+    }
+
+    fn drag_out(&self) -> bool {
+        hotkey::positions_known(self.wayland)
+    }
+
+    fn drop_at(&self, source: &str, drop: &TabDrop) -> DropAt {
+        place::drop_at(source, self.state().registry.iter(), drop)
+    }
+
+    fn open(&self, record: WindowRecord) -> BoxFuture<'static, ()> {
+        let (ctx, service) = (self.ctx().cloned(), self.me.upgrade());
+        Box::pin(async move {
+            let (Some(ctx), Some(service)) = (ctx, service) else {
+                return;
+            };
+            // Bounds are set for a torn-off window only.
+            let kind = match record.bounds {
+                Some(_) => WindowKind::TORN,
+                None => WindowKind::NORMAL,
+            };
+            service.open(&ctx, kind, record).await;
+        })
+    }
+
+    fn raise(&self, key: String) -> BoxFuture<'static, ()> {
+        let (ctx, service) = (self.ctx().cloned(), self.me.upgrade());
+        Box::pin(async move {
+            if let (Some(ctx), Some(service)) = (ctx, service) {
+                service.window_call(&ctx, "window.raise", &key).await;
+            }
+        })
+    }
+
+    fn close(&self, key: String) -> BoxFuture<'static, bool> {
+        let (ctx, service) = (self.ctx().cloned(), self.me.upgrade());
+        Box::pin(async move {
+            let (Some(ctx), Some(service)) = (ctx, service) else {
+                return false;
+            };
+            let open = service.state().registry.get(&key).is_some();
+            if open {
+                service.window_call(&ctx, "window.close", &key).await;
+            }
+            open
+        })
     }
 }
 
@@ -460,6 +577,10 @@ impl Service for WindowService {
 
     fn register(self: Arc<Self>, to: &mut Registry) {
         to.shell(self.clone());
+        to.method(
+            CAPTURE_SERVICE_STATUS,
+            |service: Arc<Self>, _, _| async move { Ok(service.hotkey.state()) },
+        );
         to.method(
             LIFECYCLE_SERVICE_QUIT_STATUS,
             |service: Arc<Self>, _, _| async move { Ok(service.quit_status().await) },

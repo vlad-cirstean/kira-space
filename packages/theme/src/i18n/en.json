@@ -989,6 +989,11 @@
           }
         }
       },
+      "link": {
+        "invalidUrl": {
+          "body": "That isn’t a valid web address."
+        }
+      },
       "prompt": {
         "gone": {
           "body": "This prompt no longer exists."

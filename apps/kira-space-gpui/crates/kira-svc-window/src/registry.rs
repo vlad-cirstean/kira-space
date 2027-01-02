@@ -65,6 +65,17 @@ impl Registry {
         self.real_count() - usize::from(own)
     }
 
+    pub(crate) fn iter(&self) -> impl Iterator<Item = (&str, &Listed)> {
+        self.entries.iter().map(|(key, e)| (key.as_str(), e))
+    }
+
+    /// The real windows in stored order, smallest key first among equals.
+    pub(crate) fn real(&self) -> Vec<String> {
+        let mut real: Vec<_> = self.iter().filter(|(_, e)| !e.ephemeral).collect();
+        real.sort_by_key(|(key, e)| (e.order, *key));
+        real.into_iter().map(|(key, _)| key.to_owned()).collect()
+    }
+
     /// The real window with the lowest stored order, smallest key first.
     pub(crate) fn main_key(&self) -> Option<&str> {
         self.entries

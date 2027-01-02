@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"runtime/debug"
 	"sync"
 	"time"
@@ -103,8 +104,8 @@ func (p *program) unstarted() bool {
 type DoorLife struct{ p *program }
 
 // Start opens the home and assembles the block.
-func (l DoorLife) Start(ctx context.Context, args door.LifeStart) (door.Empty, error) {
-	return door.Empty{}, l.p.start(ctx, args)
+func (l DoorLife) Start(ctx context.Context, args door.LifeStart) (door.LifeStarted, error) {
+	return door.LifeStarted{Go: runtime.Version()}, l.p.start(ctx, args)
 }
 
 func (p *program) start(ctx context.Context, args door.LifeStart) error {

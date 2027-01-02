@@ -273,6 +273,7 @@ var blockRows = []recordedRow{
 	{"doors.json", "DoorLife.Reconcile", "args", false, []any{new(door.LiveRefs)}},
 	{"doors.json", "DoorLife.Reconcile", "result", false, []any{new(door.LiveConnections)}},
 	{"doors.json", "DoorLife.Start", "args", false, []any{new(door.LifeStart)}},
+	{"doors.json", "DoorLife.Start", "result", false, []any{new(door.LifeStarted)}},
 	{"doors.json", "DoorSessions.Grant", "args", false, []any{new(door.SessionGrant)}},
 	{"doors.json", "DoorSessions.Grant", "result", false, []any{new(door.Grant)}},
 	{"doors.json", "DoorSessions.Keep", "args", false, []any{new(door.SessionSet)}},

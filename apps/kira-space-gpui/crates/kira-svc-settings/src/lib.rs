@@ -17,4 +17,4 @@ mod write;
 
 pub use block::Block;
 pub use layout::WINDOW_MODES;
-pub use service::{Loaded, SettingsService, load};
+pub use service::{Effect, Loaded, SettingsService, load};

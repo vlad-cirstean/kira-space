@@ -51,6 +51,10 @@ type LiveRefs struct {
 	TaskIDs []string `json:"taskIds"`
 }
 
+type LifeStarted struct {
+	Go string `json:"go"`
+}
+
 type LiveConnections struct {
 	ConnectionIDs []string `json:"connectionIds"`
 }

@@ -74,30 +74,10 @@ pub(crate) fn rows(tx: &Transaction<'_>, restarted: bool) -> Result<Vec<First>, 
         .collect())
 }
 
-/// A new row after the last one.
-pub(crate) fn append(
-    tx: &Transaction<'_>,
-    key: &str,
-    bounds: Option<kira_wire::appstorage::WindowBounds>,
-) -> Result<WindowRecord, ServiceError> {
-    let order = windows::list_all(tx)?
-        .iter()
-        .map(|w| w.order + 1)
-        .max()
-        .unwrap_or(0);
-    let record = WindowRecord {
-        key: key.to_owned(),
-        order,
-        bounds,
-    };
-    windows::create(tx, &record)?;
-    Ok(record)
-}
-
 /// The row a reopen brings back, the newest one, else a new one.
 pub(crate) fn reopened(tx: &Transaction<'_>) -> Result<WindowRecord, ServiceError> {
     match windows::list(tx)?.into_iter().max_by_key(|w| w.order) {
         Some(record) => Ok(record),
-        None => append(tx, &new_id(), None),
+        None => windows::append(tx, &new_id(), None),
     }
 }

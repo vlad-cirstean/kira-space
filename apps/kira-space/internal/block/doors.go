@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"runtime"
 	"slices"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
@@ -43,12 +44,12 @@ type (
 
 // Start settles what a quit left, starts the MCP server when enabled, then watches the config
 // folders. The home and key it carries are the ones New already got.
-func (d lifeDoor) Start(_ context.Context, s door.LifeStart) (door.Empty, error) {
+func (d lifeDoor) Start(_ context.Context, s door.LifeStart) (door.LifeStarted, error) {
 	b := d.b
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.started {
-		return door.Empty{}, ipcerr.Contract("the block is already started")
+		return door.LifeStarted{}, ipcerr.Contract("the block is already started")
 	}
 	b.started = true
 	b.texts.texts.Store(&s.Texts)
@@ -64,7 +65,7 @@ func (d lifeDoor) Start(_ context.Context, s door.LifeStart) (door.Empty, error)
 	b.deps.ConnectionFiles.Start()
 	// An unchanged folder reports nothing, so held connections are announced here.
 	b.deps.Connections.SyncNotices()
-	return door.Empty{}, nil
+	return door.LifeStarted{Go: runtime.Version()}, nil
 }
 
 // listedIDs are the tabs with unsaved history and the tasks with an audit trail.

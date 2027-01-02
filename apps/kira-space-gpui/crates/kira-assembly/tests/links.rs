@@ -12,7 +12,7 @@ use kira_backend::fake::Fake;
 use kira_backend::message::WireError;
 use kira_backend::relay::RESTARTED;
 use kira_backend::testkit::{TestResult, eventually};
-use kira_wire::door::{Ids, LiveConnections, LiveRefs};
+use kira_wire::door::{Ids, LifeStarted, LiveConnections, LiveRefs};
 use kira_wire::door_in::{DOOR_LIFE_RECONCILE, DOOR_LIFE_START, DOOR_REMOVED_TABS};
 use kira_wire::hostcall::{WindowEvent, WindowState};
 use kira_wire::model::TabRecord;
@@ -95,7 +95,7 @@ fn run_as(
     let db = opened.db.clone();
 
     let program = Fake::new();
-    program.on(door(DOOR_LIFE_START), |_| Ok(Empty {}));
+    program.on(door(DOOR_LIFE_START), |_| Ok(LifeStarted::default()));
     let (ask, asked) = mpsc::channel();
     program.on(door(DOOR_LIFE_RECONCILE), move |[live]: [LiveRefs; 1]| {
         ask.send(live).ok();

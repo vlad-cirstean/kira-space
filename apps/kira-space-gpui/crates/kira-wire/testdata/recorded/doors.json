@@ -320,6 +320,9 @@
         },
         "revision": 1
       }
+    },
+    "result": {
+      "go": "Go"
     }
   },
   "DoorOps.Cancel": {

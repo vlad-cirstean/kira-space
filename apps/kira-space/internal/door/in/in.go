@@ -16,7 +16,7 @@ type Key interface {
 }
 
 type Life interface {
-	Start(context.Context, door.LifeStart) (door.Empty, error)
+	Start(context.Context, door.LifeStart) (door.LifeStarted, error)
 	// Reconcile drops history and links of tabs and tasks that are gone.
 	Reconcile(context.Context, door.LiveRefs) (door.LiveConnections, error)
 	Stop(context.Context, door.Empty) (door.Empty, error)

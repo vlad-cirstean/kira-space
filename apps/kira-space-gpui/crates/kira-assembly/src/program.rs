@@ -14,6 +14,7 @@ use kira_svc_secrets::{Secrets, unread_status};
 use kira_wire::Secret;
 use kira_wire::door::{LifeStart, StoreStatus};
 use kira_wire::door_in::DOOR_LIFE_START;
+use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
 use crate::cleanup::Cleanup;
@@ -94,6 +95,8 @@ pub(crate) struct DataProgram {
     restarted: AtomicBool,
     starts: Starts,
     texts: TextFeed,
+    /// Where the program's Go version goes, for the app info.
+    go: watch::Sender<String>,
 }
 
 impl DataProgram {
@@ -103,6 +106,7 @@ impl DataProgram {
         texts: TextFeed,
         cleanup: Cleanup,
         restarted: bool,
+        go: watch::Sender<String>,
     ) -> Arc<Self> {
         Arc::new(Self {
             home: home.to_string_lossy().into_owned(),
@@ -111,6 +115,7 @@ impl DataProgram {
             restarted: AtomicBool::new(restarted),
             starts: Starts::default(),
             texts,
+            go,
         })
     }
 
@@ -162,7 +167,8 @@ impl DataProgram {
             return Ok(());
         }
         match ctx.door(DOOR_LIFE_START, start).await {
-            Ok(_) => {
+            Ok(started) => {
+                self.go.send_replace(started.go);
                 feed.follow(&ctx);
                 // Once per run of the app, before its tabs can differ from their rows. The next
                 // launch catches a message lost meanwhile.

@@ -67,6 +67,12 @@ pub struct LiveRefs {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+pub struct LifeStarted {
+    pub go: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct LiveConnections {
     #[serde(rename = "connectionIds", deserialize_with = "crate::null_default")]
     pub connection_ids: Vec<String>,

@@ -2124,6 +2124,12 @@ pub(super) const RECORDED: &[(&str, &str, &str, Decoder)] = &[
     ),
     (
         "doors.json",
+        "DoorLife.Start",
+        "result",
+        rt::<door::LifeStarted>,
+    ),
+    (
+        "doors.json",
         "DoorSessions.Grant",
         "args",
         rt::<door::SessionGrant>,

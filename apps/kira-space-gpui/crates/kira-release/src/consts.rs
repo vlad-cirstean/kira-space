@@ -2,6 +2,8 @@
 
 use std::time::Duration;
 
+pub const REPO_URL: &str = "https://github.com/vlad-cirstean/kira-space";
+
 /// The one shipped artifact; `scripts/install.sh`'s `ASSET` equals it.
 pub const MAC_ASSET: &str = "kira-space-macos-arm64.dmg";
 pub const INDEX_ASSET: &str = "kira-space-releases.txt";

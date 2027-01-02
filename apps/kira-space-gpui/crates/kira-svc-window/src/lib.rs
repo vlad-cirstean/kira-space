@@ -3,14 +3,21 @@
 
 #![forbid(unsafe_code)]
 
+mod app_info;
 mod bounds;
 mod closing;
 mod first;
+mod hotkey;
 mod lane;
+mod link;
+mod place;
 mod quit;
 mod registry;
 mod service;
 mod work;
 
+pub use app_info::AppService;
+pub use hotkey::on_wayland;
+pub use link::LinkService;
 pub use service::{Deps, WindowService};
 pub use work::{LiveWork, WindowClosed, Work, WorkKind};

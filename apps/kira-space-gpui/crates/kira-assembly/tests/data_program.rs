@@ -99,7 +99,7 @@ mod cases {
 
         let start = call(&program, &mut held, "DoorLife.Start");
         assert_eq!(text_of(&start.args[0]["texts"]), "first");
-        assert!(program.answer(start.id, Ok(json!({}))));
+        assert!(program.answer(start.id, Ok(json!({"go": "go0"}))));
 
         // A hand edit, which no save announces.
         fs::write(&file, overrides("by hand")).unwrap();
@@ -131,7 +131,7 @@ mod cases {
         // The next program starts with the newest texts.
         let again = call(&program, &mut held, "DoorLife.Start");
         assert_eq!(text_of(&again.args[0]["texts"]), "by hand");
-        assert!(program.answer(again.id, Ok(json!({}))));
+        assert!(program.answer(again.id, Ok(json!({"go": "go0"}))));
 
         backend.shutdown();
     }

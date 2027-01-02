@@ -5,7 +5,8 @@ use crate::{Empty, Method};
 
 pub const DOOR_LIFE_RECONCILE: Method<door::LiveRefs, door::LiveConnections> =
     Method::new("DoorLife.Reconcile");
-pub const DOOR_LIFE_START: Method<door::LifeStart, Empty> = Method::new("DoorLife.Start");
+pub const DOOR_LIFE_START: Method<door::LifeStart, door::LifeStarted> =
+    Method::new("DoorLife.Start");
 pub const DOOR_LIFE_STOP: Method<Empty, Empty> = Method::new("DoorLife.Stop");
 pub const DOOR_SESSIONS_GRANT: Method<door::SessionGrant, door::Grant> =
     Method::new("DoorSessions.Grant");

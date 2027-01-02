@@ -106,6 +106,7 @@ fn run(args: Args) -> Result<(), (u8, String)> {
             _ => KeyPlace::System,
         },
         docker: docker::options(&document.docker, &host),
+        wayland: document.wayland,
         ..Seams::default()
     };
     let version = args.app_version.unwrap_or_else(|| VERSION.to_owned());

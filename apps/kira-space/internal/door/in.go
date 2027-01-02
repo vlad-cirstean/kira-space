@@ -56,6 +56,11 @@ type LiveRefs struct {
 	TaskIDs []string `json:"taskIds"`
 }
 
+type LifeStarted struct {
+	// Go is the toolchain version of the program, which the app shows.
+	Go string `json:"go"`
+}
+
 type LiveConnections struct {
 	ConnectionIDs []string `json:"connectionIds"`
 }

@@ -26,7 +26,7 @@ import (
 )
 
 // SchemaHash is the schema these types were written from.
-const SchemaHash = "922f82f18c185c7be321f3503a9b3c89e2d01ca22e181f2de1523e115d86723c"
+const SchemaHash = "4219c1a68c9006d47131376fc936f4bbf9906bbc32b91415317a593ada0fe3bd"
 
 // BlockServices are the Go block's bound services.
 type BlockServices struct {

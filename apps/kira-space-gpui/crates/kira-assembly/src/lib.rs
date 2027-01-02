@@ -28,7 +28,10 @@ use kira_svc_secrets::{KeySource, ProgramKeys, Secrets};
 use kira_svc_settings::{Loaded, SettingsService};
 pub use kira_svc_store::{Db, OpenError, ensure_layout, points as upgrade_points};
 use kira_svc_tabs::TabsService;
-use kira_svc_window::{Deps as WindowDeps, WindowClosed, WindowService};
+use kira_svc_window::{
+    AppService, Deps as WindowDeps, LinkService, WindowClosed, WindowService, on_wayland,
+};
+use tokio::sync::watch;
 
 use crate::cleanup::Cleanup;
 pub use crate::helper::run_helper;
@@ -53,6 +56,8 @@ pub struct Seams {
     /// Where the storage key comes from.
     pub keyring: KeyPlace,
     pub docker: DockerOptions,
+    /// A Wayland session.
+    pub wayland: bool,
 }
 
 /// Where the storage key comes from.
@@ -71,6 +76,7 @@ impl Default for Seams {
             upgraded: Arc::new(|_| {}),
             keyring: KeyPlace::System,
             docker: DockerOptions::default(),
+            wayland: on_wayland(),
         }
     }
 }
@@ -81,6 +87,7 @@ pub struct Opened {
     home: PathBuf,
     settings: Loaded,
     data_missing: bool,
+    version: String,
 }
 
 /// Locks the home at `home`, backs up and upgrades its databases, and reads the settings, whose
@@ -113,6 +120,7 @@ pub fn open(home: &Path, app_version: &str, seams: &Seams) -> Result<Opened, Ope
         home: home.to_owned(),
         settings,
         data_missing,
+        version: app_version.to_owned(),
     })
 }
 
@@ -169,6 +177,7 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
         home,
         settings,
         data_missing,
+        version,
     } = options.opened;
     // Without a data program nothing reads the system's store.
     let source = || -> Option<Arc<dyn KeySource>> {
@@ -188,6 +197,8 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     let windows = WindowService::new(WindowDeps {
         db: db.clone(),
         tabs: tabs.clone(),
+        settings: settings.clone(),
+        wayland: options.seams.wayland,
         restarted: options.restarted,
         closed: vec![Arc::new(DockerWindows(docker.clone()))],
         work: Vec::new(),
@@ -207,6 +218,10 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
         Arc::new(oplog::Days(settings.clone())),
         Arc::new(oplog::ProgramCancel),
     );
+    // Closed at once without a data program, which drops its end.
+    let (go, said) = watch::channel(String::new());
+    let about: Arc<dyn Service> = AppService::new(version, home.clone(), said);
+    let links: Arc<dyn Service> = Arc::new(LinkService);
     let data_program = options.upstream.is_some().then(|| {
         let cleanup = Cleanup {
             db,
@@ -215,9 +230,9 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
             data_missing,
         };
         let texts = TextFeed::new(popups.texts.clone());
-        DataProgram::new(&home, secrets, texts, cleanup, options.restarted)
+        DataProgram::new(&home, secrets, texts, cleanup, options.restarted, go)
     });
-    let mut services: Vec<Arc<dyn Service>> = vec![held, settings, tabs, log, docker];
+    let mut services: Vec<Arc<dyn Service>> = vec![held, settings, tabs, log, docker, about, links];
     services.extend(popups.services);
     // A stop runs newest first: the windows before what they write to.
     services.push(windows);

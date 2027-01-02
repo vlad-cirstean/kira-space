@@ -8,13 +8,16 @@ publish.workspace = true
 kira-base.workspace = true
 kira-files.workspace = true
 kira-messages.workspace = true
+kira-release.workspace = true
 kira-service.workspace = true
 kira-svc-prompts.workspace = true
+kira-svc-settings.workspace = true
 kira-svc-store.workspace = true
 kira-svc-tabs.workspace = true
 kira-wire.workspace = true
 tokio = { workspace = true, features = ["macros", "sync", "time"] }
 tracing.workspace = true
+url.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
