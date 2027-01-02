@@ -4446,6 +4446,7 @@ version = "0.0.0"
 dependencies = [
  "kira-backend",
  "kira-base",
+ "kira-process",
  "kira-service",
  "kira-svc-agent-texts",
  "kira-svc-agentcfg",

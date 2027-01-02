@@ -16,7 +16,9 @@ package `door`.
 - Notices travel as events on channel `Door<Group>.<Method>`, never as calls: the event lane keeps their order, also
   against push events. The core handles them in order and passes none to a window.
 - An approval over the message limit is not sent; the program denies it.
-- The backend owns the agent texts, the approval queue and the desktop notes. `DoorLife.Start` carries the text
+- The backend owns the agent texts, the approval queue, the desktop notes and the user environment: one login-shell
+  probe per run, cancelled at quit, answered on `DoorUserEnv.Get`; terminals and config sync keep the process
+  environment. `DoorLife.Start` carries the text
   overrides and `DoorTexts.Changed` each change after it. Losing the program drops its approvals and prompts.
 
 ## Start and stop

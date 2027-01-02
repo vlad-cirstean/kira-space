@@ -12,6 +12,7 @@ mod program;
 mod settings;
 mod terminals;
 mod texts;
+mod user_env;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -66,6 +67,7 @@ pub use crate::program::data_program;
 pub use crate::terminals::Terminals;
 use crate::terminals::{TerminalMoves, TerminalWindows, TerminalWork};
 use crate::texts::TextFeed;
+use crate::user_env::UserEnvService;
 pub use kira_svc_gitcred::GitCredentialService;
 pub use kira_svc_update::UpdateOptions;
 use kira_svc_update::UpdateService;
@@ -83,6 +85,8 @@ pub struct Seams {
     /// Where the storage key comes from.
     pub keyring: KeyPlace,
     pub docker: DockerOptions,
+    /// Whether the user environment is read from the login shell, not only this process's.
+    pub probe_shell: bool,
     /// A Wayland session.
     pub wayland: bool,
     pub update: UpdateOptions,
@@ -122,6 +126,7 @@ impl Default for Seams {
             upgraded: Arc::new(|_| {}),
             keyring: KeyPlace::System,
             docker: DockerOptions::default(),
+            probe_shell: true,
             wayland: on_wayland(),
             update: UpdateOptions::default(),
             keep_awake: Arc::new(platform_driver),
@@ -334,6 +339,7 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
         clock: options.seams.clock.clone(),
         settings: agent_settings.store(),
     }));
+    let user_env = UserEnvService::new(options.seams.probe_shell);
     let tabs = TabsService::new(db.clone());
     let docker = DockerService::new(db.clone(), options.seams.docker);
     let terminals = TerminalService::new(TerminalOptions {
@@ -422,6 +428,8 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     services.push(windows);
     // After what it is answered from, so that its start finds them ready.
     services.extend(data_program.map(|program| program as Arc<dyn Service>));
+    // After the program, so that a quit ends the probe before it waits for the program.
+    services.push(user_env);
     services.extend(options.services);
     Config {
         services,

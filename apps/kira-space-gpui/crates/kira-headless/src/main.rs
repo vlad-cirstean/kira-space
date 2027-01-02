@@ -134,6 +134,8 @@ fn run(args: Args) -> Result<(), (u8, String)> {
             _ => KeyPlace::System,
         },
         docker: docker::options(&document.docker, &host),
+        // A test program runs the login shell only when a test asks.
+        probe_shell: document.user_env == "login",
         wayland: document.wayland,
         update: update(&document.update),
         agents: agents::seams(&document, &host),

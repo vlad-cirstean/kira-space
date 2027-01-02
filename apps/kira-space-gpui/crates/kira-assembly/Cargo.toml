@@ -7,6 +7,7 @@ publish.workspace = true
 [dependencies]
 kira-backend.workspace = true
 kira-base.workspace = true
+kira-process.workspace = true
 kira-service.workspace = true
 kira-svc-agent-texts.workspace = true
 kira-svc-agentcfg.workspace = true
