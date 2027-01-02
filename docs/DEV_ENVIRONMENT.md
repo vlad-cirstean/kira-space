@@ -1049,7 +1049,7 @@ New upstream release: change `patches/crates.txt` (version and SHA-256) and the 
 
 ### GPUI real-window specs
 
-Held until P1027: every real-window spec boots through a session window, which the app does not open yet, so
+Held until P1032 (`OpenedFilesService`): every real-window spec boots through a session window, which the app does not open yet, so
 `check:phase` and CI run none. `bun run test:gpui:desktop` runs `specs/shell.spec.ts` and `specs/terminal.spec.ts`:
 the real app and a real `kira-data` on a private X display, under the exclusive compile gate. Linux only. Besides the README's packages:
 
