@@ -81,7 +81,7 @@ enum Phase {
     Gone,
 }
 
-enum Report {
+pub(crate) enum Report {
     Window(WindowState),
     Os(OsEvent),
     Close(String, Replier),
@@ -110,7 +110,6 @@ struct Core {
     /// The services that started, in order, each with the token of its own work.
     started: Mutex<Vec<(Arc<dyn Service>, CancellationToken)>>,
     stop: mpsc::UnboundedSender<bool>,
-    reports: mpsc::UnboundedSender<Report>,
     done: Done,
     grace: Duration,
 }
@@ -147,6 +146,7 @@ pub fn start(config: Config) -> Result<Arc<dyn Backend>, BuildError> {
         clock: config.clock,
         running: config.running,
         program,
+        reports,
     });
     let answering = Arc::new(Answering {
         shared: shared.clone(),
@@ -167,7 +167,6 @@ pub fn start(config: Config) -> Result<Arc<dyn Backend>, BuildError> {
         calls: CancellationToken::new(),
         started: Mutex::default(),
         stop,
-        reports,
         done: Done::default(),
         grace: config.grace,
     });
@@ -724,13 +723,13 @@ impl Backend for RustBackend {
     fn report_window(&self, state: WindowState) {
         if self.0.shell.is_some() {
             // It fails only once the backend has stopped.
-            self.0.reports.send(Report::Window(state)).ok();
+            self.0.shared.reports.send(Report::Window(state)).ok();
         }
     }
 
     fn report_os(&self, event: OsEvent) {
         if self.0.shell.is_some() {
-            self.0.reports.send(Report::Os(event)).ok();
+            self.0.shared.reports.send(Report::Os(event)).ok();
         }
     }
 
@@ -745,6 +744,7 @@ impl Backend for RustBackend {
         }
         let (replier, call) = Call::pair(|| {});
         self.0
+            .shared
             .reports
             .send(Report::Close(key.to_owned(), replier))
             .ok();
@@ -758,7 +758,7 @@ impl Backend for RustBackend {
     fn quit(&self) {
         // A start that waits on the user is given up, shell or not.
         if self.0.shell.is_some() && *self.0.phase.borrow() == Phase::Ready {
-            self.0.reports.send(Report::Quit).ok();
+            self.0.shared.reports.send(Report::Quit).ok();
         } else {
             self.0.request_stop(true);
         }

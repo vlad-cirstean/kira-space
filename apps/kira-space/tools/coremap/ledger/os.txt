@@ -54,18 +54,18 @@ internal/secrets.TestRealKeychainRoundTrip: P1022 keep the Go data program reads
 internal/secrets.TestScopeBindsCiphertextToItsKind: P1018 ported kira-svc-secrets a_scope_binds_its_ciphertext
 internal/secrets.TestScopeStringsAndEnvelopePrefixAreFrozen: P1018 ported kira-svc-secrets scope_names_and_the_prefix_are_frozen
 internal/secrets.TestTamperDetectionFailsAuthentication: P1018 ported kira-svc-secrets a_changed_envelope_fails_authentication
-internal/shell.TestCloseDecision: P1027 port
+internal/shell.TestCloseDecision: P1027 ported kira-svc-window only_the_last_real_window_hides
 internal/shell.TestDropPoint: P1027 port
-internal/shell.TestFlushAckCompletesTeardown: P1027 port
-internal/shell.TestFlushTimeoutStillTearsDown: P1027 port
+internal/shell.TestFlushAckCompletesTeardown: P1027 ported kira-svc-window a_quit_ends_once_every_window_flushed
+internal/shell.TestFlushTimeoutStillTearsDown: P1027 ported kira-svc-window a_quit_does_not_wait_for_a_silent_window
 internal/shell.TestHotkeyApplyKeepsOldChordOnFailure: P1027 port
-internal/shell.TestPersistBounds: P1027 port
-internal/shell.TestQuitWaitsForEveryWindowAck: P1027 port
-internal/shell.TestRegistryEphemeralNeverCounts: P1027 port
-internal/shell.TestSecondShouldQuitReturnsTrue: P1027 port
-internal/shell.TestWindowRegistry_Count: P1027 port
-internal/shell.TestWindowRegistry_Count_UnaffectedByRemovingAnUnknownKey: P1027 port
-internal/shell.TestWindowRegistry_MainKey: P1027 port
+internal/shell.TestPersistBounds: P1027 ported kira-svc-window bounds_are_written_once_the_window_rests
+internal/shell.TestQuitWaitsForEveryWindowAck: P1027 ported kira-svc-window a_quit_ends_once_every_window_flushed
+internal/shell.TestRegistryEphemeralNeverCounts: P1027 ported kira-svc-window ephemeral_windows_never_count_and_the_main_window_has_the_lowest_order
+internal/shell.TestSecondShouldQuitReturnsTrue: P1027 ported kira-svc-window a_quit_ends_once_every_window_flushed
+internal/shell.TestWindowRegistry_Count: P1027 ported kira-svc-window ephemeral_windows_never_count_and_the_main_window_has_the_lowest_order
+internal/shell.TestWindowRegistry_Count_UnaffectedByRemovingAnUnknownKey: P1027 ported kira-svc-window ephemeral_windows_never_count_and_the_main_window_has_the_lowest_order
+internal/shell.TestWindowRegistry_MainKey: P1027 ported kira-svc-window ephemeral_windows_never_count_and_the_main_window_has_the_lowest_order
 internal/startupfail.TestAlertArgvDashPosition: P1027 drop no osascript: the app shows its own window
 internal/startupfail.TestAlertArgvGolden: P1027 drop no osascript: the app shows its own window
 internal/startupfail.TestAlertArgvHostileBody: P1027 drop no osascript: the app shows its own window

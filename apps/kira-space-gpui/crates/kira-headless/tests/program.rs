@@ -80,7 +80,9 @@ mod cases {
 
         let events = backend.events();
         ask(&backend, "RustTest.Emit", json!(["said"])).unwrap();
-        assert_eq!(events.try_recv().unwrap().payload, "said");
+        // The windows' own events come first.
+        let said = std::iter::from_fn(|| events.try_recv().ok()).find(|e| e.payload == "said");
+        assert!(said.is_some());
 
         drop(backend.call_raw("RustTest.Hold", json!([])));
         assert_eq!(echo(), Ok(json!({ "a": 1 })));
@@ -275,6 +277,16 @@ mod cases {
         }
     }
 
+    /// The id of the next answer, past events and host calls.
+    fn next_reply(output: &mut impl std::io::Read) -> u64 {
+        loop {
+            let frame = Frame::read(output).unwrap().unwrap();
+            if frame.lane == Lane::Control {
+                return frame.id;
+            }
+        }
+    }
+
     #[test]
     fn sigquit_names_what_runs_and_sigterm_stops_it_with_clean_output() {
         let mut program = Raw::start("signals");
@@ -289,7 +301,7 @@ mod cases {
         program.send(1, &call("RustTest.Hold", json!([])));
         program.send(2, &call("RustTest.Echo", json!([1])));
         // The second answer means the first call is running.
-        assert_eq!(Frame::read(&mut output).unwrap().unwrap().id, 2);
+        assert_eq!(next_reply(&mut output), 2);
 
         program.signal(Signal::QUIT);
         let mut stderr = BufReader::new(program.child.stderr.take().unwrap());
@@ -314,10 +326,14 @@ mod cases {
                 "desktop notes",
                 "docker restore",
                 "docker restore kicks",
+                // The first window is asked for and never answered here.
+                "first windows",
                 "git askpass",
                 "llmprompts-watch",
                 "op log flush",
-                "op log writer"
+                "op log writer",
+                "window bounds",
+                "window rows",
             ]
         );
 
@@ -326,7 +342,9 @@ mod cases {
         let ids = within(move || {
             let mut ids = Vec::new();
             while let Some(frame) = Frame::read(&mut output).unwrap() {
-                ids.push(frame.id);
+                if frame.lane == Lane::Control {
+                    ids.push(frame.id);
+                }
             }
             ids
         });

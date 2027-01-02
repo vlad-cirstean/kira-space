@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -14,7 +13,6 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
-	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
@@ -31,7 +29,6 @@ func (a *App) boot(restarted bool) {
 	if a.backend.kind == backendEmpty {
 		return
 	}
-	a.requireShell(p)
 	select {
 	case <-p.firstWindow:
 	case <-p.exited:
@@ -43,24 +40,6 @@ func (a *App) boot(restarted bool) {
 	a.barrier(p)
 	var settings json.RawMessage
 	if err := a.Call(context.Background(), "SettingsService.GetAll", nil, &settings); err != nil {
-		a.t.Fatalf("first call: %v\n%s", err, tail(p.stderr))
-	}
-}
-
-// requireShell fails a Rust backend that has no window code at once, not after bootTimeout
-// without a window.
-func (a *App) requireShell(p *process) {
-	a.t.Helper()
-	if a.backend.kind != backendRust {
-		return
-	}
-	var status json.RawMessage
-	err := a.Call(context.Background(), "LifecycleService.QuitStatus", nil, &status)
-	var refused *ipcerr.Error
-	if errors.As(err, &refused) && refused.Code == string(ipcerr.CodeNotPorted) {
-		a.t.Fatalf("%s: %s", refused.Code, refused.Message)
-	}
-	if err != nil {
 		a.t.Fatalf("first call: %v\n%s", err, tail(p.stderr))
 	}
 }

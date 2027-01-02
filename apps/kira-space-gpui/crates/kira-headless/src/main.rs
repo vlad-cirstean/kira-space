@@ -36,6 +36,8 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 #[derive(Default)]
 struct Args {
     version: bool,
+    /// The client still shows the windows of a backend that ended.
+    restarted: bool,
     data_program: Option<PathBuf>,
     /// The version this run says it is, so that a test can upgrade a home from one to another.
     app_version: Option<String>,
@@ -47,8 +49,7 @@ impl Args {
         while let Some(arg) = from.next() {
             match arg.to_str() {
                 Some("--version") => args.version = true,
-                // The harness says so to every backend; nothing here depends on it.
-                Some("--restarted") => {}
+                Some("--restarted") => args.restarted = true,
                 Some("--data-program") => {
                     let path = from.next().ok_or("--data-program wants a path")?;
                     args.data_program = Some(path.into());
@@ -137,6 +138,7 @@ fn run(args: Args) -> Result<(), (u8, String)> {
         })],
         running: running.clone(),
         git_credentials,
+        restarted: args.restarted,
         ..Options::new(opened)
     })
     .map_err(|error| failed(error.to_string()))?;

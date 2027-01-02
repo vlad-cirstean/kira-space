@@ -28,6 +28,7 @@ use kira_svc_secrets::{KeySource, ProgramKeys, Secrets};
 use kira_svc_settings::{Loaded, SettingsService};
 pub use kira_svc_store::{Db, OpenError, ensure_layout, points as upgrade_points};
 use kira_svc_tabs::TabsService;
+use kira_svc_window::{Deps as WindowDeps, WindowClosed, WindowService};
 
 use crate::cleanup::Cleanup;
 pub use crate::helper::run_helper;
@@ -124,6 +125,8 @@ pub struct Options {
     /// What the backend lists as running.
     pub running: Running,
     pub git_credentials: GitCredentials,
+    /// The app's windows outlived a backend that ended: keep their rows.
+    pub restarted: bool,
 }
 
 impl Options {
@@ -137,7 +140,17 @@ impl Options {
             services: Vec::new(),
             running: Running::default(),
             git_credentials: GitCredentials::default(),
+            restarted: false,
         }
+    }
+}
+
+/// Ends what the Docker service holds for a closed window.
+struct DockerWindows(Arc<DockerService>);
+
+impl WindowClosed for DockerWindows {
+    fn window_closed(&self, key: &str) {
+        self.0.window_closed(key);
     }
 }
 
@@ -162,15 +175,24 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     // Read on first use only.
     let secrets = Arc::new(Secrets::new(keyring));
     let settings = SettingsService::new(db.clone(), settings, Arc::new(settings::ProgramBlock));
+    let tabs = TabsService::new(db.clone());
+    let docker = DockerService::new(db.clone(), options.seams.docker);
+    let windows = WindowService::new(WindowDeps {
+        db: db.clone(),
+        tabs: tabs.clone(),
+        restarted: options.restarted,
+        closed: vec![Arc::new(DockerWindows(docker.clone()))],
+        work: Vec::new(),
+    });
     let popups = popups(
         &home,
         &settings,
         &options.seams.clock,
         &options.git_credentials,
+        windows.clone(),
     );
+    windows.set_router(popups.router.clone());
     let held: Arc<dyn Service> = Arc::new(Home::new(db.clone(), secrets.clone()));
-    let tabs: Arc<dyn Service> = TabsService::new(db.clone());
-    let docker: Arc<dyn Service> = DockerService::new(db.clone(), options.seams.docker);
     let log = OpLogService::new(
         db.clone(),
         options.seams.clock.clone(),
@@ -187,6 +209,8 @@ fn config(options: Options, known: &'static [&'static str]) -> Config {
     });
     let mut services: Vec<Arc<dyn Service>> = vec![held, settings, tabs, log, docker];
     services.extend(popups.services);
+    // A stop runs newest first: the windows before what they write to.
+    services.push(windows);
     // After what it is answered from, so that its start finds them ready.
     services.extend(data_program.map(|program| program as Arc<dyn Service>));
     services.extend(options.services);

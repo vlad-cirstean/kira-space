@@ -6,8 +6,10 @@ use std::sync::Arc;
 
 use kira_backend::message::Event;
 use kira_backend::{Backend, guard, guard_future};
+use tokio::sync::mpsc;
 use tokio_util::sync::{CancellationToken, WaitForCancellationFuture};
 
+use crate::backend::Report;
 use crate::clock::Clock;
 use crate::error::{ServiceError, codes};
 use crate::events::Emitter;
@@ -24,6 +26,8 @@ pub(crate) struct Shared {
     pub(crate) running: Running,
     /// The Go program, for [`Ctx::door`].
     pub(crate) program: Option<Arc<dyn Backend>>,
+    /// What the shell hears, for [`Ctx::quit`].
+    pub(crate) reports: mpsc::UnboundedSender<Report>,
 }
 
 /// Cheap to clone. Its token is the owner's: a call's, or a service's.
@@ -66,6 +70,12 @@ impl Ctx {
             shared: self.shared.clone(),
             token: self.shared.closing.child_token(),
         }
+    }
+
+    /// Asks the shell to quit, as the app's quit request does.
+    pub fn quit(&self) {
+        // It fails only once the backend has stopped.
+        self.shared.reports.send(Report::Quit).ok();
     }
 
     pub fn events(&self) -> Emitter {

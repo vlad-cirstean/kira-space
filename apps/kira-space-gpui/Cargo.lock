@@ -4459,6 +4459,7 @@ dependencies = [
  "kira-svc-settings",
  "kira-svc-store",
  "kira-svc-tabs",
+ "kira-svc-window",
  "kira-wire",
  "serde",
  "serde_json",
@@ -5725,6 +5726,24 @@ dependencies = [
  "tempfile",
  "tokio",
  "tokio-util",
+ "tracing",
+]
+
+[[package]]
+name = "kira-svc-window"
+version = "0.0.0"
+dependencies = [
+ "kira-backend",
+ "kira-base",
+ "kira-files",
+ "kira-messages",
+ "kira-service",
+ "kira-svc-prompts",
+ "kira-svc-store",
+ "kira-svc-tabs",
+ "kira-wire",
+ "tempfile",
+ "tokio",
  "tracing",
 ]
 

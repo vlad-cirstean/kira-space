@@ -3,36 +3,13 @@
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
-use kira_service::{BoxFuture, Clock, Service};
+use kira_service::{Clock, Service};
 use kira_svc_agent_texts::LlmPromptsService;
 use kira_svc_approvals::ApprovalsService;
 use kira_svc_gitcred::{GitCredentialService, Relay};
 use kira_svc_notify::{AgentNotifyService, NoSubjects, Notifier};
 use kira_svc_prompts::{Notes, PromptsService, Router, Windows};
 use kira_svc_settings::SettingsService;
-
-/// Until there is a window service: every popup waits in the queue with no target.
-struct NoWindows;
-
-impl Windows for NoWindows {
-    fn registered(&self, _: &str) -> bool {
-        false
-    }
-
-    fn main(&self) -> Option<String> {
-        None
-    }
-
-    fn focused(&self, _: &str) -> bool {
-        false
-    }
-
-    fn focus(&self, _: &str) {}
-
-    fn reopen(&self) -> BoxFuture<'static, Option<String>> {
-        Box::pin(std::future::ready(None))
-    }
-}
 
 /// Filled by [`start`](crate::start), for a program that runs git with the app's askpass.
 pub type GitCredentials = Arc<OnceLock<Arc<GitCredentialService>>>;
@@ -42,6 +19,8 @@ pub(crate) struct Popups {
     /// starts.
     pub(crate) services: [Arc<dyn Service>; 5],
     pub(crate) texts: Arc<LlmPromptsService>,
+    /// For the windows, which show its popups.
+    pub(crate) router: Arc<Router>,
 }
 
 pub(crate) fn popups(
@@ -49,8 +28,8 @@ pub(crate) fn popups(
     settings: &Arc<SettingsService>,
     clock: &Arc<dyn Clock>,
     git: &GitCredentials,
+    windows: Arc<dyn Windows>,
 ) -> Popups {
-    let windows: Arc<dyn Windows> = Arc::new(NoWindows);
     let notes = Notes::new();
     let router = Router::new(
         windows.clone(),
@@ -73,11 +52,12 @@ pub(crate) fn popups(
     Popups {
         services: [
             PromptsService::new(router.clone()),
-            ApprovalsService::new(router),
+            ApprovalsService::new(router.clone()),
             credentials,
             texts.clone(),
             AgentNotifyService::new(notifier),
         ],
         texts,
+        router,
     }
 }

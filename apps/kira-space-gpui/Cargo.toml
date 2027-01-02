@@ -67,6 +67,7 @@ kira-svc-store = { path = "crates/kira-svc-store" }
 kira-svc-docker = { path = "crates/kira-svc-docker" }
 kira-svc-tabs = { path = "crates/kira-svc-tabs" }
 kira-svc-terminal = { path = "crates/kira-svc-terminal" }
+kira-svc-window = { path = "crates/kira-svc-window" }
 kira-file-search = { path = "crates/kira-file-search" }
 kira-shell = { path = "crates/kira-shell" }
 kira-studio = { path = "crates/kira-studio" }

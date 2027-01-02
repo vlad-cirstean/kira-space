@@ -12,6 +12,7 @@ use kira_wire::model::TabRecord;
 
 use crate::inbox::Inbox;
 use crate::tabs;
+use crate::windows;
 
 /// Tells the data program, which keeps history per tab. Best effort and after the commit: what is
 /// lost, its clean-up at start catches.
@@ -50,6 +51,21 @@ impl TabsService {
             db,
             inbox: Inbox::default(),
         })
+    }
+
+    /// Deletes the row of `window` and its tabs, and tells the data program which tabs went.
+    pub async fn delete_window(&self, ctx: &Ctx, window: String) -> Result<(), ServiceError> {
+        let ids = self
+            .db
+            .write(ctx, move |tx| {
+                let ids = tabs::list(tx, &window)?.into_iter().map(|tab| tab.id);
+                let ids: Vec<String> = ids.collect();
+                windows::delete(tx, &window)?;
+                Ok(ids)
+            })
+            .await?;
+        tell_removed(ctx, ids);
+        Ok(())
     }
 
     /// Holds a tab for `window` until it asks.

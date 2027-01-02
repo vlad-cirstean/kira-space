@@ -1620,6 +1620,9 @@
           "title": "SQL prepared for {connection}"
         }
       },
+      "quit": {
+        "title": "Kira {app} waits to quit"
+      },
       "test": {
         "body": "A popup that waits for you posts like this.",
         "title": "Kira {app} notifications work"
