@@ -153,9 +153,9 @@ See `docs/architecture/adapters.md`'s ClickHouse section for the adapter's own d
 
 ## kira.db schema identifiers (P553)
 
-- After a schema change regenerate the Go identifiers: `go generate ./internal/kiraschema` (same as
-  `go test ./apps/kira-space/internal/storage -run 'TestKiraSchema|TestSchemaSnapshot' -update`). Commit
-  `internal/kiraschema/kiraschema_gen.go` and `storage/testdata/schema.sql`. Without it `TestKiraSchemaGenerated` fails.
+- After a schema change update `apps/kira-space-gpui/crates/kira-svc-store/tests/testdata/schema.sql`, then regenerate
+  the Go identifiers with `go generate ./internal/kiraschema`. Commit `internal/kiraschema/kiraschema_gen.go` with it.
+  Without it `TestKiraSchemaGenerated` fails.
 
 ## Secrets / `KIRA_INSECURE_SECRETS` (P25, moved to Go in P52/P57)
 
