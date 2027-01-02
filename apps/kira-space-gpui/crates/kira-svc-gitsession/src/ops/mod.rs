@@ -10,6 +10,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use kira_git_porcelain::op_error::classify_op_error;
+use kira_git_porcelain::ops::stash_rev_parse_args;
 use kira_git_porcelain::status::StatusResult;
 use kira_svc_gitclient::{Call, short_sha};
 use kira_wire::codes;
@@ -20,6 +21,7 @@ use crate::error::GitError;
 use crate::git::{line, words};
 use crate::oplog::finish;
 use crate::preflight::unmerged_paths;
+use crate::worktree::dirty_token;
 
 use worktree::MoveAside;
 pub use worktree::{TRASH_KEEP_MARKER, remove_blocked};
@@ -44,6 +46,16 @@ struct Prepared {
     /// What a failure after the first run leaves done.
     partial_note: Option<String>,
     move_aside: Option<MoveAside>,
+    recheck: Option<Recheck>,
+}
+
+/// What the user chose by, read again under the write permit: a write queued before this one may
+/// have changed it.
+enum Recheck {
+    /// The stash at `index` is still the commit `sha`.
+    Stash { index: i64, sha: String },
+    /// The uncommitted set of the worktree at `path` is still the one `token` names.
+    Dirty { path: PathBuf, token: String },
 }
 
 impl Prepared {
@@ -124,7 +136,7 @@ impl RepoEntry {
             "tagDelete" => branch::tag_delete(request),
             "stashPush" => Ok(stash::push(request)),
             "stashApply" => stash::apply(request),
-            "stashPop" | "stashDrop" | "stashBranch" => self.prepare_stash(call, request).await,
+            "stashPop" | "stashDrop" | "stashBranch" => stash::by_position(request),
             "worktreeAdd" => self.prepare_worktree_add(call, request).await,
             "worktreeRemove" => {
                 let to = extras.move_aside_to;
@@ -157,7 +169,7 @@ impl RepoEntry {
         let stale = self.invalidate_on_drop();
         let (mut error, failed_at) = self.write(call, &prepared).await?;
         if let Some(error) = &mut error
-            && failed_at > 0
+            && failed_at.is_some_and(|index| index > 0)
         {
             if prepared.auto_stash {
                 error.message.push_str(&self.auto_stash_note(call).await);
@@ -171,7 +183,9 @@ impl RepoEntry {
         }
         drop(stale);
         let (status, in_progress, head) = self.read_back(call).await;
-        if matches!(request.kind.as_str(), "stashApply" | "stashPop")
+        // Only what git said is reclassified: a refused recheck ran nothing.
+        if failed_at.is_some()
+            && matches!(request.kind.as_str(), "stashApply" | "stashPop")
             && let Some(status) = &status
         {
             error = error.map(|error| reclassify_stash(error, status));
@@ -184,21 +198,40 @@ impl RepoEntry {
         })
     }
 
-    /// Every run under one write permit, up to the first failure, whose index comes with it.
+    /// Why what `recheck` names is no longer what the user saw. Under the caller's write permit.
+    async fn changed(&self, call: &Call, recheck: &Recheck) -> Result<Option<OpError>, GitError> {
+        match recheck {
+            Recheck::Stash { index, sha } => {
+                let args = stash_rev_parse_args(*index);
+                let found = self.query(call, self.dir(), args, &[0, 1, 128]).await?;
+                Ok(stash::moved(*index, sha, &found))
+            }
+            Recheck::Dirty { path, token } => {
+                let status = self.status_held(call, path).await;
+                let same = status.is_ok_and(|entries| dirty_token(&entries) == *token);
+                Ok((!same).then(worktree::changed))
+            }
+        }
+    }
+
+    /// Every run under one write permit, up to the first failure, whose index comes with it: `None`
+    /// when a recheck refused before any run.
     async fn write(
         &self,
         call: &Call,
         prepared: &Prepared,
-    ) -> Result<(Option<OpError>, usize), GitError> {
+    ) -> Result<(Option<OpError>, Option<usize>), GitError> {
         let _permit = self.write_permit(call).await?;
+        if let Some(recheck) = &prepared.recheck
+            && let Some(refused) = self.changed(call, recheck).await?
+        {
+            return Ok((Some(refused), None));
+        }
         let moved = match &prepared.move_aside {
-            Some(plan) => match self.move_aside(call, plan).await {
-                Ok(moved) => moved,
-                Err(refused) => return Ok((Some(refused), 0)),
-            },
+            Some(plan) => self.move_aside(call, plan).await,
             None => None,
         };
-        let mut outcome = Ok((None, 0));
+        let mut outcome = Ok((None, Some(0)));
         for (index, argv) in prepared.argv.iter().enumerate() {
             let spec = self.write_spec(self.dir(), argv);
             let run = self.spawn_git(call, spec).await;
@@ -218,7 +251,7 @@ impl RepoEntry {
             if output.code != 0 {
                 let stderr = String::from_utf8_lossy(&output.stderr);
                 let kind = classify_op_error(&stderr);
-                outcome = Ok((Some(refusal(kind, stderr.trim())), index));
+                outcome = Ok((Some(refusal(kind, stderr.trim())), Some(index)));
                 break;
             }
         }

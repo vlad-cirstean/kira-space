@@ -12,7 +12,7 @@ use kira_svc_gitclient::Call;
 use kira_wire::gitpreflight::{WorktreeAddPreflight, WorktreeRemovePreflight};
 use kira_wire::gitsession::{OpError, OpRequest};
 
-use super::{Prepared, refusal};
+use super::{Prepared, Recheck, refusal};
 use crate::entry::RepoEntry;
 use crate::error::GitError;
 use crate::git::words;
@@ -76,7 +76,11 @@ pub(super) struct MoveAside {
     path: PathBuf,
     to: PathBuf,
     force: bool,
-    token: Option<String>,
+}
+
+/// The refusal of a discard whose uncommitted set is not the one reviewed.
+pub(super) fn changed() -> OpError {
+    refusal("ConfirmationRequired", CHANGED)
 }
 
 /// A worktree folder that was moved out of git's way.
@@ -158,79 +162,63 @@ impl RepoEntry {
             });
         }
         let force = preflight.verdict == "dirty";
-        if force {
-            match &request.confirm_token {
-                None => {
-                    return Ok(Prepared::refuse(
-                        "ConfirmationRequired",
-                        "This worktree has uncommitted changes. Discard them to remove it.",
-                    ));
-                }
-                Some(token) if *token != preflight.confirm_token => {
-                    return Ok(Prepared::refuse("ConfirmationRequired", CHANGED));
-                }
-                Some(_) => {}
-            }
+        if force && request.confirm_token.is_none() {
+            return Ok(Prepared::refuse(
+                "ConfirmationRequired",
+                "This worktree has uncommitted changes. Discard them to remove it.",
+            ));
         }
         // The wire's text is lossy for a path that is no UTF-8: git gets the listed bytes.
         let records = self.worktree_records(call).await?;
         let path =
             find(&records, &request.path).map_or_else(|| PathBuf::from(&request.path), record_path);
         let mut prepared = Prepared::run(worktree_remove_args(path.as_os_str(), force));
-        prepared.move_aside = move_aside_to.map(|to| MoveAside {
-            path,
-            to,
-            force,
-            token: request.confirm_token.clone(),
-        });
+        if force {
+            prepared.recheck = Some(Recheck::Dirty {
+                path: path.clone(),
+                token: request.confirm_token.clone().unwrap_or_default(),
+            });
+        }
+        prepared.move_aside = move_aside_to.map(|to| MoveAside { path, to, force });
         Ok(prepared)
     }
 
     /// Repeats, under the write permit, the checks `git worktree remove` makes itself, as git
-    /// never checks a folder that was moved away: lock, uncommitted changes, submodules. A change
-    /// refuses a discard. Anything else leaves the folder where git's own checks decide.
-    async fn still_removable(&self, call: &Call, plan: &MoveAside) -> Result<bool, OpError> {
+    /// never checks a folder that was moved away: lock, uncommitted changes, submodules. False
+    /// leaves the folder where git's own checks decide. A forced removal was rechecked already.
+    async fn still_removable(&self, call: &Call, plan: &MoveAside) -> bool {
         let Ok(records) = self.worktree_records_held(call).await else {
-            return Ok(false);
+            return false;
         };
         let target = records
             .iter()
             .find(|record| record_path(record) == plan.path);
         if target.is_none_or(|target| target.locked) {
-            return Ok(false);
+            return false;
+        }
+        if plan.force {
+            return true;
         }
         let Ok(status) = self.status_held(call, &plan.path).await else {
-            return Ok(false);
+            return false;
         };
-        let token = dirty_token(&status);
-        if plan.force {
-            return match &plan.token {
-                Some(seen) if *seen == token => Ok(true),
-                _ => Err(refusal("ConfirmationRequired", CHANGED)),
-            };
-        }
-        if !token.is_empty() {
-            return Ok(false);
+        if !dirty_token(&status).is_empty() {
+            return false;
         }
         let staged = words(&["ls-files", "--stage"]);
         let Ok(listed) = self.query(call, &plan.path, staged, &[0]).await else {
-            return Ok(false);
+            return false;
         };
-        let submodule = listed
+        !listed
             .stdout
             .split(|&byte| byte == b'\n')
-            .any(|line| line.starts_with(b"160000 "));
-        Ok(!submodule)
+            .any(|line| line.starts_with(b"160000 "))
     }
 
     /// A rename that fails, as across filesystems, leaves git to remove the folder in place.
-    pub(super) async fn move_aside(
-        &self,
-        call: &Call,
-        plan: &MoveAside,
-    ) -> Result<Option<Moved>, OpError> {
-        if !self.still_removable(call, plan).await? {
-            return Ok(None);
+    pub(super) async fn move_aside(&self, call: &Call, plan: &MoveAside) -> Option<Moved> {
+        if !self.still_removable(call, plan).await {
+            return None;
         }
         let (from, to) = (plan.path.clone(), plan.to.clone());
         let renamed = call.ctx.detached().blocking(move || {
@@ -243,6 +231,6 @@ impl RepoEntry {
                 }
             }
         });
-        Ok(renamed.await.unwrap_or_default())
+        renamed.await.unwrap_or_default()
     }
 }
